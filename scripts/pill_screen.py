@@ -1,0 +1,386 @@
+"""Explicitly opened, model-independent fallback shared by every pill mode."""
+
+import logging
+from queue import Queue
+import threading
+import time
+import tkinter as tk
+from tkinter import messagebox, ttk
+import uuid
+
+from PIL import Image, ImageTk
+import win32gui as gui
+import win32api
+from local_llama import DATA
+from pill_focus import api, external
+from screen_control.core import Frame, Journal, Refused, Request, KEYS, MOUSE, STATE, validate
+from screen_control.windows import bind, receiver
+from screen_control.worker import Worker, dispatch, locate, sample, suggest
+from freefall.private_dir import ensure_private_dir
+
+ACTIONS = {
+    "单击": "click",
+    "双击": "double",
+    "右击": "right",
+    "上滚": "up",
+    "下滚": "down",
+    "输入文字": "type",
+    "回车": "return",
+    "Tab": "tab",
+    "退格": "backspace",
+    "Esc": "escape",
+    "向左": "left",
+    "向右": "right_arrow",
+    "向上": "up_arrow",
+    "向下": "down_arrow",
+    "按控件名点击": "invoke",
+    "按控件名填值": "set",
+    "最小化": "minimize",
+    "恢复": "restore",
+}
+GREEN = "#087e63"
+
+
+class ScreenPanel:
+    def __init__(self, app, label=""):
+        if not app.target or not external(app.target[0]):
+            raise Refused("请先点击目标窗口，再回到药丸点「看屏」")
+        self.w = bind(*app.target)
+        ensure_private_dir(DATA, "Freefall screen control")
+        self.journal = Journal(DATA / "screen.sqlite3")
+        self.epoch = uuid.uuid4().hex
+        self.reader = Worker(sample, self.w, self.epoch)
+        self.app = app
+        self.events = Queue()
+        self.seq = 0
+        self.frame = self.point = self.photo = None
+        self.busy = ""
+        self.closed = self.reading = self.frozen = False
+        self.next_frame = 0
+        self.stop_event = threading.Event()
+        self.dialog = d = tk.Toplevel(app.root)
+        d.title("Freefall  ·  本机看屏")
+        d.attributes("-topmost", True)
+        d.geometry(f"{min(d.winfo_screenwidth() - 48, 940)}x{min(d.winfo_screenheight() - 96, 756)}")
+        d.minsize(650, 450)
+        d.configure(bg="#f5f7f7", padx=14, pady=12)
+        d.protocol("WM_DELETE_WINDOW", self.close)
+        d.bind("<Escape>", lambda _: self.close())
+        self.status = tk.StringVar(value="本机实时预览 · 先在画面选点，确认后执行单步")
+        self.info = tk.StringVar()
+        self.name = tk.StringVar(value=label)
+        self.initial_label = label
+        self.text = tk.StringVar()
+        self.action = tk.StringVar(value="按控件名点击" if label else "单击")
+        self.top = tk.Frame(d, bg=d["bg"])
+        self.top.pack(fill="x", pady=(0, 9))
+        self.button(self.top, "实时预览", self.resume)
+        self.button(self.top, "屏幕实拍", self.snapshot)
+        tk.Label(self.top, textvariable=self.info, bg=d["bg"], fg="#536460", anchor="w").pack(
+            side="left", fill="x", expand=True
+        )
+        self.button(self.top, "停止并返回", self.close)
+        footer = tk.Frame(d, bg=d["bg"])
+        footer.pack(side="bottom", fill="x")
+        tk.Label(
+            footer, textvariable=self.status, bg=d["bg"], fg=GREEN, anchor="w", font=("Microsoft YaHei UI", -14)
+        ).pack(fill="x", pady=8)
+        first = tk.Frame(footer, bg=d["bg"])
+        first.pack(fill="x", pady=(0, 6))
+        tk.Label(first, text="目标名称", bg=d["bg"]).pack(side="left")
+        ttk.Entry(first, textvariable=self.name, width=18).pack(side="left", padx=6, fill="x", expand=True)
+        self.button(first, "自动定位", lambda: self.ocr(True))
+        self.button(first, "OCR 找字", self.ocr)
+        tk.Label(first, text="输入内容", bg=d["bg"]).pack(side="left")
+        ttk.Entry(first, textvariable=self.text, width=18).pack(side="left", padx=6, fill="x", expand=True)
+        last = tk.Frame(footer, bg=d["bg"])
+        last.pack(fill="x")
+        ttk.Combobox(last, textvariable=self.action, values=list(ACTIONS), state="readonly", width=14).pack(
+            side="left", padx=(0, 8)
+        )
+        self.execute = self.button(last, "执行单步", self.submit, True)
+        self.button(last, "辨认图标", self.classify)
+        self.review = self.button(last, "已核对上一步", self.reviewed)
+        tk.Label(last, text="截图仅在本机内存处理 · Esc 停止", bg=d["bg"], fg="#64716c").pack(side="right")
+        self.canvas = tk.Canvas(d, bg="#202929", highlightthickness=0, cursor="crosshair")
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Button-1>", self.pick)
+        self.canvas.bind("<Configure>", lambda _: self.draw())
+        self.update_pending()
+        app.busy = True
+        app.layout(False)
+        app.status.set("本机看屏 · 单步控制")
+        d.after(50, self.poll)
+
+    @staticmethod
+    def button(row, text, fn, primary=False):
+        b = tk.Button(
+            row,
+            text=text,
+            command=fn,
+            bg=GREEN if primary else "#e3ebe9",
+            fg="white" if primary else "#244038",
+            relief="flat",
+            padx=10,
+            pady=4,
+            cursor="hand2",
+        )
+        b.pack(side="left", padx=(0, 7))
+        return b
+
+    def update_pending(self):
+        self.pending = self.journal.pending(self.w)
+        self.execute.configure(state="disabled" if self.pending else "normal")
+        self.review.configure(state="normal" if self.pending else "disabled")
+        if self.pending:
+            self.status.set("上次操作待核对，请先查看实际结果。不会自动重发。")
+
+    def reviewed(self):
+        if self.busy or not self.pending:
+            return
+        if messagebox.askyesno(
+            "核对实际结果",
+            "已在目标应用核对上一步，允许开始新的操作吗？\n这不会自动重做上一步。",
+            parent=self.dialog,
+            default="no",
+        ):
+            self.journal.reviewed(self.w, self.pending[0])
+            self.update_pending()
+            self.resume()
+
+    def background(self, kind, fn):
+        def work():
+            try:
+                result = fn()
+            except Exception as exc:
+                result = str(exc) if isinstance(exc, Refused) else "操作中断 · " + type(exc).__name__
+            self.events.put((kind, result))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def poll(self):
+        if self.closed:
+            return
+        if self.busy and win32api.GetAsyncKeyState(0x1B) & 0x8000:
+            self.stop_event.set()
+        while not self.events.empty():
+            kind, result = self.events.get()
+            if kind == "frame":
+                self.reading = False
+                if self.frozen or self.busy:
+                    continue
+                if isinstance(result, Frame):
+                    self.display(result)
+                    if self.initial_label and self.frame and not self.pending:
+                        self.initial_label = ""
+                        self.ocr(True)
+                else:
+                    self.frame = None
+                    self.canvas.delete("all")
+                    self.info.set("已最小化 · 可选恢复" if gui.IsIconic(self.w.hwnd) else "预览不可用 · 可选屏幕实拍")
+                    self.next_frame = time.monotonic() + 1
+                continue
+            self.busy = ""
+            self.show()
+            if kind == "act":
+                self.update_pending()
+                if not isinstance(result, str):
+                    logging.info("screen action=%s route=%s status=%s", self.action_id, result.route, result.status)
+                    result = result.route + " · " + result.message
+                self.resume()
+                self.status.set(result)
+                self.text.set("")
+            elif isinstance(result, str):
+                self.status.set(result)
+                self.frozen = bool(self.frame)
+            elif kind == "snapshot":
+                self.display(result)
+                self.status.set("实拍已冻结 · 选点后执行，派发前会重新取景核对")
+            elif kind in ("ocr", "suggest"):
+                label, route, self.point = result
+                if self.name.get().strip() != label:
+                    self.resume()
+                    self.status.set("名称已变更，请重新定位")
+                    continue
+                self.action.set("单击" if route == "P2" else "按控件名点击")
+                self.draw()
+                self.status.set(
+                    {"P0": "可直接调用控件", "P1": "找到控件，将检查命中点", "P2": "已定位 OCR 候选"}[route]
+                    + " · 确认后执行单步"
+                )
+        if not self.frozen and not self.reading and not self.busy and time.monotonic() >= self.next_frame:
+            self.seq += 1
+            self.next_frame = time.monotonic() + 1 / 3
+            self.reading = True
+            self.background("frame", lambda: self.reader.call((self.seq, False)))
+        self.dialog.after(35, self.poll)
+
+    def display(self, frame):
+        try:
+            frame.fresh(self.w, self.epoch)
+        except Refused as e:
+            self.status.set(str(e))
+            return
+        self.frame = frame
+        self.draw()
+
+    def draw(self):
+        if self.frame is None or self.closed:
+            return
+        canvas = self.canvas
+        cw, ch = canvas.winfo_width(), canvas.winfo_height()
+        im = self.frame.image
+        ratio = min(cw / im.width, ch / im.height, 2)
+        w, h = max(1, int(im.width * ratio)), max(1, int(im.height * ratio))
+        self.origin = ((cw - w) // 2, (ch - h) // 2)
+        self.photo = ImageTk.PhotoImage(im.resize((w, h), Image.Resampling.BILINEAR))
+        canvas.delete("all")
+        canvas.create_image(*self.origin, anchor="nw", image=self.photo)
+        if self.point:
+            x, y = (self.origin[0] + self.point[0] * w / im.width, self.origin[1] + self.point[1] * h / im.height)
+            canvas.create_oval(x - 9, y - 9, x + 9, y + 9, outline="#ff5231", width=3)
+            canvas.create_oval(x - 2, y - 2, x + 2, y + 2, fill="#ff5231", outline="white")
+        mode = "冻结" if self.frozen else "实时"
+        self.info.set(f"{mode} · {gui.GetWindowText(self.w.hwnd)[:26]} · PID {self.w.pid}")
+
+    def pick(self, event):
+        if self.busy or not self.frame:
+            return
+        try:
+            self.frame.fresh(self.w, self.epoch, 30 if self.frozen else 2)
+            self.point = self.frame.point(
+                event.x - self.origin[0], event.y - self.origin[1], self.photo.width(), self.photo.height()
+            )
+        except Refused as e:
+            self.status.set(str(e))
+            return
+        self.frozen = True
+        if ACTIONS[self.action.get()] not in MOUSE:
+            self.action.set("单击")
+        self.draw()
+        self.status.set(f"已选点 {self.point} · 仅点击「执行单步」并确认后才会操作")
+
+    def resume(self):
+        if self.busy:
+            return
+        self.point = self.frame = self.photo = None
+        self.canvas.delete("all")
+        self.frozen = False
+        self.next_frame = 0
+        self.status.set("等待核对上次操作" if self.pending else "实时预览 · 在画面选点，或按名称调用控件")
+
+    def hide(self):
+        self.dialog.withdraw()
+        self.app.root.withdraw()
+        self.app.root.update_idletasks()
+        if not gui.IsIconic(self.w.hwnd):
+            api.SetForegroundWindow(self.w.hwnd)
+
+    def show(self):
+        self.app.root.deiconify()
+        self.dialog.deiconify()
+        self.dialog.lift()
+
+    def snapshot(self):
+        if self.busy:
+            return
+        self.point = self.frame = None
+        self.canvas.delete("all")
+        self.frozen = True
+        self.busy = "snapshot"
+        self.hide()
+        self.seq += 1
+        self.dialog.after(220, lambda: self.background("snapshot", lambda: self.reader.call((self.seq, True))))
+
+    def ocr(self, automatic=False):
+        label = self.name.get().strip()
+        if self.busy or self.frame is None or not label:
+            self.status.set("请先取景并填写目标名称")
+            return
+        self.frozen = True
+        self.busy = "suggest" if automatic else "ocr"
+        self.point = None
+        self.status.set("正在查询控件与本机画面…" if automatic else "本机 PP-OCRv5 正在定位…")
+        frame = self.frame
+        self.background(
+            self.busy, lambda: (label, *suggest(frame, label)) if automatic else (label, "P2", locate(frame, label))
+        )
+
+    def classify(self):
+        if self.busy or not self.frame or not self.point:
+            self.status.set("请先点选图标中心")
+            return
+        from screen_control.icons import hint
+
+        self.busy = "hint"
+        frame, point = self.frame, self.point
+        self.background("hint", lambda: "图标参考 · " + hint(frame, point) + " · 不会自动点击")
+
+    def submit(self):
+        if self.busy or self.pending:
+            return
+        action = self.action.get()
+        kind = ACTIONS[action]
+        req = Request(
+            self.w,
+            kind,
+            point=self.point,
+            text=self.text.get() if kind in ("set", "type") else "",
+            label=self.name.get().strip() if kind in ("set", "invoke") else "",
+        )
+        try:
+            validate(req)
+            if kind not in STATE:
+                if not self.frame:
+                    raise Refused("请等待实时画面或使用屏幕实拍")
+                self.frame.fresh(self.w, self.epoch, 30 if self.frozen else 2)
+            focus = receiver(self.w) if kind in KEYS or kind == "type" else None
+            title = gui.GetWindowText(self.w.hwnd)
+        except Exception as e:
+            self.status.set(str(e) if isinstance(e, Refused) else "请重新绑定目标窗口")
+            return
+        self.frozen = True
+        self.busy = "confirm"
+        self.stop_event.clear()
+        detail = req.label or (str(req.point) if kind in MOUSE else "")
+        if req.text:
+            detail += f" · {len(req.text)} 字符"
+        if not messagebox.askyesno(
+            "确认本机操作",
+            f"{title[:64]}  ·  PID {self.w.pid}\n{action}  {detail}\n\n只执行这一个动作吗？",
+            parent=self.dialog,
+            default="no",
+        ):
+            self.busy = ""
+            self.resume()
+            return
+        self.action_id = req.action_id
+        self.busy = "act"
+        self.hide()
+        frame = self.frame
+        self.dialog.after(
+            200,
+            lambda: self.background(
+                "act", lambda: dispatch(self.journal.path, req, frame, self.epoch, focus, self.stop_event)
+            ),
+        )
+
+    def close(self):
+        self.stop_event.set()
+        if self.busy == "act":
+            self.status.set("已请求停止，正在核对登记状态…")
+            return
+        self.closed = True
+
+        def release():
+            with self.reader.lock:
+                self.reader.close()
+
+        threading.Thread(target=release, daemon=True).start()
+        self.dialog.destroy()
+        self.app.screen = None
+        self.app.busy = False
+        self.app.status.set("Control computer")
+        self.app.root.deiconify()
+        self.app.layout(True)
+        self.app.note.set("已停止本机看屏 · 截图未保存")

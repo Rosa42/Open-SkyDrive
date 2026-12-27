@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPAIR = "tests/test_repair_workflow.py"
 QUICK = [
     REPAIR,
+    "scripts/test_screen_control.py",
     "scripts/test_research_flow.py",
     "scripts/test_pill_trace.py",
     "tests/test_windows_input.py::test_one_return_across_chunk_boundary",
@@ -24,6 +25,7 @@ QUICK = [
 ]
 FULL = [
     REPAIR,
+    "scripts/test_screen_control.py",
     "tests/test_windows_input.py",
     "tests/test_e2e_real.py",
     "tests/test_routine_capture.py",
@@ -55,7 +57,7 @@ def main() -> int:
         uv = shutil.which("uv")
         if not uv:
             parser.error("Install the dev extra to run pytest.")
-        paths.append(Path(sysconfig.get_path("purelib")))
+        # A bare PYTHONPATH entry would skip pywin32.pth and its DLL bootstrap.
         command = [
             uv,
             "run",
@@ -67,11 +69,16 @@ def main() -> int:
             "--with",
             "pytest==9.2.0",
             "python",
+            "-c",
+            "import site,sys,runpy; site.addsitedir(sys.argv.pop(1)); runpy.run_module('pytest', run_name='__main__')",
+            sysconfig.get_path("purelib"),
         ]
     env = dict(
         os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTHONUTF8="1", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1"
     )
-    options = ["-m", "pytest", "-p", "no:cacheprovider", "--tb=short", "-rs", *tests]
+    options = ["-p", "no:cacheprovider", "--tb=short", "-rs", *tests]
+    if len(command)==1:
+        options[:0] = ["-m", "pytest"]
     if args.k:
         options.extend(["-k", args.k])
     if args.list:

@@ -288,7 +288,7 @@ class LocalPanel:
                 continue
             if error:
                 self.log("plan.unavailable")
-                self.finish(error)
+                self.finish(error[:50]+" · 也可点击「看屏」手动操作")
                 continue
             self.log("plan.ready", source=source.split(" · ")[0], count=len(steps))
             self.preview = task, source, steps

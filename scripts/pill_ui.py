@@ -28,6 +28,7 @@ class Pill:
         self.voice = Voice()
         self.listening = self.busy = self.open = False
         self.proc = None
+        self.screen = None
         self.pending = None
         self.results = Queue()
         self.partial = ""
@@ -67,10 +68,10 @@ class Pill:
         row = tk.Frame(self.panel, bg=BG)
         row.pack(fill="x", pady=9)
         for name, fn in [("预览", lambda:self.run(False)), ("执行", lambda:self.run(True)),
-                         ("停止", self.stop), ("清空", self.clear), ("退出", self.quit)]:
+                         ("看屏", self.look), ("停止", self.stop), ("清空", self.clear), ("退出", self.quit)]:
             tk.Button(row, text=name, command=fn, font=("Microsoft YaHei UI", -13),
                       bg=GREEN if name=="预览" else "#eaecec", fg="white" if name=="预览" else INK,
-                      relief="flat", cursor="hand2", padx=13, pady=3).pack(side="left", padx=(0,7))
+                      relief="flat", cursor="hand2", padx=9, pady=3).pack(side="left", padx=(0,6))
         root.bind("<Escape>", lambda _: self.stop())
         root.bind("<Button-3>", lambda _: self.layout(not self.open))
         root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -138,6 +139,9 @@ class Pill:
         self.partial=""
 
     def stop(self):
+        if self.screen is not None:
+            self.screen.close()
+            return
         if self.local_panel.selected != DESKTOP and self.busy:
             self.local_panel.cancel()
         self.voice.stop.set()
@@ -157,7 +161,28 @@ class Pill:
 
     def quit(self):
         self.stop()
+        if self.screen is not None:
+            return
         self.root.destroy()
+
+    def look(self, label=""):
+        if self.screen is not None:
+            self.screen.dialog.lift()
+            return
+        if self.busy:
+            self.note.set("请先停止当前任务，再打开本机看屏。")
+            return
+        self.stop()
+        try:
+            from screen_control.core import Refused
+            from pill_screen import ScreenPanel
+            self.screen = ScreenPanel(self,label)
+        except ImportError as exc:
+            self.note.set("缺少本机看屏依赖 · "+str(exc.name))
+        except Refused as exc:
+            self.note.set(str(exc))
+        except Exception as exc:
+            self.note.set("看屏初始化失败，请重新选择窗口 · "+type(exc).__name__)
 
     def toggle_quick(self):
         try:
@@ -171,6 +196,9 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task in ("看屏","屏幕操作","实时看屏") or task.startswith("看屏 "):
+            self.look(task[2:].strip() if task.startswith("看屏 ") else "")
+            return
         if not task:
             self.note.set("请先输入指令或点击麦克风")
             return
@@ -180,7 +208,7 @@ class Pill:
         local = bool(pill_browser.destination(task))
         quick = live and local and self.quick.get() and bool(pill_browser.remaining())
         if not local and not os.getenv("OPENCODE_API_KEY","").strip():
-            self.note.set("未找到 OPENCODE_API_KEY，请检查环境变量后重新打开")
+            self.note.set("未找到 OPENCODE_API_KEY，仍可点击「看屏」在本机操作")
             return
         target = self.target
         if live and not local and (not target or not external(target[0]) or owner(target[0]) != target[1]):

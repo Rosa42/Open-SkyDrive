@@ -36,7 +36,7 @@ def external(hwnd, pill_pid=0):
     return title.value not in (TITLE, "Freefall · 确认操作", "Freefall · 实际执行")
 
 
-def guarded_backend(pill_pid):
+def guarded_backend(pill_pid, before_input=None):
     # Only the worker has src on PYTHONPATH. The desktop UI also imports
     # owner/external, but does not load Freefall or initialize automation.
     import pill_trace as trace
@@ -64,6 +64,8 @@ def guarded_backend(pill_pid):
                     for field in ("control", "child"):
                         if self.typing.get(field) is None:
                             self.typing[field] = state.get(field)
+            if before_input is not None:
+                before_input()
             super()._dispatch(inputs)
             if down and self.typing is not None:
                 self.sent += 1
