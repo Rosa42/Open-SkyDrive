@@ -1,0 +1,222 @@
+"""Local mode for the desktop pill. Plans are data; only this UI can approve a run."""
+from datetime import datetime
+import json
+from queue import Queue
+import threading
+import time
+import uuid
+import tkinter as tk
+from tkinter import messagebox, simpledialog
+
+import local_guides as guides
+from local_llama import LocalError, DATA, prepare
+import pill_browser
+
+BG = "#f8f8f8"
+GREEN = "#087e63"
+
+
+class LocalPanel:
+    def __init__(self, app):
+        self.app = app
+        self.local = tk.BooleanVar(value=True)
+        self.events = Queue()
+        self.serial = 0
+        self.pending = None
+        self.record = None
+        self.preview = None
+        self.log_path = None
+        self.frame = tk.Frame(app.panel, bg=BG)
+        self.frame.pack(fill="x", pady=(0,7))
+        self.switch = tk.Checkbutton(self.frame, text="本机 Qwen 4B", bg=BG, fg=GREEN, padx=0,
+                        variable=self.local, command=self.mode, font=("Microsoft YaHei UI", -13, "bold"))
+        self.switch.pack(side="left")
+        self.library = self.button("我的指南 ▾", self.choose)
+        self.record_btn = self.button("记录步骤", self.toggle_record)
+
+    def log(self, event, **fields):
+        # Metadata only, in the same directory as the existing pill diagnostics.
+        try:
+            if event == "local.start":
+                self.log_path = None
+                prepare()
+                from freefall.private_dir import make_private_dir
+                folder = DATA.parent / "diagnostics"
+                make_private_dir(folder)
+                name = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:8]
+                self.log_path = folder / (name + ".jsonl")
+                self.started = time.monotonic()
+            if self.log_path:
+                row = dict(event=event, time=datetime.now().astimezone().isoformat(),
+                           ms=round(1000*(time.monotonic()-self.started)), **fields)
+                with self.log_path.open("a",encoding="utf8") as out:
+                    out.write(json.dumps(row)+"\n")
+        except OSError:
+            self.log_path = None
+
+    def button(self, text, fn):
+        button = tk.Button(self.frame, text=text, command=fn, bg="#e2eeea", fg=GREEN,
+                           font=("Microsoft YaHei UI", -12), padx=8, pady=2, relief="flat", cursor="hand2")
+        button.pack(side="right", padx=(5,0))
+        return button
+
+    def mode(self):
+        if self.app.busy or self.record is not None:
+            self.local.set(not self.local.get())
+            self.app.note.set("请先结束当前任务或保存正在记录的步骤。")
+            return
+        self.preview = None
+        local = self.local.get()
+        self.app.privacy.set("本机推理 · 访问网站或搜索时浏览器会联网" if local
+                             else "云端模式 · 非快捷任务会发屏幕与指令给 OpenCode Go")
+        self.app.note.set("可试「先打开计算器，再打开记事本」" if local else "已切换至 DeepSeek 桌面操作")
+        for button in [self.library, self.record_btn]:
+            button.configure(state="normal" if local else "disabled")
+
+    def choose(self):
+        if self.app.busy:
+            return
+        try:
+            saved = guides.read_guides()
+        except LocalError as e:
+            self.app.note.set(str(e))
+            return
+        if not saved:
+            self.app.note.set("点击「记录步骤」，执行任务后点「保存指南」，即可在这里选择。")
+            return
+        menu = tk.Menu(self.frame, tearoff=0, font=("Microsoft YaHei UI",-13))
+        for name, steps in saved.items():
+            menu.add_command(label=f"{name}    ·    {len(steps)} 步", command=lambda n=name:self.fill(n))
+        menu.tk_popup(self.library.winfo_rootx(), self.library.winfo_rooty()+self.library.winfo_height())
+
+    def fill(self, name):
+        self.app.clear()
+        self.app.entry.insert(0, "运行指南 " + name)
+        self.run(self.app.entry.get(), False)
+
+    def toggle_record(self):
+        if self.app.busy:
+            return
+        if self.record is None:
+            self.record = []
+            self.record_btn.configure(text="保存指南 · 0")
+            self.app.note.set("仅记录在本机模式执行的操作，最多 6 步。再次点击可结束。")
+            return
+        if self.record:
+            if not messagebox.askyesno("确认已完成的步骤",
+                    guides.format_steps(self.record) + "\n\n请确认操作已达到预期。搜索词会随指南保存在本机。\n保存这些步骤吗？",
+                    default="no", parent=self.app.root):
+                if not messagebox.askyesno("结束记录","放弃这些步骤？选否继续记录。", parent=self.app.root, default="no"):
+                    return
+                self.app.note.set("已放弃本次记录")
+            else:
+                name = simpledialog.askstring("保存指南","给这组操作取个名字，例如「查资料」",parent=self.app.root)
+                if not name:
+                    return
+                try:
+                    guides.save_guide(name, self.record)
+                except (OSError, LocalError) as exc:
+                    self.app.note.set(str(exc)[:75])
+                    return
+                self.app.note.set(f"已保存，可以说「运行指南 {name}」")
+        else:
+            self.app.note.set("没有已执行的步骤，已结束记录")
+        self.record = None
+        self.record_btn.configure(text="记录步骤")
+
+    def cancel(self, stopped=True):
+        self.log("local.end", stopped=stopped)
+        self.log_path = None
+        self.serial += 1
+        if self.pending:
+            self.app.root.after_cancel(self.pending)
+            self.pending = None
+        self.app.busy = False
+        self.app.entry.configure(state="normal")
+        self.app.icon()
+
+    def run(self, task, live):
+        app = self.app
+        if app.busy:
+            return
+        self.serial += 1
+        key = self.serial
+        self.log("local.start", chars=len(task), mode="live" if live else "preview")
+        app.busy = True
+        app.layout(True)
+        app.entry.configure(state="readonly")
+        app.status.set("本机规划中…")
+        app.note.set("首次加载模型可能需要几十秒。点红色按钮可取消。")
+
+        def prepare():
+            try:
+                source, steps = guides.plan(task)
+                self.events.put((key, task, live, source, steps, None))
+            except LocalError as exc:
+                self.events.put((key, task, live, "", (), str(exc)))
+            except Exception as exc:
+                self.events.put((key, task, live, "", (), "本地服务异常 " + type(exc).__name__ + "，请检查 server.log。"))
+        if self.preview and self.preview[0] == task:
+            _, source, steps = self.preview
+            self.events.put((key, task, live, source, steps, None))
+        else:
+            threading.Thread(target=prepare,daemon=True).start()
+
+    def finish(self, message):
+        self.pending = None
+        self.cancel(stopped=False)
+        self.app.status.set("Control computer")
+        self.app.note.set(message)
+
+    def poll(self):
+        while not self.events.empty():
+            key, task, live, source, steps, error = self.events.get()
+            if key != self.serial:
+                continue
+            if error:
+                self.log("plan.unavailable")
+                self.finish(error)
+                continue
+            self.log("plan.ready", source=source.split(" · ")[0], count=len(steps))
+            self.preview = task, source, steps
+            summary = " → ".join(step.label() for step in steps)
+            if not live:
+                self.finish(f"{source} · {summary}"[:72])
+                if len(summary) > 53 or len(steps)>3:
+                    messagebox.showinfo("预览 · "+source, guides.format_steps(steps), parent=self.app.root)
+                continue
+            if self.record is not None and len(self.record) + len(steps) > guides.MAX_STEPS:
+                self.finish("超出 6 步，请先保存本次指南。")
+                continue
+            quick = (source == "本机快捷" and len(steps)==1 and self.app.quick.get()
+                     and pill_browser.remaining() and pill_browser.destination(task) == steps[0].url())
+            if not quick and not messagebox.askyesno("确认本机操作 · "+source,
+                    guides.format_steps(steps) + "\n\n执行以上步骤吗？", parent=self.app.root, default="no"):
+                self.log("plan.declined")
+                self.finish("已取消，未执行")
+                continue
+            if key == self.serial:
+                self.preview = None
+                self.perform(key, steps, 0)
+
+    def perform(self, key, steps, i):
+        self.pending = None
+        if key != self.serial:
+            return
+        step = steps[i]
+        self.app.status.set(f"本机执行中 · {i+1}/{len(steps)}")
+        self.app.note.set(step.label()[:68])
+        try:
+            step.launch()
+        except OSError as exc:
+            self.log("dispatch.failed", index=i+1, winerror=getattr(exc,"winerror",None))
+            self.finish(f"第 {i+1} 步未能启动，后续已取消。Windows 错误 {getattr(exc,'winerror',None)}")
+            return
+        self.log("dispatch.submitted", index=i+1, kind="app" if step.action in guides.APPS else "web")
+        if self.record is not None:
+            self.record.append(step)
+            self.record_btn.configure(text=f"保存指南 · {len(self.record)}")
+        if i+1 < len(steps):
+            self.pending = self.app.root.after(950, lambda:self.perform(key,steps,i+1))
+        else:
+            self.finish(f"已向系统提交 {len(steps)} 步，请确认应用或网页是否打开。")

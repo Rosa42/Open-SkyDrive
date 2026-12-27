@@ -1,3 +1,7 @@
+# Open SkyDrive
+
+本仓库基于 [Freefall](https://github.com/walidboulanouar/freefall) 开发 Windows 悬浮控制条，支持本机 Qwen 4B、离线语音转写和操作指南。请先看 [Windows 本机模式与开发说明](本机模式.md)。下方的安装包、徽章和发布链接属于上游项目。
+
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-logo-dark.png">

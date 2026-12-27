@@ -6,6 +6,7 @@ images. `deepseek-v4-pro` is text only, so it cannot plan from the screen."""
 from __future__ import annotations
 
 from typing import Sequence
+from uuid import uuid4
 
 from ..commands import NORM1000
 from .base import Frame, Message, ProviderError
@@ -20,11 +21,16 @@ class DeepSeekProvider(OpenAICompatibleProvider):
         # Asked for pixels, deepseek-flash often misses vertically; on the
         # 0-1000 grid it lands on the target.
         self.coordinate_space = NORM1000
+        self._session_id = str(uuid4())
 
     def headers(self) -> dict[str, str]:
         if not self._key:
             raise ProviderError("no DeepSeek API key (set DEEPSEEK_API_KEY)")
-        return super().headers()
+        headers = super().headers()
+        if self.base_url.rstrip("/") == "https://opencode.ai/zen/go/v1":
+            headers["user-agent"] = "Freefall/0.3.1"
+            headers["x-opencode-session"] = self._session_id
+        return headers
 
     def payload(self, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:
         p = super().payload(messages, images, max_tokens)
