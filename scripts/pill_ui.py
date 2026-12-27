@@ -196,7 +196,7 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
-        if task.startswith(("运行技能", "匹配技能","规划 ","流程 ")):
+        if task.startswith(("运行技能", "匹配技能","规划 ","流程 ","协同 ")):
             self.look(job=task,live=live)
             return
         if task and self.target and self.local_panel.selected != DESKTOP:

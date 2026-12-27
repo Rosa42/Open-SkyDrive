@@ -20,6 +20,7 @@ from screen_control.scene import View
 from screen_control.loop import Controller, parse
 from screen_control.skills import Library, scope_for
 from screen_control.traces import Trails, project
+from screen_control.hybrid import Brief, Continuation, prepare, overlap
 from screen_control.workflow import Flows, Plan, compile_plan
 from freefall.private_dir import ensure_private_dir
 
@@ -203,13 +204,23 @@ class ScreenPanel:
                 if self.stop_event.is_set():
                     self.status.set("已停止匹配")
                 else:
-                    if isinstance(result, Plan):
+                    if isinstance(result, Brief):
+                        self.authorize(flow=Plan(result.first.scope, (result.first,)), brief=result)
+                    elif isinstance(result, Plan):
                         self.authorize(flow=result)
                     else:
                         self.authorize(skill=result)
                 continue
             if kind in ("act", "loop"):
                 self.update_pending()
+                if kind == "loop" and isinstance(result, Continuation):
+                    if not self.closing and not self.stop_event.is_set() and not self.pending:
+                        self.resume()
+                        self.job.set("")
+                        self.status.set(f"首段已核验 · {result.provider} 建议后续步骤，等待复核")
+                        self.authorize(flow=result.tail, continuation=result)
+                        continue
+                    result = "首段已核验，已停止后续执行"
                 if kind == "loop" and not isinstance(result, str):
                     result, notice = result
                     for step in result:
@@ -460,6 +471,7 @@ class ScreenPanel:
         menu = tk.Menu(self.dialog, tearoff=0)
         menu.add_command(label="编排技能流程…", command=lambda: self.job.set("流程 初检 → 等待 Ready → 后续"))
         menu.add_command(label="4B 规划…", command=lambda: self.job.set("规划 初检 然后 后续"))
+        menu.add_command(label="端云协同…", command=lambda: self.job.set("协同 初检 → 后续"))
         for key, cursor, _state in self.flows.open(self.w):
             menu.add_separator()
             menu.add_command(label=f"继续 {key[:7]} · 已核验 {cursor} 步", command=lambda k=key: self.resume_flow(k))
@@ -485,11 +497,12 @@ class ScreenPanel:
         if self.closed or self.busy or self.pending:
             return
         job = self.job.get().strip()
-        if job.startswith(("流程 ", "规划 ")):
+        if job.startswith(("流程 ", "规划 ", "协同 ")):
             self.busy = "skill"
             self.stop_event.clear()
             self.status.set("正在编排技能和等待条件…")
-            self.background("skill", lambda: compile_plan(self.library, scope_for(self.w), job))
+            compiler = prepare if job.startswith("协同 ") else compile_plan
+            self.background("skill", lambda: compiler(self.library, scope_for(self.w), job))
             return
         if job.startswith(("匹配技能", "运行技能")):
             self.busy = "skill"
@@ -502,12 +515,14 @@ class ScreenPanel:
             return
         self.authorize()
 
-    def authorize(self, skill=None, flow=None):
+    def authorize(self, skill=None, flow=None, *, brief=None, continuation=None):
         args = []
         record = self.record_next.get()
         try:
             bound = skill or flow
             if bound:
+                if scope_for(self.w) != bound.scope:
+                    raise Refused("窗口或应用已变化，请重新绑定")
                 for field in bound.slots:
                     answer = simpledialog.askstring(
                         skill.name if skill else "流程参数", f"请输入「{field}」的值", parent=self.dialog
@@ -531,7 +546,18 @@ class ScreenPanel:
             plan = f"技能 {skill.name} v{skill.version}\n" + plan
         if flow:
             plan = f"{flow.title}\n从第 {flow.cursor + 1} 步继续\n" + plan
+        if brief:
+            plan += (
+                "\n\n同时允许向 OpenCode Go · DeepSeek 发送以下内容以规划后续？"
+                f"\n目标「{brief.goal}」\n编号候选 "
+                + "、".join(f"{i} {s}" for i, s in brief.data["skills"].items())
+                + "\n不发送本机输入参数和屏幕。云端失败时用本机 4B。后续需另行确认。"
+            )
+        if continuation:
+            plan = f"首段已核验 · {continuation.provider} 提议的后续操作\n" + plan
         if record:
+            if brief:
+                plan += "\n本次仅录制首段。"
             plan += "\n\n仅本次录制 · 本机保留控件名、期望标签和操作路径，输入值不保存。请确认标签中无私人内容。"
         accepted = messagebox.askyesno(
             "确认自主操作",
@@ -541,10 +567,12 @@ class ScreenPanel:
         )
         if not accepted:
             self.busy = ""
-            self.status.set("已取消，未执行")
+            self.status.set("首段已核验，后续已取消" if continuation else "已取消，未执行")
             return
         self.busy = "loop"
         self.record_next.set(False)
+        if brief:
+            self.job.set("")
         self.hide(clear_screen=False)
         control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
 
@@ -555,7 +583,21 @@ class ScreenPanel:
                 return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
             return control.run(steps, self.view, self.w, self.epoch)
 
+        def prefix():
+            if scope_for(self.w) != brief.first.scope:
+                raise Refused("窗口或应用已变化，未发起协同")
+            control.report("本机先行 · 云端并行规划")
+            return overlap(self.library, brief, execute_steps, self.stop_event, approved=accepted)
+
         def run():
+            if brief:
+                result = prefix()
+                if record:
+                    try:
+                        self.trails.record(self.journal, self.w, steps, result.prefix)
+                    except Exception:
+                        raise Refused("首段已核验，录制失败，请单独指定剩余步骤") from None
+                return result
             receipts = execute_steps()
             notice = ""
             if record:
@@ -564,6 +606,9 @@ class ScreenPanel:
                     notice = " · 轨迹已保存，空闲时整理"
                 except Exception:
                     notice = " · 未保存轨迹，请核对动作回执"
+            if continuation:
+                receipts = continuation.prefix + receipts
+                notice += " · 后续规划 " + continuation.provider
             return receipts, notice
 
         self.dialog.after(220, lambda: self.background("loop", run))
