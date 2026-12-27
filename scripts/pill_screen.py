@@ -4,7 +4,8 @@ import logging
 from queue import Queue
 import threading
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, ttk, simpledialog
+from datetime import datetime
 import uuid
 
 from PIL import Image, ImageTk
@@ -17,6 +18,7 @@ from screen_control.windows import bind, receiver
 from screen_control.worker import dispatch, locate, suggest
 from screen_control.scene import View
 from screen_control.loop import Controller, parse
+from screen_control.skills import Library, scope_for
 from freefall.private_dir import ensure_private_dir
 
 ACTIONS = {
@@ -49,6 +51,7 @@ class ScreenPanel:
         self.w = bind(*app.target)
         ensure_private_dir(DATA, "Freefall screen control")
         self.journal = Journal(DATA / "screen.sqlite3")
+        self.library = Library(DATA / "desktop-skills.db")
         self.epoch = uuid.uuid4().hex
         self.view = View(self.w, self.epoch)
         self.app = app
@@ -109,6 +112,7 @@ class ScreenPanel:
         tk.Label(auto, text="自主操作", bg=d["bg"]).pack(side="left")
         ttk.Entry(auto, textvariable=self.job).pack(side="left", padx=6, fill="x", expand=True)
         self.run_button = self.button(auto, "预览并运行", self.autonomous, True)
+        self.skill_button = self.button(auto, "技能 ▾", self.skill_menu)
         self.canvas = tk.Canvas(d, bg="#202929", highlightthickness=0, cursor="crosshair")
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Button-1>", self.pick)
@@ -179,6 +183,12 @@ class ScreenPanel:
                 continue
             self.busy = ""
             self.show()
+            if kind == "skill" and not isinstance(result, str):
+                if self.stop_event.is_set():
+                    self.status.set("已停止匹配")
+                else:
+                    self.authorize(skill=result)
+                continue
             if kind in ("act", "loop"):
                 self.update_pending()
                 if kind == "loop" and not isinstance(result, str):
@@ -316,11 +326,79 @@ class ScreenPanel:
         self.hide()
         self.dialog.after(220, lambda: self.background("snapshot", lambda: self.view.samples.call((self.seq, True))))
 
+    def skill_menu(self):
+        if self.busy:
+            return
+        try:
+            scope = scope_for(self.w)
+            items = self.library.active(scope)
+            if len(items) > 20:
+                term = simpledialog.askstring("筛选技能", "输入技能关键词", parent=self.dialog)
+                if not term:
+                    return
+                import guide_index
+
+                items = {k: items[k] for k in guide_index.Index(items).search(term)}
+            m = tk.Menu(self.dialog, tearoff=0)
+            m.add_command(label="保存当前步骤为技能…", command=self.save_skill)
+            m.add_separator()
+            for name, version in sorted(set(items.values())):
+                skill = self.library.load(scope, name, version)
+                count, rate, created, last = self.library.stats(skill)
+                success = "暂无" if rate is None else f"{rate:.0%}"
+
+                def date(t):
+                    return datetime.fromtimestamp(t).strftime("%m-%d %H:%M") if t else "暂无"
+
+                title = (
+                    f"{name} v{version} · {count} 次 · 核验成功 {success} · 创建 {date(created)} · 上次 {date(last)}"
+                )
+                m.add_command(label=title, command=lambda n=name: self.job.set("运行技能 " + n))
+            m.tk_popup(self.skill_button.winfo_rootx(), self.skill_button.winfo_rooty() + 28)
+        except Refused as e:
+            self.status.set(str(e))
+
+    def save_skill(self):
+        try:
+            steps = parse(self.job.get().strip())
+            names = simpledialog.askstring(
+                "保存技能", "输入名称，可用逗号附加别名。输入内容将替换为参数，同名保存新版本。", parent=self.dialog
+            )
+            if not names:
+                return
+            name, *aliases = [s.strip() for s in names.replace("，", ",").split(",")]
+            skill = self.library.publish(scope_for(self.w), name, steps, aliases)
+            self.status.set(f"已保存 {skill.name} v{skill.version} · {len(skill.slots)} 个输入参数")
+        except Refused as e:
+            self.status.set(str(e))
+
     def autonomous(self):
         if self.closed or self.busy or self.pending:
             return
+        job = self.job.get().strip()
+        if job.startswith(("匹配技能", "运行技能")):
+            self.busy = "skill"
+            self.stop_event.clear()
+            self.status.set("正在匹配本机技能…")
+            self.background(
+                "skill",
+                lambda: self.library.resolve(scope_for(self.w), job[4:].strip(" ：:"), fuzzy=job.startswith("匹配")),
+            )
+            return
+        self.authorize()
+
+    def authorize(self, skill=None):
+        args = []
         try:
-            steps = parse(self.job.get().strip())
+            if skill:
+                for field in skill.slots:
+                    answer = simpledialog.askstring(skill.name, f"请输入「{field}」的值", parent=self.dialog)
+                    if answer is None:
+                        return
+                    args.append(answer)
+                steps = skill.bind(args)
+            else:
+                steps = parse(self.job.get().strip())
             title = gui.GetWindowText(self.w.hwnd)
         except Refused as e:
             self.status.set(str(e))
@@ -328,6 +406,8 @@ class ScreenPanel:
         self.busy = "confirm"
         self.stop_event.clear()
         plan = "\n".join(f"{i}. {step.summary()}" for i, step in enumerate(steps, 1))
+        if skill:
+            plan = f"技能 {skill.name} v{skill.version}\n" + plan
         accepted = messagebox.askyesno(
             "确认自主操作",
             f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n优先 UIA，必要时按截图操作。Esc 停止。",
@@ -341,9 +421,13 @@ class ScreenPanel:
         self.busy = "loop"
         self.hide(clear_screen=False)
         control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
-        self.dialog.after(
-            220, lambda: self.background("loop", lambda: control.run(steps, self.view, self.w, self.epoch))
-        )
+
+        def run():
+            if skill:
+                return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
+            return control.run(steps, self.view, self.w, self.epoch)
+
+        self.dialog.after(220, lambda: self.background("loop", run))
 
     def ocr(self, automatic=False):
         label = self.name.get().strip()

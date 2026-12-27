@@ -164,7 +164,7 @@ def run(w, path, live, keyboard=False):
         view.close()
 
 
-def pill(w, path):
+def pill(w, path, skill_test=False):
     from unittest.mock import patch
     from pill_ui import Pill, tk
     import pill_screen
@@ -175,12 +175,23 @@ def pill(w, path):
         with (
             patch.object(pill_screen, "DATA", path / "profile"),
             patch.object(pill_screen.messagebox, "askyesno", return_value=True) as approve,
+            patch.object(pill_screen.simpledialog, "askstring", side_effect=["示例窗操作,启动样例", "demo"]),
         ):
             app.target = (w.hwnd, w.pid)
             app.entry.insert(0, "自主 " + TASK)
-            app.run(True)
+            app.run(not skill_test)
             panel = app.screen
             assert panel and panel.w == w and w.klass == CLASS
+            if skill_test:
+                panel.job.set(TASK.replace("demo", "old-value"))
+                panel.save_skill()
+                profile = panel.library
+                scope = pill_screen.scope_for(w)
+                saved = profile.resolve(scope, "启动样例")
+                assert b"old-value" not in profile.path.read_bytes()
+                assert profile.stats(saved)[0] == 0
+                panel.job.set("匹配技能 启动样例操作")
+                panel.run_button.invoke()
             deadline = time.monotonic() + 50
             while time.monotonic() < deadline and (not approve.called or panel.busy):
                 root.update()
@@ -189,6 +200,9 @@ def pill(w, path):
             assert not panel.busy and not panel.pending and approve.call_count == 1
             assert "已核验 3 步" in panel.status.get()
             verify(w)
+            if skill_test:
+                print("Skill v1", profile.stats(saved)[:2])
+                assert profile.stats(saved)[:2] == (1, 1)
             panel.close()
             for th in panel.view.workers:
                 th.join(5)
@@ -203,12 +217,12 @@ def main():
     if sys.argv[1:] == ["--target"]:
         fixture()
         return
-    if sys.argv[1:] not in (["--sense"], ["--live-fixture"], ["--pill"], ["--keyboard"]):
-        raise SystemExit("Use --sense, --pill, --keyboard or --live-fixture")
+    if sys.argv[1:] not in (["--sense"], ["--live-fixture"], ["--pill"], ["--keyboard"], ["--skill"]):
+        raise SystemExit("Use --sense, --pill, --skill, --keyboard or --live-fixture")
     live = sys.argv[1] != "--sense"
     with TemporaryDirectory() as d, target(live) as w:
-        if sys.argv[1] == "--pill":
-            pill(w, Path(d))
+        if sys.argv[1] in ("--pill", "--skill"):
+            pill(w, Path(d), sys.argv[1] == "--skill")
         else:
             run(w, Path(d), live, sys.argv[1] == "--keyboard")
 

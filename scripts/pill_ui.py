@@ -196,6 +196,16 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task.startswith(("运行技能", "匹配技能")):
+            self.look(job=task,live=live)
+            return
+        if task and self.target and self.local_panel.selected != DESKTOP:
+            from local_llama import DATA
+            if (DATA/"desktop-skills.db").is_file():
+                from screen_control.skills import exact_alias
+                if exact_alias(DATA/"desktop-skills.db",self.target,task):
+                    self.look(job="运行技能 "+task,live=live)
+                    return
         if task.startswith(("自主操作", "自主 ")):
             self.look(job=task.removeprefix("自主操作").removeprefix("自主").strip(" ：:"),live=live)
             return
