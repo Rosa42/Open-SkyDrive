@@ -21,6 +21,8 @@
 
 ## 命令行复测
 
+要离线检查调研流程的取消、证据与 Excel 内容，或复测工单中断恢复，见[长程任务与离线回归](long-task-review.md)。这些用例不会调用模型或操作桌面。
+
 在仓库根目录使用 PowerShell，去掉最后一行的 `--execute` 即为离线预览。执行会消耗 OpenCode Go 套餐额度。
 
 ```powershell
