@@ -2,7 +2,7 @@
 
 后续的[总体设计与感知方案对照](system-trade-study.md)用同一组短任务、长任务和事件丢失场景检验了编码轮次的结束判据。
 
-基线为 Open-SkyDrive `develop` 的 `3775f72` 和 openJiuwen [computer-use 的固定版本](https://github.com/openJiuwen-ai/computer-use/tree/0f3daaae03bba12aac3d78c89679f51e3bdda9b2)。三个审查 agent 分别读了两仓的执行、调度、评测代码。本文把从源码推断的风险与实际跑过的用例分开列出。
+基线为 Open-SkyDrive `develop` 的 `9fbf59f` 和 openJiuwen [computer-use 的固定版本](https://github.com/openJiuwen-ai/computer-use/tree/0f3daaae03bba12aac3d78c89679f51e3bdda9b2)。三个审查 agent 分别读了两仓的执行、调度、评测代码。本文把从源码推断的风险与实际跑过的用例分开列出。
 
 **推荐让本地程序保存进度并判定每一步能否继续。** 4B 只选技能、提取工单号、解释当前阻塞点。云端在没有匹配技能或步骤失败时提出新的计划。模型的“已完成”、过期画面和发送成功回执都不能直接触发下一次写入。首次实接优先做只读工单和 CI 查询，再接草稿查询，最后才开放创建草稿。
 

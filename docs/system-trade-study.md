@@ -14,9 +14,9 @@
 
 ### 核对现有能力
 
-- 基线 `develop@8019643` 的 [本机路由](../scripts/local_guides.py#L170) 先匹配显式指南、直接动作，再交给 Qwen。[调研流程](../scripts/research/runner.py) 已并行做云端计划、仓库查询和百度观察，可复用这套并行思路。当前没有通用的后台云端长程规划器。
+- 基线 `develop@370b38d` 的 [本机路由](../scripts/local_guides.py#L170) 先匹配显式指南、直接动作，再交给 Qwen。[调研流程](../scripts/research/runner.py) 已并行做云端计划、仓库查询和百度观察，可复用这套并行思路。当前没有通用的后台云端长程规划器。
 - [工单状态机](../src/freefall/tasks/repair.py) 在 WAIT_AGENT 收到可信 agent.finished 才进入 CHECK_DIFF。随后还要检查 Git、CI、批准和平台草稿。它独立于常驻药丸，可信适配器由调用方提供。
-- 独立分支 `feat/local-state-observer@001717e` 的 `scripts/observer/service.py` 令工作线程以约 3 Hz 更新最新读数，处理过慢时频率会下降。该分支观察 Codex 窗口的 UIA 和图标信号。用户构想的通用 UIA + PP-OCR 常驻融合链路尚待集成。
+- 独立分支 `feat/local-state-observer@a1c14c7` 的 `scripts/observer/service.py` 令工作线程以约 3 Hz 更新最新读数，处理过慢时频率会下降。该分支观察 Codex 窗口的 UIA 和图标信号。用户构想的通用 UIA + PP-OCR 常驻融合链路尚待集成。
 - 同分支 `scripts/observer/state.py` 中，Edge 要求同会话先有至少两帧运行、跨度至少 250 ms，随后至少四帧空闲、跨度至少 950 ms。returned 表示界面恢复空闲，业务结果尚待核验。
 
 ## 2. 要求分配
@@ -72,7 +72,7 @@
 ```powershell
 $dir = ".scratch/book-method/observer"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-git archive --format=tar --output="$dir/observer.tar" 001717e7930e74c4472900ad4239a02b82b30b00 scripts/observer/state.py scripts/observer/__init__.py
+git archive --format=tar --output="$dir/observer.tar" a1c14c7903c2d0f2d6a22b095ef971170554a9ef scripts/observer/state.py scripts/observer/__init__.py
 tar -xf "$dir/observer.tar" -C $dir
 foreach ($lost in 0,1,3,10) {
     .venv\Scripts\python.exe benchmarks\observer_trade_study.py "$dir/scripts" --lost-per-ten $lost

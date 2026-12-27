@@ -1,6 +1,28 @@
 # Open SkyDrive
 
-本仓库基于 [Freefall](https://github.com/walidboulanouar/freefall) 开发 Windows 悬浮控制条，支持本机 Qwen 4B、离线语音转写和操作指南。请先看 [Windows 本机模式与开发说明](本机模式.md)。下方的安装包、徽章和发布链接属于上游项目。
+Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开发 Windows 桌面助手，支持本机 Qwen 4B、离线语音转写、操作指南和端云协同。展开药丸后点 **看屏**，可以在本机预览目标窗口、调用 UIA 控件，或在截图上选点执行键鼠操作。
+
+## 系统设计与开发资料
+
+| 想了解的内容 | 阅读入口 |
+| --- | --- |
+| 系统职责分配、架构与分阶段验收 | [系统工程改造方案](docs/system-engineering-redesign.md) · [17 页 PDF 存档](output/pdf/Open-SkyDrive-System-Design-v1.0.pdf) |
+| 方案取舍与实验依据 | [总体设计评审](docs/system-trade-study.md) · [系统工程 Skill](skills/system-trade-study/SKILL.md) · [资料出处](skills/system-trade-study/references/synthesis.md) |
+| 屏幕感知与操作 | [实时看屏与键鼠兜底](docs/screen-control.md) · [Codex 状态观察](docs/codex-observation.md) |
+| 多步任务、回执和测试 | [长程任务与离线回归](docs/long-task-review.md) · [端云协同与调研](docs/hybrid-research.md) |
+
+## 获取 Windows 开发版
+
+```powershell
+git clone --branch develop https://github.com/Rosa42/Open-SkyDrive.git
+cd Open-SkyDrive
+```
+
+也可以[下载 develop 分支 ZIP](https://github.com/Rosa42/Open-SkyDrive/archive/refs/heads/develop.zip)。直接阅读源码和文档无需安装模型。要在本机运行，请看 [Windows 环境准备](本机模式.md)。仓库不包含虚拟环境、Qwen 权重、语音模型、独立的 PP-OCRv5 环境、个人配置或 API 密钥。
+
+## Freefall 上游项目
+
+下方的安装包、徽章和发布链接属于上游 Freefall。Open SkyDrive 的 Windows 药丸请使用上方开发版。
 
 <h1 align="center">
   <picture>
