@@ -1,5 +1,7 @@
 # Open-SkyDrive 总体设计评审 · 谁来判断一次编码任务已结束
 
+本项试验已纳入[系统工程改造方案 V1.0](system-engineering-redesign.md)。完整的责任分配、三级路由、实施顺序和验收矩阵见该方案。
+
 **决策建议**　保留 3 Hz 后台感知。优先为指定编码会话接入能按轮次查询状态的只读接口，有通知时立即查询，没有通知时用定时查询补漏。界面变化只负责提醒查询。将“编码轮次已结束”和“工单已解决”分成两个判据。现阶段只做了离线方案比较，尚未接入真实事件源。
 
 本评审采用 [system-trade-study](../skills/system-trade-study/SKILL.md)。[原理与出处](../skills/system-trade-study/references/synthesis.md) 包括 NASA 系统工程手册第 4–6 章、五院总体部前期协同实践、JPL 的 K2 任务说明。这里的接口、频率与门限属于产品设计或试验假设。
