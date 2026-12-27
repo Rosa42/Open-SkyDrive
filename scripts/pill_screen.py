@@ -19,6 +19,7 @@ from screen_control.worker import dispatch, locate, suggest
 from screen_control.scene import View
 from screen_control.loop import Controller, parse
 from screen_control.skills import Library, scope_for
+from screen_control.traces import Trails, project
 from screen_control.workflow import Flows, Plan, compile_plan
 from freefall.private_dir import ensure_private_dir
 
@@ -53,6 +54,9 @@ class ScreenPanel:
         ensure_private_dir(DATA, "Freefall screen control")
         self.journal = Journal(DATA / "screen.sqlite3")
         self.library = Library(DATA / "desktop-skills.db")
+        self.trails = Trails(DATA / "desktop-traces.db")
+        self.record_next = tk.BooleanVar(value=False)
+        self.learning = False
         self.flows = Flows(self.library, self.journal)
         self.epoch = uuid.uuid4().hex
         self.view = View(self.w, self.epoch)
@@ -116,6 +120,7 @@ class ScreenPanel:
         self.run_button = self.button(auto, "预览并运行", self.autonomous, True)
         self.skill_button = self.button(auto, "技能 ▾", self.skill_menu)
         self.flow_button = self.button(auto, "流程 ▾", self.flow_menu)
+        self.trace_button = self.button(auto, "轨迹 ▾", self.trace_menu)
         self.canvas = tk.Canvas(d, bg="#202929", highlightthickness=0, cursor="crosshair")
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Button-1>", self.pick)
@@ -125,6 +130,7 @@ class ScreenPanel:
         app.layout(False)
         app.status.set("本机看屏 · 单步控制")
         self.view.start()
+        d.after(3500, self.learn_pending)
         d.after(50, self.poll)
 
     @staticmethod
@@ -181,6 +187,13 @@ class ScreenPanel:
             self.stop_event.set()
         while not self.events.empty():
             kind, result = self.events.get()
+            if kind == "learned":
+                self.learning = False
+                if result is True:
+                    self.trace_button.configure(text="轨迹 · 草稿 ▾")
+                elif isinstance(result, str) and not self.busy:
+                    self.status.set("整理中断，保留本机轨迹")
+                continue
             if kind == "progress":
                 self.app.status.set(result)
                 continue
@@ -198,6 +211,7 @@ class ScreenPanel:
             if kind in ("act", "loop"):
                 self.update_pending()
                 if kind == "loop" and not isinstance(result, str):
+                    result, notice = result
                     for step in result:
                         logging.info(
                             "auto action=%s route=%s source=%s selection_ms=%d elapsed_ms=%d",
@@ -207,7 +221,7 @@ class ScreenPanel:
                             step.selection_ms,
                             step.elapsed_ms,
                         )
-                    result = f"已核验 {len(result)} 步 · " + " → ".join(step.route for step in result)
+                    result = f"已核验 {len(result)} 步 · " + " → ".join(step.route for step in result) + notice
                 elif not isinstance(result, str):
                     logging.info("screen action=%s route=%s status=%s", self.action_id, result.route, result.status)
                     result = result.route + " · " + result.message
@@ -378,6 +392,68 @@ class ScreenPanel:
         except Refused as e:
             self.status.set(str(e))
 
+    def learn_pending(self):
+        if self.closed:
+            return
+        if not self.busy and not self.learning:
+            self.learning = True
+            self.background("learned", self.trails.learn)
+        self.dialog.after(8000, self.learn_pending)
+
+    def trace_menu(self):
+        if self.busy:
+            return
+        try:
+            drafts = self.trails.drafts(scope_for(self.w))
+        except Refused as e:
+            self.status.set(str(e))
+            return
+        menu = tk.Menu(self.dialog, tearoff=0)
+        menu.add_checkbutton(label="仅记录下一次自主任务（本机）", variable=self.record_next)
+        menu.add_separator()
+        if not drafts:
+            menu.add_command(label="暂无草稿 · 空闲时自动整理", state="disabled")
+        for draft in drafts:
+            menu.add_command(
+                label=f"审核 {draft.name} · {draft.count} 次", command=lambda d=draft: self.review_draft(d)
+            )
+        self.trace_button.configure(text="轨迹 ▾")
+        menu.tk_popup(self.trace_button.winfo_rootx(), self.trace_button.winfo_rooty() + 28)
+
+    def review_draft(self, draft):
+        if self.busy:
+            return
+        summary = "\n".join(
+            s.summary()
+            if s.kind == "invoke"
+            else ("填写" if s.kind == "set" else "键入") + f"「{s.label}」← 运行时参数"
+            for s in draft.steps
+        )
+        answer = messagebox.askyesnocancel(
+            "复核本机轨迹",
+            f"{draft.scope} · {draft.count} 次\n\n{summary}\n\n是 · 命名并发布到本机\n否 · 丢弃草稿及样本\n取消 · 保留待审",
+            default="cancel",
+            parent=self.dialog,
+        )
+        if answer is None:
+            return
+        if not answer:
+            if messagebox.askyesno("丢弃草稿", "确认移除这组本机样本？", default="no", parent=self.dialog):
+                self.trails.discard(draft)
+            return
+        name = simpledialog.askstring(
+            "发布本机技能", "确认技能名称，不能覆盖已有技能", initialvalue=draft.name, parent=self.dialog
+        )
+        if not name:
+            return
+        try:
+            if scope_for(self.w) != draft.scope:
+                raise Refused("应用已变化")
+            skill = self.trails.publish(self.library, draft, name, approved=answer)
+            self.status.set(f"已发布 {skill.name} v{skill.version} · 可从技能菜单运行")
+        except Refused as e:
+            self.status.set(str(e))
+
     def flow_menu(self):
         if self.busy:
             return
@@ -428,6 +504,7 @@ class ScreenPanel:
 
     def authorize(self, skill=None, flow=None):
         args = []
+        record = self.record_next.get()
         try:
             bound = skill or flow
             if bound:
@@ -441,6 +518,8 @@ class ScreenPanel:
                 steps = bound.bind(args)
             else:
                 steps = parse(self.job.get().strip())
+            if record:
+                project(steps)
             title = gui.GetWindowText(self.w.hwnd)
         except Refused as e:
             self.status.set(str(e))
@@ -452,6 +531,8 @@ class ScreenPanel:
             plan = f"技能 {skill.name} v{skill.version}\n" + plan
         if flow:
             plan = f"{flow.title}\n从第 {flow.cursor + 1} 步继续\n" + plan
+        if record:
+            plan += "\n\n仅本次录制 · 本机保留控件名、期望标签和操作路径，输入值不保存。请确认标签中无私人内容。"
         accepted = messagebox.askyesno(
             "确认自主操作",
             f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n优先 UIA，必要时按截图操作。Esc 停止。",
@@ -463,15 +544,27 @@ class ScreenPanel:
             self.status.set("已取消，未执行")
             return
         self.busy = "loop"
+        self.record_next.set(False)
         self.hide(clear_screen=False)
         control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
 
-        def run():
+        def execute_steps():
             if flow:
                 return self.flows.run(self.w, flow, args, control, self.view, self.epoch)
             if skill:
                 return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
             return control.run(steps, self.view, self.w, self.epoch)
+
+        def run():
+            receipts = execute_steps()
+            notice = ""
+            if record:
+                try:
+                    self.trails.record(self.journal, self.w, steps, receipts)
+                    notice = " · 轨迹已保存，空闲时整理"
+                except Exception:
+                    notice = " · 未保存轨迹，请核对动作回执"
+            return receipts, notice
 
         self.dialog.after(220, lambda: self.background("loop", run))
 

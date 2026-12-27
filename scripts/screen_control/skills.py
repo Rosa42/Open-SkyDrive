@@ -110,7 +110,7 @@ class Library:
     def connect(self):
         return sqlite3.connect(self.path, timeout=2)
 
-    def publish(self, scope, name, steps, aliases=()):
+    def publish(self, scope, name, steps, aliases=(), *, new_only=False):
         try:
             terms = {norm(check_name(safe_field(a))) for a in (name, *aliases)}
         except LocalError as exc:
@@ -124,6 +124,8 @@ class Library:
                 (scope, name),
             ).fetchone()
             version = row[0] if row else 0
+            if row and new_only:
+                raise Refused("已有同名技能，请换一个名字")
             if not row or row[1] != body:
                 version += 1
                 db.execute("INSERT INTO revision VALUES (?,?,?,?,?)", (scope, name, version, body, time.time()))
