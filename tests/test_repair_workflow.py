@@ -14,6 +14,7 @@ from threading import Barrier
 import pytest
 
 from freefall.tasks.repair import Receipt, RepairJournal, Scope
+from freefall.tasks.repair_git import Checkout, Unconfirmed
 
 
 SCOPE = Scope("r1", "BUG-42", "v3", "example/ui", "fix/42", "develop", "codex-42", "turn-1", "full")
@@ -319,17 +320,26 @@ def test_repair_in_disposable_git_repository(journal, tmp_path):
     git("add", "counter.py", "check.py")
     git("commit", "-m", "Reproduce BUG-42")
     base = git("rev-parse", "HEAD")
+    checkout = Checkout(SCOPE.repo, repo)
+    with pytest.raises(Unconfirmed, match="different branch"):
+        checkout.reconcile(journal, SCOPE)
     git("switch", "-c", SCOPE.branch)
-    claim = journal.apply(SCOPE, replace(READY, head=base))
+    with pytest.raises(Unconfirmed, match="not allocated"):
+        Checkout("other/project", repo).reconcile(journal, SCOPE)
+    claim = checkout.reconcile(journal, SCOPE)
     assert claim.intent == "start_agent"
+    assert claim.state.base == base and checkout.reconcile(journal, SCOPE) is None
     before = test_program()
     assert before.returncode == 1 and b"AssertionError" in before.stderr
     code.write_text("def count(items): return len(items)\n", encoding="utf8")
+    with pytest.raises(Unconfirmed, match="uncommitted"):
+        checkout.head(SCOPE)
     git("commit", "-am", "Fix BUG-42")
     assert journal.apply(SCOPE, FINISHED).state.phase == "CHECK_DIFF"
     head = git("rev-parse", "HEAD")
     assert git("diff", "--name-only", base, head) == "counter.py"
-    assert journal.apply(SCOPE, replace(DIFF, head=head)).state.phase == "TEST"
+    assert checkout.reconcile(journal, SCOPE).state.phase == "TEST"
+    assert journal.read(SCOPE.run).head == head
     after = test_program()
     assert after.returncode == 0, after.stderr
     for receipt in (GREEN, APPROVE, ABSENT):

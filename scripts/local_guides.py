@@ -1,5 +1,7 @@
 """Qwen proposes actions. Only reviewed allowlisted operations can be dispatched."""
 from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import subprocess
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import local_llama as llama
+import guide_index
 from local_llama import LocalError
 import pill_browser as browser
 
@@ -119,6 +122,25 @@ def check_name(name):
     return name.strip()
 
 
+@lru_cache(maxsize=1)
+def _catalog(path, version):
+    saved = read_guides()
+    return saved, guide_index.Index(saved)
+
+
+def catalog():
+    try:
+        info = FILE.stat()
+    except FileNotFoundError:
+        return {}, guide_index.Index(())
+    return _catalog(FILE, (info.st_ino, info.st_size, info.st_mtime_ns))
+
+
+def revision(steps):
+    encoded = json.dumps([vars(step) for step in steps], sort_keys=True).encode()
+    return hashlib.sha256(encoded).hexdigest()[:12]
+
+
 def save_guide(name, steps):
     name = check_name(name)
     llama.prepare()
@@ -180,6 +202,15 @@ def plan(task):
         return "指南 · " + name, steps
     if RISK.search(task) or re.search(r"别打开|不要|禁止|无需|不用打开", task):
         raise LocalError("本地模式不支持这个操作，未执行。")
+    if task.startswith("匹配指南"):
+        query = task[4:].strip(" ：:。！？")
+        saved, index = catalog()
+        candidates = index.search(query)
+        name = query if query in saved else guide_index.select(query, candidates)
+        # Keep immutable steps from the same catalog even if a guide is
+        # re-published while Qwen is selecting, or between preview and run.
+        steps = saved[name]
+        return f"指南 · {name} · {revision(steps)}", steps
     clauses = browser.split_search(task)
     if clauses:
         first, second = clauses

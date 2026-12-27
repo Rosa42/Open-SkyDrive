@@ -100,15 +100,25 @@ class LocalPanel:
         if self.app.busy:
             return
         try:
-            saved = guides.read_guides()
+            saved,index = guides.catalog()
         except LocalError as e:
             self.app.note.set(str(e))
             return
         if not saved:
             self.app.note.set("点击「记录步骤」，执行任务后点「保存指南」，即可在这里选择。")
             return
+        names = saved.keys()
+        if len(saved)>20:
+            query=simpledialog.askstring("我的指南","输入指南名称或关键词",parent=self.app.root)
+            if not query:
+                return
+            names=index.search(query.strip())
+            if not names:
+                self.app.note.set("没有匹配的指南，可换关键词或点击「看屏」。")
+                return
         menu = tk.Menu(self.frame, tearoff=0, font=("Microsoft YaHei UI",-13))
-        for name, steps in saved.items():
+        for name in names:
+            steps=saved[name]
             menu.add_command(label=f"{name}    ·    {len(steps)} 步", command=lambda n=name:self.fill(n))
         menu.tk_popup(self.library.winfo_rootx(), self.library.winfo_rooty()+self.library.winfo_height())
 
