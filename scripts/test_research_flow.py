@@ -131,6 +131,7 @@ class ResearchFlow(unittest.TestCase):
 
     def test_cancelled_panel_can_recover_finished_file_without_finishing_a_new_task(self):
         panel = LocalPanel.__new__(LocalPanel)
+        panel.perception = Mock()
         panel.serial, panel.events = 2, Queue()
         panel.app, panel.reports_btn = Mock(busy=False), Mock()
         panel.last_report = None

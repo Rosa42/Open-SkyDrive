@@ -26,6 +26,7 @@ QUICK = [
 ]
 FULL = [
     REPAIR,
+    "scripts/test_observer.py",
     "scripts/test_guide_index.py",
     "scripts/test_screen_control.py",
     "tests/test_windows_input.py",
