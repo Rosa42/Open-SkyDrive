@@ -11,6 +11,7 @@ from tkinter import messagebox, simpledialog
 import local_guides as guides
 from local_llama import LocalError, DATA, prepare
 import pill_browser
+from observer.panel import Perception
 
 BG = "#f8f8f8"
 GREEN = "#087e63"
@@ -33,6 +34,7 @@ class LocalPanel:
         self.switch.pack(side="left")
         self.library = self.button("我的指南 ▾", self.choose)
         self.record_btn = self.button("记录步骤", self.toggle_record)
+        self.perception = Perception(self)
 
     def log(self, event, **fields):
         # Metadata only, in the same directory as the existing pill diagnostics.
@@ -70,7 +72,7 @@ class LocalPanel:
         self.app.privacy.set("本机推理 · 访问网站或搜索时浏览器会联网" if local
                              else "云端模式 · 非快捷任务会发屏幕与指令给 OpenCode Go")
         self.app.note.set("可试「先打开计算器，再打开记事本」" if local else "已切换至 DeepSeek 桌面操作")
-        for button in [self.library, self.record_btn]:
+        for button in [self.library, self.record_btn, self.perception.button]:
             button.configure(state="normal" if local else "disabled")
 
     def choose(self):
@@ -125,6 +127,7 @@ class LocalPanel:
         self.record_btn.configure(text="记录步骤")
 
     def cancel(self, stopped=True):
+        self.perception.cancel()
         self.log("local.end", stopped=stopped)
         self.log_path = None
         self.serial += 1
@@ -169,6 +172,7 @@ class LocalPanel:
         self.app.note.set(message)
 
     def poll(self):
+        self.perception.poll()
         while not self.events.empty():
             key, task, live, source, steps, error = self.events.get()
             if key != self.serial:
@@ -188,6 +192,9 @@ class LocalPanel:
             if self.record is not None and len(self.record) + len(steps) > guides.MAX_STEPS:
                 self.finish("超出 6 步，请先保存本次指南。")
                 continue
+            if self.record and steps[0].action == guides.WAIT:
+                self.finish("等待 Codex 只能作为已记录指南的第一步。")
+                continue
             quick = (source == "本机快捷" and len(steps)==1 and self.app.quick.get()
                      and pill_browser.remaining() and pill_browser.destination(task) == steps[0].url())
             if not quick and not messagebox.askyesno("确认本机操作 · "+source,
@@ -204,6 +211,9 @@ class LocalPanel:
         if key != self.serial:
             return
         step = steps[i]
+        if step.action == guides.WAIT:
+            self.perception.start(follow=(key,steps))
+            return
         self.app.status.set(f"本机执行中 · {i+1}/{len(steps)}")
         self.app.note.set(step.label()[:68])
         try:
@@ -219,4 +229,5 @@ class LocalPanel:
         if i+1 < len(steps):
             self.pending = self.app.root.after(950, lambda:self.perform(key,steps,i+1))
         else:
-            self.finish(f"已向系统提交 {len(steps)} 步，请确认应用或网页是否打开。")
+            count = len(steps) - int(steps[0].action == guides.WAIT)
+            self.finish(f"已向系统提交 {count} 步，请确认应用或网页是否打开。")

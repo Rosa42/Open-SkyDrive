@@ -15,6 +15,7 @@ APPS = {"记事本": "notepad.exe", "计算器": "calc.exe"}
 PAGES = {key: value for key, value in browser.SITES.items() if key not in ("浏览器", "google", "bing")}
 SEARCH = {engine + "搜索": value for engine, value in browser.ENGINES.items()}
 ACTIONS = [*APPS, *PAGES, *SEARCH]
+WAIT = "等待Codex空闲"
 MAX_STEPS = 6
 FILE = llama.DATA / "guides.json"
 SENSITIVE = re.compile(r"[\x00-\x1f\x7f]|密码|口令|密钥|验证码|令牌|api.?key|token|sk-|password|secret", re.I)
@@ -38,7 +39,7 @@ class Step:
     query: str = ""
 
     def __post_init__(self):
-        if not isinstance(self.action, str) or self.action not in ACTIONS or not isinstance(self.query, str):
+        if not isinstance(self.action, str) or self.action not in [*ACTIONS, WAIT] or not isinstance(self.query, str):
             raise LocalError("指令中有不支持的操作。")
         if self.action in SEARCH:
             if not self.query.strip() or len(self.query) > 160 or SENSITIVE.search(self.query):
@@ -47,17 +48,23 @@ class Step:
             raise LocalError("打开应用或网站时不能附带参数。")
 
     def label(self):
+        if self.action == WAIT:
+            return "等 Codex 从运行回到空闲（读取按钮及其局部图像，不代表任务成功）"
         if self.action in SEARCH:
             return f"{self.action}「{self.query}」"
         return "打开 " + ("GitHub" if self.action == "github" else self.action)
 
     def url(self):
+        if self.action == WAIT:
+            raise LocalError("等待步骤没有网址。")
         if self.action in SEARCH:
             base, key = SEARCH[self.action]
             return base + "?" + urlencode({key:self.query})
         return PAGES.get(self.action)
 
     def launch(self):
+        if self.action == WAIT:
+            raise LocalError("等待步骤必须由感知模块处理。")
         if self.action in APPS:
             path = Path(os.environ["SystemRoot"]) / "System32" / APPS[self.action]
             subprocess.Popen([str(path)], cwd=path.parent, shell=False)
@@ -86,6 +93,8 @@ def validate(items, task=None):
                 raise LocalError("搜索词含有后续操作，已停止。请分步操作。")
             if step.query not in task:
                 raise LocalError("搜索词和原指令不一致，请明确搜索词。")
+        if step.action == WAIT and (task is not None or result):
+            raise LocalError("等待 Codex 只能由明确指令指定，并且必须是第一步。")
         result.append(step)
     if task is not None:
         # An ambiguous inference must not quietly substitute a different site.
@@ -171,6 +180,23 @@ def plan(task):
     task = task.strip()
     if not task or len(task)>400 or SENSITIVE.search(task):
         raise LocalError("请使用不含敏感信息的简短指令。")
+    wait = re.fullmatch(r"(?:等|等待)\s*Codex\s*(?:回到|恢复)?空闲(?:[，, ]*(?:以后|之后|后|然后|再)[，, ]*(?:再)?(.+?))?[。！？]?", task, re.I)
+    if wait:
+        follow = wait[1]
+        steps = ()
+        if follow:
+            follow = follow.strip()
+            if re.fullmatch(r"(?:运行|执行|使用)指南[ ：:]*[\w -]{1,24}", follow):
+                steps = plan(follow)[1]
+            else:
+                app = re.fullmatch(r"(?:打开|启动)\s*(记事本|计算器)", follow)
+                step = Step(app[1]) if app else direct(follow)
+                if not step or step.query:
+                    raise LocalError("等待后请指定已有指南、应用或网站首页。")
+                steps = (step,)
+        return "界面等待", validate([vars(s) for s in (Step(WAIT), *steps)])
+    if re.search(r"(?:等|待|完成|结束).*codex|codex.*(?:空闲|完成|结束)",task,re.I):
+        raise LocalError("请用「等待 Codex 空闲后运行指南 名称」。空闲无法证明任务成功。")
     match = re.fullmatch(r"(?:运行|使用|执行|按)?指南[ ：:]*([^。！？]+)[。！？]?", task)
     if match:
         name = match[1].strip()
