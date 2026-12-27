@@ -516,6 +516,29 @@ def test_backend_factory_selects_by_platform():
     assert isinstance(make_input_backend(True), WindowsBackend)
 
 
+@pytest.mark.parametrize(
+    "prefix",
+    ["中" * 18, "中" * 19, "中" * 20, "😀" + "中" * 17, "中" * 39],
+    ids=["18", "19", "20", "surrogate-19", "39"],
+)
+def test_one_return_across_chunk_boundary(monkeypatch, prefix):
+    from freefall.act import windows as W
+    from freefall.act.events import OSEvent, type_chunks
+
+    dispatched = []
+    b = W.WindowsBackend.__new__(W.WindowsBackend)
+    b._user32 = SimpleNamespace(MapVirtualKeyW=lambda vk, mode: 0x1C)
+    b._dispatch = dispatched.extend
+    monkeypatch.setattr(W.time, "sleep", lambda _: None)
+    text = prefix + "\r\n尾"
+    chunks = type_chunks(text)
+    assert "".join(chunks) == text
+    for chunk in chunks:
+        b.post(OSEvent("unicode", text=chunk))
+    keys = [d.ki.dwFlags for d in dispatched if d.ki.wVk == W.VK_NAMES["return"]]
+    assert keys == [0, W.KEYEVENTF_KEYUP]
+
+
 def test_unicode_newlines_and_tabs_use_virtual_keys(monkeypatch):
     from freefall.act import windows as W
     from freefall.act.events import OSEvent

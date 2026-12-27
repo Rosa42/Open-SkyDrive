@@ -238,18 +238,25 @@ class LocalPanel:
                 self.events.put((key, None, True, "failed", {}, "调研出错 · " + type(exc).__name__))
         threading.Thread(target=work, daemon=True).start()
 
+    def remember_report(self, path):
+        self.last_report = path
+        self.reports_btn.pack(side="right", padx=(5, 0))
+
     def research_event(self, stage, meta, error):
         self.log("research." + stage, **{k: v for k, v in meta.items() if k != "path"})
         if error:
             self.finish(error)
         elif stage == "done":
-            self.last_report = meta["path"]
-            self.reports_btn.pack(side="right", padx=(5, 0))
+            self.remember_report(meta["path"])
             source = "百度与 GitHub" if meta["matched"] else "仅 GitHub，未读到百度页"
             self.finish(f"已生成 Excel · {meta['rows']} 条 · {source}。点「报告」查看。")
         else:
-            label = {"search": "百度搜索与云端规划", "verify": "核对公开仓库",
-                     "summarize": "DeepSeek 整理资料", "export": "写入并校验 Excel"}.get(stage)
+            label = {
+                "search": "百度搜索与云端规划",
+                "verify": "核对公开仓库",
+                "summarize": "DeepSeek 整理资料",
+                "export": "写入并校验 Excel",
+            }.get(stage)
             if label:
                 self.app.status.set("端云协同 · " + label)
 
@@ -263,6 +270,18 @@ class LocalPanel:
         while not self.events.empty():
             key, task, live, source, steps, error = self.events.get()
             if key != self.serial:
+                # A stopped run may have published just before the UI invalidated
+                # its serial. Recover only that receipt, never complete another run.
+                if (
+                    task is None
+                    and key + 1 == self.serial
+                    and not self.app.busy
+                    and source == "done"
+                    and not error
+                    and steps["path"].is_file()
+                ):
+                    self.remember_report(steps["path"])
+                    self.app.note.set("停止前已生成 Excel，点「报告」查看。")
                 continue
             if task is None:
                 self.research_event(source, steps, error)

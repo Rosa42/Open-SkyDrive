@@ -100,6 +100,10 @@ def _clusters(text: str) -> list[str]:
         j = i + 1
         while j < n:
             ch = text[j]
+            # Windows folds CRLF to a single Return within each posted chunk.
+            if text[j - 1] == "\r" and ch == "\n":
+                j += 1
+                break
             if (
                 ch == _JOINER
                 or ch in _VARIATION

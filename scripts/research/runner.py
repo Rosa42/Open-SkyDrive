@@ -11,9 +11,16 @@ from .cloud import Cloud
 
 
 async def collect(request, cloud, stopped, report):
+    def checkpoint(stage=None, **meta):
+        if stage and not stopped.is_set():
+            report(stage, **meta)
+        if stopped.is_set():
+            raise LocalError("已停止。")
+
     step = Step("百度搜索", request.query)
-    report("search")
+    checkpoint("search")
     step.launch()
+    checkpoint()
     async with httpx.AsyncClient(
         timeout=9, limits=httpx.Limits(max_connections=5), headers={"User-Agent": "Open-SkyDrive/0.3 research"}
     ) as client:
@@ -29,19 +36,21 @@ async def collect(request, cloud, stopped, report):
         term, primary, (matched, hints) = await asyncio.gather(
             cloud.plan(request), sources.metadata(client, request.project), observe()
         )
-        report("verify", matched=matched, hints=len(hints))
+        checkpoint("verify", matched=matched, hints=len(hints))
         docs = await sources.evidence(client, request, primary, term, hints)
+    checkpoint()
     if not docs:
         raise LocalError("未获取到可核验的 GitHub 文档，请检查网络、公开仓库名或接口限额。")
-    report("summarize", documents=len(docs))
+    checkpoint("summarize", documents=len(docs))
     rows = await cloud.summarize(request, docs)
-    report("export", rows=len(rows))
+    checkpoint("export", rows=len(rows))
     status = (
         f"已读取百度结果页，提取到 {len(hints)} 个相关仓库线索，另查 GitHub 公开文档。"
         if matched
         else "已请求打开百度，未确认读到结果页。清单依据 GitHub 公开文档生成。"
     )
     content = excel.render(request, docs, rows, step.url(), status, term)
+    checkpoint()
     return excel.publish(content, stopped), matched, len(rows)
 
 
@@ -58,9 +67,11 @@ def run(request, stopped, report):
             try:
                 while not task.done() and not stopped.is_set():
                     await asyncio.wait([task], timeout=0.1)
-                if stopped.is_set():
-                    raise LocalError("已停止。")
-                return task.result()
+                # Once the file was renamed its receipt wins a concurrent stop.
+                # Reading the result also consumes any completed task exception.
+                if task.done():
+                    return task.result()
+                raise LocalError("已停止。")
             finally:
                 stopped.set()
                 if not task.done():

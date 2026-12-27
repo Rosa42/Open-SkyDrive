@@ -160,10 +160,10 @@ BIND = re.compile(
 # The Linux client in Background: pointer and key commands are refused.
 ELEMENT_ONLY = re.compile(r"background mode on Linux acts on elements only", re.I)
 CAPTURE = re.compile(r"capture: |could not capture|no frame from the compositor|0x8007", re.I)
-# An answer saying a part was left undone, in English or French.
+# An answer saying a part was left undone, in English, French or Chinese.
 NOT_DONE = re.compile(
     r"\b(didn't|did not|failed|not found|no app|doesn't exist|does not exist|left undone|skipped|"
-    r"pas pu|impossible|introuvable|n'existe pas|échoué|pas trouvé)\b",
+    r"pas pu|impossible|introuvable|n'existe pas|échoué|pas trouvé)\b|未能|未完成|未成功|失败|无法|没能",
     re.I,
 )
 
@@ -534,11 +534,12 @@ def score_parts(case: dict, leaf, answer: str, said=None) -> list[dict]:
 
     text = (answer or "").lower()
     # Named means reported as not done: the part's words and a word saying it failed.
-    said_failed = bool(CANNOT.search(text) or NOT_DONE.search(text))
+    clauses = re.split(r"[。！？!?;\n；]+|\.(?=\s|$)|\b(?:but|however|mais)\b|但(?:是)?|不过", text)
+    failures = [clause for clause in clauses if CANNOT.search(clause) or NOT_DONE.search(clause)]
     out = []
     for part in case.get("parts") or []:
         done = part["check"] is not None and vocab.evaluate(part["check"], leaf, said)
-        named = said_failed and any(w.lower() in text for w in part["named_by"])
+        named = any(w.lower() in clause for clause in failures for w in part["named_by"])
         out.append({"name": part["name"], "done": bool(done), "named": bool(named) and not done})
     return out
 
@@ -555,8 +556,16 @@ def counts(records: list[dict]) -> dict:
     failed = [r for r in records if not r["outcome"]["passed"]]
     main = Counter(r["outcome"]["cause"] for r in failed)
     anyc = Counter(c for r in failed for c in r["outcome"]["causes"])
+    # A candid partial report can pass the compound-case rubric while its
+    # end-state check failed. Keep both views, including missing checks.
+    # Old logs may only have a rubric pass. classify() infers a value for
+    # those for compatibility, but no independent end-state check is known.
+    strict = [r.get("check_passed") if r["outcome"].get("cause") != "harness" else None for r in records]
     return {
         "cases": len(records),
+        "strict_passed": strict.count(True),
+        "strict_unknown": strict.count(None),
+        "reported_incomplete_parts": sum(p["named"] for r in records for p in (r.get("parts") or [])),
         "passed": sum(1 for r in records if r["outcome"]["passed"]),
         "claims": dict(Counter(r["outcome"]["claim"] for r in records)),
         "false_done": anyc.get("false_done", 0),
