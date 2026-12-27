@@ -3,7 +3,6 @@ import ctypes
 import os
 from pathlib import Path
 import subprocess
-import sys
 import threading
 import tkinter as tk
 from tkinter import messagebox
@@ -11,7 +10,7 @@ from queue import Queue
 from PIL import Image, ImageDraw, ImageTk
 import pill_browser
 from pill_voice import Voice
-from pill_local_ui import LocalPanel
+from pill_local_ui import DESKTOP, LocalPanel
 from pill_focus import api, external, owner, STOP
 
 BASE = Path(__file__).resolve().parents[1]
@@ -139,7 +138,7 @@ class Pill:
         self.partial=""
 
     def stop(self):
-        if self.local_panel.local.get() and self.busy:
+        if self.local_panel.selected != DESKTOP and self.busy:
             self.local_panel.cancel()
         self.voice.stop.set()
         if self.listening and self.partial:
@@ -175,7 +174,7 @@ class Pill:
         if not task:
             self.note.set("请先输入指令或点击麦克风")
             return
-        if self.local_panel.local.get():
+        if self.local_panel.selected != DESKTOP:
             self.local_panel.run(task, live)
             return
         local = bool(pill_browser.destination(task))

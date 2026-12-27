@@ -66,7 +66,12 @@ def _target(task):
 
 
 def has_followup(query):
-    return bool(_FOLLOWUP.search(query))
+    return bool(_FOLLOWUP.search(query)) or wants_report(query)
+
+
+def wants_report(task):
+    return bool(re.search(r"excel|xlsx", task, re.I)
+                and re.search(r"调研|汇总|整理|导出|生成|写入|保存为|做成|制作|表单给我", task))
 
 
 def split_search(task):

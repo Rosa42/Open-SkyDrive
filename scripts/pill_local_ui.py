@@ -1,6 +1,7 @@
 """Local mode for the desktop pill. Plans are data; only this UI can approve a run."""
 from datetime import datetime
 import json
+import os
 from queue import Queue
 import threading
 import time
@@ -11,15 +12,19 @@ from tkinter import messagebox, simpledialog
 import local_guides as guides
 from local_llama import LocalError, DATA, prepare
 import pill_browser
+import research
 
 BG = "#f8f8f8"
 GREEN = "#087e63"
+LOCAL, HYBRID, DESKTOP = "本机 Qwen 4B", "端云协同", "云端桌面"
 
 
 class LocalPanel:
     def __init__(self, app):
         self.app = app
-        self.local = tk.BooleanVar(value=True)
+        self.selected = LOCAL
+        self.research_stop = None
+        self.last_report = None
         self.events = Queue()
         self.serial = 0
         self.pending = None
@@ -28,11 +33,17 @@ class LocalPanel:
         self.log_path = None
         self.frame = tk.Frame(app.panel, bg=BG)
         self.frame.pack(fill="x", pady=(0,7))
-        self.switch = tk.Checkbutton(self.frame, text="本机 Qwen 4B", bg=BG, fg=GREEN, padx=0,
-                        variable=self.local, command=self.mode, font=("Microsoft YaHei UI", -13, "bold"))
+        self.switch = tk.Menubutton(self.frame, text=LOCAL + " ▾", bg=BG, fg=GREEN, padx=0,
+                        cursor="hand2", font=("Microsoft YaHei UI", -13, "bold"))
+        menu = tk.Menu(self.switch, tearoff=0, font=("Microsoft YaHei UI", -13))
+        for option in (LOCAL, HYBRID, DESKTOP):
+            menu.add_command(label=option, command=lambda value=option: self.mode(value))
+        self.switch.configure(menu=menu)
         self.switch.pack(side="left")
         self.library = self.button("我的指南 ▾", self.choose)
         self.record_btn = self.button("记录步骤", self.toggle_record)
+        self.reports_btn = self.button("报告", self.show_reports)
+        self.reports_btn.pack_forget()
 
     def log(self, event, **fields):
         # Metadata only, in the same directory as the existing pill diagnostics.
@@ -60,18 +71,30 @@ class LocalPanel:
         button.pack(side="right", padx=(5,0))
         return button
 
-    def mode(self):
+    def mode(self, selected=LOCAL):
         if self.app.busy or self.record is not None:
-            self.local.set(not self.local.get())
             self.app.note.set("请先结束当前任务或保存正在记录的步骤。")
             return
+        self.selected = selected
+        self.switch.configure(text=selected + " ▾")
         self.preview = None
-        local = self.local.get()
+        local = selected != DESKTOP
         self.app.privacy.set("本机推理 · 访问网站或搜索时浏览器会联网" if local
                              else "云端模式 · 非快捷任务会发屏幕与指令给 OpenCode Go")
         self.app.note.set("可试「先打开计算器，再打开记事本」" if local else "已切换至 DeepSeek 桌面操作")
+        if selected == HYBRID:
+            self.app.privacy.set("简单任务留本机 · 调研只发送关键词和公开资料，不发截图")
+            self.app.note.set("可试「百度搜索 OpenSkydive 开源插件，汇总成 Excel」")
         for button in [self.library, self.record_btn]:
             button.configure(state="normal" if local else "disabled")
+
+    def show_reports(self):
+        if self.app.busy:
+            return
+        try:
+            os.startfile(self.last_report.parent)
+        except OSError:
+            self.app.note.set("无法打开报告目录。")
 
     def choose(self):
         if self.app.busy:
@@ -125,6 +148,9 @@ class LocalPanel:
         self.record_btn.configure(text="记录步骤")
 
     def cancel(self, stopped=True):
+        if self.research_stop:
+            self.research_stop.set()
+            self.research_stop = None
         self.log("local.end", stopped=stopped)
         self.log_path = None
         self.serial += 1
@@ -139,6 +165,21 @@ class LocalPanel:
         app = self.app
         if app.busy:
             return
+        if pill_browser.wants_report(task):
+            if self.selected != HYBRID:
+                app.note.set("本机模式不会联网调研。请从左上角选择「端云协同」。")
+                return
+            if self.record is not None:
+                app.note.set("调研不会录入指南，请先结束步骤记录。")
+                return
+            try:
+                request = research.recognize(task)
+            except LocalError as exc:
+                app.note.set(str(exc))
+                return
+            if request:
+                self.start_research(request, live)
+                return
         self.serial += 1
         key = self.serial
         self.log("local.start", chars=len(task), mode="live" if live else "preview")
@@ -162,6 +203,56 @@ class LocalPanel:
         else:
             threading.Thread(target=prepare,daemon=True).start()
 
+    def start_research(self, request, live):
+        app = self.app
+        if not live:
+            app.note.set("仅预览，未联网。点击「执行」开始调研。")
+            messagebox.showinfo("端云协同 · 预览", request.preview(), parent=app.root)
+            return
+        if not messagebox.askyesno("端云协同 · 调研", request.preview() + "\n\n执行并在本机保存新文件吗？",
+                                   default="no", parent=app.root):
+            app.note.set("已取消，未联网")
+            return
+        self.serial += 1
+        key = self.serial
+        stopped = self.research_stop = threading.Event()
+        self.preview = None
+        self.log("local.start", mode="research")
+        app.busy = True
+        app.layout(True)
+        app.entry.configure(state="readonly")
+        app.status.set("端云协同 · 正在启动")
+        app.note.set("读取公开资料，点红色按钮可停止。")
+
+        def report(stage, **meta):
+            self.events.put((key, None, True, stage, meta, None))
+
+        def work():
+            try:
+                from research.runner import run
+                path, matched, rows = run(request, stopped, report)
+                report("done", path=path, matched=matched, rows=rows)
+            except LocalError as exc:
+                self.events.put((key, None, True, "failed", {}, str(exc)))
+            except Exception as exc:
+                self.events.put((key, None, True, "failed", {}, "调研出错 · " + type(exc).__name__))
+        threading.Thread(target=work, daemon=True).start()
+
+    def research_event(self, stage, meta, error):
+        self.log("research." + stage, **{k: v for k, v in meta.items() if k != "path"})
+        if error:
+            self.finish(error)
+        elif stage == "done":
+            self.last_report = meta["path"]
+            self.reports_btn.pack(side="right", padx=(5, 0))
+            source = "百度与 GitHub" if meta["matched"] else "仅 GitHub，未读到百度页"
+            self.finish(f"已生成 Excel · {meta['rows']} 条 · {source}。点「报告」查看。")
+        else:
+            label = {"search": "百度搜索与云端规划", "verify": "核对公开仓库",
+                     "summarize": "DeepSeek 整理资料", "export": "写入并校验 Excel"}.get(stage)
+            if label:
+                self.app.status.set("端云协同 · " + label)
+
     def finish(self, message):
         self.pending = None
         self.cancel(stopped=False)
@@ -172,6 +263,9 @@ class LocalPanel:
         while not self.events.empty():
             key, task, live, source, steps, error = self.events.get()
             if key != self.serial:
+                continue
+            if task is None:
+                self.research_event(source, steps, error)
                 continue
             if error:
                 self.log("plan.unavailable")
