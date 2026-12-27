@@ -85,7 +85,7 @@ def preview_only(hwnd, pid, folder, live=False):
             assert panel.frame and panel.frame.target.pid == pid and panel.frame.seq >= 3
             assert panel.photo and panel.dialog.winfo_viewable()
             print(mode, "preview", panel.frame.seq, "frames", panel.frame.image.size)
-            if mode == LOCAL:
+            if mode == LOCAL and not live:
                 assert suggest(panel.frame, "Run") == ("P0", None)
                 assert suggest(panel.frame, "Marker") == ("P1", None)
                 if os.environ.get("SKYDRIVE_TEST_OCR") == "1":
@@ -93,19 +93,35 @@ def preview_only(hwnd, pid, folder, live=False):
             if live:
                 from unittest.mock import patch
 
-                panel.name.set("Run")
-                panel.action.set("按控件名点击")
-                count = int(gui.GetWindowText(hwnd))
-                assert panel.w == bind(hwnd, pid) and panel.w.klass == "SkyDriveFixture"
-                with patch.object(pill_screen.messagebox, "askyesno", return_value=True):
-                    panel.execute.invoke()
-                deadline = time.monotonic() + 13
-                while panel.busy and time.monotonic() < deadline:
+                def wait_for(condition, panel=panel):
+                    deadline = time.monotonic() + 13
+                    while not condition() and time.monotonic() < deadline:
+                        root.update()
+                        time.sleep(0.02)
+                    assert condition(), panel.status.get()
+
+                def step(action, point=None, panel=panel, wait_for=wait_for):
+                    wait_for(lambda: panel.frame is not None)
+                    panel.action.set(action)
+                    panel.point = point
+                    panel.dialog.focus_force()
                     root.update()
-                    time.sleep(0.02)
-                print("Pill button", panel.status.get(), flush=True)
-                assert panel.pending and panel.pending[2] == "sent"
+                    assert panel.w == bind(hwnd, pid) and panel.w.klass == "SkyDriveFixture"
+                    with patch.object(pill_screen.messagebox, "askyesno", return_value=True):
+                        panel.execute.invoke()
+                        wait_for(lambda: not panel.busy)
+                        print("Pill button", action, panel.status.get(), flush=True)
+                        assert panel.pending and panel.pending[2] == "sent"
+                        panel.review.invoke()
+
+                panel.name.set("Run")
+                count = int(gui.GetWindowText(hwnd))
+                step("按控件名点击")
                 assert int(gui.GetWindowText(hwnd)) == count + 1
+                step("单击", (166, 75))
+                panel.text.set("OK")
+                step("输入文字")
+                assert read_text(gui.GetDlgItem(hwnd, 10)).endswith("OK")
             panel.close()
             root.update()
             assert not app.busy

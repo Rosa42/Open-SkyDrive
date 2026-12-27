@@ -55,7 +55,7 @@ class ScreenPanel:
         self.seq = 0
         self.frame = self.point = self.photo = None
         self.busy = ""
-        self.closed = self.reading = self.frozen = False
+        self.closed = self.reading = self.frozen = self.closing = False
         self.next_frame = 0
         self.stop_event = threading.Event()
         self.dialog = d = tk.Toplevel(app.root)
@@ -187,6 +187,10 @@ class ScreenPanel:
                 if not isinstance(result, str):
                     logging.info("screen action=%s route=%s status=%s", self.action_id, result.route, result.status)
                     result = result.route + " · " + result.message
+                if self.closing:
+                    self.close()
+                    self.app.note.set(result)
+                    return
                 self.resume()
                 self.status.set(result)
                 self.text.set("")
@@ -269,14 +273,18 @@ class ScreenPanel:
         self.next_frame = 0
         self.status.set("等待核对上次操作" if self.pending else "实时预览 · 在画面选点，或按名称调用控件")
 
-    def hide(self):
+    def hide(self, clear_screen=True):
         self.dialog.withdraw()
-        self.app.root.withdraw()
+        if clear_screen:
+            self.app.root.withdraw()
+        else:
+            self.app.status.set("执行中 · Esc 停止")
         self.app.root.update_idletasks()
         if not gui.IsIconic(self.w.hwnd):
             api.SetForegroundWindow(self.w.hwnd)
 
     def show(self):
+        self.app.status.set("本机看屏 · 单步控制")
         self.app.root.deiconify()
         self.dialog.deiconify()
         self.dialog.lift()
@@ -356,7 +364,9 @@ class ScreenPanel:
             return
         self.action_id = req.action_id
         self.busy = "act"
-        self.hide()
+        # Only remove the stop control when it could mask the intended hit
+        # point or change the pixels of a physical desktop capture.
+        self.hide(clear_screen=kind in MOUSE or kind == "invoke")
         frame = self.frame
         self.dialog.after(
             200,
@@ -368,6 +378,8 @@ class ScreenPanel:
     def close(self):
         self.stop_event.set()
         if self.busy == "act":
+            self.closing = True
+            self.app.status.set("正在停止…")
             self.status.set("已请求停止，正在核对登记状态…")
             return
         self.closed = True
