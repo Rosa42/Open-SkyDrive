@@ -1,8 +1,9 @@
 """Run with the project's venv and scripts on the Python path."""
 from pathlib import Path
+from queue import Queue
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import local_guides as g
 from local_llama import LocalError
@@ -62,6 +63,43 @@ class LocalTests(TestCase):
                 patch.object(g.os,"startfile",side_effect=AssertionError), \
                 self.assertRaisesRegex(LocalError,"offline"):
             g.plan("调出计算器")
+
+    def test_search_and_open_are_two_reviewable_steps(self):
+        cases = (
+            ("用必应搜天空并打开计算器", "必应搜索", "天空", "计算器"),
+            ("搜索 llama.cpp，然后打开记事本", "百度搜索", "llama.cpp", "记事本"),
+            ("打开浏览器，搜索天气，再打开知乎", "百度搜索", "天气", "知乎"),
+            ("用谷歌搜索 C++，再启动计算器", "谷歌搜索", "C++", "计算器"),
+        )
+        with patch.object(g, "infer", side_effect=AssertionError):
+            for task, search, query, target in cases:
+                with self.subTest(task=task):
+                    self.assertIsNone(g.direct(task))
+                    _, steps = g.plan(task)
+                    self.assertEqual(steps, (g.Step(search, query), g.Step(target)))
+
+    def test_search_cannot_swallow_another_action(self):
+        with self.assertRaisesRegex(LocalError, "分步"):
+            g.validate([dict(action="必应搜索", query="天空并打开计算器")], "用必应搜天空并打开计算器")
+        with patch.object(g, "infer", side_effect=AssertionError):
+            for task in ("搜索天气，点击第一个结果", "搜索天气再打开未知站点"):
+                with self.subTest(task=task), self.assertRaisesRegex(LocalError, "分步"):
+                    g.plan(task)
+
+    def test_two_steps_require_review_even_with_browser_lease(self):
+        from pill_local_ui import LocalPanel
+
+        task = "用必应搜天空并打开计算器"
+        source, steps = g.plan(task)
+        panel = Mock(serial=1, record=None, events=Queue())
+        panel.app.quick.get.return_value = True
+        panel.events.put((1, task, True, source, steps, None))
+        with patch("pill_browser.remaining", return_value=600), patch(
+            "pill_local_ui.messagebox.askyesno", return_value=False
+        ) as confirm:
+            LocalPanel.poll(panel)
+        confirm.assert_called_once()
+        panel.perform.assert_not_called()
 
 
 if __name__ == "__main__":

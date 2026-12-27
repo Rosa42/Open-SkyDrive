@@ -60,6 +60,28 @@ class BrowserDispatchTests(TestCase):
         self.assertIn("到期", code)
         launch.assert_not_called()
 
+    def test_compound_search_never_enters_browser_shortcut(self):
+        for task in (
+            "用必应搜天空并打开计算器",
+            "搜索 llama.cpp，然后打开记事本",
+            "打开浏览器，搜索天气，再打开知乎",
+            "搜索天气，点击第一个结果",
+        ):
+            with self.subTest(task=task):
+                self.assertIsNone(pill_browser.destination(task))
+                code, launch = self.worker(task, "quick")
+                self.assertIn("不匹配", code)
+                launch.assert_not_called()
+                for mode in ("preview", "live"):
+                    code, launch = self.worker(task, mode)
+                    self.assertIn("分步", code)
+                    launch.assert_not_called()
+
+    def test_search_topic_is_not_a_second_command(self):
+        for task in ("搜索 C++", "搜再见", "搜索 并发编程", "打开浏览器，然后搜索 天空"):
+            with self.subTest(task=task):
+                self.assertIsNotNone(pill_browser.destination(task))
+
 
 if __name__ == "__main__":
     main()

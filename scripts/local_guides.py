@@ -81,8 +81,11 @@ def validate(items, task=None):
             step = Step(action.removesuffix("搜索"))
         else:
             step = Step(**row)
-        if task is not None and step.query and step.query not in task:
-            raise LocalError("搜索词和原指令不一致，请明确搜索词。")
+        if task is not None and step.query:
+            if browser.has_followup(step.query):
+                raise LocalError("搜索词含有后续操作，已停止。请分步操作。")
+            if step.query not in task:
+                raise LocalError("搜索词和原指令不一致，请明确搜索词。")
         result.append(step)
     if task is not None:
         # An ambiguous inference must not quietly substitute a different site.
@@ -177,6 +180,16 @@ def plan(task):
         return "指南 · " + name, steps
     if RISK.search(task) or re.search(r"别打开|不要|禁止|无需|不用打开", task):
         raise LocalError("本地模式不支持这个操作，未执行。")
+    clauses = browser.split_search(task)
+    if clauses:
+        first, second = clauses
+        search = direct(first)
+        app = re.fullmatch(r"(?:打开|启动)\s*(?:一下\s*)?(.+)", second)
+        target = Step(app[1]) if app and app[1] in APPS else direct(second)
+        if not search or not search.query or not target or target.query:
+            raise LocalError("无法完整识别搜索后的操作，未执行。请分步操作。")
+        # The pill requires confirmation for every multi-step plan.
+        return "本机快捷", (search, target)
     step = direct(task)
     if step:
         return "本机快捷", (step,)

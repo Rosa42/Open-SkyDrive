@@ -39,13 +39,20 @@ def remaining():
 
 _BROWSER = re.compile(r"^(?:打开|启动)\s*(?:一下\s*)?(?:默认\s*)?浏览器")
 _SEPARATOR = re.compile(r"^[\s，,。；;]*(?:(?:然后|并且|并|再)[\s，,。；;]*)?")
+_SEARCH = re.compile(r"(?:(?:用|在)?(百度|谷歌|必应)(?:上)?)?(?:搜索一下|搜索|搜一下|搜|查一下)[\s:：]*(.+)")
+# Match an action after a clause boundary, not just a word such as 再见 or 并发.
+_FOLLOWUP = re.compile(
+    r"(?:[，,。；;]|然后|接着|之后|随后|同时|并且|并|再)[\s，,。；;]*"
+    r"(?:(?:然后|接着|之后|随后|同时|并且|并|再)[\s，,。；;]*)?"
+    r"(?=(?:请你?|帮我|给我|替我)?\s*(?:打开|启动|访问|进入|点击|输入|填写|搜索|搜一下|查一下))"
+)
 
 
 def _request(text):
     return re.sub(r"^(?:麻烦你|请你|请)?\s*(?:帮我|给我|替我)?\s*", "", text)
 
 
-def destination(task):
+def _target(task):
     text = _request(task.strip().rstrip("。！!").strip())
     # Strip the browser clause first. Otherwise the site regex consumes a
     # whole unpunctuated sentence as an unknown site, skipping search.
@@ -53,15 +60,37 @@ def destination(task):
     if browser:
         rest = text[browser.end():]
         if not rest:
-            return SITES["浏览器"]
+            return "打开浏览器"
         text = _request(_SEPARATOR.sub("", rest, count=1))
+    return text
+
+
+def has_followup(query):
+    return bool(_FOLLOWUP.search(query))
+
+
+def split_search(task):
+    """Return separate search and follow-up clauses without dispatching either."""
+    text = _target(task)
+    match = _SEARCH.fullmatch(text)
+    if match:
+        boundary = _FOLLOWUP.search(text, match.start(2))
+        if boundary:
+            return text[:boundary.start()].rstrip(), _request(text[boundary.end():].lstrip())
+    return None
+
+
+def destination(task):
+    text = _target(task)
     site = re.fullmatch(r"(?:打开|访问|进入|启动)\s*(?:一下\s*)?(?:默认)?([A-Za-z一-龥]+?)(?:首页|官网|网站)?", text)
     if site:
         return SITES.get(site[1].lower())
-    match = re.fullmatch(r"(?:(?:用|在)?(百度|谷歌|必应)(?:上)?)?(?:搜索一下|搜索|搜一下|搜|查一下)[\s:：]*(.+)", text)
+    match = _SEARCH.fullmatch(text)
     if not match:
         return None
     query = match[2].strip()
+    if has_followup(query):
+        return None
     if not query or len(query) > 200 or re.search(r"[\x00-\x1f]|密码|验证码|密钥|令牌|api.?key|token|sk-", query, re.I):
         return None
     base, key = ENGINES[match[1] or "百度"]
