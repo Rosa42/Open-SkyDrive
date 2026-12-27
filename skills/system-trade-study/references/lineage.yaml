@@ -1,0 +1,68 @@
+skill_name: system-trade-study
+generated_at: "2026-12-27T14:47:53.615Z"
+workflow: "https://github.com/noahnan-max/book-to-skill/tree/96e8bb5d31b383b3473af57d7915acfa3a887f21/book-to-skill"
+scope: "选读公开 HTML 资料。来源用途为原创提炼和短锚点。软件接口及试验属于方法迁移。"
+sections:
+  - skill_section: "系统总体设计与方案权衡"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U1, U2, U6]
+    candidate_units: [U1, U2, U6]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/K2/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/K2/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/K2/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/K2/metadata/source_ref"]
+    status: verified
+  - skill_section: "1. 固定任务"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U1, U5, U6]
+    candidate_units: [U1, U5, U6]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/S5/note", "evidence.json#/sources/K2/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/S5/relevance", "evidence.json#/sources/K2/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/S5/metadata", "evidence.json#/sources/K2/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/S5/metadata/source_ref", "evidence.json#/sources/K2/metadata/source_ref"]
+    status: verified
+  - skill_section: "2. 画出最短闭环"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U1, U4, U6]
+    candidate_units: [U1, U4, U6]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/CN/note", "evidence.json#/sources/K2/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/CN/relevance", "evidence.json#/sources/K2/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/CN/metadata", "evidence.json#/sources/K2/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/CN/metadata/source_ref", "evidence.json#/sources/K2/metadata/source_ref"]
+    status: verified
+  - skill_section: "3. 建立分配表"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U1, U3, U5]
+    candidate_units: [U1, U3, U5]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/S6/note", "evidence.json#/sources/S5/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/S6/relevance", "evidence.json#/sources/S5/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/S6/metadata", "evidence.json#/sources/S5/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/S6/metadata/source_ref", "evidence.json#/sources/S5/metadata/source_ref"]
+    status: verified
+  - skill_section: "4. 比较方案并核算余量"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U2, U3, U4, U7]
+    candidate_units: [U2, U3, U4, U7]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/S6/note", "evidence.json#/sources/CN/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/S6/relevance", "evidence.json#/sources/CN/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/S6/metadata", "evidence.json#/sources/CN/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/S6/metadata/source_ref", "evidence.json#/sources/CN/metadata/source_ref"]
+    status: verified
+  - skill_section: "5. 验证和确认"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U5, U7]
+    candidate_units: [U5, U7]
+    note: ["evidence.json#/sources/S5/note", "evidence.json#/sources/S6/note"]
+    relevance: ["evidence.json#/sources/S5/relevance", "evidence.json#/sources/S6/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S5/metadata", "evidence.json#/sources/S6/metadata"]
+    source_ref: ["evidence.json#/sources/S5/metadata/source_ref", "evidence.json#/sources/S6/metadata/source_ref"]
+    status: verified
+  - skill_section: "输出与自检"
+    concept_or_synthesis: "synthesis.md#概念索引"
+    verified_units: [U1, U2, U5, U7]
+    candidate_units: [U1, U2, U5, U7]
+    note: ["evidence.json#/sources/S4/note", "evidence.json#/sources/S5/note", "evidence.json#/sources/S6/note"]
+    relevance: ["evidence.json#/sources/S4/relevance", "evidence.json#/sources/S5/relevance", "evidence.json#/sources/S6/relevance"]
+    extraction_metadata: ["evidence.json#/sources/S4/metadata", "evidence.json#/sources/S5/metadata", "evidence.json#/sources/S6/metadata"]
+    source_ref: ["evidence.json#/sources/S4/metadata/source_ref", "evidence.json#/sources/S5/metadata/source_ref", "evidence.json#/sources/S6/metadata/source_ref"]
+    status: verified
