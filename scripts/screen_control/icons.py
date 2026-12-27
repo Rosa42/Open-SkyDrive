@@ -1,4 +1,5 @@
 """Read-only icon hints use the same weights and preprocessing as the observer."""
+
 from functools import lru_cache
 
 from observer.samples import NAMES

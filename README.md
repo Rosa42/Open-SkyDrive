@@ -4,6 +4,8 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 ## 系统设计与开发资料
 
+**试用本机自主操作**　先选目标窗口，再在药丸中输入「自主 填写 Input 为 demo，然后点击 Run 等待出现 Ready」。把示例名称改成应用里实际的控件名称和结果文字。先预览，确认后才派发。详见[试用与限制](docs/screen-control.md)和[分阶段开发规格](specs/README.md)。
+
 | 想了解的内容 | 阅读入口 |
 | --- | --- |
 | 系统职责分配、架构与分阶段验收 | [系统工程改造方案](docs/system-engineering-redesign.md) · [17 页 PDF 存档](output/pdf/Open-SkyDrive-System-Design-v1.0.pdf) |

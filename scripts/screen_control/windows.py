@@ -81,6 +81,18 @@ def receiver(w):
     return info.hwndFocus
 
 
+def native_text(hwnd):
+    # Only called on an explicitly bound, focused native Edit. The surrounding
+    # write worker has a hard timeout for unresponsive applications.
+    from ctypes import wintypes
+
+    data = ctypes.create_unicode_buffer(258)
+    read = ctypes.WinDLL("user32").SendMessageW
+    read.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID]
+    read(hwnd, 0x000D, len(data), data)
+    return data.value
+
+
 def automation(w):
     import comtypes.client as client
 
@@ -189,33 +201,52 @@ def prepare(req, frame, epoch, focus, pill_pid, stopped):
     route = "P2"
     point = req.point
     semantic = None
-    if kind in ("invoke", "set"):
+    key_verify = None
+    if kind in ("invoke", "set") or (kind == "type" and req.runtime):
         ctx = automation(w)
         u, api, _ = ctx
-        el = named(w, req.label, ctx, kind == "set")
+        is_edit = kind in ("set", "type")
+        el = named(w, req.label, ctx, is_edit)
         if el is None:
             raise Refused("没有对应控件，请用 OCR 定位或直接选点")
+        if req.runtime and tuple(el.GetRuntimeId()) != req.runtime:
+            raise Refused("审批后目标控件已被替换")
 
         def semantic():
-            other = named(w, req.label, ctx, kind == "set")
+            other = named(w, req.label, ctx, is_edit)
             if other is None or not api.CompareElements(other, el):
                 raise Refused("控件身份已改变")
             fresh()
 
-        if kind == "set":
+        if is_edit:
             value = pattern(el, u, "Value")
-            if not value or value.CurrentIsReadOnly:
-                raise Refused("不支持填值，请先聚焦再使用文字输入")
-            return "P0", semantic, lambda: value.SetValue(req.text), lambda: value.CurrentValue == req.text
-        invoke = pattern(el, u, "Invoke")
-        if invoke:
-            return "P0", semantic, invoke.Invoke, None
-        pos, ok = el.GetClickablePoint()
-        if not ok:
-            raise Refused("控件没有可用命中点，请按画面选点")
-        point = (pos.x - frame.rect[0], pos.y - frame.rect[1])
-        kind = "click"
-        route = "P1"
+            if value and value.CurrentIsReadOnly:
+                raise Refused("输入框只读")
+            if kind == "set" and value:
+                return "P0", semantic, lambda: value.SetValue(req.text), lambda: value.CurrentValue == req.text
+            focus = receiver(w)
+            if not req.runtime or el.CurrentNativeWindowHandle != focus or gui.GetClassName(focus).lower() != "edit":
+                raise Refused("键入需要已聚焦的原生 Edit 控件")
+            kind = "type"
+
+            def key_verify():
+                for _ in range(15):
+                    if receiver(w) == focus and native_text(focus) == req.text:
+                        return True
+                    if stopped():
+                        break
+                    time.sleep(0.04)
+                return False
+        else:
+            invoke = pattern(el, u, "Invoke")
+            if invoke:
+                return "P0", semantic, invoke.Invoke, None
+            pos, ok = el.GetClickablePoint()
+            if not ok:
+                raise Refused("控件没有可用命中点，请按画面选点")
+            point = (pos.x - frame.rect[0], pos.y - frame.rect[1])
+            kind = "click"
+            route = "P1"
 
     def guard():
         fresh()
@@ -263,4 +294,11 @@ def prepare(req, frame, epoch, focus, pill_pid, stopped):
             vk = virtual_key("delete" if kind == "backspace" else kind.removesuffix("_arrow"))
             backend._dispatch(backend._vk_inputs(vk, False) + backend._vk_inputs(vk, True))
 
-    return route, guard, keyboard, None
+    def keyboard_guard():
+        if key_verify:
+            semantic()
+            if native_text(focus) or gui.GetWindowLong(focus, -16) & 0x800:
+                raise Refused("仅允许向空白、可写输入框键入")
+        guard()
+
+    return route, keyboard_guard, keyboard, key_verify

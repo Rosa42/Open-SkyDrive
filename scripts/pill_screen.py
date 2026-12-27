@@ -3,7 +3,6 @@
 import logging
 from queue import Queue
 import threading
-import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 import uuid
@@ -13,9 +12,11 @@ import win32gui as gui
 import win32api
 from local_llama import DATA
 from pill_focus import api, external
-from screen_control.core import Frame, Journal, Refused, Request, KEYS, MOUSE, STATE, validate
+from screen_control.core import Journal, Refused, Request, KEYS, MOUSE, STATE, validate
 from screen_control.windows import bind, receiver
-from screen_control.worker import Worker, dispatch, locate, sample, suggest
+from screen_control.worker import dispatch, locate, suggest
+from screen_control.scene import View
+from screen_control.loop import Controller, parse
 from freefall.private_dir import ensure_private_dir
 
 ACTIONS = {
@@ -42,21 +43,22 @@ GREEN = "#087e63"
 
 
 class ScreenPanel:
-    def __init__(self, app, label=""):
+    def __init__(self, app, label="", *, job="", live=False):
         if not app.target or not external(app.target[0]):
             raise Refused("请先点击目标窗口，再回到药丸点「看屏」")
         self.w = bind(*app.target)
         ensure_private_dir(DATA, "Freefall screen control")
         self.journal = Journal(DATA / "screen.sqlite3")
         self.epoch = uuid.uuid4().hex
-        self.reader = Worker(sample, self.w, self.epoch)
+        self.view = View(self.w, self.epoch)
         self.app = app
         self.events = Queue()
         self.seq = 0
         self.frame = self.point = self.photo = None
         self.busy = ""
-        self.closed = self.reading = self.frozen = self.closing = False
-        self.next_frame = 0
+        self.closed = self.frozen = self.closing = False
+        self.automatic = bool(live and job)
+        self.job = tk.StringVar(value=job)
         self.stop_event = threading.Event()
         self.dialog = d = tk.Toplevel(app.root)
         d.title("Freefall  ·  本机看屏")
@@ -102,6 +104,11 @@ class ScreenPanel:
         self.button(last, "辨认图标", self.classify)
         self.review = self.button(last, "已核对上一步", self.reviewed)
         tk.Label(last, text="截图仅在本机内存处理 · Esc 停止", bg=d["bg"], fg="#64716c").pack(side="right")
+        auto = tk.Frame(footer, bg=d["bg"])
+        auto.pack(fill="x", pady=(9, 0))
+        tk.Label(auto, text="自主操作", bg=d["bg"]).pack(side="left")
+        ttk.Entry(auto, textvariable=self.job).pack(side="left", padx=6, fill="x", expand=True)
+        self.run_button = self.button(auto, "预览并运行", self.autonomous, True)
         self.canvas = tk.Canvas(d, bg="#202929", highlightthickness=0, cursor="crosshair")
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Button-1>", self.pick)
@@ -110,6 +117,7 @@ class ScreenPanel:
         app.busy = True
         app.layout(False)
         app.status.set("本机看屏 · 单步控制")
+        self.view.start()
         d.after(50, self.poll)
 
     @staticmethod
@@ -131,6 +139,7 @@ class ScreenPanel:
     def update_pending(self):
         self.pending = self.journal.pending(self.w)
         self.execute.configure(state="disabled" if self.pending else "normal")
+        self.run_button.configure(state="disabled" if self.pending else "normal")
         self.review.configure(state="normal" if self.pending else "disabled")
         if self.pending:
             self.status.set("上次操作待核对，请先查看实际结果。不会自动重发。")
@@ -165,26 +174,25 @@ class ScreenPanel:
             self.stop_event.set()
         while not self.events.empty():
             kind, result = self.events.get()
-            if kind == "frame":
-                self.reading = False
-                if self.frozen or self.busy:
-                    continue
-                if isinstance(result, Frame):
-                    self.display(result)
-                    if self.initial_label and self.frame and not self.pending:
-                        self.initial_label = ""
-                        self.ocr(True)
-                else:
-                    self.frame = None
-                    self.canvas.delete("all")
-                    self.info.set("已最小化 · 可选恢复" if gui.IsIconic(self.w.hwnd) else "预览不可用 · 可选屏幕实拍")
-                    self.next_frame = time.monotonic() + 1
+            if kind == "progress":
+                self.app.status.set(result)
                 continue
             self.busy = ""
             self.show()
-            if kind == "act":
+            if kind in ("act", "loop"):
                 self.update_pending()
-                if not isinstance(result, str):
+                if kind == "loop" and not isinstance(result, str):
+                    for step in result:
+                        logging.info(
+                            "auto action=%s route=%s source=%s selection_ms=%d elapsed_ms=%d",
+                            step.action_id,
+                            step.route,
+                            step.source,
+                            step.selection_ms,
+                            step.elapsed_ms,
+                        )
+                    result = f"已核验 {len(result)} 步 · " + " → ".join(step.route for step in result)
+                elif not isinstance(result, str):
                     logging.info("screen action=%s route=%s status=%s", self.action_id, result.route, result.status)
                     result = result.route + " · " + result.message
                 if self.closing:
@@ -212,11 +220,21 @@ class ScreenPanel:
                     {"P0": "可直接调用控件", "P1": "找到控件，将检查命中点", "P2": "已定位 OCR 候选"}[route]
                     + " · 确认后执行单步"
                 )
-        if not self.frozen and not self.reading and not self.busy and time.monotonic() >= self.next_frame:
-            self.seq += 1
-            self.next_frame = time.monotonic() + 1 / 3
-            self.reading = True
-            self.background("frame", lambda: self.reader.call((self.seq, False)))
+        if not self.frozen and not self.busy:
+            frame = self.view.frame()
+            if frame is not None and (self.frame is None or frame.seq > self.seq):
+                self.seq = frame.seq
+                self.display(frame)
+                if self.automatic and self.frame and not self.pending:
+                    self.automatic = False
+                    self.dialog.after_idle(self.autonomous)
+                elif self.initial_label and self.frame and not self.pending:
+                    self.initial_label = ""
+                    self.ocr(True)
+            elif frame is None:
+                self.frame = None
+                self.canvas.delete("all")
+                self.info.set("已最小化 · 可选恢复" if gui.IsIconic(self.w.hwnd) else "等待取景 · 也可选屏幕实拍")
         self.dialog.after(35, self.poll)
 
     def display(self, frame):
@@ -270,7 +288,6 @@ class ScreenPanel:
         self.point = self.frame = self.photo = None
         self.canvas.delete("all")
         self.frozen = False
-        self.next_frame = 0
         self.status.set("等待核对上次操作" if self.pending else "实时预览 · 在画面选点，或按名称调用控件")
 
     def hide(self, clear_screen=True):
@@ -297,8 +314,36 @@ class ScreenPanel:
         self.frozen = True
         self.busy = "snapshot"
         self.hide()
-        self.seq += 1
-        self.dialog.after(220, lambda: self.background("snapshot", lambda: self.reader.call((self.seq, True))))
+        self.dialog.after(220, lambda: self.background("snapshot", lambda: self.view.samples.call((self.seq, True))))
+
+    def autonomous(self):
+        if self.closed or self.busy or self.pending:
+            return
+        try:
+            steps = parse(self.job.get().strip())
+            title = gui.GetWindowText(self.w.hwnd)
+        except Refused as e:
+            self.status.set(str(e))
+            return
+        self.busy = "confirm"
+        self.stop_event.clear()
+        plan = "\n".join(f"{i}. {step.summary()}" for i, step in enumerate(steps, 1))
+        accepted = messagebox.askyesno(
+            "确认自主操作",
+            f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n优先 UIA，必要时按截图操作。Esc 停止。",
+            parent=self.dialog,
+            default="no",
+        )
+        if not accepted:
+            self.busy = ""
+            self.status.set("已取消，未执行")
+            return
+        self.busy = "loop"
+        self.hide(clear_screen=False)
+        control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
+        self.dialog.after(
+            220, lambda: self.background("loop", lambda: control.run(steps, self.view, self.w, self.epoch))
+        )
 
     def ocr(self, automatic=False):
         label = self.name.get().strip()
@@ -377,18 +422,14 @@ class ScreenPanel:
 
     def close(self):
         self.stop_event.set()
-        if self.busy == "act":
+        if self.busy in ("act", "loop"):
             self.closing = True
             self.app.status.set("正在停止…")
             self.status.set("已请求停止，正在核对登记状态…")
             return
         self.closed = True
 
-        def release():
-            with self.reader.lock:
-                self.reader.close()
-
-        threading.Thread(target=release, daemon=True).start()
+        threading.Thread(target=self.view.close, daemon=True).start()
         self.dialog.destroy()
         self.app.screen = None
         self.app.busy = False

@@ -57,6 +57,7 @@ class Request:
     text: str = field(default="", repr=False)
     label: str = field(default="", repr=False)
     action_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    runtime: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -156,6 +157,16 @@ class Journal:
                 db.execute(
                     """UPDATE action SET status='reviewed' WHERE id=? AND hwnd=? AND pid=? AND started=?
                 AND status IN ('pending','unknown','sent')""",
+                    (action_id, w.hwnd, w.pid, w.started),
+                ).rowcount
+                == 1
+            )
+
+    def confirm(self, w, action_id):
+        with closing(self.connect()) as db:
+            return (
+                db.execute(
+                    "UPDATE action SET status='verified' WHERE id=? AND hwnd=? AND pid=? AND started=? AND status='sent'",
                     (action_id, w.hwnd, w.pid, w.started),
                 ).rowcount
                 == 1

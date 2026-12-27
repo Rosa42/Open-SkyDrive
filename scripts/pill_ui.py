@@ -165,7 +165,7 @@ class Pill:
             return
         self.root.destroy()
 
-    def look(self, label=""):
+    def look(self, label="", *, job="", live=False):
         if self.screen is not None:
             self.screen.dialog.lift()
             return
@@ -176,7 +176,7 @@ class Pill:
         try:
             from screen_control.core import Refused
             from pill_screen import ScreenPanel
-            self.screen = ScreenPanel(self,label)
+            self.screen = ScreenPanel(self,label,job=job,live=live)
         except ImportError as exc:
             self.note.set("缺少本机看屏依赖 · "+str(exc.name))
         except Refused as exc:
@@ -196,6 +196,9 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task.startswith(("自主操作", "自主 ")):
+            self.look(job=task.removeprefix("自主操作").removeprefix("自主").strip(" ：:"),live=live)
+            return
         if task in ("看屏","屏幕操作","实时看屏") or task.startswith("看屏 "):
             self.look(task[2:].strip() if task.startswith("看屏 ") else "")
             return

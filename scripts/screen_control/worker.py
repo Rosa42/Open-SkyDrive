@@ -24,7 +24,7 @@ print(json.dumps(ocr.read(image)['lines'],ensure_ascii=True))
 """
 
 
-def locate(frame, label):
+def ocr_paths():
     # Use the approved local lab only. An unrecognised installation must
     # never receive screenshot data automatically.
     lab = Path(__file__).resolve().parents[3] / "PP-OCRv5"
@@ -32,6 +32,11 @@ def locate(frame, label):
     exe = lab / ".venv/Scripts/python.exe"
     if not exe.is_file() or not script.is_file() or hashlib.sha256(script.read_bytes()).hexdigest() != OCR_SOURCE:
         raise Refused("未找到匹配的 PP-OCRv5，请直接选点")
+    return exe, script
+
+
+def locate(frame, label):
+    exe, script = ocr_paths()
     buf = io.BytesIO()
     frame.image.save(buf, format="PNG", compress_level=1)
     proc = subprocess.run(
