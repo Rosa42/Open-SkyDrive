@@ -20,6 +20,8 @@ class Step:
     expect: str = ""
 
     def summary(self):
+        if self.kind=="wait":
+            return f"等待出现「{self.label}」"
         if self.kind in ("set", "type"):
             return ("填写" if self.kind == "set" else "键入") + f"「{self.label}」为「{self.text}」"
         return f"点击「{self.label}」" + (f" → 等待「{self.expect}」" if self.expect else " → 人工核对")

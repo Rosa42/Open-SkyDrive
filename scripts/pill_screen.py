@@ -19,6 +19,7 @@ from screen_control.worker import dispatch, locate, suggest
 from screen_control.scene import View
 from screen_control.loop import Controller, parse
 from screen_control.skills import Library, scope_for
+from screen_control.workflow import Flows, Plan, compile_plan
 from freefall.private_dir import ensure_private_dir
 
 ACTIONS = {
@@ -52,6 +53,7 @@ class ScreenPanel:
         ensure_private_dir(DATA, "Freefall screen control")
         self.journal = Journal(DATA / "screen.sqlite3")
         self.library = Library(DATA / "desktop-skills.db")
+        self.flows = Flows(self.library, self.journal)
         self.epoch = uuid.uuid4().hex
         self.view = View(self.w, self.epoch)
         self.app = app
@@ -113,6 +115,7 @@ class ScreenPanel:
         ttk.Entry(auto, textvariable=self.job).pack(side="left", padx=6, fill="x", expand=True)
         self.run_button = self.button(auto, "预览并运行", self.autonomous, True)
         self.skill_button = self.button(auto, "技能 ▾", self.skill_menu)
+        self.flow_button = self.button(auto, "流程 ▾", self.flow_menu)
         self.canvas = tk.Canvas(d, bg="#202929", highlightthickness=0, cursor="crosshair")
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<Button-1>", self.pick)
@@ -187,7 +190,10 @@ class ScreenPanel:
                 if self.stop_event.is_set():
                     self.status.set("已停止匹配")
                 else:
-                    self.authorize(skill=result)
+                    if isinstance(result, Plan):
+                        self.authorize(flow=result)
+                    else:
+                        self.authorize(skill=result)
                 continue
             if kind in ("act", "loop"):
                 self.update_pending()
@@ -372,10 +378,43 @@ class ScreenPanel:
         except Refused as e:
             self.status.set(str(e))
 
+    def flow_menu(self):
+        if self.busy:
+            return
+        menu = tk.Menu(self.dialog, tearoff=0)
+        menu.add_command(label="编排技能流程…", command=lambda: self.job.set("流程 初检 → 等待 Ready → 后续"))
+        menu.add_command(label="4B 规划…", command=lambda: self.job.set("规划 初检 然后 后续"))
+        for key, cursor, _state in self.flows.open(self.w):
+            menu.add_separator()
+            menu.add_command(label=f"继续 {key[:7]} · 已核验 {cursor} 步", command=lambda k=key: self.resume_flow(k))
+            menu.add_command(label=f"取消 {key[:7]}", command=lambda k=key: self.resume_flow(k, True))
+        menu.tk_popup(self.flow_button.winfo_rootx(), self.flow_button.winfo_rooty() + 28)
+
+    def resume_flow(self, key, cancel=False):
+        if self.busy:
+            return
+        try:
+            if cancel:
+                if messagebox.askyesno(
+                    "取消流程", "不再运行剩余步骤？已派发的动作仍需核对。", default="no", parent=self.dialog
+                ):
+                    self.flows.cancel(self.w, key)
+                    self.status.set("已取消流程")
+            elif not self.pending:
+                self.authorize(flow=self.flows.resume(self.w, key))
+        except Refused as e:
+            self.status.set(str(e))
+
     def autonomous(self):
         if self.closed or self.busy or self.pending:
             return
         job = self.job.get().strip()
+        if job.startswith(("流程 ", "规划 ")):
+            self.busy = "skill"
+            self.stop_event.clear()
+            self.status.set("正在编排技能和等待条件…")
+            self.background("skill", lambda: compile_plan(self.library, scope_for(self.w), job))
+            return
         if job.startswith(("匹配技能", "运行技能")):
             self.busy = "skill"
             self.stop_event.clear()
@@ -387,16 +426,19 @@ class ScreenPanel:
             return
         self.authorize()
 
-    def authorize(self, skill=None):
+    def authorize(self, skill=None, flow=None):
         args = []
         try:
-            if skill:
-                for field in skill.slots:
-                    answer = simpledialog.askstring(skill.name, f"请输入「{field}」的值", parent=self.dialog)
+            bound = skill or flow
+            if bound:
+                for field in bound.slots:
+                    answer = simpledialog.askstring(
+                        skill.name if skill else "流程参数", f"请输入「{field}」的值", parent=self.dialog
+                    )
                     if answer is None:
                         return
                     args.append(answer)
-                steps = skill.bind(args)
+                steps = bound.bind(args)
             else:
                 steps = parse(self.job.get().strip())
             title = gui.GetWindowText(self.w.hwnd)
@@ -408,6 +450,8 @@ class ScreenPanel:
         plan = "\n".join(f"{i}. {step.summary()}" for i, step in enumerate(steps, 1))
         if skill:
             plan = f"技能 {skill.name} v{skill.version}\n" + plan
+        if flow:
+            plan = f"{flow.title}\n从第 {flow.cursor + 1} 步继续\n" + plan
         accepted = messagebox.askyesno(
             "确认自主操作",
             f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n优先 UIA，必要时按截图操作。Esc 停止。",
@@ -423,6 +467,8 @@ class ScreenPanel:
         control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
 
         def run():
+            if flow:
+                return self.flows.run(self.w, flow, args, control, self.view, self.epoch)
             if skill:
                 return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
             return control.run(steps, self.view, self.w, self.epoch)
