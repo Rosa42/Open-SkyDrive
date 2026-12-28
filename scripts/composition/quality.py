@@ -2,13 +2,19 @@
 
 import re
 import unicodedata
+from .planner import TERMS
+from .engine import Refused
 
 # These checks apply to the current operation only. Later operations named
 # in the user's goal must not rewrite this node's contract.
 FACTUAL = re.compile("公告|通知|告示|启事|邀请|提醒|预告|声明|通告")
 SHORT = re.compile("标语|口号|宣传语")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
-DATE = re.compile(r"(?:[一二三四五六七八九十零〇两]+[月日号时点]|(?:星期|周|礼拜)[一二三四五六日天])")
+DATE = re.compile(
+    r"[一二三四五六七八九十零〇两Xx某]+[月日号时点]|(?:下下?|本|这|上)?(?:星期|周|礼拜)[一二三四五六日天末]|下下?(?:周|星期|礼拜)"
+    r"|下个?月|次日|明天|后天"
+)
+SEGMENT = re.compile(r"(?:然后|接着|随后|再(?=将|把|译|翻|提|抽|改|写|概|总|压|润|校|缩|列|归|转|浓))")
 
 
 def writing_request(spec):
@@ -16,14 +22,28 @@ def writing_request(spec):
     _, separator, goal = spec.partition("完整要求为")
     if not separator:
         return spec
-    parts = re.split(r"[,，;；。]", goal.removeprefix("「").removesuffix("」"))
+    goal = goal.removeprefix("「").removesuffix("」")
     routing = re.compile(
         r"^(?:请|再|和|并且|并|同时|另|另外|然后|先|最后|仅|只|别|不|不用|不要|\s)*"
-        r"(?:预览|看成稿|存盘|保存|写文件|导出|(?:新?建|放|写入|打开|填入|输出|存|创建).*(?:TXT|记事本|Notepad))",
+        r"(?:预览|看成稿|存盘|保存|写文件|导出|(?:新?建|放|写入|打开|填入|输出|存|创建|生成).*(?:TXT|记事本|Notepad))",
         re.I,
     )
-    content = [part.strip() for part in parts if part.strip() and not routing.search(part.strip())]
-    return "，".join(content) or goal
+    sections = []
+    for block in SEGMENT.split(goal):
+        parts = [p.strip() for p in re.split(r"[,，;；。]", block)]
+        content = "，".join(p for p in parts if p and not routing.search(p))
+        if content:
+            sections.append(content)
+    if not sections:
+        raise Refused("未找到正文处理要求，请将写作与交付分句说明")
+    if len(sections) == 1 or "原创" in spec.partition("完整要求为")[0]:
+        return sections[0]
+    prefix = spec.partition("完整要求为")[0]
+    verbs = next((pattern for pattern in TERMS.values() if re.search(pattern, prefix)), None)
+    matches = [part for part in sections if verbs and re.search(verbs, part)]
+    if len(matches) != 1:
+        raise Refused("无法区分前后处理要求，请将各步分开说明")
+    return matches[0]
 
 
 def operation(spec):
@@ -34,9 +54,10 @@ def operation(spec):
         return "extract"
     if "翻译" in prefix:
         return "translate"
-    if SHORT.search(goal or spec):
+    content = writing_request(spec) if goal else spec
+    if SHORT.search(content):
         return "short"
-    if FACTUAL.search(goal or spec):
+    if FACTUAL.search(content):
         return "notice"
     return "general"
 
@@ -47,8 +68,12 @@ def guidance(spec):
         "extract": "只返回用户点名的字段值，不得带入原文其他内容、背景、附加提醒、问候和说明。多个字段用逗号分隔。不要提前翻译。",
         "translate": "将本步骤输入的正文翻译为指定语言，只输出译文，不附原文。不增减事实，保留阿拉伯数字及专名，禁止根据整体任务扩写。",
         "short": "一句简短有力的口号，最多24个字。不要加解释、标题、表情和落款。",
-        "notice": "这是事实性文案。只写用户提供的确定信息，不能虚构具体日期、数字、原因、部门、安排、例外条款、联系方式或落款。缺失信息直接略去。保持简短。",
-        "general": "只完成当前处理，不要补写无关的解释。",
+        "notice": (
+            "只用一句话复述提供的确定安排。禁止自行添加日期、占位符、原因、后续恢复安排、例外、联系方式或落款。缺失信息直接略去。"
+            "严格模仿例子，越短越好。例：拟一则公告，泳池周一停用 → 泳池周一停用，敬请谅解。"
+            "写一句邀请游览苏州的文案 → 诚邀您来苏州，感受水乡之美！"
+        ),
+        "general": "只完成当前处理，要求包含的词语原样保留，不要补写无关的解释。",
     }[operation(spec)]
 
 
@@ -63,16 +88,20 @@ def issue(spec, source, text):
 
         size = len(compact(source))
         if size >= 10 and len(compact(text)) >= size:
-            return "结果没有精简。重新压缩，去掉一切非必要信息，不得照抄整个输入。"
+            return f"结果没有精简。仅保留要求的要点，压缩到{size * 7 // 10}字以内。"
     if kind == "notice" or source:
-        evidence = unicodedata.normalize("NFKC", source or spec)
+        evidence = unicodedata.normalize("NFKC", source or writing_request(spec))
         result = unicodedata.normalize("NFKC", text)
         given = set(NUMBER.findall(evidence))
         actual = set(NUMBER.findall(result))
-        if kind == "translate" and not given <= actual:
+        if kind == "translate" and given != actual:
             return "数字遗漏或被改写，请保留原文的阿拉伯数字。"
+        if kind == "translate" and re.search("英文|英语", writing_request(spec)) and re.search("[一-鿿]", text):
+            return "只返回英文译文。"
         if kind != "translate" and (actual - given or set(DATE.findall(result)) - set(DATE.findall(evidence))):
             return "出现未经提供的具体数字或日期，删除虚构信息并保持原有时间表述。"
+        if kind in ("notice", "general") and set(DATE.findall(evidence)) - set(DATE.findall(result)):
+            return "完整保留输入中的时间表述。"
     if not text.strip() or not text.isprintable() or len(text.encode("utf-16-le")) > 512:
         return "请改写为一段不超过180字的纯文本。"
     return ""

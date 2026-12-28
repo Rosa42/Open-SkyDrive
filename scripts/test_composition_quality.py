@@ -11,6 +11,18 @@ def instruction(label, goal=""):
 
 
 class TextChecks(TestCase):
+    def test_only_current_transformation_is_sent(self):
+        from composition.quality import writing_request
+
+        task = "先提取材料中的姓名和部门,再翻译成法语,放入记事本"
+        self.assertNotIn("法语", writing_request(instruction("提取信息", task)))
+        self.assertNotIn("姓名", writing_request(instruction("翻译成指定语言", task)))
+        self.assertIn("法语", writing_request(instruction("翻译成指定语言", task)))
+        self.assertNotIn("翻译", writing_request(instruction("原创撰写", "写一句问候语然后翻译成英语")))
+        notice = instruction("原创撰写", "发布周三暂停课程的通知")
+        self.assertTrue(issue(notice, None, "周三课程暂停，下周三补课。"))
+        self.assertTrue(issue(notice, None, "周三（X月X日）课程暂停。"))
+
     def test_model_receives_writing_request_without_delivery_clauses(self):
         spec = instruction("原创撰写", "拟一则关于读书会的通知,放入新记事本,并导出 TXT,先预览")
         result = {"choices": [{"finish_reason": "stop", "message": {"content": "读书会即将开始。"}}]}
