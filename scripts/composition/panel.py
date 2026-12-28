@@ -109,7 +109,7 @@ def show(panel, serial, task, live, reviewed):
         return
     preview = reviewed.preview
     outputs = preview.graph.scope.outputs
-    description = f"{reviewed.description}\n\n{preview.text}"
+    description = f"{reviewed.description}（请核对事实和语义）\n\n{preview.text}"
     if not live or not outputs:
         messagebox.showinfo("本机组合 · 预览", description, parent=app.root)
         if serial != panel.serial:

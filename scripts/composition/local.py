@@ -7,6 +7,7 @@ import local_llama as llama
 import notepad_story
 from screen_control.core import Journal, Refused, Result
 from screen_control.worker import Worker
+from .quality import guidance, issue, writing_request
 
 
 def _read(w):
@@ -106,15 +107,32 @@ def _complete(instruction, source=None):
             {
                 "role": "system",
                 "content": rule
-                + "你只负责撰写正文，应用操作由其他模块处理。只输出单段正文，最多180个字，不要前言或格式标记。",
+                + "你只负责撰写正文，应用操作由其他模块处理。只输出单段正文，最多180个字，不要前言或格式标记。"
+                + guidance(instruction),
             },
-            {"role": "user", "content": json.dumps({"写作要求": instruction, "原文": source}, ensure_ascii=False)},
+            {
+                "role": "user",
+                "content": json.dumps(
+                    {
+                        "当前处理": instruction.split("完整要求为")[0] if "完整要求为" in instruction else "撰写",
+                        "写作要求": writing_request(instruction),
+                        "原文": source,
+                    },
+                    ensure_ascii=False,
+                ),
+            },
         ],
     }
-    choice = llama.request("/v1/chat/completions", payload, timeout=60)["choices"][0]
-    if choice["finish_reason"] != "stop":
-        raise Refused("生成未完成，未交付")
-    return " ".join(s.strip() for s in choice["message"]["content"].splitlines() if s.strip())
+    for _ in range(2):
+        choice = llama.request("/v1/chat/completions", payload, timeout=60)["choices"][0]
+        if choice["finish_reason"] != "stop":
+            raise Refused("生成未完成，未交付")
+        text = " ".join(s.strip() for s in choice["message"]["content"].splitlines() if s.strip())
+        failure = issue(instruction, source, text)
+        if not failure:
+            return text
+        payload["messages"][0]["content"] += " 再次检查。" + failure
+    raise Refused("稿件未通过本机检查，未交付。" + failure)
 
 
 class Local:
