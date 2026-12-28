@@ -72,7 +72,7 @@ class Fixture(Local):
         return dispatch(db.path, req, capture(page, "test", 1, False), "test", None, stop)
 
 
-def one(app, case, folder):
+def one(app, case, folder, *, prefix="组合 ", filename="result.txt"):
     import composition.panel as panel
     from pill_local_ui import messagebox
     from composition.planner import propose
@@ -85,12 +85,14 @@ def one(app, case, folder):
             gui.SendMessage(h, 12, 0, "XX" + case.selected + "YY")
             gui.SendMessage(h, 177, 2, 2 + len(case.selected))
         app.target = (source.hwnd, source.pid) if source else None
-        written = folder / "result.txt"
+        written = folder / filename
+        replay = prefix.startswith("回放组合 ")
         adapter = Fixture(source, stack, folder)
         plans = []
         preview = []
 
         def read_plan(request):
+            assert not replay, "unexpected replanning"
             answer = propose(request)
             plans.append(answer)
             return answer
@@ -134,11 +136,12 @@ def one(app, case, folder):
         stack.enter_context(patch.object(messagebox, "askyesno", side_effect=accept))
         chooser = stack.enter_context(patch.object(panel.filedialog, "asksaveasfilename", return_value=str(written)))
         app.clear()
-        app.entry.insert(0, "组合 " + case.task)
+        app.entry.insert(0, prefix + case.task)
         app.run(False if case.editor else True)
         pump()
-        assert len(plans) == 1 and len(preview) == 1, (plans, app.note.get())
-        assert tuple(plans[0]["steps"]) == case.steps, plans
+        assert len(plans) == int(not replay) and len(preview) == 1, (plans, app.note.get())
+        steps = app.local_panel.preview[2].preview.graph.steps if replay else tuple(plans[0]["steps"])
+        assert steps == case.steps, plans
         assert adapter.page is None and not written.exists()
         text = preview[0].split("\n\n", 1)[1]
         if case.editor:
@@ -151,8 +154,8 @@ def one(app, case, folder):
             assert written.read_text(encoding="utf8") == text
         if source:
             assert native_text(h) == "XX" + case.selected + "YY"
-        assert len(plans) == 1 and all(s.lower() in text.lower() for s in case.expected), text
-        return plans[0]["steps"], text, round(time.monotonic() - start, 2)
+        assert len(plans) == int(not replay) and all(s.lower() in text.lower() for s in case.expected), text
+        return list(steps), text, round(time.monotonic() - start, 2)
 
 
 def run(cases):

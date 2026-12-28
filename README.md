@@ -8,6 +8,8 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 **端云并行**　选择「端云协同」，输入「协同组合 将这段话翻译成英语，导出 TXT。原文：我们在上海拍了16张照片。」核对外发内容后启动。见[降级方式和实测](specs/10-parallel/acceptance.md)。
 
+**复用操作轨迹**　「记录组合」完成交付后，用「审核组合」命名发布到本机。「回放组合」会重新读取新输入并核验，支持[选区译稿示例与四项统计](specs/11-recipes/acceptance.md)。
+
 **迁移到另一台 Windows 电脑**　直接将[工作机安装和验收提示词](docs/workstation-migration.md)交给工作机上的 Codex。主模型、推理框架和离线语音可按清单下载并校验，PP-OCRv5 的程序与下载脚本随仓库提供。
 
 **使用应用常识**　先选目标窗口，点药丸的「看屏 → 常识」。在「自主操作」栏输入目标可筛选交互提示。已发布技能可通过「规划」按应用补充召回。详见[应用常识与控件概念](docs/app-knowledge.md)。

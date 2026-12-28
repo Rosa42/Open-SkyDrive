@@ -54,6 +54,8 @@ class Graph:
     scope: Scope
     nodes: tuple[Node, ...]
     final: str
+    steps: tuple[int, ...] = ()
+    goal: str = field(default="", repr=False)
 
     def checked(self):
         """Check every producer, including the ones that would otherwise be unused."""

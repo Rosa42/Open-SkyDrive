@@ -244,6 +244,6 @@ def compile_graph(request, answer):
         nodes.extend((Node("page", "editor.open_new"), Node("write", "editor.insert", ("page", final))))
     if "file" in scope.outputs:
         nodes.append(Node("file", "file.create_text", (final,)))
-    graph = Graph(scope, tuple(nodes), final)
+    graph = Graph(scope, tuple(nodes), final, tuple(steps), request.goal)
     graph.checked()
     return graph

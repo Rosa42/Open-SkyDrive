@@ -10,6 +10,7 @@ import local_llama
 from .engine import Refused, Runtime, Preview, check_path, check_stop
 from .local import Local
 from . import parallel
+from .recipes import Store
 from .planner import BY_ID, parse, compile_graph, propose
 from .recovery import Gate, pending, resume, cancel, OPEN, WRITE, FILE
 
@@ -21,6 +22,8 @@ class Reviewed:
     description: str
     gate: Gate | None = None
     optional: bool = False
+    recipe: str = ""
+    record: bool = False
 
 
 def conditions(task):
@@ -38,7 +41,7 @@ def conditions(task):
     return request, wait[1] if wait else "", bool(optional)
 
 
-def build(request, window, stop, wait="", optional=False, *, remote_request=None):
+def build(request, window, stop, wait="", optional=False, *, remote_request=None, recipe="", record=False):
     local_llama.prepare()
     runtime = Runtime(local_llama.DATA / "composition.db", Local(window))
     provider = ""
@@ -59,7 +62,11 @@ def build(request, window, stop, wait="", optional=False, *, remote_request=None
         provider = "DeepSeek 规划" if result.provider == "cloud" else "云端不可用或方案未通过，本机 4B 规划"
         steps = result.steps
     else:
-        answer = propose(request)
+        if recipe:
+            answer = Store(runtime).resolve(recipe, request, wait=bool(wait), optional=optional)
+            provider = f"已审核技能「{recipe}」"
+        else:
+            answer = propose(request)
         check_stop(stop)
         graph = compile_graph(request, answer)
         preview = runtime.preview(graph, stop, provided=request.provided)
@@ -81,7 +88,62 @@ def build(request, window, stop, wait="", optional=False, *, remote_request=None
         labels.append("仅预览")
     if provider:
         labels.insert(0, provider)
-    return Reviewed(runtime, preview, " → ".join(labels), Gate(window, wait) if wait else None, optional)
+    if record:
+        labels.insert(0, "本次核验成功后仅记录步骤结构，不保存内容")
+    return Reviewed(
+        runtime, preview, " → ".join(labels), Gate(window, wait) if wait else None, optional, recipe, record
+    )
+
+
+def manage(panel, task, live):
+    import time
+
+    app = panel.app
+    if app.busy or panel.record is not None:
+        app.note.set("请先结束当前任务或录制。")
+        return
+    local_llama.prepare()
+    store = Store(Runtime(local_llama.DATA / "composition.db", Local()))
+    if task.startswith("组合技能"):
+        lines = []
+
+        def date(value):
+            return time.strftime("%Y-%m-%d %H:%M", time.localtime(value)) if value else "未调用"
+
+        for name in store.search(task.removeprefix("组合技能").strip()):
+            info = store.stats(name)
+            lines.append(
+                f"{name} · 调用 {info['calls']} · 核验成功率 {info['success_rate']:.0%}\n创建 {date(info['created'])} · 最近 {date(info['last_used'])}"
+            )
+        messagebox.showinfo(
+            "本机组合技能",
+            "\n\n".join(lines) or "暂无匹配技能。先用「记录组合 」执行任务，再「审核组合」。",
+            parent=app.root,
+        )
+        return
+    keys = store.drafts()[:10]
+    if not keys:
+        app.note.set("没有待审核的组合技能。")
+        return
+    choices = [store.draft(k).describe() for k in keys]
+    details = "\n\n".join(f"{i + 1}. {text}" for i, text in enumerate(choices))
+    if not live:
+        messagebox.showinfo("待审核组合技能", details, parent=app.root)
+        return
+    number = simpledialog.askinteger(
+        "审核组合", details + "\n\n请输入要审核的序号", minvalue=1, maxvalue=len(keys), parent=app.root
+    )
+    if not number:
+        return
+    name = simpledialog.askstring("命名技能", "请输入本机技能名称，勿包含敏感信息", parent=app.root)
+    if name and messagebox.askyesno(
+        "确认发布到本机",
+        f"{name}\n{choices[number - 1]}\n\n回放仍需重新授权。确认保存？",
+        parent=app.root,
+        default="no",
+    ):
+        store.publish(keys[number - 1], name, approved=True)
+        app.note.set(f"已发布。可使用「回放组合 {name} 新任务」")
 
 
 def submit(panel, task, live):
@@ -91,6 +153,13 @@ def submit(panel, task, live):
         return
     hybrid = task.startswith("协同组合 ")
     raw = task.partition(" ")[2].strip()
+    record = task.startswith("记录组合 ")
+    recipe = ""
+    if task.startswith("回放组合 "):
+        recipe, _, raw = raw.partition(" ")
+        if not recipe or not raw.strip():
+            app.note.set("请使用「回放组合 技能名 新任务」")
+            return
     required = hybrid and raw.startswith("仅云规划 ")
     try:
         request, wait, optional = conditions(raw.removeprefix("仅云规划 ") if required else raw)
@@ -160,7 +229,9 @@ def submit(panel, task, live):
 
     def work():
         try:
-            reviewed = build(request, window, stop, wait, optional, remote_request=remote_request)
+            reviewed = build(
+                request, window, stop, wait, optional, remote_request=remote_request, recipe=recipe, record=record
+            )
             event = (serial, task, live, "composition", reviewed, None)
         except Refused as exc:
             event = (serial, task, live, "composition", None, str(exc))
@@ -223,10 +294,22 @@ def show(panel, serial, task, live, reviewed):
 
     def work():
         try:
-            states = reviewed.runtime.deliver(
+            from functools import partial
+
+            deliver = reviewed.runtime.deliver
+            if reviewed.recipe:
+                deliver = partial(Store(reviewed.runtime).deliver, reviewed.recipe)
+            states = deliver(
                 preview, stop, approved=True, path=path, gate=reviewed.gate, skip_existing=reviewed.optional
             )
             message = outcome(states, outputs)
+            if reviewed.record:
+                try:
+                    store = Store(reviewed.runtime)
+                    key = store.record(preview, approved=True)
+                    message += " · 可输入「审核组合」" if key in store.drafts() else " · 已匹配现有技能"
+                except Exception:
+                    message += " · 未记录技能，请勿重复交付"
         except Exception as exc:
             message = str(exc) if isinstance(exc, Refused) else "交付中断，请核对实际结果"
             try:

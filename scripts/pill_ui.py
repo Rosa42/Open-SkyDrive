@@ -196,6 +196,18 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task == "审核组合" or task.startswith("组合技能"):
+            from composition.panel import manage, Refused
+            try:
+                manage(self.local_panel,task,live)
+            except Refused as exc:
+                self.note.set(str(exc))
+            except Exception as exc:
+                self.note.set("组合技能读取失败 · "+type(exc).__name__)
+            return
+        if task in ("记录组合","回放组合"):
+            self.note.set("请使用「记录组合 新任务」或「回放组合 技能名 新任务」。")
+            return
         if task == "恢复组合":
             from composition.panel import recovery_dialog,Refused
             try:
@@ -208,7 +220,7 @@ class Pill:
         if task.startswith("协同组合 ") and self.local_panel.selected != HYBRID:
             self.note.set("请先切换到「端云协同」，或使用「组合 」在本机规划。")
             return
-        if task.startswith(("组合 ","协同组合 ")):
+        if task.startswith(("组合 ","协同组合 ","记录组合 ","回放组合 ")):
             if self.local_panel.selected == DESKTOP:
                 self.note.set("组合指令仅在本机处理，请切换至「本机 Qwen 4B」。")
                 return

@@ -37,6 +37,7 @@ class Ticket:
 
 
 def initialize(db):
+    db.execute("CREATE TABLE IF NOT EXISTS graph_proof(run TEXT PRIMARY KEY, digest TEXT)")
     db.execute("""CREATE TABLE IF NOT EXISTS delivery(
         run TEXT PRIMARY KEY, revision INTEGER, changes INTEGER, body TEXT, dest TEXT,
         selection TEXT, gate TEXT, optional INTEGER, page TEXT, action_id TEXT,
@@ -49,6 +50,23 @@ def fingerprint(run, value):
     if value is None:
         return None
     return sha256((run + json.dumps(value, default=astuple, ensure_ascii=False)).encode()).hexdigest()
+
+
+def graph_digest(run, graph, dest, gate, optional):
+    return fingerprint(
+        run,
+        (
+            graph.scope.source,
+            sorted(graph.scope.outputs),
+            graph.final,
+            graph.nodes,
+            graph.steps,
+            graph.goal,
+            dest,
+            gate,
+            int(optional),
+        ),
+    )
 
 
 def _ticket(db, run):
@@ -105,19 +123,31 @@ def begin(rt, p, actions, stop, path, gate, optional, timeout):
         raise Refused("等待条件缺失或目标不一致")
     with exclusive(rt.path, p.run):
         with closing(sqlite3.connect(rt.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            expected = {
+                (n.id, n.op, CATALOG[n.op].version, json.dumps(n.refs), "waiting" if n in actions else "verified")
+                for n in p.graph.nodes
+            }
+            if set(db.execute("SELECT id,op,version,refs,state FROM node WHERE run=?", (p.run,))) != expected:
+                raise Refused("预览节点或版本已变化，请重新预览")
+            dest = fingerprint(p.run, str(path)) if path else None
+            condition = fingerprint(p.run, gate)
             db.execute(
                 "INSERT INTO delivery VALUES(?,1,0,?,?,?,?,?,NULL,NULL,'active',?)",
                 (
                     p.run,
                     fingerprint(p.run, p.text),
-                    fingerprint(p.run, str(path)) if path else None,
+                    dest,
                     fingerprint(p.run, p.selection),
-                    fingerprint(p.run, gate),
+                    condition,
                     optional,
                     time.time(),
                 ),
             )
             db.execute("INSERT INTO revision VALUES(?,1,'approved',?)", (p.run, time.time()))
+            db.execute(
+                "INSERT INTO graph_proof VALUES(?,?)", (p.run, graph_digest(p.run, p.graph, dest, condition, optional))
+            )
             if gate:
                 db.execute("INSERT INTO node VALUES(?, '$gate','wait.label',1,'[]','waiting',?)", (p.run, time.time()))
             t = _ticket(db, p.run)
