@@ -13,5 +13,6 @@
 | [07 数据传递](07-dataflow/spec.md) | 一份正文按需交给多个消费者，绑定预览与读回 | [同稿交付、选区与失效实验](07-dataflow/acceptance.md) |
 | [08 本机组合](08-planning/spec.md) | 用自然语言组合创作、原文或选区、连续处理与多个交付对象 | [三轮本机 4B 实测与边界](08-planning/acceptance.md) · [正文质量约束](08-planning/content-spec.md) |
 | [08a 应用常识](08a-app-knowledge/spec.md) | 按应用和目标查交互知识、补充技能召回、用概念匹配当前控件 | [规划、控件绑定和迁移验证](08a-app-knowledge/acceptance.md) |
+| [09 动态执行](09-dynamic/spec.md) | 等待、文件条件、原稿恢复和局部改派 | [中断点、核验回执及独立验收](09-dynamic/acceptance.md) |
 
 设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。

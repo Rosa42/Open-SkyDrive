@@ -4,6 +4,8 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 ## 系统设计与开发资料
 
+**恢复组合交付**　输入「恢复组合」，点预览看断点，点执行可核对原稿、重绑未写入的目标或取消剩余交付。详见[等待条件、分支与恢复示例](specs/09-dynamic/acceptance.md)。
+
 **迁移到另一台 Windows 电脑**　直接将[工作机安装和验收提示词](docs/workstation-migration.md)交给工作机上的 Codex。主模型、推理框架和离线语音可按清单下载并校验，PP-OCRv5 的程序与下载脚本随仓库提供。
 
 **使用应用常识**　先选目标窗口，点药丸的「看屏 → 常识」。在「自主操作」栏输入目标可筛选交互提示。已发布技能可通过「规划」按应用补充召回。详见[应用常识与控件概念](docs/app-knowledge.md)。

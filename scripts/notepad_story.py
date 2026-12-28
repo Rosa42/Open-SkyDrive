@@ -188,8 +188,8 @@ def prepare(w, editor, body):
     return "EM_REPLACESEL", guard, lambda: gui.SendMessage(editor, 0x00C2, 1, body), verify
 
 
-def write(log, w, editor, body, stopped):
-    req = Request(w, "type", text=body)
+def write(log, w, editor, body, stopped, *, action_id=None):
+    req = Request(w, "type", text=body, **({"action_id": action_id} if action_id else {}))
     return execute(req, log, lambda: prepare(w, editor, body), stopped)
 
 

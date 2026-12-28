@@ -140,7 +140,7 @@ def check_text(value):
     return value
 
 
-def check_path(path):
+def check_path(path, *, allow_existing=False):
     if not isinstance(path, Path) or not path.is_absolute() or path.suffix.casefold() != ".txt":
         raise Refused("请选择本机新 TXT 文件")
     if (
@@ -158,7 +158,15 @@ def check_path(path):
             raise Refused("请使用本机固定磁盘")
     if (
         not path.parent.is_dir()
-        or os.path.lexists(path)
+        or (
+            os.path.lexists(path)
+            and not (
+                allow_existing
+                and path.is_file()
+                and not path.is_symlink()
+                and not getattr(path.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+            )
+        )
         or any(
             p.is_symlink() or getattr(p.lstat(), "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
             for p in path.parents
@@ -189,6 +197,8 @@ class Runtime:
     """One current preview per caller. The ledger never persists body, prompt or path."""
 
     def __init__(self, path, adapter):
+        from .recovery import initialize
+
         self.path = path
         self.io = adapter
         self.current = None
@@ -197,6 +207,7 @@ class Runtime:
             db.execute("""CREATE TABLE IF NOT EXISTS node(
                 run TEXT,id TEXT,op TEXT,version INTEGER,refs TEXT,state TEXT,updated REAL,
                 PRIMARY KEY(run,id))""")
+            initialize(db)
 
     def states(self, run):
         with closing(sqlite3.connect(self.path)) as db:
@@ -258,7 +269,9 @@ class Runtime:
             self.current = Preview(run, graph, check_text(values[graph.final]), selection)
             return self.current
 
-    def deliver(self, p, stop, *, approved, path=None):
+    def deliver(self, p, stop, *, approved, path=None, gate=None, skip_existing=False, timeout=30):
+        from .recovery import begin
+
         with self.lock:
             if approved is not True or self.current is not p or p is None:
                 raise Refused("授权不匹配，预览已失效或已使用")
@@ -267,25 +280,8 @@ class Runtime:
             if not actions or ("file" in p.graph.scope.outputs) != (path is not None):
                 raise Refused("本次没有对应的交付目标")
             if path is not None:
-                check_path(path)
+                check_path(path, allow_existing=skip_existing is True)
             self.current = None
             if p.selection is not None and self.io.select() != p.selection:
                 raise Refused("选中内容或对象已改变，请重新预览")
-            values = {p.graph.final: p.text}
-
-            def apply(n):
-                if n.op == "editor.open_new":
-                    return self.io.open_editor(stop)
-                if n.op == "file.create_text":
-                    return create_file(path, values[n.refs[0]])
-                result = self.io.insert(values[n.refs[0]], values[n.refs[1]], stop)
-                if result.status == "blocked":
-                    raise Refused(result.message)
-                if result.status != "verified":
-                    raise OSError("unconfirmed write")
-                return result
-
-            for n in actions:
-                check_stop(stop)
-                values[n.id] = self._execute(p.run, n, lambda step=n: apply(step))
-            return self.states(p.run)
+            return begin(self, p, actions, stop, path, gate, skip_existing, timeout)

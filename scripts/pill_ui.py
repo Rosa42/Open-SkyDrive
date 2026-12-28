@@ -196,6 +196,15 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task == "恢复组合":
+            from composition.panel import recovery_dialog,Refused
+            try:
+                recovery_dialog(self.local_panel,live=live)
+            except Refused as exc:
+                self.note.set(str(exc))
+            except Exception as exc:
+                self.note.set("请核对待恢复任务 · "+type(exc).__name__)
+            return
         if task.startswith("组合 "):
             if self.local_panel.selected == DESKTOP:
                 self.note.set("组合指令仅在本机处理，请切换至「本机 Qwen 4B」。")

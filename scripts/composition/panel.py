@@ -2,13 +2,15 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 import threading
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, simpledialog
 
 import local_llama
 from .engine import Refused, Runtime, Preview, check_path, check_stop
 from .local import Local
 from .planner import BY_ID, parse, compile_graph, propose
+from .recovery import Gate, pending, resume, cancel, OPEN, WRITE, FILE
 
 
 @dataclass(frozen=True, repr=False)
@@ -16,9 +18,26 @@ class Reviewed:
     runtime: Runtime
     preview: Preview
     description: str
+    gate: Gate | None = None
+    optional: bool = False
 
 
-def build(request, window, stop):
+def conditions(task):
+    wait = re.match(r"等待出现「([^」]{1,80})」后[，,]\s*", task)
+    if wait:
+        task = task[wait.end() :]
+    optional = re.match(r"若\s*TXT\s*已存在则跳过保存[，,]\s*", task, re.I)
+    if optional:
+        task = task[optional.end() :]
+    if re.search("等待出现|已存在则", re.split(r"(?:原文|素材)\s*[:：]", task, maxsplit=1)[0]):
+        raise Refused("请将等待和文件条件放在组合指令开头")
+    request = parse(task)
+    if (wait and not request.scope.outputs) or (optional and request.scope.outputs != frozenset({"editor", "file"})):
+        raise Refused("等待需要指定交付目标，条件跳过需同时指定记事本和 TXT")
+    return request, wait[1] if wait else "", bool(optional)
+
+
+def build(request, window, stop, wait="", optional=False):
     local_llama.prepare()
     answer = propose(request)
     check_stop(stop)
@@ -26,19 +45,21 @@ def build(request, window, stop):
     runtime = Runtime(local_llama.DATA / "composition.db", Local(window))
     preview = runtime.preview(graph, stop, provided=request.provided)
     labels = [BY_ID[i].name for i in answer["steps"]]
-    if window:
+    if request.scope.source == "selection":
         labels.insert(0, "读取已确认的选区")
     elif request.provided:
         labels.insert(0, "使用所附原文")
+    if wait:
+        labels.append(f"等待原窗口出现「{wait}」")
     if "editor" in graph.scope.outputs:
         labels.append("写入新记事本并核验")
     if "file" in graph.scope.outputs:
-        labels.append("独立新建 TXT 并核验")
+        labels.append("新建 TXT 并核验（已有则跳过）" if optional else "独立新建 TXT 并核验")
     elif "editor" in graph.scope.outputs:
         labels.append("不自动保存")
     else:
         labels.append("仅预览")
-    return Reviewed(runtime, preview, " → ".join(labels))
+    return Reviewed(runtime, preview, " → ".join(labels), Gate(window, wait) if wait else None, optional)
 
 
 def submit(panel, task, live):
@@ -47,7 +68,7 @@ def submit(panel, task, live):
         app.note.set("请先结束旧版指南录制。")
         return
     try:
-        request = parse(task[3:].strip())
+        request, wait, optional = conditions(task[3:].strip())
     except Refused as exc:
         app.note.set(str(exc))
         return
@@ -65,12 +86,12 @@ def submit(panel, task, live):
         return
     panel.preview = None
     window = None
-    if request.scope.source == "selection":
+    if request.scope.source == "selection" or wait:
         import win32gui as gui
         from screen_control.windows import bind
 
         if not app.target:
-            panel.finish("请在目标窗口选中文字后重试。")
+            panel.finish("请先选择要观察或读取选区的目标窗口。")
             return
         try:
             window = bind(*app.target)
@@ -78,9 +99,12 @@ def submit(panel, task, live):
         except Exception:
             panel.finish("目标窗口已变化，请重新选择。")
             return
+        scope = "在本机用 UIA 和截图观察此窗口" if wait else "只读取这个窗口内的选中文字，在本机处理"
+        if wait and request.scope.source == "selection":
+            scope += "，并读取其中的选区"
         if not messagebox.askyesno(
-            "确认读取选区",
-            f"{title[:70]} · PID {window.pid}\n只读取这个窗口内的选中文字，在本机处理。继续吗？",
+            "确认观察窗口" if wait else "确认读取选区",
+            f"{title[:70]} · PID {window.pid}\n{scope}。继续吗？",
             parent=app.root,
             default="no",
         ):
@@ -91,7 +115,7 @@ def submit(panel, task, live):
 
     def work():
         try:
-            reviewed = build(request, window, stop)
+            reviewed = build(request, window, stop, wait, optional)
             event = (serial, task, live, "composition", reviewed, None)
         except Refused as exc:
             event = (serial, task, live, "composition", None, str(exc))
@@ -133,7 +157,7 @@ def show(panel, serial, task, live, reviewed):
             return
         path = Path(filename)
         try:
-            check_path(path)
+            check_path(path, allow_existing=reviewed.optional)
         except (OSError, Refused):
             panel.finish("目录不可用或文件已存在，未执行。请换一个新文件名。")
             return
@@ -154,9 +178,10 @@ def show(panel, serial, task, live, reviewed):
 
     def work():
         try:
-            reviewed.runtime.deliver(preview, stop, approved=True, path=path)
-            targets = "、".join(t for k, t in (("editor", "记事本"), ("file", "TXT")) if k in outputs)
-            message = "全文核验一致 · " + targets
+            states = reviewed.runtime.deliver(
+                preview, stop, approved=True, path=path, gate=reviewed.gate, skip_existing=reviewed.optional
+            )
+            message = outcome(states, outputs)
         except Exception as exc:
             message = str(exc) if isinstance(exc, Refused) else "交付中断，请核对实际结果"
             try:
@@ -164,6 +189,123 @@ def show(panel, serial, task, live, reviewed):
                     message = "记事本已核验，TXT 未确认 · " + message
             except Exception:
                 pass
+            message += " · 可输入「恢复组合」核对"
+        panel.events.put((serial, None, True, "composition_result", message, None))
+
+    threading.Thread(target=work, daemon=True).start()
+
+
+def outcome(states, outputs):
+    if "skipped" in states.values():
+        return "记事本全文核验一致 · 已有 TXT 按条件跳过，未修改"
+    return "全文核验一致 · " + "、".join(t for k, t in (("editor", "记事本"), ("file", "TXT")) if k in outputs)
+
+
+def recovery_dialog(panel, *, live=False):
+    """A recovery approval never grants an additional output or a replacement draft."""
+    app = panel.app
+    if app.busy or panel.record is not None:
+        return
+    local_llama.prepare()
+    rt = Runtime(local_llama.DATA / "composition.db", Local())
+    choices = pending(rt)
+    if not choices:
+        app.note.set("没有待恢复的组合交付。")
+        return
+
+    def label(t):
+        return (
+            t.run[:8]
+            + f" v{t.revision}  "
+            + "、".join(
+                f"{name} {t.states[t.actions[op]]}"
+                for op, name in ((OPEN, "新页"), (WRITE, "正文"), (FILE, "文件"))
+                if op in t.actions
+            )
+        )
+
+    lines = "\n".join(f"{i}  {label(t)}" for i, t in enumerate(choices, 1))
+    if not live:
+        messagebox.showinfo("组合断点 · 只读", lines + "\n点执行可补充输入、恢复或取消。", parent=app.root)
+        return
+    number = simpledialog.askinteger("恢复组合", lines + "\n输入序号查看，输入负序号取消剩余交付。", parent=app.root)
+    if not number or abs(number) > len(choices):
+        return
+    t = choices[abs(number) - 1]
+    if number < 0:
+        if messagebox.askyesno(
+            "取消剩余交付", label(t) + "\n保留已发生的操作和待核对记录。确定吗？", parent=app.root, default="no"
+        ):
+            cancel(rt, t, approved=True)
+            app.note.set("已取消剩余交付。")
+        return
+    text = simpledialog.askstring("补充批准稿", "请粘贴原批准的完整正文，系统仅保存了校验信息。", parent=app.root)
+    if not text:
+        return
+    description = label(t) + "\n" + text
+    gate = None
+    if t.waiting or t.selection:
+        from screen_control.windows import bind
+
+        if not app.target:
+            raise Refused("请回到当时的来源窗口")
+        window = bind(*app.target)
+        rt.io.window = window
+        description += f"\n核对原窗口 PID {window.pid}"
+        if t.selection:
+            description += " 和选中文字"
+        if t.waiting:
+            phrase = simpledialog.askstring("原等待条件", "请补充原等待文字", parent=app.root)
+            if not phrase:
+                return
+            gate = Gate(window, phrase)
+            description += f"\n本机观察窗口，等待「{phrase}」"
+    path = None
+    retarget = rebind = False
+    if FILE in t.actions:
+        chosen = filedialog.asksaveasfilename(
+            title="选择原 TXT 去向或新的未占用路径", parent=app.root, defaultextension=".txt", confirmoverwrite=False
+        )
+        if not chosen:
+            return
+        path = Path(chosen)
+        if t.states[t.actions[FILE]] in ("waiting", "blocked"):
+            retarget = messagebox.askyesno(
+                "确认路径", "这是新去向吗？选否将严格核对原路径。", parent=app.root, default="no"
+            )
+        description += ("\n改存 " if retarget else "\n原路径 ") + str(path)
+        if t.optional:
+            description += "（存在则跳过）"
+    if (
+        WRITE in t.actions
+        and t.states[t.actions[WRITE]] in ("waiting", "blocked")
+        and t.states[t.actions[OPEN]] == "verified"
+    ):
+        rebind = messagebox.askyesno(
+            "重新绑定", "是否改为新建另一个空白记事本？选否仅复用原空白页。", parent=app.root, default="no"
+        )
+        description += "\n另开新空白页" if rebind else "\n激活并复核原空白页"
+    if not messagebox.askyesno(
+        "确认恢复", description + "\n核对回执，仅执行未完成部分吗？", parent=app.root, default="no"
+    ):
+        return
+    panel.serial += 1
+    serial = panel.serial
+    panel.preview = None
+    app.busy = True
+    app.entry.configure(state="readonly")
+    stop = panel.composition_stop = threading.Event()
+    app.status.set("正在核对断点…")
+
+    def work():
+        try:
+            states = resume(
+                rt, t, stop, text=text, path=path, approved=True, rebind=rebind, retarget=retarget, gate=gate
+            )
+            outputs = {name for op, name in ((WRITE, "editor"), (FILE, "file")) if op in t.actions}
+            message = outcome(states, outputs)
+        except Exception as exc:
+            message = str(exc) if isinstance(exc, Refused) else "恢复中断，请核对原任务"
         panel.events.put((serial, None, True, "composition_result", message, None))
 
     threading.Thread(target=work, daemon=True).start()
