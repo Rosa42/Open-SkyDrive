@@ -10,5 +10,6 @@
 | [04 轨迹学习](04-learning/spec.md) | 授权记录，离线归纳和复核后发布为可复用技能 | [脱敏、合并、审核与重放](04-learning/acceptance.md) |
 | [05 端云协同](05-hybrid/spec.md) | 本地可先行，云端并行补充后续规划 | [首段不重放、迟到丢弃、离线降级与权限边界](05-hybrid/acceptance.md) |
 | [06 记事本写作](06-notepad/spec.md) | 一句话让本机 4B 写一个小故事并填入新记事本 | [手动复测、自动复测与全文核验](06-notepad/acceptance.md) |
+| [07 数据传递](07-dataflow/spec.md) | 一份正文按需交给多个消费者，绑定预览与读回 | [同稿交付、选区与失效实验](07-dataflow/acceptance.md) |
 
-设计来源见[系统工程方案](../docs/system-engineering-redesign.md)。各阶段的证据仅覆盖已验证应用和路径。
+设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。

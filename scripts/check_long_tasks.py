@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPAIR = "tests/test_repair_workflow.py"
 QUICK = [
     REPAIR,
+    "scripts/test_composition.py",
     "scripts/test_notepad_story.py",
     "scripts/test_desktop_hybrid.py",
     "scripts/test_desktop_learning.py",
@@ -32,6 +33,7 @@ QUICK = [
 ]
 FULL = [
     REPAIR,
+    "scripts/test_composition.py",
     "scripts/test_notepad_story.py",
     "scripts/test_desktop_hybrid.py",
     "scripts/test_desktop_learning.py",

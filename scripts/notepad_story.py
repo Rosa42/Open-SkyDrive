@@ -223,7 +223,12 @@ def _worker(channel, log_path, before, draft):
                     time.sleep(0.25)
                     if new_editor(before, editors()) != candidate:
                         raise Refused("新建页已变化，未写入")
-                    result = write(Journal(log_path), w, editor, draft.text, stopped)
+                    if draft is None:
+                        verify_program(w.pid)
+                        guard_page(w, editor)
+                        result = (w, editor)
+                    else:
+                        result = write(Journal(log_path), w, editor, draft.text, stopped)
                     break
             time.sleep(0.08)
         else:
@@ -239,6 +244,10 @@ def _worker(channel, log_path, before, draft):
 def launch(draft, stop):
     if not isinstance(draft, Draft):
         raise LocalError("缺少已预览的故事")
+    return open_page(stop, draft)
+
+
+def open_page(stop, draft=None):
     before = editors()
     path = Path(os.environ["SystemRoot"]) / "System32/notepad.exe"
     if stop.is_set():

@@ -25,7 +25,7 @@ TASK = "填写 Input 为 demo，然后点击 Run 等待出现 Ready，然后点�
 CLASS = "SkyDriveAutonomyFixture"
 
 
-def fixture():
+def fixture(rich=False):
     counts = [0, 0]
 
     def paint(dc):
@@ -72,7 +72,9 @@ def fixture():
         )
 
     add("STATIC", "&Input", 25, 12, 8)
-    edit = add("EDIT", "", 25, 59, 10, wc.WS_BORDER | wc.WS_TABSTOP | wc.ES_AUTOHSCROLL)
+    if rich:
+        ctypes.WinDLL("msftedit.dll")
+    edit = add("RICHEDIT50W" if rich else "EDIT", "", 25, 59, 10, wc.WS_BORDER | wc.WS_TABSTOP | wc.ES_AUTOHSCROLL)
     add("BUTTON", "Run", 25, 138, 20, wc.WS_TABSTOP)
     add("BUTTON", "Preview", 240, 59, 24, wc.WS_TABSTOP)
     state = add("STATIC", "Waiting", 25, 224, 32)
@@ -86,9 +88,9 @@ def fixture():
 
 
 @contextmanager
-def target(active):
+def target(active, *, rich=False):
     child = subprocess.Popen(
-        [sys.executable, __file__, "--target"],
+        [sys.executable, __file__, "--target-rich" if rich else "--target"],
         creationflags=subprocess.CREATE_NO_WINDOW,
         stdout=subprocess.PIPE,
         text=True,
@@ -214,8 +216,8 @@ def pill(w, path, skill_test=False):
 def main():
     multiprocessing.set_executable(str(Path(sys.executable).with_name("pythonw.exe")))
     ensure_dpi_aware()
-    if sys.argv[1:] == ["--target"]:
-        fixture()
+    if sys.argv[1:] in (["--target"], ["--target-rich"]):
+        fixture(rich=sys.argv[1] == "--target-rich")
         return
     if sys.argv[1:] not in (["--sense"], ["--live-fixture"], ["--pill"], ["--keyboard"], ["--skill"]):
         raise SystemExit("Use --sense, --pill, --skill, --keyboard or --live-fixture")
