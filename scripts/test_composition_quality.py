@@ -11,6 +11,36 @@ def instruction(label, goal=""):
 
 
 class TextChecks(TestCase):
+    def test_retry_anchors_time_to_original(self):
+        spec = instruction("润色", "润色成礼貌请求")
+        first = "请在下周五来取书，谢谢。"
+        corrected = "请在周五来取书，谢谢。"
+        replies = [{"choices": [{"finish_reason": "stop", "message": {"content": t}}]} for t in (first, corrected)]
+        with patch("local_llama.ensure_server"), patch("local_llama.request", side_effect=replies) as req:
+            self.assertEqual(Local().transform("周五来取书。", spec), corrected)
+            correction = req.call_args.args[1]["messages"][0]["content"]
+            self.assertIn("「周五」", correction)
+            self.assertNotIn("下周五", correction)
+            self.assertNotIn("周五", issue(spec, "周五来取书。", first))
+
+    def test_chinese_hour_can_be_translated_to_numeric_time(self):
+        spec = instruction("翻译成指定语言", "翻译成英文")
+        self.assertFalse(issue(spec, "八点在公园见。", "Meet at the park at 8:00."))
+        self.assertFalse(issue(spec, "十八点出发。", "Leave at 18:00."))
+        self.assertTrue(issue(spec, "八点在公园见。", "Meet at the park at 9:00."))
+        self.assertTrue(issue(spec, "八点见。", "Meet at 8:45."))
+        self.assertTrue(issue(spec, "八点接3人。", "Pick up at 8:00."))
+        self.assertTrue(issue(spec, "在公园见。", "Meet at the park at 8:00."))
+
+    def test_conjoined_processing_verbs_are_separate(self):
+        from composition.quality import writing_request
+
+        goal = "将原文提炼成摘要并翻译为英文，写入记事本"
+        self.assertEqual(writing_request(instruction("总结、概括、缩写为摘要", goal)), "将原文提炼成摘要")
+        self.assertEqual(writing_request(instruction("翻译成指定语言", goal)), "翻译为英文")
+        topic = "写一首包含柳树和燕子的小诗"
+        self.assertEqual(writing_request(instruction("原创撰写", topic)), topic)
+
     def test_only_current_transformation_is_sent(self):
         from composition.quality import writing_request
 

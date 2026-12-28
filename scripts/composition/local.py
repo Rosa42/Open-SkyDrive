@@ -6,7 +6,7 @@ import local_llama as llama
 import notepad_story
 from screen_control.core import Journal, Refused, Result
 from screen_control.worker import Worker
-from .quality import guidance, issue, operation, writing_request
+from .quality import guidance, issue, operation, retry_hint, writing_request
 
 
 def _read(w):
@@ -122,7 +122,7 @@ def _complete(instruction, source=None):
         failure = issue(instruction, source, text)
         if not failure:
             return text
-        payload["messages"][0]["content"] += " 再次检查。" + failure
+        payload["messages"][0]["content"] += " 再次检查。" + failure + retry_hint(instruction, source)
     raise Refused("稿件未通过本机检查，未交付。" + failure)
 
 

@@ -10,11 +10,22 @@ from .engine import Refused
 FACTUAL = re.compile("公告|通知|告示|启事|邀请|提醒|预告|声明|通告")
 SHORT = re.compile("标语|口号|宣传语")
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
+HOURS = {
+    name: str(i)
+    for i, name in enumerate(
+        "零 一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十 二十一 二十二 二十三 二十四".split()
+    )
+}
+HOURS["两"] = "2"
+HOUR = re.compile(r"([零一二三四五六七八九十两]+)点(?!半|[零一二三四五六七八九十两\d])")
 DATE = re.compile(
     r"[一二三四五六七八九十零〇两Xx某]+[月日号时点]|(?:下下?|本|这|上)?(?:星期|周|礼拜)[一二三四五六日天末]|下下?(?:周|星期|礼拜)"
     r"|下个?月|次日|明天|后天"
 )
-SEGMENT = re.compile(r"(?:然后|接着|随后|再(?=将|把|译|翻|提|抽|改|写|概|总|压|润|校|缩|列|归|转|浓))")
+SEGMENT = re.compile(
+    r"然后|接着|随后|再(?=将|把|译|翻|提|抽|改|写|概|总|压|润|校|缩|列|归|转|浓)"
+    r"|并且?(?=" + "|".join(TERMS.values()) + r"|浓缩)"
+)
 
 
 def writing_request(spec):
@@ -77,6 +88,14 @@ def guidance(spec):
     }[operation(spec)]
 
 
+def retry_hint(spec, source):
+    if source and operation(spec) in ("notice", "general"):
+        dates = list(dict.fromkeys(DATE.findall(source)))
+        if dates:
+            return "时间词必须逐字原样保留为「" + "、".join(dates) + "」，禁止增加任何前后缀。"
+    return ""
+
+
 def issue(spec, source, text):
     kind = operation(spec)
     if kind == "short" and (len(text) > 24 or re.search(r"[。！？!?].", text)):
@@ -94,8 +113,17 @@ def issue(spec, source, text):
         result = unicodedata.normalize("NFKC", text)
         given = set(NUMBER.findall(evidence))
         actual = set(NUMBER.findall(result))
-        if kind == "translate" and given != actual:
-            return "数字遗漏或被改写，请保留原文的阿拉伯数字。"
+        if kind == "translate":
+            hours = {HOURS[h] for h in HOUR.findall(evidence) if h in HOURS}
+            if hours:
+                normalized = re.sub(
+                    r"(?<!\d)(\d{1,2}):00(?!\d)",
+                    lambda m: m[1] if m[1] in hours else m[0],
+                    result,
+                )
+                actual = set(NUMBER.findall(normalized))
+            if not given <= actual or actual - given - hours:
+                return "数字遗漏或被改写，请保留原文的阿拉伯数字。"
         if kind == "translate" and re.search("英文|英语", writing_request(spec)) and re.search("[一-鿿]", text):
             return "只返回英文译文。"
         if kind != "translate" and (actual - given or set(DATE.findall(result)) - set(DATE.findall(evidence))):
