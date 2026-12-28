@@ -18,6 +18,7 @@ from screen_control.windows import bind, receiver
 from screen_control.worker import dispatch, locate, suggest
 from screen_control.scene import View
 from screen_control.loop import Controller, parse
+from screen_control import knowledge
 from screen_control.skills import Library, scope_for
 from screen_control.traces import Trails, project
 from screen_control.hybrid import Brief, Continuation, prepare, overlap
@@ -119,6 +120,7 @@ class ScreenPanel:
         tk.Label(auto, text="自主操作", bg=d["bg"]).pack(side="left")
         ttk.Entry(auto, textvariable=self.job).pack(side="left", padx=6, fill="x", expand=True)
         self.run_button = self.button(auto, "预览并运行", self.autonomous, True)
+        self.knowledge_button = self.button(auto, "常识", self.show_knowledge)
         self.skill_button = self.button(auto, "技能 ▾", self.skill_menu)
         self.flow_button = self.button(auto, "流程 ▾", self.flow_menu)
         self.trace_button = self.button(auto, "轨迹 ▾", self.trace_menu)
@@ -200,6 +202,13 @@ class ScreenPanel:
                 continue
             self.busy = ""
             self.show()
+            if kind == "concept" and not isinstance(result, str):
+                job, binding = result
+                if self.stop_event.is_set() or self.closing or job != self.job.get().strip():
+                    self.status.set("任务已变化或已停止，请重新预览")
+                else:
+                    self.authorize(binding=binding)
+                continue
             if kind == "skill" and not isinstance(result, str):
                 if self.stop_event.is_set():
                     self.status.set("已停止匹配")
@@ -392,6 +401,8 @@ class ScreenPanel:
     def save_skill(self):
         try:
             steps = parse(self.job.get().strip())
+            if any(step.label.startswith("@") for step in steps):
+                raise Refused("保存技能时请使用已核对的实际控件名")
             names = simpledialog.askstring(
                 "保存技能", "输入名称，可用逗号附加别名。输入内容将替换为参数，同名保存新版本。", parent=self.dialog
             )
@@ -493,6 +504,16 @@ class ScreenPanel:
         except Refused as e:
             self.status.set(str(e))
 
+    def show_knowledge(self):
+        if self.busy:
+            return
+        job = self.job.get().strip()
+        try:
+            goal = " ".join(s.label for s in parse(job))
+        except Refused:
+            goal = "" if job.startswith(("填写", "填入", "键入")) else job[:256]
+        messagebox.showinfo("本机应用常识", knowledge.describe(knowledge.scope_of(self.w), goal), parent=self.dialog)
+
     def autonomous(self):
         if self.closed or self.busy or self.pending:
             return
@@ -513,14 +534,37 @@ class ScreenPanel:
                 lambda: self.library.resolve(scope_for(self.w), job[4:].strip(" ：:"), fuzzy=job.startswith("匹配")),
             )
             return
+        try:
+            steps = parse(job)
+            if any(s.label.startswith("@") for s in steps):
+                if len(steps) != 1 or self.record_next.get():
+                    raise Refused("控件概念只用于单步预览执行。录制或多步请使用实际控件名")
+                self.busy = "concept"
+                self.stop_event.clear()
+                self.status.set("正在核对当前应用和 UIA 控件…")
+
+                def locate_concept():
+                    snap = self.view.read(self.stop_event)
+                    snap.frame.fresh(self.w, self.epoch)
+                    return job, knowledge.resolve(scope_for(self.w), steps[0], snap)
+
+                self.background("concept", locate_concept)
+                return
+        except Refused as e:
+            self.status.set(str(e))
+            return
         self.authorize()
 
-    def authorize(self, skill=None, flow=None, *, brief=None, continuation=None):
+    def authorize(self, skill=None, flow=None, *, brief=None, continuation=None, binding=None):
         args = []
         record = self.record_next.get()
         try:
             bound = skill or flow
-            if bound:
+            if binding:
+                if record or scope_for(self.w) != binding.scope or binding.window != self.w:
+                    raise Refused("录制状态或应用已变化，请重新预览")
+                steps = (binding.step,)
+            elif bound:
                 if scope_for(self.w) != bound.scope:
                     raise Refused("窗口或应用已变化，请重新绑定")
                 for field in bound.slots:
@@ -542,6 +586,14 @@ class ScreenPanel:
         self.busy = "confirm"
         self.stop_event.clear()
         plan = "\n".join(f"{i}. {step.summary()}" for i, step in enumerate(steps, 1))
+        if binding:
+            plan = f"{binding.requested.label} → UIA「{binding.item.label}」\n" + plan
+        scope = knowledge.scope_of(self.w)
+        hints = knowledge.context(
+            knowledge.recall(scope, " ".join(s.label for s in steps), steps[0].kind if steps else "")
+        )
+        if hints:
+            plan += "\n\n本机交互提示（以实际界面为准）\n" + hints
         if skill:
             plan = f"技能 {skill.name} v{skill.version}\n" + plan
         if flow:
@@ -559,9 +611,10 @@ class ScreenPanel:
             if brief:
                 plan += "\n本次仅录制首段。"
             plan += "\n\n仅本次录制 · 本机保留控件名、期望标签和操作路径，输入值不保存。请确认标签中无私人内容。"
+        route = "只用已匹配的 UIA 控件，变化时停止。" if binding else "优先 UIA，必要时按截图操作。"
         accepted = messagebox.askyesno(
             "确认自主操作",
-            f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n优先 UIA，必要时按截图操作。Esc 停止。",
+            f"{title[:64]} · PID {self.w.pid}\n\n{plan}\n\n允许本机 4B 逐步选控件并执行？\n{route}Esc 停止。",
             parent=self.dialog,
             default="no",
         )
@@ -574,7 +627,9 @@ class ScreenPanel:
         if brief:
             self.job.set("")
         self.hide(clear_screen=False)
-        control = Controller(self.journal, self.stop_event, lambda text: self.events.put(("progress", text)))
+        control = Controller(
+            self.journal, self.stop_event, lambda text: self.events.put(("progress", text)), binding=binding
+        )
 
         def execute_steps():
             if flow:

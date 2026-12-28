@@ -4,6 +4,10 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 ## 系统设计与开发资料
 
+**迁移到另一台 Windows 电脑**　直接将[工作机安装和验收提示词](docs/workstation-migration.md)交给工作机上的 Codex。主模型、推理框架和离线语音可按清单下载并校验，PP-OCRv5 的程序与下载脚本随仓库提供。
+
+**使用应用常识**　先选目标窗口，点药丸的「看屏 → 常识」。在「自主操作」栏输入目标可筛选交互提示。已发布技能可通过「规划」按应用补充召回。详见[应用常识与控件概念](docs/app-knowledge.md)。
+
 **第一次端到端测试**　展开药丸，选「本机 Qwen 4B」，输入「打开一个记事本，然后帮我写一个小故事」。点「预览」看全文，再点「执行」并确认。等待新记事本写入和全文核验。详见[记事本实测步骤](specs/06-notepad/acceptance.md)。
 
 **让 4B 自行组合步骤**　在同一模式输入下方整行，保留「组合」后的空格。先点「预览」，核对处理顺序和译文。保持指令不变，点「执行」，选择一个不存在的本机 TXT 文件名，确认后核对新记事本和文件。两份都应只有城市和人数，例如「Shenzhen, 38」。[组合任务计划](docs/composable-task-plan.md)说明设计取舍，[实测记录](specs/08-planning/acceptance.md)列出限制和失败样本。

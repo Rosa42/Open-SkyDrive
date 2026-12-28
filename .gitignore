@@ -16,6 +16,7 @@ __pycache__/
 runs/
 .scratch/
 .tools/
+/packaging/ppocr/models/
 clients/windows/packaging/out/
 .DS_Store
 *.egg-info/
