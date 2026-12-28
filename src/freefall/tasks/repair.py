@@ -175,6 +175,13 @@ class RepairJournal:
                 raise KeyError(run)
             return State(**json.loads(row[0]))
 
+    def registered(self, run: str) -> Scope:
+        with closing(sqlite3.connect(self.path)) as db:
+            row = db.execute("SELECT scope FROM repair_runs WHERE run=?", (run,)).fetchone()
+            if not row:
+                raise KeyError(run)
+            return Scope(**json.loads(row[0]))
+
     @staticmethod
     def _drain_ci(db: sqlite3.Connection, run: str, state: State) -> State:
         # Resolve early builds atomically with the diff. In particular a late

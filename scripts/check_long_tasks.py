@@ -12,9 +12,9 @@ import sys
 import sysconfig
 
 ROOT = Path(__file__).resolve().parents[1]
-REPAIR = "tests/test_repair_workflow.py"
+REPAIR = ["tests/test_repair_workflow.py", "tests/test_repair_pilot.py", "tests/test_acceptance12.py"]
 QUICK = [
-    REPAIR,
+    *REPAIR,
     "scripts/test_recipes.py",
     "scripts/test_acceptance11.py",
     "scripts/test_acceptance10.py",
@@ -41,7 +41,7 @@ QUICK = [
     "tests/test_e2e_real.py::test_strict_counts_separate_incomplete_reports_and_unknown_results",
 ]
 FULL = [
-    REPAIR,
+    *REPAIR,
     "scripts/test_recipes.py",
     "scripts/test_acceptance11.py",
     "scripts/test_acceptance10.py",
@@ -84,7 +84,7 @@ def main() -> int:
     args = parser.parse_args()
     if not args.repair and sys.platform != "win32":
         parser.error("The pill tests require Windows. Use --repair for the portable workflow.")
-    tests = [REPAIR] if args.repair else FULL if args.full else QUICK
+    tests = REPAIR if args.repair else FULL if args.full else QUICK
     paths = [ROOT / "src", ROOT / "scripts"]
     command = [sys.executable]
     if not find_spec("pytest"):

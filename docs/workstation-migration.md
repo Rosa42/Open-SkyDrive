@@ -67,7 +67,12 @@ $env:PYTHONPATH = "$PWD\scripts;$PWD\src"
 & $py scripts\smoke_app_knowledge.py --isolated
 & $py scripts\smoke_desktop_loop.py --pill
 & $py scripts\smoke_composition_planner.py --development
+& $py scripts\smoke_dynamic.py --isolated
+& $py scripts\smoke_parallel.py --isolated
+& $py scripts\smoke_recipes.py --isolated
 ~~~
+
+以上隔离测试使用合成材料和临时窗口，执行期间保持桌面空闲。用模拟远端检查并行路径。不要在工作机上运行真实云端测试或发起工单创建。只需匿名下载公开 develop 分支，不需要个人 GitHub 账号。
 
 启动 Freefall-Pill.cmd，确认屏幕顶部药丸可见，重复启动能唤出同一窗口。选择「本机 Qwen 4B」，用「组合 写一首关于西湖的诗，只预览」验收本机生成。仅在临时窗口测试「看屏 → 常识」。遵守仓库的操作确认和读回规则。服务默认按需启动，不要把上游安装包当成本开发版。
 

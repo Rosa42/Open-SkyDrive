@@ -16,5 +16,6 @@
 | [09 动态执行](09-dynamic/spec.md) | 等待、文件条件、原稿恢复和局部改派 | [中断点、核验回执及独立验收](09-dynamic/acceptance.md) |
 | [10 端云并行](10-parallel/spec.md) | 已授权首步、迟到回包、本机退化和前台互斥 | [成对对比与独立验收](10-parallel/acceptance.md) |
 | [11 轨迹复用](11-recipes/spec.md) | 记录、去重、审核、重绑与本地回放 | [新窗口及新文件验收](11-recipes/acceptance.md) |
+| [12 工单试点](12-pilot/spec.md) | 工单、编码工具、Git、CI、草稿与对账 | [CLI 试点与真实只读核验](12-pilot/acceptance.md) |
 
 设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。
