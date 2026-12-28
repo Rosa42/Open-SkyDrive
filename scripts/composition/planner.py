@@ -191,6 +191,12 @@ def propose(request):
     raise Refused("本机模型没有返回完整计划")
 
 
+def text_node(request, option_id, index, args):
+    opt = BY_ID[option_id]
+    spec = f"只完成当前步骤「{opt.name}」，不要提前执行后续步骤。完整要求为「{request.goal}」"
+    return Node(f"text{index}", opt.op, args, spec)
+
+
 def compile_graph(request, answer):
     scope = request.scope
     if type(answer) is not dict or set(answer) != {"source", "steps", "outputs"} or answer["source"] != scope.source:
@@ -229,10 +235,9 @@ def compile_graph(request, answer):
             return "$input"
         opt = BY_ID[steps[i]]
         args = () if opt.op == "text.generate" else (require_text(i - 1),)
-        node_id = f"text{i}"
-        spec = f"只完成当前步骤「{opt.name}」，不要提前执行后续步骤。完整要求为「{request.goal}」"
-        nodes.append(Node(node_id, opt.op, args, spec))
-        return node_id
+        node = text_node(request, opt.id, i, args)
+        nodes.append(node)
+        return node.id
 
     final = require_text(len(steps) - 1)
     if "editor" in scope.outputs:

@@ -248,6 +248,12 @@ def launch(draft, stop):
 
 
 def open_page(stop, draft=None):
+    from screen_control.foreground import foreground
+    with foreground(worker=draft is None):
+        return _open_page(stop,draft)
+
+
+def _open_page(stop, draft=None):
     before = editors()
     path = Path(os.environ["SystemRoot"]) / "System32/notepad.exe"
     if stop.is_set():

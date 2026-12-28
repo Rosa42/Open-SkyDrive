@@ -170,6 +170,12 @@ class Worker:
 
 
 def dispatch(path, req, frame, epoch, focus, stop):
+    from .foreground import foreground
+    with foreground(worker=True):
+        return _dispatch(path,req,frame,epoch,focus,stop)
+
+
+def _dispatch(path, req, frame, epoch, focus, stop):
     if stop is not None and stop.is_set():
         return Result("blocked", "local", "已停止")
     job = Worker(act, path, req, frame, epoch, focus, os.getpid())

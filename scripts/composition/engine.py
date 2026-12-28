@@ -127,6 +127,7 @@ class Preview:
     graph: Graph
     text: str = field(repr=False)
     selection: object = field(repr=False, default=None)
+    guard: object = field(default=None, repr=False, compare=False)
 
 
 def check_text(value):
@@ -193,6 +194,22 @@ def check_stop(stop):
         raise Refused("已停止，不再派发")
 
 
+@dataclass(frozen=True)
+class GuardedStop:
+    stop: object
+    guard: object
+
+    def is_set(self):
+        try:
+            self.guard()
+        except Refused:
+            return True
+        return self.stop.is_set()
+
+    def wait(self, timeout):
+        return self.is_set() or self.stop.wait(timeout) or self.is_set()
+
+
 class Runtime:
     """One current preview per caller. The ledger never persists body, prompt or path."""
 
@@ -202,7 +219,7 @@ class Runtime:
         self.path = path
         self.io = adapter
         self.current = None
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS node(
                 run TEXT,id TEXT,op TEXT,version INTEGER,refs TEXT,state TEXT,updated REAL,
@@ -232,10 +249,12 @@ class Runtime:
         self._mark(run, n, "verified")
         return result
 
-    def preview(self, graph, stop, *, provided=""):
+    def preview(self, graph, stop, *, provided="", _early=None, _guard=None):
         with self.lock:
             self.current = None
             pure, actions = graph.checked()
+            if _early and pure[0] != _early[0]:
+                raise Refused("先行节点与批准目标或规划不一致")
             check_stop(stop)
             if (graph.scope.source == "input") != bool(provided.strip()) or len(provided) > 800:
                 raise Refused("原文缺失、过长或与选择的来源不符")
@@ -254,19 +273,25 @@ class Runtime:
             def compute(n):
                 nonlocal selection
                 if n.op == "text.read_selection":
-                    selection = self.io.select()
+                    selection = _early[1] if _early else self.io.select()
                     if not selection or not selection[-1].strip() or len(selection[-1]) > 800:
                         raise Refused("选区为空或超过 800 字符")
                     return selection[-1]
+                if _early and _early[0] == n:
+                    return check_text(_early[1])
                 if n.op == "text.generate":
                     return check_text(self.io.create(n.instruction))
                 return check_text(self.io.transform(values[n.refs[0]], n.instruction))
 
             for n in pure:
                 check_stop(stop)
+                if _guard:
+                    _guard()
                 values[n.id] = self._execute(run, n, lambda step=n: compute(step))
             check_stop(stop)
-            self.current = Preview(run, graph, check_text(values[graph.final]), selection)
+            if _guard:
+                _guard()
+            self.current = Preview(run, graph, check_text(values[graph.final]), selection, _guard)
             return self.current
 
     def deliver(self, p, stop, *, approved, path=None, gate=None, skip_existing=False, timeout=30):
@@ -275,6 +300,9 @@ class Runtime:
         with self.lock:
             if approved is not True or self.current is not p or p is None:
                 raise Refused("授权不匹配，预览已失效或已使用")
+            if p.guard:
+                p.guard()
+                stop = GuardedStop(stop, p.guard)
             _, actions = p.graph.checked()
             check_stop(stop)
             if not actions or ("file" in p.graph.scope.outputs) != (path is not None):
@@ -284,4 +312,6 @@ class Runtime:
             self.current = None
             if p.selection is not None and self.io.select() != p.selection:
                 raise Refused("选中内容或对象已改变，请重新预览")
+            if p.guard:
+                p.guard()
             return begin(self, p, actions, stop, path, gate, skip_existing, timeout)

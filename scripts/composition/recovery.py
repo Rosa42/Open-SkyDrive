@@ -10,6 +10,7 @@ import time
 
 from screen_control.core import Refused, Window
 from screen_control.workflow import exclusive
+from screen_control.foreground import foreground
 from .engine import CATALOG, Node, check_stop, check_path, check_text, create_file
 
 OPEN, WRITE, FILE = "editor.open_new", "editor.insert", "file.create_text"
@@ -252,6 +253,14 @@ def _drive(rt, t, text, path, stop, gate, timeout, page, selection):
         _wait(rt, t, stop, gate, timeout)
         if selection and fingerprint(run, rt.io.select()) != selection:
             raise Refused("等待期间选区已变化，请重新核对")
+    editor_pending = WRITE in t.actions and states[t.actions[WRITE]] not in FINISHED
+    with foreground() if editor_pending else nullcontext():
+        return _apply(rt, t, text, path, stop, page)
+
+
+def _apply(rt, t, text, path, stop, page):
+    states = t.states
+    run = t.run
     if page and states.get(t.actions.get(WRITE)) != "verified" and hasattr(type(rt.io), "activate_page"):
         check_stop(stop)
         rt.io.activate_page(page)

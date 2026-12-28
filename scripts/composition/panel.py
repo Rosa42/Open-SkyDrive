@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, simpledialog
 import local_llama
 from .engine import Refused, Runtime, Preview, check_path, check_stop
 from .local import Local
+from . import parallel
 from .planner import BY_ID, parse, compile_graph, propose
 from .recovery import Gate, pending, resume, cancel, OPEN, WRITE, FILE
 
@@ -37,14 +38,33 @@ def conditions(task):
     return request, wait[1] if wait else "", bool(optional)
 
 
-def build(request, window, stop, wait="", optional=False):
+def build(request, window, stop, wait="", optional=False, *, remote_request=None):
     local_llama.prepare()
-    answer = propose(request)
-    check_stop(stop)
-    graph = compile_graph(request, answer)
     runtime = Runtime(local_llama.DATA / "composition.db", Local(window))
-    preview = runtime.preview(graph, stop, provided=request.provided)
-    labels = [BY_ID[i].name for i in answer["steps"]]
+    provider = ""
+    if remote_request is not None:
+        fence, stamp, required = remote_request
+        result = parallel.plan(
+            runtime,
+            request,
+            stop,
+            fence=fence,
+            stamp=stamp,
+            approved=True,
+            cloud=parallel.remote,
+            require_cloud=required,
+        )
+        preview = result.preview
+        graph = preview.graph
+        provider = "DeepSeek 规划" if result.provider == "cloud" else "云端不可用或方案未通过，本机 4B 规划"
+        steps = result.steps
+    else:
+        answer = propose(request)
+        check_stop(stop)
+        graph = compile_graph(request, answer)
+        preview = runtime.preview(graph, stop, provided=request.provided)
+        steps = answer["steps"]
+    labels = [BY_ID[i].name for i in steps]
     if request.scope.source == "selection":
         labels.insert(0, "读取已确认的选区")
     elif request.provided:
@@ -59,6 +79,8 @@ def build(request, window, stop, wait="", optional=False):
         labels.append("不自动保存")
     else:
         labels.append("仅预览")
+    if provider:
+        labels.insert(0, provider)
     return Reviewed(runtime, preview, " → ".join(labels), Gate(window, wait) if wait else None, optional)
 
 
@@ -67,8 +89,11 @@ def submit(panel, task, live):
     if panel.record is not None:
         app.note.set("请先结束旧版指南录制。")
         return
+    hybrid = task.startswith("协同组合 ")
+    raw = task.partition(" ")[2].strip()
+    required = hybrid and raw.startswith("仅云规划 ")
     try:
-        request, wait, optional = conditions(task[3:].strip())
+        request, wait, optional = conditions(raw.removeprefix("仅云规划 ") if required else raw)
     except Refused as exc:
         app.note.set(str(exc))
         return
@@ -78,13 +103,14 @@ def submit(panel, task, live):
     app.busy = True
     app.layout(True)
     app.entry.configure(state="readonly")
-    app.status.set("本机 4B · 组合规划")
-    app.note.set("本机处理，审核前不会打开记事本或写文件。")
+    app.status.set("端云协同 · 组合规划" if hybrid else "本机 4B · 组合规划")
+    app.note.set("正文在本机处理，审核前不会打开记事本或写文件。")
     panel.log("local.start", mode="compose", chars=len(task))
     if live and panel.preview and panel.preview[0] == task and isinstance(panel.preview[2], Reviewed):
         show(panel, serial, task, live, panel.preview[2])
         return
     panel.preview = None
+    remote_request = None
     window = None
     if request.scope.source == "selection" or wait:
         import win32gui as gui
@@ -113,9 +139,28 @@ def submit(panel, task, live):
         if serial != panel.serial or stop.is_set():
             return
 
+    if hybrid:
+        import json
+
+        details = json.dumps(parallel.payload(request), ensure_ascii=False)
+        fallback = "云端失败时停止，等待重新规划。" if required else "云端失败时由本机规划。"
+        if not messagebox.askyesno(
+            "确认端云组合",
+            f"只向 OpenCode Go 的 DeepSeek 发送以下目标和候选。{fallback}\n\n{details}\n\n确认发送并开始本机处理？",
+            parent=app.root,
+            default="no",
+        ):
+            panel.finish("未发起协同，已取消")
+            return
+        if serial != panel.serial or stop.is_set() or app.entry.get().strip() != task:
+            return
+        if not getattr(panel, "planning_fence", None):
+            panel.planning_fence = parallel.Fence()
+        remote_request = (panel.planning_fence, panel.planning_fence.issue(), required)
+
     def work():
         try:
-            reviewed = build(request, window, stop, wait, optional)
+            reviewed = build(request, window, stop, wait, optional, remote_request=remote_request)
             event = (serial, task, live, "composition", reviewed, None)
         except Refused as exc:
             event = (serial, task, live, "composition", None, str(exc))

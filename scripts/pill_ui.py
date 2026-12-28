@@ -10,7 +10,7 @@ from queue import Queue
 from PIL import Image, ImageDraw, ImageTk
 import pill_browser
 from pill_voice import Voice
-from pill_local_ui import DESKTOP, LocalPanel
+from pill_local_ui import DESKTOP, HYBRID, LocalPanel
 from pill_focus import api, external, owner, STOP
 
 BASE = Path(__file__).resolve().parents[1]
@@ -205,7 +205,10 @@ class Pill:
             except Exception as exc:
                 self.note.set("请核对待恢复任务 · "+type(exc).__name__)
             return
-        if task.startswith("组合 "):
+        if task.startswith("协同组合 ") and self.local_panel.selected != HYBRID:
+            self.note.set("请先切换到「端云协同」，或使用「组合 」在本机规划。")
+            return
+        if task.startswith(("组合 ","协同组合 ")):
             if self.local_panel.selected == DESKTOP:
                 self.note.set("组合指令仅在本机处理，请切换至「本机 Qwen 4B」。")
                 return

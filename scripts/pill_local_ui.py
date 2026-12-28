@@ -189,7 +189,7 @@ class LocalPanel:
         app = self.app
         if app.busy:
             return
-        if task.startswith("组合 "):
+        if task.startswith(("组合 ","协同组合 ")):
             from composition.panel import submit
             submit(self, task, live)
             return
