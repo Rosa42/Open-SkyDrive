@@ -4,6 +4,8 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 ## 系统设计与开发资料
 
+**第一次端到端测试**　展开药丸，选「本机 Qwen 4B」，输入「打开一个记事本，然后帮我写一个小故事」。点「预览」看全文，再点「执行」并确认。等待新记事本写入和全文核验。详见[记事本实测步骤](specs/06-notepad/acceptance.md)。
+
 **试用本机自主操作**　先选目标窗口，再在药丸中输入「自主 填写 Input 为 demo，然后点击 Run 等待出现 Ready」。把示例名称改成应用里实际的控件名称和结果文字。先预览，确认后才派发。详见[试用与限制](docs/screen-control.md)和[分阶段开发规格](specs/README.md)。
 
 | 想了解的内容 | 阅读入口 |

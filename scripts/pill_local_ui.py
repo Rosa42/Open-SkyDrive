@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 
 import local_guides as guides
+import notepad_story
 from local_llama import LocalError, DATA, prepare
 import pill_browser
 import research
@@ -25,6 +26,7 @@ class LocalPanel:
         self.app = app
         self.selected = LOCAL
         self.research_stop = None
+        self.story_stop = None
         self.last_report = None
         self.events = Queue()
         self.serial = 0
@@ -160,6 +162,9 @@ class LocalPanel:
         self.record_btn.configure(text="记录步骤")
 
     def cancel(self, stopped=True):
+        if self.story_stop:
+            self.story_stop.set()
+            self.story_stop = None
         if self.research_stop:
             self.research_stop.set()
             self.research_stop = None
@@ -200,6 +205,8 @@ class LocalPanel:
         app.layout(True)
         app.entry.configure(state="readonly")
         app.status.set("本机规划中…")
+        if notepad_story.recognize(task):
+            app.status.set("本机 4B 正在写故事…")
         app.note.set("首次加载模型可能需要几十秒。点红色按钮可取消。")
 
         def prepare():
@@ -279,6 +286,36 @@ class LocalPanel:
         self.app.status.set("Control computer")
         self.app.note.set(message)
 
+    def offer_story(self, key, draft, live):
+        app = self.app
+        if self.record is not None:
+            self.finish("请先结束指南录制，故事正文不会保存到指南。")
+            return
+        if not live:
+            messagebox.showinfo("预览 · 本机小故事", draft.preview(), parent=app.root)
+            if key == self.serial:
+                self.finish("已预览，未打开记事本。点击「执行」使用同一篇故事。")
+            return
+        if not messagebox.askyesno("确认本机写作", draft.preview()+"\n\n现在打开新页并写入吗？",
+                                   parent=app.root, default="no"):
+            if key == self.serial:
+                self.finish("已取消，未打开记事本")
+            return
+        if key != self.serial:
+            return
+        self.preview = None
+        stop = self.story_stop = threading.Event()
+        app.status.set("正在打开记事本并核验…")
+        app.note.set("请保持新记事本在前台，暂时不要输入或切换标签。")
+
+        def work():
+            try:
+                result = notepad_story.launch(draft, stop)
+                self.events.put((key, None, True, "story", result, None))
+            except Exception as exc:
+                self.events.put((key, None, True, "story", None, "请核对记事本 · "+type(exc).__name__))
+        threading.Thread(target=work, daemon=True).start()
+
     def poll(self):
         self.perception.poll()
         while not self.events.empty():
@@ -298,6 +335,14 @@ class LocalPanel:
                     self.app.note.set("停止前已生成 Excel，点「报告」查看。")
                 continue
             if task is None:
+                if source == "story":
+                    if error:
+                        self.finish(error)
+                        continue
+                    self.log("story.result", status=steps.status, route=steps.route)
+                    self.finish("已写入记事本，全文核验一致。可按 Ctrl+S 保存。" if steps.status=="verified"
+                                else steps.message)
+                    continue
                 self.research_event(source, steps, error)
                 continue
             if error:
@@ -306,6 +351,9 @@ class LocalPanel:
                 continue
             self.log("plan.ready", source=source.split(" · ")[0], count=len(steps))
             self.preview = task, source, steps
+            if len(steps)==1 and isinstance(steps[0], notepad_story.Draft):
+                self.offer_story(key, steps[0], live)
+                continue
             summary = " → ".join(step.label() for step in steps)
             if not live:
                 self.finish(f"{source} · {summary}"[:72])

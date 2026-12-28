@@ -13,6 +13,7 @@ import local_llama as llama
 import guide_index
 from local_llama import LocalError
 import pill_browser as browser
+import notepad_story
 
 APPS = {"记事本": "notepad.exe", "计算器": "calc.exe"}
 PAGES = {key: value for key, value in browser.SITES.items() if key not in ("浏览器", "google", "bing")}
@@ -228,6 +229,10 @@ def plan(task):
         return "指南 · " + name, steps
     if RISK.search(task) or re.search(r"别打开|不要|禁止|无需|不用打开", task):
         raise LocalError("本地模式不支持这个操作，未执行。")
+    if notepad_story.recognize(task):
+        return "本机 Qwen 4B · 小故事", (notepad_story.compose(),)
+    if "记事本" in task and "故事" in task and not task.startswith("匹配指南"):
+        raise LocalError("写故事请单独使用「"+notepad_story.TASK+"」")
     if task.startswith("匹配指南"):
         query = task[4:].strip(" ：:。！？")
         saved, index = catalog()
