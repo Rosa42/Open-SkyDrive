@@ -1,0 +1,662 @@
+{
+  "sources": {
+    "S4": {
+      "metadata": {
+        "source_id": "S4",
+        "title": "SEH 4.0 System Design Processes",
+        "author": "NASA",
+        "source_type": "html",
+        "source_ref": "https://www.nasa.gov/reference/4-0-system-design-processes/",
+        "characters": 89438,
+        "words": null,
+        "chapters_detected": 56,
+        "has_toc": null,
+        "extraction_method": "HTML text and headings, Chinese article includes short paragraph headings",
+        "degraded": false,
+        "warnings": [
+          "Targeted HTML only. Images, tables and footnotes not separately transcribed. No OCR. Heading count includes subheadings. Keep raw sources local."
+        ]
+      },
+      "relevance": {
+        "source_id": "S4",
+        "profile": "general",
+        "question_matches": [
+          {
+            "question_id": "RQ1",
+            "question": "怎样把总体目标分给子系统，同时保留对系统结果的责任？",
+            "sections": [
+              "4.3.1.2.2"
+            ],
+            "score": 1,
+            "evidence": "对每个功能描述输入、输出、失效与接口，再下分。"
+          },
+          {
+            "question_id": "RQ3",
+            "question": "怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？",
+            "sections": [
+              "4.4.1.2.1–4"
+            ],
+            "score": 1,
+            "evidence": "依据同一组效能和成本标准比较替代构型。"
+          }
+        ],
+        "recommended_depth": "targeted",
+        "skip_sections": [
+          "4.4.1.2.9–10",
+          "附带导航"
+        ],
+        "rationale": "对照需求分配与方案选择，保留原目标。"
+      },
+      "note": "# SEH 4.0 System Design Processes · 选读\n\n[NASA](https://www.nasa.gov/reference/4-0-system-design-processes/)\n\n## 使用者问题\n\n怎样把总体目标分给子系统，同时保留对系统结果的责任？ 怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？\n\n## 选读主旨\n\n先确定任务成功条件和功能链，再将功能、性能和失效处理分给部件与人。\n\n## 论证\n\n先确定任务成功条件和功能链，再将功能、性能和失效处理分给部件与人。 同一组功能可通过不同的结构实现，比较应覆盖系统效能和全寿命代价。\n\n## 方法与案例\n\n功能分配（§4.3.1.2.2） 从父要求倒推功能；标出每个交接的输入、输出、责任与失败后果；核对整条路径是否有人负责。\n\n方案权衡（§4.4.1.2.1–4） 保留基线；提出不同的功能分配；先判硬约束，再比较费用、时延、维护与失效。\n\n## 锚点\n\nU1 §4.3.1.2.2\n\nU2 §4.4.1.2.1–4\n\n## 差异价值\n\n对照需求分配与方案选择，保留原目标。\n\n## 边界与批评\n\n单模块内部修复且接口不变时可直接处理。 目标变了就需另列方案，不能沿用原成功率。\n\n## 迁移建议\n\n把记住工单进度交给持久化状态机。 比较逐步推理和事件驱动执行。\n\n## 提炼决定\n\n仅将可操作且经边界检验的条目输入决策流程。其余留在候选记录。"
+    },
+    "S5": {
+      "metadata": {
+        "source_id": "S5",
+        "title": "SEH 5.0 Product Realization",
+        "author": "NASA",
+        "source_type": "html",
+        "source_ref": "https://www.nasa.gov/reference/5-0-product-realization/",
+        "characters": 100764,
+        "words": null,
+        "chapters_detected": 51,
+        "has_toc": null,
+        "extraction_method": "HTML text and headings, Chinese article includes short paragraph headings",
+        "degraded": false,
+        "warnings": [
+          "Targeted HTML only. Images, tables and footnotes not separately transcribed. No OCR. Heading count includes subheadings. Keep raw sources local."
+        ]
+      },
+      "relevance": {
+        "source_id": "S5",
+        "profile": "general",
+        "question_matches": [
+          {
+            "question_id": "RQ4",
+            "question": "怎样用证据区分部件通过、任务真正成功与仍待核验？",
+            "sections": [
+              "5.3–5.4"
+            ],
+            "score": 1,
+            "evidence": "区分产品符合要求和用户环境下满足预期。"
+          }
+        ],
+        "recommended_depth": "targeted",
+        "skip_sections": [
+          "5.1",
+          "5.2",
+          "5.5"
+        ],
+        "rationale": "为局部验证和任务确认分别设计判据。"
+      },
+      "note": "# SEH 5.0 Product Realization · 选读\n\n[NASA](https://www.nasa.gov/reference/5-0-product-realization/)\n\n## 使用者问题\n\n怎样用证据区分部件通过、任务真正成功与仍待核验？\n\n## 选读主旨\n\n验证检查规定要求，确认检查在预期环境中是否满足使用者需要。\n\n## 论证\n\n验证检查规定要求，确认检查在预期环境中是否满足使用者需要。\n\n## 方法与案例\n\n验证与确认（§5.3、§5.4 首段） 为部件制定验证方法；为实际任务规定独立验收证据；明确哪些证据缺失。\n\n## 锚点\n\nU5 §5.3、§5.4 首段\n\n## 差异价值\n\n为局部验证和任务确认分别设计判据。\n\n## 边界与批评\n\n仿真环境只能支持其覆盖的条件。\n\n## 迁移建议\n\n工具收到 ACK 与平台存在正确草稿是两种证据。\n\n## 提炼决定\n\n仅将可操作且经边界检验的条目输入决策流程。其余留在候选记录。"
+    },
+    "S6": {
+      "metadata": {
+        "source_id": "S6",
+        "title": "SEH 6.0 Crosscutting Technical Management",
+        "author": "NASA",
+        "source_type": "html",
+        "source_ref": "https://www.nasa.gov/reference/6-0-crosscutting-technical-management/",
+        "characters": 144850,
+        "words": null,
+        "chapters_detected": 87,
+        "has_toc": null,
+        "extraction_method": "HTML text and headings, Chinese article includes short paragraph headings",
+        "degraded": false,
+        "warnings": [
+          "Targeted HTML only. Images, tables and footnotes not separately transcribed. No OCR. Heading count includes subheadings. Keep raw sources local."
+        ]
+      },
+      "relevance": {
+        "source_id": "S6",
+        "profile": "general",
+        "question_matches": [
+          {
+            "question_id": "RQ2",
+            "question": "哪些需求可以迁移，哪些涉及授权或目标变更，必须保留或重新确认？",
+            "sections": [
+              "6.2.1.2.3–5、6.3.1.2"
+            ],
+            "score": 1,
+            "evidence": "需求变更要追踪接口和余量。"
+          },
+          {
+            "question_id": "RQ3",
+            "question": "怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？",
+            "sections": [
+              "6.8.1.2.1–6"
+            ],
+            "score": 1,
+            "evidence": "对备选方案的证据和不确定性作判断。"
+          }
+        ],
+        "recommended_depth": "targeted",
+        "skip_sections": [
+          "6.1",
+          "6.4–6.7"
+        ],
+        "rationale": "查找资源余量、接口和决策证据。"
+      },
+      "note": "# SEH 6.0 Crosscutting Technical Management · 选读\n\n[NASA](https://www.nasa.gov/reference/6-0-crosscutting-technical-management/)\n\n## 使用者问题\n\n哪些需求可以迁移，哪些涉及授权或目标变更，必须保留或重新确认？ 怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？\n\n## 选读主旨\n\n功能重分配会派生接口要求，变更要追踪性能余量和下游影响。\n\n## 论证\n\n功能重分配会派生接口要求，变更要追踪性能余量和下游影响。 当未知条件足以改变方案排序时，应识别关键假设并补充证据。\n\n## 方法与案例\n\n接口与余量（§6.2.1.2.3–5、§6.3.1.2.2–4） 登记交接双方和版本；用同单位核算额度、占用及余量；把共享瓶颈写入复测条件。\n\n不确定性与选择（§6.8.1.2.4–6） 找可能翻转结论的变量；估计临界值；设计能区分方案的最小试验。\n\n## 锚点\n\nU3 §6.2.1.2.3–5、§6.3.1.2.2–4\n\nU7 §6.8.1.2.4–6\n\n## 差异价值\n\n查找资源余量、接口和决策证据。\n\n## 边界与批评\n\n依赖相关或分布未知时，不能凭局部分位数推断端到端保证。 若现有约束已经决定取舍，不为打分而扩大分析。\n\n## 迁移建议\n\n感知移出关键路径后，必须管快照年龄和写前复核。 测快照可用率、复核开销和等待分布。\n\n## 提炼决定\n\n仅将可操作且经边界检验的条目输入决策流程。其余留在候选记录。"
+    },
+    "CN": {
+      "metadata": {
+        "source_id": "CN",
+        "title": "航天科技五院总体部提升科研管理能力侧记",
+        "author": "中国航天科技集团",
+        "source_type": "html",
+        "source_ref": "https://www.spacechina.com/n25/n2014789/n2014809/c2845645/content.html",
+        "characters": 1955,
+        "words": null,
+        "chapters_detected": 3,
+        "has_toc": null,
+        "extraction_method": "HTML text and headings, Chinese article includes short paragraph headings",
+        "degraded": false,
+        "warnings": [
+          "Targeted HTML only. Images, tables and footnotes not separately transcribed. No OCR. Heading count includes subheadings. Keep raw sources local."
+        ]
+      },
+      "relevance": {
+        "source_id": "CN",
+        "profile": "general",
+        "question_matches": [
+          {
+            "question_id": "RQ3",
+            "question": "怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？",
+            "sections": [
+              "在前期协同、风险管控上做加法"
+            ],
+            "score": 1,
+            "evidence": "各分系统逐层加余量会造成反复设计，提前协同和仿真可揭示冲突。"
+          }
+        ],
+        "recommended_depth": "targeted",
+        "skip_sections": [
+          "以产品化、数字化为高效率赋能"
+        ],
+        "rationale": "只用总体与专业协同片段，案例不能推出数值定额。"
+      },
+      "note": "# 航天科技五院总体部提升科研管理能力侧记 · 选读\n\n[中国航天科技集团](https://www.spacechina.com/n25/n2014789/n2014809/c2845645/content.html)\n\n## 使用者问题\n\n怎样在统一口径下比较方案，避免重复余量、隐性等待和资源透支？\n\n## 选读主旨\n\n各自留裕量再总装可能引发反复设计。总体、载荷和控制在前期协同，有助于提前发现问题。\n\n## 论证\n\n各自留裕量再总装可能引发反复设计。总体、载荷和控制在前期协同，有助于提前发现问题。\n\n## 方法与案例\n\n协同分配余量（在前期协同、风险管控上做加法，余量与仿真段） 寻找重复保留和遗漏成本；联合仿真；明确哪部分风险由谁承担。\n\n## 锚点\n\nU4 在前期协同、风险管控上做加法，余量与仿真段\n\n## 差异价值\n\n只用总体与专业协同片段，案例不能推出数值定额。\n\n## 边界与批评\n\n经验性报道，不能据此取消独立安全余量。\n\n## 迁移建议\n\n各阶段各自重试可能成倍延长等待。\n\n## 提炼决定\n\n仅将可操作且经边界检验的条目输入决策流程。其余留在候选记录。"
+    },
+    "K2": {
+      "metadata": {
+        "source_id": "K2",
+        "title": "K2 mission",
+        "author": "NASA JPL",
+        "source_type": "html",
+        "source_ref": "https://science.jpl.nasa.gov/projects/k2/",
+        "characters": 1780,
+        "words": null,
+        "chapters_detected": 1,
+        "has_toc": null,
+        "extraction_method": "HTML text and headings, Chinese article includes short paragraph headings",
+        "degraded": false,
+        "warnings": [
+          "Targeted HTML only. Images, tables and footnotes not separately transcribed. No OCR. Heading count includes subheadings. Keep raw sources local."
+        ]
+      },
+      "relevance": {
+        "source_id": "K2",
+        "profile": "general",
+        "question_matches": [
+          {
+            "question_id": "RQ2",
+            "question": "哪些需求可以迁移，哪些涉及授权或目标变更，必须保留或重新确认？",
+            "sections": [
+              "K2 mission，正文第 1–2 段"
+            ],
+            "score": 1,
+            "evidence": "两个反作用轮、姿态选择和推力器共同满足改定的指向任务。"
+          }
+        ],
+        "recommended_depth": "targeted",
+        "skip_sections": [
+          "网站导航及关联项目"
+        ],
+        "rationale": "提取改变观测约束的代价，不把说明页预测当成全任务实绩。"
+      },
+      "note": "# K2 mission · 选读\n\n[NASA JPL](https://science.jpl.nasa.gov/projects/k2/)\n\n## 使用者问题\n\n哪些需求可以迁移，哪些涉及授权或目标变更，必须保留或重新确认？\n\n## 选读主旨\n\nK2 在两个反作用轮可用的条件下，配合观测方向、太阳辐射压平衡和推力器进行指向控制。\n\n## 论证\n\nK2 在两个反作用轮可用的条件下，配合观测方向、太阳辐射压平衡和推力器进行指向控制。\n\n## 方法与案例\n\n改变运行条件（K2 mission 正文第 1–2 段） 列出失去的能力；找替代物理或运行机制；明确新增资源消耗和放弃的任务范围。\n\n## 锚点\n\nU6 K2 mission 正文第 1–2 段\n\n## 差异价值\n\n提取改变观测约束的代价，不把说明页预测当成全任务实绩。\n\n## 边界与批评\n\n改定观测方向限制了任务选择，不能声称原观测任务完全恢复。\n\n## 迁移建议\n\n允许只读预取不能自动扩大外部写入范围。\n\n## 提炼决定\n\n仅将可操作且经边界检验的条目输入决策流程。其余留在候选记录。"
+    }
+  },
+  "candidates": {
+    "U1": {
+      "id": "U1",
+      "source_id": "S4",
+      "unit_type": "framework",
+      "title": "功能分配",
+      "claim": "先确定任务成功条件和功能链，再将功能、性能和失效处理分给部件与人。",
+      "source_anchor": "§4.3.1.2.2",
+      "short_quote": null,
+      "operational_form": "从父要求倒推功能；标出每个交接的输入、输出、责任与失败后果；核对整条路径是否有人负责。",
+      "research_question_ids": [
+        "RQ1"
+      ],
+      "candidate_concepts": [
+        "功能分配"
+      ],
+      "boundary": "单模块内部修复且接口不变时可直接处理。"
+    },
+    "U2": {
+      "id": "U2",
+      "source_id": "S4",
+      "unit_type": "framework",
+      "title": "方案权衡",
+      "claim": "同一组功能可通过不同的结构实现，比较应覆盖系统效能和全寿命代价。",
+      "source_anchor": "§4.4.1.2.1–4",
+      "short_quote": null,
+      "operational_form": "保留基线；提出不同的功能分配；先判硬约束，再比较费用、时延、维护与失效。",
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "candidate_concepts": [
+        "方案权衡"
+      ],
+      "boundary": "目标变了就需另列方案，不能沿用原成功率。"
+    },
+    "U3": {
+      "id": "U3",
+      "source_id": "S6",
+      "unit_type": "principle",
+      "title": "接口与余量",
+      "claim": "功能重分配会派生接口要求，变更要追踪性能余量和下游影响。",
+      "source_anchor": "§6.2.1.2.3–5、§6.3.1.2.2–4",
+      "short_quote": null,
+      "operational_form": "登记交接双方和版本；用同单位核算额度、占用及余量；把共享瓶颈写入复测条件。",
+      "research_question_ids": [
+        "RQ2"
+      ],
+      "candidate_concepts": [
+        "接口与余量"
+      ],
+      "boundary": "依赖相关或分布未知时，不能凭局部分位数推断端到端保证。"
+    },
+    "U4": {
+      "id": "U4",
+      "source_id": "CN",
+      "unit_type": "counter_example",
+      "title": "协同分配余量",
+      "claim": "各自留裕量再总装可能引发反复设计。总体、载荷和控制在前期协同，有助于提前发现问题。",
+      "source_anchor": "在前期协同、风险管控上做加法，余量与仿真段",
+      "short_quote": null,
+      "operational_form": "寻找重复保留和遗漏成本；联合仿真；明确哪部分风险由谁承担。",
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "candidate_concepts": [
+        "协同分配余量"
+      ],
+      "boundary": "经验性报道，不能据此取消独立安全余量。"
+    },
+    "U5": {
+      "id": "U5",
+      "source_id": "S5",
+      "unit_type": "glossary",
+      "title": "验证与确认",
+      "claim": "验证检查规定要求，确认检查在预期环境中是否满足使用者需要。",
+      "source_anchor": "§5.3、§5.4 首段",
+      "short_quote": null,
+      "operational_form": "为部件制定验证方法；为实际任务规定独立验收证据；明确哪些证据缺失。",
+      "research_question_ids": [
+        "RQ4"
+      ],
+      "candidate_concepts": [
+        "验证与确认"
+      ],
+      "boundary": "仿真环境只能支持其覆盖的条件。"
+    },
+    "U6": {
+      "id": "U6",
+      "source_id": "K2",
+      "unit_type": "case",
+      "title": "改变运行条件",
+      "claim": "K2 在两个反作用轮可用的条件下，配合观测方向、太阳辐射压平衡和推力器进行指向控制。",
+      "source_anchor": "K2 mission 正文第 1–2 段",
+      "short_quote": null,
+      "operational_form": "列出失去的能力；找替代物理或运行机制；明确新增资源消耗和放弃的任务范围。",
+      "research_question_ids": [
+        "RQ2"
+      ],
+      "candidate_concepts": [
+        "改变运行条件"
+      ],
+      "boundary": "改定观测方向限制了任务选择，不能声称原观测任务完全恢复。"
+    },
+    "U7": {
+      "id": "U7",
+      "source_id": "S6",
+      "unit_type": "principle",
+      "title": "不确定性与选择",
+      "claim": "当未知条件足以改变方案排序时，应识别关键假设并补充证据。",
+      "source_anchor": "§6.8.1.2.4–6",
+      "short_quote": null,
+      "operational_form": "找可能翻转结论的变量；估计临界值；设计能区分方案的最小试验。",
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "candidate_concepts": [
+        "不确定性与选择"
+      ],
+      "boundary": "若现有约束已经决定取舍，不为打分而扩大分析。"
+    },
+    "U8": {
+      "id": "U8",
+      "source_id": "CN",
+      "unit_type": "principle",
+      "title": "取消全部余量",
+      "claim": "各分系统的设计余量都应去掉。",
+      "source_anchor": "在前期协同、风险管控上做加法，余量段",
+      "short_quote": null,
+      "operational_form": null,
+      "research_question_ids": [
+        "RQ3"
+      ],
+      "candidate_concepts": [
+        "取消全部余量"
+      ],
+      "boundary": "来源只讨论重复和不协调的余量，必要裕量应保留。"
+    },
+    "U9": {
+      "id": "U9",
+      "source_id": "K2",
+      "unit_type": "principle",
+      "title": "任意性能可补偿",
+      "claim": "依靠系统设计一定能让低配部件完成全部原任务。",
+      "source_anchor": "K2 mission 正文第 1–2 段",
+      "short_quote": null,
+      "operational_form": null,
+      "research_question_ids": [
+        "RQ2"
+      ],
+      "candidate_concepts": [
+        "任意性能可补偿"
+      ],
+      "boundary": "原案例限制了观测方向，且仍有燃料约束。"
+    }
+  },
+  "assessment": {
+    "U1": {
+      "candidate_id": "U1",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "明确每个功能的交接责任，能查漏项。",
+      "riaeb": {
+        "R_source": "S4 §4.3.1.2.2",
+        "I_interpretation": "先确定任务成功条件和功能链，再将功能、性能和失效处理分给部件与人。",
+        "A_application": "把记住工单进度交给持久化状态机。",
+        "E_execution_steps": [
+          "从父要求倒推功能",
+          "标出每个交接的输入、输出、责任与失败后果",
+          "核对整条路径是否有人负责"
+        ],
+        "B_boundary": "单模块内部修复且接口不变时可直接处理。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "让本地模型记住数小时的跑单状态。"
+        ],
+        "should_not_trigger": [
+          "仅修正一个变量拼写。"
+        ],
+        "edge_case": [
+          "交接后任务失败由谁处理？"
+        ]
+      }
+    },
+    "U2": {
+      "candidate_id": "U2",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "比较同一目标下的不同实现，能识别偷换任务。",
+      "riaeb": {
+        "R_source": "S4 §4.4.1.2.1–4",
+        "I_interpretation": "同一组功能可通过不同的结构实现，比较应覆盖系统效能和全寿命代价。",
+        "A_application": "比较逐步推理和事件驱动执行。",
+        "E_execution_steps": [
+          "保留基线",
+          "提出不同的功能分配",
+          "先判硬约束，再比较费用、时延、维护与失效"
+        ],
+        "B_boundary": "目标变了就需另列方案，不能沿用原成功率。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "是否更换更大的模型才能达标？"
+        ],
+        "should_not_trigger": [
+          "按既定配置运行一次测试。"
+        ],
+        "edge_case": [
+          "候选方案删掉慢任务后更快。"
+        ]
+      }
+    },
+    "U3": {
+      "candidate_id": "U3",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "定位跨接口的隐含耗用和失败责任。",
+      "riaeb": {
+        "R_source": "S6 §6.2.1.2.3–5、§6.3.1.2.2–4",
+        "I_interpretation": "功能重分配会派生接口要求，变更要追踪性能余量和下游影响。",
+        "A_application": "感知移出关键路径后，必须管快照年龄和写前复核。",
+        "E_execution_steps": [
+          "登记交接双方和版本",
+          "用同单位核算额度、占用及余量",
+          "把共享瓶颈写入复测条件"
+        ],
+        "B_boundary": "依赖相关或分布未知时，不能凭局部分位数推断端到端保证。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "把同步感知改成缓存以满足时延。"
+        ],
+        "should_not_trigger": [
+          "查一个已经给定的超时值。"
+        ],
+        "edge_case": [
+          "新快照携带旧窗口的身份。"
+        ]
+      }
+    },
+    "U4": {
+      "candidate_id": "U4",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "给出重复余量导致返工的机制，要求联合分析。",
+      "riaeb": {
+        "R_source": "CN 在前期协同、风险管控上做加法，余量与仿真段",
+        "I_interpretation": "各自留裕量再总装可能引发反复设计。总体、载荷和控制在前期协同，有助于提前发现问题。",
+        "A_application": "各阶段各自重试可能成倍延长等待。",
+        "E_execution_steps": [
+          "寻找重复保留和遗漏成本",
+          "联合仿真",
+          "明确哪部分风险由谁承担"
+        ],
+        "B_boundary": "经验性报道，不能据此取消独立安全余量。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "三个服务各保留一轮重试。"
+        ],
+        "should_not_trigger": [
+          "解释余量的词义。"
+        ],
+        "edge_case": [
+          "取消独立的故障隔离。"
+        ]
+      }
+    },
+    "U5": {
+      "candidate_id": "U5",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "改变验收证据的选择，可揭示假完成。",
+      "riaeb": {
+        "R_source": "S5 §5.3、§5.4 首段",
+        "I_interpretation": "验证检查规定要求，确认检查在预期环境中是否满足使用者需要。",
+        "A_application": "工具收到 ACK 与平台存在正确草稿是两种证据。",
+        "E_execution_steps": [
+          "为部件制定验证方法",
+          "为实际任务规定独立验收证据",
+          "明确哪些证据缺失"
+        ],
+        "B_boundary": "仿真环境只能支持其覆盖的条件。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "API 返回成功就判工单完成吗？"
+        ],
+        "should_not_trigger": [
+          "改一个按钮颜色。"
+        ],
+        "edge_case": [
+          "线上结果不可读，模拟环境已通过。"
+        ]
+      }
+    },
+    "U6": {
+      "candidate_id": "U6",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "解释了运行条件可以替代部分硬件能力的前提。",
+      "riaeb": {
+        "R_source": "K2 K2 mission 正文第 1–2 段",
+        "I_interpretation": "K2 在两个反作用轮可用的条件下，配合观测方向、太阳辐射压平衡和推力器进行指向控制。",
+        "A_application": "允许只读预取不能自动扩大外部写入范围。",
+        "E_execution_steps": [
+          "列出失去的能力",
+          "找替代物理或运行机制",
+          "明确新增资源消耗和放弃的任务范围"
+        ],
+        "B_boundary": "改定观测方向限制了任务选择，不能声称原观测任务完全恢复。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "传感器降级后能否改变观测模式？"
+        ],
+        "should_not_trigger": [
+          "介绍开普勒的发现历史。"
+        ],
+        "edge_case": [
+          "原视场不能更改。"
+        ]
+      }
+    },
+    "U7": {
+      "candidate_id": "U7",
+      "status": "verified",
+      "v1_transfer": "pass",
+      "v2_predict": "pass",
+      "v3_distinct": "pass",
+      "reason": "以结论翻转为补测依据，避免盲目扩测。",
+      "riaeb": {
+        "R_source": "S6 §6.8.1.2.4–6",
+        "I_interpretation": "当未知条件足以改变方案排序时，应识别关键假设并补充证据。",
+        "A_application": "测快照可用率、复核开销和等待分布。",
+        "E_execution_steps": [
+          "找可能翻转结论的变量",
+          "估计临界值",
+          "设计能区分方案的最小试验"
+        ],
+        "B_boundary": "若现有约束已经决定取舍，不为打分而扩大分析。"
+      },
+      "pressure_tests": {
+        "should_trigger": [
+          "两种方案只在缓存经常失效时改变排名。"
+        ],
+        "should_not_trigger": [
+          "读取已有监控数值。"
+        ],
+        "edge_case": [
+          "缺少命中率分布。"
+        ]
+      }
+    },
+    "U8": {
+      "candidate_id": "U8",
+      "status": "rejected",
+      "v1_transfer": "fail",
+      "v2_predict": "fail",
+      "v3_distinct": "unknown",
+      "reason": "来源只讨论重复和不协调的余量，必要裕量应保留。"
+    },
+    "U9": {
+      "candidate_id": "U9",
+      "status": "rejected",
+      "v1_transfer": "fail",
+      "v2_predict": "fail",
+      "v3_distinct": "unknown",
+      "reason": "原案例限制了观测方向，且仍有燃料约束。"
+    }
+  },
+  "merge": [
+    {
+      "verified_unit_id": "U1",
+      "target_concept": "功能分配",
+      "tag": "NEW_CONCEPT",
+      "contribution": "先确定任务成功条件和功能链，再将功能、性能和失效处理分给部件与人。",
+      "decision": "created",
+      "review_note": "单模块内部修复且接口不变时可直接处理。"
+    },
+    {
+      "verified_unit_id": "U2",
+      "target_concept": "方案权衡",
+      "tag": "NEW_CONCEPT",
+      "contribution": "同一组功能可通过不同的结构实现，比较应覆盖系统效能和全寿命代价。",
+      "decision": "created",
+      "review_note": "目标变了就需另列方案，不能沿用原成功率。"
+    },
+    {
+      "verified_unit_id": "U3",
+      "target_concept": "功能分配",
+      "tag": "NEW_SUB_ASPECT",
+      "contribution": "功能重分配会派生接口要求，变更要追踪性能余量和下游影响。",
+      "decision": "merged",
+      "review_note": "依赖相关或分布未知时，不能凭局部分位数推断端到端保证。"
+    },
+    {
+      "verified_unit_id": "U4",
+      "target_concept": "接口与余量",
+      "tag": "REFINES",
+      "contribution": "各自留裕量再总装可能引发反复设计。总体、载荷和控制在前期协同，有助于提前发现问题。",
+      "decision": "merged",
+      "review_note": "经验性报道，不能据此取消独立安全余量。"
+    },
+    {
+      "verified_unit_id": "U5",
+      "target_concept": "验证与确认",
+      "tag": "NEW_CONCEPT",
+      "contribution": "验证检查规定要求，确认检查在预期环境中是否满足使用者需要。",
+      "decision": "created",
+      "review_note": "仿真环境只能支持其覆盖的条件。"
+    },
+    {
+      "verified_unit_id": "U6",
+      "target_concept": "方案权衡",
+      "tag": "REFINES",
+      "contribution": "K2 在两个反作用轮可用的条件下，配合观测方向、太阳辐射压平衡和推力器进行指向控制。",
+      "decision": "merged",
+      "review_note": "改定观测方向限制了任务选择，不能声称原观测任务完全恢复。"
+    },
+    {
+      "verified_unit_id": "U7",
+      "target_concept": "方案权衡",
+      "tag": "NEW_SUB_ASPECT",
+      "contribution": "当未知条件足以改变方案排序时，应识别关键假设并补充证据。",
+      "decision": "merged",
+      "review_note": "若现有约束已经决定取舍，不为打分而扩大分析。"
+    }
+  ]
+}

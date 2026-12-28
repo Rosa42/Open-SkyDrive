@@ -1,0 +1,4 @@
+interface:
+  display_name: "系统总体设计与方案权衡"
+  short_description: "用航天系统工程方法分配子系统要求，核算余量并设计端到端验收"
+  default_prompt: "用 $system-trade-study 评审当前系统最受限的部件，比较责任分配方案，给出代价、证据和能推翻建议的试验。"

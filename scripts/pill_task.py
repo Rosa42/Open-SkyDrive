@@ -50,6 +50,10 @@ def run():
     if sys.argv[1:] == ["quick"] and (not url or not pill_browser.remaining()):
         trace.log("quick.blocked", reason="unmatched" if not url else "expired")
         raise SystemExit("快捷模式已到期或指令不匹配，请重新执行。")
+    # Rejecting an ambiguous shortcut should not silently start screen capture.
+    if not url and pill_browser.split_search(task):
+        trace.log("browser.compound")
+        raise SystemExit("搜索后还有其他操作，请切换至本机模式或分步操作。")
     if url:
         live = sys.argv[1:] in (["live"], ["quick"])
         result = pill_browser.navigate(url, live)

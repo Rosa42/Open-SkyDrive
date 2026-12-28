@@ -1,6 +1,48 @@
 # Open SkyDrive
 
-本仓库基于 [Freefall](https://github.com/walidboulanouar/freefall) 开发 Windows 悬浮控制条，支持本机 Qwen 4B、离线语音转写和操作指南。请先看 [Windows 本机模式与开发说明](本机模式.md)。下方的安装包、徽章和发布链接属于上游项目。
+Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开发 Windows 桌面助手，支持本机 Qwen 4B、离线语音转写、操作指南和端云协同。展开药丸后点 **看屏**，可以在本机预览目标窗口、调用 UIA 控件，或在截图上选点执行键鼠操作。
+
+## 系统设计与开发资料
+
+**恢复组合交付**　输入「恢复组合」，点预览看断点，点执行可核对原稿、重绑未写入的目标或取消剩余交付。详见[等待条件、分支与恢复示例](specs/09-dynamic/acceptance.md)。
+
+**端云并行**　选择「端云协同」，输入「协同组合 将这段话翻译成英语，导出 TXT。原文：我们在上海拍了16张照片。」核对外发内容后启动。见[降级方式和实测](specs/10-parallel/acceptance.md)。
+
+**复用操作轨迹**　「记录组合」完成交付后，用「审核组合」命名发布到本机。「回放组合」会重新读取新输入并核验，支持[选区译稿示例与四项统计](specs/11-recipes/acceptance.md)。
+
+**工单修复试点**　独立 CLI 支持绑定工单、工作树、编码轮次和 CI 批次，按指定批准创建草稿并单独读回。见[离线复测与真实只读核验范围](specs/12-pilot/acceptance.md)。
+
+**迁移到另一台 Windows 电脑**　直接将[工作机安装和验收提示词](docs/workstation-migration.md)交给工作机上的 Codex。主模型、推理框架和离线语音可按清单下载并校验，PP-OCRv5 的程序与下载脚本随仓库提供。
+
+**使用应用常识**　先选目标窗口，点药丸的「看屏 → 常识」。在「自主操作」栏输入目标可筛选交互提示。已发布技能可通过「规划」按应用补充召回。详见[应用常识与控件概念](docs/app-knowledge.md)。
+
+**第一次端到端测试**　展开药丸，选「本机 Qwen 4B」，输入「打开一个记事本，然后帮我写一个小故事」。点「预览」看全文，再点「执行」并确认。等待新记事本写入和全文核验。详见[记事本实测步骤](specs/06-notepad/acceptance.md)。
+
+**让 4B 自行组合步骤**　在同一模式输入下方整行，保留「组合」后的空格。先点「预览」，核对处理顺序和译文。保持指令不变，点「执行」，选择一个不存在的本机 TXT 文件名，确认后核对新记事本和文件。两份都应只有城市和人数，例如「Shenzhen, 38」。[组合任务计划](docs/composable-task-plan.md)说明设计取舍，[实测记录](specs/08-planning/acceptance.md)列出限制和失败样本。
+
+> 组合 先从原文提取城市和人数，再译为英文，写入记事本并导出一份 TXT。原文：研讨会在深圳召开，共有38人参加。午餐安排在大厅。
+
+**试用本机自主操作**　先选目标窗口，再在药丸中输入「自主 填写 Input 为 demo，然后点击 Run 等待出现 Ready」。把示例名称改成应用里实际的控件名称和结果文字。先预览，确认后才派发。详见[试用与限制](docs/screen-control.md)和[分阶段开发规格](specs/README.md)。
+
+| 想了解的内容 | 阅读入口 |
+| --- | --- |
+| 系统职责分配、架构与分阶段验收 | [系统工程改造方案](docs/system-engineering-redesign.md) · [17 页 PDF 存档](output/pdf/Open-SkyDrive-System-Design-v1.0.pdf) |
+| 方案取舍与实验依据 | [总体设计评审](docs/system-trade-study.md) · [系统工程 Skill](skills/system-trade-study/SKILL.md) · [资料出处](skills/system-trade-study/references/synthesis.md) |
+| 屏幕感知与操作 | [实时看屏与键鼠兜底](docs/screen-control.md) · [Codex 状态观察](docs/codex-observation.md) |
+| 多步任务、回执和测试 | [长程任务与离线回归](docs/long-task-review.md) · [端云协同与调研](docs/hybrid-research.md) |
+
+## 获取 Windows 开发版
+
+```powershell
+git clone --branch develop https://github.com/Rosa42/Open-SkyDrive.git
+cd Open-SkyDrive
+```
+
+也可以[下载 develop 分支 ZIP](https://github.com/Rosa42/Open-SkyDrive/archive/refs/heads/develop.zip)。直接阅读源码和文档无需安装模型。要在本机运行，请看 [Windows 环境准备](本机模式.md)。仓库不包含虚拟环境、Qwen 权重、语音模型、独立的 PP-OCRv5 环境、个人配置或 API 密钥。
+
+## Freefall 上游项目
+
+下方的安装包、徽章和发布链接属于上游 Freefall。Open SkyDrive 的 Windows 药丸请使用上方开发版。
 
 <h1 align="center">
   <picture>

@@ -75,8 +75,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Opt-in Windows pill workflow. No spreadsheet or UI Automation dependency for the base CLI.
+research = ["XlsxWriter==3.2.9", "comtypes==1.5.1; sys_platform == 'win32'"]
 # Live microphone input. Not needed for --voice-file.
 voice = ["sounddevice==0.5.6"]
+# Optional Windows pill observer. Keep the main CLI and cloud routes independent.
+observation = [
+  "comtypes==1.5.1; sys_platform == 'win32'",
+  "onnxruntime>=1.23.2,<1.25; sys_platform == 'win32'",
+  "numpy>=2.2,<3; sys_platform == 'win32'",
+]
 # On-device speech-to-text (audio/local_speech.py), about 121 MB. Not in the
 # default dependencies: Freefall.dmg's brain ships with these pins (hashed in
 # scripts/brain-lock.txt) and install.sh adds them on Python 3.12 or 3.13.

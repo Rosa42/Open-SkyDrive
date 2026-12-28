@@ -1,6 +1,7 @@
 """Local mode for the desktop pill. Plans are data; only this UI can approve a run."""
 from datetime import datetime
 import json
+import os
 from queue import Queue
 import threading
 import time
@@ -9,17 +10,25 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog
 
 import local_guides as guides
+import notepad_story
 from local_llama import LocalError, DATA, prepare
 import pill_browser
+import research
+from observer.panel import Perception
 
 BG = "#f8f8f8"
 GREEN = "#087e63"
+LOCAL, HYBRID, DESKTOP = "本机 Qwen 4B", "端云协同", "云端桌面"
 
 
 class LocalPanel:
     def __init__(self, app):
         self.app = app
-        self.local = tk.BooleanVar(value=True)
+        self.selected = LOCAL
+        self.research_stop = None
+        self.story_stop = None
+        self.composition_stop = None
+        self.last_report = None
         self.events = Queue()
         self.serial = 0
         self.pending = None
@@ -28,11 +37,18 @@ class LocalPanel:
         self.log_path = None
         self.frame = tk.Frame(app.panel, bg=BG)
         self.frame.pack(fill="x", pady=(0,7))
-        self.switch = tk.Checkbutton(self.frame, text="本机 Qwen 4B", bg=BG, fg=GREEN, padx=0,
-                        variable=self.local, command=self.mode, font=("Microsoft YaHei UI", -13, "bold"))
+        self.switch = tk.Menubutton(self.frame, text=LOCAL + " ▾", bg=BG, fg=GREEN, padx=0,
+                        cursor="hand2", font=("Microsoft YaHei UI", -13, "bold"))
+        menu = tk.Menu(self.switch, tearoff=0, font=("Microsoft YaHei UI", -13))
+        for option in (LOCAL, HYBRID, DESKTOP):
+            menu.add_command(label=option, command=lambda value=option: self.mode(value))
+        self.switch.configure(menu=menu)
         self.switch.pack(side="left")
         self.library = self.button("我的指南 ▾", self.choose)
         self.record_btn = self.button("记录步骤", self.toggle_record)
+        self.reports_btn = self.button("报告", self.show_reports)
+        self.reports_btn.pack_forget()
+        self.perception = Perception(self)
 
     def log(self, event, **fields):
         # Metadata only, in the same directory as the existing pill diagnostics.
@@ -60,32 +76,54 @@ class LocalPanel:
         button.pack(side="right", padx=(5,0))
         return button
 
-    def mode(self):
+    def mode(self, selected=LOCAL):
         if self.app.busy or self.record is not None:
-            self.local.set(not self.local.get())
             self.app.note.set("请先结束当前任务或保存正在记录的步骤。")
             return
+        self.selected = selected
+        self.switch.configure(text=selected + " ▾")
         self.preview = None
-        local = self.local.get()
+        local = selected != DESKTOP
         self.app.privacy.set("本机推理 · 访问网站或搜索时浏览器会联网" if local
                              else "云端模式 · 非快捷任务会发屏幕与指令给 OpenCode Go")
-        self.app.note.set("可试「先打开计算器，再打开记事本」" if local else "已切换至 DeepSeek 桌面操作")
-        for button in [self.library, self.record_btn]:
+        self.app.note.set("可试「组合 写一首关于西湖的诗，放到记事本」" if local else "已切换至 DeepSeek 桌面操作")
+        if selected == HYBRID:
+            self.app.privacy.set("简单任务留本机 · 调研只发送关键词和公开资料，不发截图")
+            self.app.note.set("可试「百度搜索 OpenSkydive 开源插件，汇总成 Excel」")
+        for button in [self.library, self.record_btn, self.perception.button]:
             button.configure(state="normal" if local else "disabled")
+
+    def show_reports(self):
+        if self.app.busy:
+            return
+        try:
+            os.startfile(self.last_report.parent)
+        except OSError:
+            self.app.note.set("无法打开报告目录。")
 
     def choose(self):
         if self.app.busy:
             return
         try:
-            saved = guides.read_guides()
+            saved,index = guides.catalog()
         except LocalError as e:
             self.app.note.set(str(e))
             return
         if not saved:
             self.app.note.set("点击「记录步骤」，执行任务后点「保存指南」，即可在这里选择。")
             return
+        names = saved.keys()
+        if len(saved)>20:
+            query=simpledialog.askstring("我的指南","输入指南名称或关键词",parent=self.app.root)
+            if not query:
+                return
+            names=index.search(query.strip())
+            if not names:
+                self.app.note.set("没有匹配的指南，可换关键词或点击「看屏」。")
+                return
         menu = tk.Menu(self.frame, tearoff=0, font=("Microsoft YaHei UI",-13))
-        for name, steps in saved.items():
+        for name in names:
+            steps=saved[name]
             menu.add_command(label=f"{name}    ·    {len(steps)} 步", command=lambda n=name:self.fill(n))
         menu.tk_popup(self.library.winfo_rootx(), self.library.winfo_rooty()+self.library.winfo_height())
 
@@ -125,6 +163,18 @@ class LocalPanel:
         self.record_btn.configure(text="记录步骤")
 
     def cancel(self, stopped=True):
+        if self.composition_stop:
+            self.composition_stop.set()
+            self.composition_stop = None
+        if stopped:
+            self.preview = None
+        if self.story_stop:
+            self.story_stop.set()
+            self.story_stop = None
+        if self.research_stop:
+            self.research_stop.set()
+            self.research_stop = None
+        self.perception.cancel()
         self.log("local.end", stopped=stopped)
         self.log_path = None
         self.serial += 1
@@ -139,6 +189,25 @@ class LocalPanel:
         app = self.app
         if app.busy:
             return
+        if task.startswith(("组合 ","协同组合 ","记录组合 ","回放组合 ")):
+            from composition.panel import submit
+            submit(self, task, live)
+            return
+        if pill_browser.wants_report(task):
+            if self.selected != HYBRID:
+                app.note.set("本机模式不会联网调研。请从左上角选择「端云协同」。")
+                return
+            if self.record is not None:
+                app.note.set("调研不会录入指南，请先结束步骤记录。")
+                return
+            try:
+                request = research.recognize(task)
+            except LocalError as exc:
+                app.note.set(str(exc))
+                return
+            if request:
+                self.start_research(request, live)
+                return
         self.serial += 1
         key = self.serial
         self.log("local.start", chars=len(task), mode="live" if live else "preview")
@@ -146,6 +215,8 @@ class LocalPanel:
         app.layout(True)
         app.entry.configure(state="readonly")
         app.status.set("本机规划中…")
+        if notepad_story.recognize(task):
+            app.status.set("本机 4B 正在写故事…")
         app.note.set("首次加载模型可能需要几十秒。点红色按钮可取消。")
 
         def prepare():
@@ -162,23 +233,147 @@ class LocalPanel:
         else:
             threading.Thread(target=prepare,daemon=True).start()
 
+    def start_research(self, request, live):
+        app = self.app
+        if not live:
+            app.note.set("仅预览，未联网。点击「执行」开始调研。")
+            messagebox.showinfo("端云协同 · 预览", request.preview(), parent=app.root)
+            return
+        if not messagebox.askyesno("端云协同 · 调研", request.preview() + "\n\n执行并在本机保存新文件吗？",
+                                   default="no", parent=app.root):
+            app.note.set("已取消，未联网")
+            return
+        self.serial += 1
+        key = self.serial
+        stopped = self.research_stop = threading.Event()
+        self.preview = None
+        self.log("local.start", mode="research")
+        app.busy = True
+        app.layout(True)
+        app.entry.configure(state="readonly")
+        app.status.set("端云协同 · 正在启动")
+        app.note.set("读取公开资料，点红色按钮可停止。")
+
+        def report(stage, **meta):
+            self.events.put((key, None, True, stage, meta, None))
+
+        def work():
+            try:
+                from research.runner import run
+                path, matched, rows = run(request, stopped, report)
+                report("done", path=path, matched=matched, rows=rows)
+            except LocalError as exc:
+                self.events.put((key, None, True, "failed", {}, str(exc)))
+            except Exception as exc:
+                self.events.put((key, None, True, "failed", {}, "调研出错 · " + type(exc).__name__))
+        threading.Thread(target=work, daemon=True).start()
+
+    def remember_report(self, path):
+        self.last_report = path
+        self.reports_btn.pack(side="right", padx=(5, 0))
+
+    def research_event(self, stage, meta, error):
+        self.log("research." + stage, **{k: v for k, v in meta.items() if k != "path"})
+        if error:
+            self.finish(error)
+        elif stage == "done":
+            self.remember_report(meta["path"])
+            source = "百度与 GitHub" if meta["matched"] else "仅 GitHub，未读到百度页"
+            self.finish(f"已生成 Excel · {meta['rows']} 条 · {source}。点「报告」查看。")
+        else:
+            label = {
+                "search": "百度搜索与云端规划",
+                "verify": "核对公开仓库",
+                "summarize": "DeepSeek 整理资料",
+                "export": "写入并校验 Excel",
+            }.get(stage)
+            if label:
+                self.app.status.set("端云协同 · " + label)
+
     def finish(self, message):
         self.pending = None
         self.cancel(stopped=False)
         self.app.status.set("Control computer")
         self.app.note.set(message)
 
+    def offer_story(self, key, draft, live):
+        app = self.app
+        if self.record is not None:
+            self.finish("请先结束指南录制，故事正文不会保存到指南。")
+            return
+        if not live:
+            messagebox.showinfo("预览 · 本机小故事", draft.preview(), parent=app.root)
+            if key == self.serial:
+                self.finish("已预览，未打开记事本。点击「执行」使用同一篇故事。")
+            return
+        if not messagebox.askyesno("确认本机写作", draft.preview()+"\n\n现在打开新页并写入吗？",
+                                   parent=app.root, default="no"):
+            if key == self.serial:
+                self.finish("已取消，未打开记事本")
+            return
+        if key != self.serial:
+            return
+        self.preview = None
+        stop = self.story_stop = threading.Event()
+        app.status.set("正在打开记事本并核验…")
+        app.note.set("请保持新记事本在前台，暂时不要输入或切换标签。")
+
+        def work():
+            try:
+                result = notepad_story.launch(draft, stop)
+                self.events.put((key, None, True, "story", result, None))
+            except Exception as exc:
+                self.events.put((key, None, True, "story", None, "请核对记事本 · "+type(exc).__name__))
+        threading.Thread(target=work, daemon=True).start()
+
     def poll(self):
+        self.perception.poll()
         while not self.events.empty():
             key, task, live, source, steps, error = self.events.get()
             if key != self.serial:
+                # A stopped run may have published just before the UI invalidated
+                # its serial. Recover only that receipt, never complete another run.
+                if (
+                    task is None
+                    and key + 1 == self.serial
+                    and not self.app.busy
+                    and source == "done"
+                    and not error
+                    and steps["path"].is_file()
+                ):
+                    self.remember_report(steps["path"])
+                    self.app.note.set("停止前已生成 Excel，点「报告」查看。")
+                continue
+            if source == "composition":
+                if error:
+                    self.finish(error)
+                else:
+                    from composition.panel import show
+                    show(self, key, task, live, steps)
+                continue
+            if source == "composition_result":
+                self.finish(steps)
+                continue
+            if task is None:
+                if source == "story":
+                    if error:
+                        self.finish(error)
+                        continue
+                    self.log("story.result", status=steps.status, route=steps.route)
+                    self.finish("已写入记事本，全文核验一致。可按 Ctrl+S 保存。" if steps.status=="verified"
+                                else steps.message)
+                    continue
+                self.research_event(source, steps, error)
                 continue
             if error:
                 self.log("plan.unavailable")
-                self.finish(error)
+                self.finish(error[:50]+" · 也可点击「看屏」手动操作")
                 continue
             self.log("plan.ready", source=source.split(" · ")[0], count=len(steps))
             self.preview = task, source, steps
+            if len(steps)==1 and isinstance(steps[0], notepad_story.Draft):
+                self.offer_story(key, steps[0], live)
+                continue
             summary = " → ".join(step.label() for step in steps)
             if not live:
                 self.finish(f"{source} · {summary}"[:72])
@@ -187,6 +382,9 @@ class LocalPanel:
                 continue
             if self.record is not None and len(self.record) + len(steps) > guides.MAX_STEPS:
                 self.finish("超出 6 步，请先保存本次指南。")
+                continue
+            if self.record and steps[0].action == guides.WAIT:
+                self.finish("等待 Codex 只能作为已记录指南的第一步。")
                 continue
             quick = (source == "本机快捷" and len(steps)==1 and self.app.quick.get()
                      and pill_browser.remaining() and pill_browser.destination(task) == steps[0].url())
@@ -204,6 +402,9 @@ class LocalPanel:
         if key != self.serial:
             return
         step = steps[i]
+        if step.action == guides.WAIT:
+            self.perception.start(follow=(key,steps))
+            return
         self.app.status.set(f"本机执行中 · {i+1}/{len(steps)}")
         self.app.note.set(step.label()[:68])
         try:
@@ -219,4 +420,5 @@ class LocalPanel:
         if i+1 < len(steps):
             self.pending = self.app.root.after(950, lambda:self.perform(key,steps,i+1))
         else:
-            self.finish(f"已向系统提交 {len(steps)} 步，请确认应用或网页是否打开。")
+            count = len(steps) - int(steps[0].action == guides.WAIT)
+            self.finish(f"已向系统提交 {count} 步，请确认应用或网页是否打开。")

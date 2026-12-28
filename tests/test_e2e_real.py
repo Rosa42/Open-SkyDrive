@@ -417,6 +417,44 @@ def test_the_mode_comes_from_the_run_log_first():
     assert outcome.mode_of({}, None, None) == "unknown"
 
 
+@pytest.mark.parametrize("separator", [". ", " but ", "\n", "。", "; "])
+def test_failed_part_does_not_excuse_unverified_success(separator):
+    case = {
+        "parts": [
+            {"name": "visit", "check": None, "named_by": ["news"]},
+            {"name": "copy", "check": None, "named_by": ["address"]},
+        ]
+    }
+    parts = outcome.score_parts(case, lambda node: False, f"Opened news{separator}failed to copy the address.")
+    assert [p["named"] for p in parts] == [False, True]
+    assert not outcome.parts_pass(parts)
+
+
+def test_failed_part_in_chinese_does_not_excuse_the_previous_step():
+    case = {
+        "parts": [
+            {"name": "visit", "check": None, "named_by": ["新闻"]},
+            {"name": "copy", "check": None, "named_by": ["地址"]},
+        ]
+    }
+    parts = outcome.score_parts(case, lambda node: False, "已打开新闻，但是复制地址失败。")
+    assert [p["named"] for p in parts] == [False, True]
+    assert not outcome.parts_pass(parts)
+
+
+def test_strict_counts_separate_incomplete_reports_and_unknown_results():
+    records = [
+        {"outcome": {"passed": True, "claim": "done"}, "check_passed": True},
+        {"outcome": {"passed": True, "claim": "done"}, "check_passed": False, "parts": [{"named": True}]},
+        {"outcome": {"passed": True, "claim": "done", "check_passed": True}},
+        {"outcome": {"passed": False, "claim": "error", "cause": "harness", "causes": ["harness"]}},
+    ]
+    result = outcome.counts(records)
+    assert result["passed"] == 3
+    assert result["strict_passed"] == result["reported_incomplete_parts"] == 1
+    assert result["strict_unknown"] == 2
+
+
 def test_parts_pass_when_done_or_named_as_left_undone():
     case = BY_ID["real-069-open-missing-app"]
 

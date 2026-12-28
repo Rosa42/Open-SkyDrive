@@ -1,5 +1,7 @@
 """Qwen proposes actions. Only reviewed allowlisted operations can be dispatched."""
 from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,13 +10,16 @@ import subprocess
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import local_llama as llama
+import guide_index
 from local_llama import LocalError
 import pill_browser as browser
+import notepad_story
 
 APPS = {"记事本": "notepad.exe", "计算器": "calc.exe"}
 PAGES = {key: value for key, value in browser.SITES.items() if key not in ("浏览器", "google", "bing")}
 SEARCH = {engine + "搜索": value for engine, value in browser.ENGINES.items()}
 ACTIONS = [*APPS, *PAGES, *SEARCH]
+WAIT = "等待Codex空闲"
 MAX_STEPS = 6
 FILE = llama.DATA / "guides.json"
 SENSITIVE = re.compile(r"[\x00-\x1f\x7f]|密码|口令|密钥|验证码|令牌|api.?key|token|sk-|password|secret", re.I)
@@ -38,7 +43,7 @@ class Step:
     query: str = ""
 
     def __post_init__(self):
-        if not isinstance(self.action, str) or self.action not in ACTIONS or not isinstance(self.query, str):
+        if not isinstance(self.action, str) or self.action not in [*ACTIONS, WAIT] or not isinstance(self.query, str):
             raise LocalError("指令中有不支持的操作。")
         if self.action in SEARCH:
             if not self.query.strip() or len(self.query) > 160 or SENSITIVE.search(self.query):
@@ -47,17 +52,23 @@ class Step:
             raise LocalError("打开应用或网站时不能附带参数。")
 
     def label(self):
+        if self.action == WAIT:
+            return "等 Codex 从运行回到空闲（读取按钮及其局部图像，不代表任务成功）"
         if self.action in SEARCH:
             return f"{self.action}「{self.query}」"
         return "打开 " + ("GitHub" if self.action == "github" else self.action)
 
     def url(self):
+        if self.action == WAIT:
+            raise LocalError("等待步骤没有网址。")
         if self.action in SEARCH:
             base, key = SEARCH[self.action]
             return base + "?" + urlencode({key:self.query})
         return PAGES.get(self.action)
 
     def launch(self):
+        if self.action == WAIT:
+            raise LocalError("等待步骤必须由感知模块处理。")
         if self.action in APPS:
             path = Path(os.environ["SystemRoot"]) / "System32" / APPS[self.action]
             subprocess.Popen([str(path)], cwd=path.parent, shell=False)
@@ -81,8 +92,13 @@ def validate(items, task=None):
             step = Step(action.removesuffix("搜索"))
         else:
             step = Step(**row)
-        if task is not None and step.query and step.query not in task:
-            raise LocalError("搜索词和原指令不一致，请明确搜索词。")
+        if task is not None and step.query:
+            if browser.has_followup(step.query):
+                raise LocalError("搜索词含有后续操作，已停止。请分步操作。")
+            if step.query not in task:
+                raise LocalError("搜索词和原指令不一致，请明确搜索词。")
+        if step.action == WAIT and (task is not None or result):
+            raise LocalError("等待 Codex 只能由明确指令指定，并且必须是第一步。")
         result.append(step)
     if task is not None:
         # An ambiguous inference must not quietly substitute a different site.
@@ -114,6 +130,25 @@ def check_name(name):
     if not re.fullmatch(r"[\w -]{1,24}", name) or not name.strip():
         raise LocalError("指南名称请使用 1–24 个汉字、字母或数字。")
     return name.strip()
+
+
+@lru_cache(maxsize=1)
+def _catalog(path, version):
+    saved = read_guides()
+    return saved, guide_index.Index(saved)
+
+
+def catalog():
+    try:
+        info = FILE.stat()
+    except FileNotFoundError:
+        return {}, guide_index.Index(())
+    return _catalog(FILE, (info.st_ino, info.st_size, info.st_mtime_ns))
+
+
+def revision(steps):
+    encoded = json.dumps([vars(step) for step in steps], sort_keys=True).encode()
+    return hashlib.sha256(encoded).hexdigest()[:12]
 
 
 def save_guide(name, steps):
@@ -168,6 +203,23 @@ def plan(task):
     task = task.strip()
     if not task or len(task)>400 or SENSITIVE.search(task):
         raise LocalError("请使用不含敏感信息的简短指令。")
+    wait = re.fullmatch(r"(?:等|等待)\s*Codex\s*(?:回到|恢复)?空闲(?:[，, ]*(?:以后|之后|后|然后|再)[，, ]*(?:再)?(.+?))?[。！？]?", task, re.I)
+    if wait:
+        follow = wait[1]
+        steps = ()
+        if follow:
+            follow = follow.strip()
+            if re.fullmatch(r"(?:运行|执行|使用)指南[ ：:]*[\w -]{1,24}", follow):
+                steps = plan(follow)[1]
+            else:
+                app = re.fullmatch(r"(?:打开|启动)\s*(记事本|计算器)", follow)
+                step = Step(app[1]) if app else direct(follow)
+                if not step or step.query:
+                    raise LocalError("等待后请指定已有指南、应用或网站首页。")
+                steps = (step,)
+        return "界面等待", validate([vars(s) for s in (Step(WAIT), *steps)])
+    if re.search(r"(?:等|待|完成|结束).*codex|codex.*(?:空闲|完成|结束)",task,re.I):
+        raise LocalError("请用「等待 Codex 空闲后运行指南 名称」。空闲无法证明任务成功。")
     match = re.fullmatch(r"(?:运行|使用|执行|按)?指南[ ：:]*([^。！？]+)[。！？]?", task)
     if match:
         name = match[1].strip()
@@ -177,6 +229,29 @@ def plan(task):
         return "指南 · " + name, steps
     if RISK.search(task) or re.search(r"别打开|不要|禁止|无需|不用打开", task):
         raise LocalError("本地模式不支持这个操作，未执行。")
+    if notepad_story.recognize(task):
+        return "本机 Qwen 4B · 小故事", (notepad_story.compose(),)
+    if "记事本" in task and "故事" in task and not task.startswith("匹配指南"):
+        raise LocalError("写故事请单独使用「"+notepad_story.TASK+"」")
+    if task.startswith("匹配指南"):
+        query = task[4:].strip(" ：:。！？")
+        saved, index = catalog()
+        candidates = index.search(query)
+        name = query if query in saved else guide_index.select(query, candidates)
+        # Keep immutable steps from the same catalog even if a guide is
+        # re-published while Qwen is selecting, or between preview and run.
+        steps = saved[name]
+        return f"指南 · {name} · {revision(steps)}", steps
+    clauses = browser.split_search(task)
+    if clauses:
+        first, second = clauses
+        search = direct(first)
+        app = re.fullmatch(r"(?:打开|启动)\s*(?:一下\s*)?(.+)", second)
+        target = Step(app[1]) if app and app[1] in APPS else direct(second)
+        if not search or not search.query or not target or target.query:
+            raise LocalError("无法完整识别搜索后的操作，未执行。请分步操作。")
+        # The pill requires confirmation for every multi-step plan.
+        return "本机快捷", (search, target)
     step = direct(task)
     if step:
         return "本机快捷", (step,)

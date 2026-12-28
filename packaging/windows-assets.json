@@ -1,0 +1,59 @@
+{
+  "llama-cpp": {
+    "kind": "zip",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13729/llama-b13729-bin-win-vulkan-x64.zip",
+    "sha256": "7d44fb73f38344cdcf69d92e1617586d34074e32ac7ec53c9c27d924f772edb2",
+    "files": {
+      "ggml-vulkan.dll": "792303c27449f5537886798b8584bb58dcfe32b8f05bce0ab02d103695a64c34",
+      "ggml-cpu-cannonlake.dll": "8a62b2a2ea7117308e2815bcce316ddcf7749dbdfc406261ef41fa357b5b112a",
+      "ggml-cpu-zen4.dll": "450e0f4f153de80cc5cb08a45ff49f468865989cb84f4c03e8ac2e64b86759b1",
+      "ggml-cpu-ivybridge.dll": "0b3a3da4e0f4a2b76e2f349c1bac8d99e2f2ef3f5a65261cf49506145174f020",
+      "ggml-base.dll": "8ce8172fa5555df003e8dd2467a0ad8ba305e0cd7b2c196be56df73492f36983",
+      "mtmd.dll": "26452105d0563e85365dffa09f6c38c0113bcffddc9495187a376453042b7382",
+      "ggml-cpu-icelake.dll": "deb4667616aead30c7c8220d68a6f41ef995d503cd3d8274b51e46cfee8769ca",
+      "ggml-cpu-cooperlake.dll": "b087ac1b9b58256edce646a939bb40410338b2f2a1bffa84007817ca2271a26a",
+      "llama-server.exe": "3b6e9e47274fae62952b5de958afb3f2be4463df0a1088f2c644c22e687edee3",
+      "llama-completion-impl.dll": "ca5d336535bc2885d482cb3f5b5dacafe7009bcb289d183530623c453b2627ad",
+      "ggml-cpu-haswell.dll": "c8cbd66f2fd8dec7ecc197e79d8bdf69e97b0a7caa3b17cdd5fbbc6ec729968b",
+      "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+      "ggml.dll": "ccdb4e4db0fa290307648ecb944152cd44a3259613057f0753d64abafa6b5277",
+      "ggml-cpu-piledriver.dll": "d17c00274136da0f85ff1453c879714a005739162aa1208772091123aae5b2f4",
+      "llama-perplexity-impl.dll": "ae4adeef4f584e9a77ae23e228fc147ec40a6da9424848e51dcdd42373e85c29",
+      "ggml-rpc.dll": "dba1fff3bdee0bfe8c771453909aa480c107b593747c7c3cb383a1c48c5242f1",
+      "llama-quantize-impl.dll": "5f35099e34e2bd2b5f1e358c357cffecccd31c7ac558615392afce8ee8221a7c",
+      "llama-batched-bench-impl.dll": "2e058e19cdede67a143463648a6356146bd54be60765121ce3ed2db75db9fc84",
+      "llama-bench-impl.dll": "60a7866292cbb862cfce4c3230d5753c06280d6ff3772303866823e67fa9b5ed",
+      "ggml-cpu-x64.dll": "b8b64367edc56ae52355968612ba93cca3879de26adb6ce065af946a19101616",
+      "llama.dll": "ccef85bcac770841e2a462c3541026171c0485257260ab18daa31a3547a5e386",
+      "ggml-cpu-skylakex.dll": "5d091dc01663c0169cd2bf4b0dad253bde8b2aa5e877c7de93930317d8758368",
+      "llama-server-impl.dll": "7d4b8ed0e77b7cbd054118fb3475b49da2821bf3644742437de43afa6208d221",
+      "ggml-cpu-sse42.dll": "c258d9371ec1e46160e9511cb1110690f9361cdf9819f80506e0001ac259624b",
+      "llama-cli-impl.dll": "7542a4b0294b8b3da8d5e76ae6a2deb99e800e579b74817b3c361a315e956eda",
+      "ggml-cpu-alderlake.dll": "33d083e9f05c87446950ae11036eb0eaab04dd25b872862b9fe8131e0e292a19",
+      "llama-common.dll": "e3f50b98ead8ae9b40244a807fb448644c1d35d22a6a219ad080e29760a78178",
+      "ggml-cpu-sandybridge.dll": "5850e4c155ede2c4797c7fbaee415bf7fde7b63e572fcea6eb1a5829bb708872",
+      "ggml-cpu-sapphirerapids.dll": "07c6f5e508a542c6b67712506eefbefda3601804f36167b0cb3712987c738567",
+      "llama-fit-params-impl.dll": "1f51bebb80c6fb4ab17794fad75938051eeecdb3029cf47284845d4a3b9e42d6",
+      "ggml-cpu-cascadelake.dll": "c2bdfe2144c7235912a53aa06047836fb4e99051416b779a824330ee5612b928"
+    }
+  },
+  "models": {
+    "kind": "file",
+    "url": "https://huggingface.co/empero-ai/Qwen3.8-4B-Distill-GGUF/resolve/391fc7d103e3942a408def3e4f51c2f85d464417/Qwen3.8-4B-Q4_K_M.gguf",
+    "sha256": "dec96e8cf2e11b613bb46513dec485377f9ca5a351e71712ee0e244f287c6790",
+    "files": {
+      "Qwen3.8-4B-Q4_K_M.gguf": "dec96e8cf2e11b613bb46513dec485377f9ca5a351e71712ee0e244f287c6790"
+    }
+  },
+  "speech": {
+    "kind": "tar",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-x-asr-480ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2",
+    "sha256": "fa5f63d618e5a01526e275a358bb7772e403f84808a4769fba52cffd8160bf74",
+    "files": {
+      "decoder.onnx": "a1cbc9eac2d5e3fb6617a218c67ad6daaa7f4e0fd225f08b2c22ab0413c8c257",
+      "encoder.int8.onnx": "908596dcc137a73b95be908ca55e88caa1b3dbbe8027c171615f4b0609c5eb1e",
+      "tokens.txt": "b818a60878b9aae978cbb8ad594acbd403d76d1af2e31ef4197c84e2dbdba27c",
+      "joiner.int8.onnx": "aedb7fa697b2ab43f20499826fff7c997eea7d67db77be97769aeeeb726e63b3"
+    }
+  }
+}

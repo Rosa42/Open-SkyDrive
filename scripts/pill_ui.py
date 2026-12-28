@@ -3,7 +3,6 @@ import ctypes
 import os
 from pathlib import Path
 import subprocess
-import sys
 import threading
 import tkinter as tk
 from tkinter import messagebox
@@ -11,7 +10,7 @@ from queue import Queue
 from PIL import Image, ImageDraw, ImageTk
 import pill_browser
 from pill_voice import Voice
-from pill_local_ui import LocalPanel
+from pill_local_ui import DESKTOP, HYBRID, LocalPanel
 from pill_focus import api, external, owner, STOP
 
 BASE = Path(__file__).resolve().parents[1]
@@ -29,6 +28,7 @@ class Pill:
         self.voice = Voice()
         self.listening = self.busy = self.open = False
         self.proc = None
+        self.screen = None
         self.pending = None
         self.results = Queue()
         self.partial = ""
@@ -68,10 +68,10 @@ class Pill:
         row = tk.Frame(self.panel, bg=BG)
         row.pack(fill="x", pady=9)
         for name, fn in [("预览", lambda:self.run(False)), ("执行", lambda:self.run(True)),
-                         ("停止", self.stop), ("清空", self.clear), ("退出", self.quit)]:
+                         ("看屏", self.look), ("停止", self.stop), ("清空", self.clear), ("退出", self.quit)]:
             tk.Button(row, text=name, command=fn, font=("Microsoft YaHei UI", -13),
                       bg=GREEN if name=="预览" else "#eaecec", fg="white" if name=="预览" else INK,
-                      relief="flat", cursor="hand2", padx=13, pady=3).pack(side="left", padx=(0,7))
+                      relief="flat", cursor="hand2", padx=9, pady=3).pack(side="left", padx=(0,6))
         root.bind("<Escape>", lambda _: self.stop())
         root.bind("<Button-3>", lambda _: self.layout(not self.open))
         root.protocol("WM_DELETE_WINDOW", self.quit)
@@ -139,7 +139,10 @@ class Pill:
         self.partial=""
 
     def stop(self):
-        if self.local_panel.local.get() and self.busy:
+        if self.screen is not None:
+            self.screen.close()
+            return
+        if self.local_panel.selected != DESKTOP and self.busy:
             self.local_panel.cancel()
         self.voice.stop.set()
         if self.listening and self.partial:
@@ -158,7 +161,28 @@ class Pill:
 
     def quit(self):
         self.stop()
+        if self.screen is not None:
+            return
         self.root.destroy()
+
+    def look(self, label="", *, job="", live=False):
+        if self.screen is not None:
+            self.screen.dialog.lift()
+            return
+        if self.busy:
+            self.note.set("请先停止当前任务，再打开本机看屏。")
+            return
+        self.stop()
+        try:
+            from screen_control.core import Refused
+            from pill_screen import ScreenPanel
+            self.screen = ScreenPanel(self,label,job=job,live=live)
+        except ImportError as exc:
+            self.note.set("缺少本机看屏依赖 · "+str(exc.name))
+        except Refused as exc:
+            self.note.set(str(exc))
+        except Exception as exc:
+            self.note.set("看屏初始化失败，请重新选择窗口 · "+type(exc).__name__)
 
     def toggle_quick(self):
         try:
@@ -172,16 +196,62 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task == "审核组合" or task.startswith("组合技能"):
+            from composition.panel import manage, Refused
+            try:
+                manage(self.local_panel,task,live)
+            except Refused as exc:
+                self.note.set(str(exc))
+            except Exception as exc:
+                self.note.set("组合技能读取失败 · "+type(exc).__name__)
+            return
+        if task in ("记录组合","回放组合"):
+            self.note.set("请使用「记录组合 新任务」或「回放组合 技能名 新任务」。")
+            return
+        if task == "恢复组合":
+            from composition.panel import recovery_dialog,Refused
+            try:
+                recovery_dialog(self.local_panel,live=live)
+            except Refused as exc:
+                self.note.set(str(exc))
+            except Exception as exc:
+                self.note.set("请核对待恢复任务 · "+type(exc).__name__)
+            return
+        if task.startswith("协同组合 ") and self.local_panel.selected != HYBRID:
+            self.note.set("请先切换到「端云协同」，或使用「组合 」在本机规划。")
+            return
+        if task.startswith(("组合 ","协同组合 ","记录组合 ","回放组合 ")):
+            if self.local_panel.selected == DESKTOP:
+                self.note.set("组合指令仅在本机处理，请切换至「本机 Qwen 4B」。")
+                return
+            self.local_panel.run(task,live)
+            return
+        if task.startswith(("运行技能", "匹配技能","规划 ","流程 ","协同 ")):
+            self.look(job=task,live=live)
+            return
+        if task and self.target and self.local_panel.selected != DESKTOP:
+            from local_llama import DATA
+            if (DATA/"desktop-skills.db").is_file():
+                from screen_control.skills import exact_alias
+                if exact_alias(DATA/"desktop-skills.db",self.target,task):
+                    self.look(job="运行技能 "+task,live=live)
+                    return
+        if task.startswith(("自主操作", "自主 ")):
+            self.look(job=task.removeprefix("自主操作").removeprefix("自主").strip(" ：:"),live=live)
+            return
+        if task in ("看屏","屏幕操作","实时看屏") or task.startswith("看屏 "):
+            self.look(task[2:].strip() if task.startswith("看屏 ") else "")
+            return
         if not task:
             self.note.set("请先输入指令或点击麦克风")
             return
-        if self.local_panel.local.get():
+        if self.local_panel.selected != DESKTOP:
             self.local_panel.run(task, live)
             return
         local = bool(pill_browser.destination(task))
         quick = live and local and self.quick.get() and bool(pill_browser.remaining())
         if not local and not os.getenv("OPENCODE_API_KEY","").strip():
-            self.note.set("未找到 OPENCODE_API_KEY，请检查环境变量后重新打开")
+            self.note.set("未找到 OPENCODE_API_KEY，仍可点击「看屏」在本机操作")
             return
         target = self.target
         if live and not local and (not target or not external(target[0]) or owner(target[0]) != target[1]):
