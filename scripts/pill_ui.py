@@ -196,6 +196,12 @@ class Pill:
             return
         self.stop()
         task=self.entry.get().strip()
+        if task.startswith("组合 "):
+            if self.local_panel.selected == DESKTOP:
+                self.note.set("组合指令仅在本机处理，请切换至「本机 Qwen 4B」。")
+                return
+            self.local_panel.run(task,live)
+            return
         if task.startswith(("运行技能", "匹配技能","规划 ","流程 ","协同 ")):
             self.look(job=task,live=live)
             return

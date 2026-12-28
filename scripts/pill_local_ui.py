@@ -27,6 +27,7 @@ class LocalPanel:
         self.selected = LOCAL
         self.research_stop = None
         self.story_stop = None
+        self.composition_stop = None
         self.last_report = None
         self.events = Queue()
         self.serial = 0
@@ -85,7 +86,7 @@ class LocalPanel:
         local = selected != DESKTOP
         self.app.privacy.set("本机推理 · 访问网站或搜索时浏览器会联网" if local
                              else "云端模式 · 非快捷任务会发屏幕与指令给 OpenCode Go")
-        self.app.note.set("可试「先打开计算器，再打开记事本」" if local else "已切换至 DeepSeek 桌面操作")
+        self.app.note.set("可试「组合 写一首关于西湖的诗，放到记事本」" if local else "已切换至 DeepSeek 桌面操作")
         if selected == HYBRID:
             self.app.privacy.set("简单任务留本机 · 调研只发送关键词和公开资料，不发截图")
             self.app.note.set("可试「百度搜索 OpenSkydive 开源插件，汇总成 Excel」")
@@ -162,6 +163,11 @@ class LocalPanel:
         self.record_btn.configure(text="记录步骤")
 
     def cancel(self, stopped=True):
+        if self.composition_stop:
+            self.composition_stop.set()
+            self.composition_stop = None
+        if stopped:
+            self.preview = None
         if self.story_stop:
             self.story_stop.set()
             self.story_stop = None
@@ -182,6 +188,10 @@ class LocalPanel:
     def run(self, task, live):
         app = self.app
         if app.busy:
+            return
+        if task.startswith("组合 "):
+            from composition.panel import submit
+            submit(self, task, live)
             return
         if pill_browser.wants_report(task):
             if self.selected != HYBRID:
@@ -333,6 +343,16 @@ class LocalPanel:
                 ):
                     self.remember_report(steps["path"])
                     self.app.note.set("停止前已生成 Excel，点「报告」查看。")
+                continue
+            if source == "composition":
+                if error:
+                    self.finish(error)
+                else:
+                    from composition.panel import show
+                    show(self, key, task, live, steps)
+                continue
+            if source == "composition_result":
+                self.finish(steps)
                 continue
             if task is None:
                 if source == "story":
