@@ -13,8 +13,10 @@ import sysconfig
 
 ROOT = Path(__file__).resolve().parents[1]
 REPAIR = ["tests/test_repair_workflow.py", "tests/test_repair_pilot.py", "tests/test_acceptance12.py"]
+ADAPTIVE = ["scripts/test_adaptive_broker.py", "scripts/test_adaptive_runtime.py", "scripts/test_adaptive_scenarios.py", "scripts/test_adaptive_e2e_offline.py"]
 QUICK = [
     *REPAIR,
+    *ADAPTIVE,
     "scripts/test_recipes.py",
     "scripts/test_acceptance11.py",
     "scripts/test_acceptance10.py",
@@ -42,6 +44,7 @@ QUICK = [
 ]
 FULL = [
     *REPAIR,
+    *ADAPTIVE,
     "scripts/test_recipes.py",
     "scripts/test_acceptance11.py",
     "scripts/test_acceptance10.py",
