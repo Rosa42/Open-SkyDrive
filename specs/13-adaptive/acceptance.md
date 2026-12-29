@@ -15,6 +15,15 @@
 | A13.9 | P13.10 | 完整宏必须依次产生三个各自读回核验的子步。延迟确认期间无下一步。分别插入失败、未知、停止和改口，确认无后续派发、无子步重放。 |
 | A13.10 | P13.11 | `scripts/test_adaptive_e2e_offline.py` 以本机回环固定检索页和临时目录执行七拍任务：完整流程经 Planner 建议、采用、Executor 决策、逐步回执与独立读盘得到 DONE，文件内容含来源行且仅写入一次；目标文件已存在时进入 CLARIFY 且原内容不变、零保存派发；保存回执未知时进入 UNKNOWN、仅一次保存尝试、不继续重开。 |
 
+## P13.8 真实桌面验收
+
+| 验收 | 操作和判据 |
+| --- | --- |
+| 授权与模型 | 使用受控 View、worker 和双角色 broker 运行真实 adapter。未确认、模型增参或 CALL、冒用目标或槽、顺序错、禁止能力均零派发。检查两角色上下文与 Schema，禁止泄漏文本、画面或坐标。 |
+| 重接地与拒绝 | 覆盖身份、前景、时钟、版本、矩形、控件替换/重复/禁用、遮挡、像素、焦点、密码、非空、长度、不可打印、敏感及风险。UIA 拒绝不可用 OCR 绕过，OCR 需同帧且唯一。 |
+| 异步与独立核验 | 卡住派发时仍可 pump 和停止，同一 ID 只能完成一次。对照 sent、verified、blocked、unknown、异常、超时、伪 ACK、读回不符和终态漂移。检查派发数、Journal、账本和不重试。 |
+| 隔离实测 | 显式启用临时 Win32 fixture 和本机 Qwen，验证原生 Edit 键入、UIA 调用及 OCR 目标点击，独立检查输入、终态和次数。锁屏、无前台、桌面忙或服务不可用时不派发。真实应用不计入该项。 |
+
 ## Windows 试验记录
 
 - Python 3.13.13。规格写入后先运行定向用例，因 `adaptive` 包尚未实现，测试收集退出 1。实现后运行 `.venv/Scripts/python.exe -m pytest -p no:cacheprovider scripts/test_adaptive_broker.py scripts/test_adaptive_runtime.py`，63 项通过，退出 0。
