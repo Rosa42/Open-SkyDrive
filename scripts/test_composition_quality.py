@@ -63,6 +63,16 @@ class TextChecks(TestCase):
             for term in ("记事本", "TXT", "预览"):
                 self.assertNotIn(term, prompt)
 
+    def test_creation_before_translation_fits_delivery_limit(self):
+        spec = instruction("原创撰写", "写一个小故事，然后翻译成英文，放到记事本")
+        result = {"choices": [{"finish_reason": "stop", "message": {"content": "小狐狸在森林里迷路了。"}}]}
+        with patch("local_llama.ensure_server"), patch("local_llama.request", return_value=result) as req:
+            self.assertEqual(Local().create(spec), "小狐狸在森林里迷路了。")
+            system = req.call_args.args[1]["messages"][0]["content"]
+            self.assertIn("40个汉字", system)
+            self.assertIn("220个字符", system)
+            self.assertEqual(req.call_args.args[1]["max_tokens"], 64)
+
     def test_summary_and_factual_text(self):
         spec = instruction("总结、概括、缩写为摘要", "概括一下")
         source = "早上出发，傍晚到达，大家一路欢声笑语。"
