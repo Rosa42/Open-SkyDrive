@@ -18,4 +18,4 @@
 | [11 轨迹复用](11-recipes/spec.md) | 记录、去重、审核、重绑与本地回放 | [新窗口及新文件验收](11-recipes/acceptance.md) |
 | [12 工单试点](12-pilot/spec.md) | 工单、编码工具、Git、CI、草稿与对账 | [CLI 试点与真实只读核验](12-pilot/acceptance.md) |
 
-设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。
+阶段间的责任分配、实现与证据见[当前系统详细设计](../docs/system-engineering-design.md)和[需求追溯表](../docs/system-engineering-trace.csv)。设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。

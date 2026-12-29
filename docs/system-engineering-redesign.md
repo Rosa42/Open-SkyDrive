@@ -1,5 +1,7 @@
 # Open-SkyDrive 系统工程改造方案
 
+后续实现与实际验证范围见[当前系统详细设计](system-engineering-design.md)及[需求追溯表](system-engineering-trace.csv)。本页保留立项时的设计及假设。
+
 **V1.0 设计基线** · 2026-12-28 · Windows 桌面端 · 开发分支 `develop@33caddf`
 
 本版确定感知、决策、执行与结果核验的职责边界，供设计评审、任务拆分和回归验收使用。V1.0 PDF 保留归档时的设计，对照分支为 `feat/local-state-observer@a1c14c7`。

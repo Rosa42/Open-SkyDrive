@@ -1,0 +1,19 @@
+id,requirement,owner,mechanism,interface,on_failure,verification,counterexample,level,result,implementation,evidence
+R01,单窗控件值写入后能读回且不向变更的目标派发,单步控制器,UIA 身份与两次观测,I-01,拒绝并要求重新取景,临时 Win32 端读取值和次数,推理期间替换控件,fixture,pass,scripts/screen_control/loop.py,specs/01-desktop-loop/acceptance.md
+R02,自绘文字目标仅在证据吻合时点击一次,感知和执行器,OCR 框与局部像素复核,I-02,返回实时画面,测试窗独立计数并读回 Finished,名称重复或低置信,fixture,pass,scripts/screen_control/scene.py,specs/01-desktop-loop/acceptance.md
+R03,同一次技能调用只使用批准的版本和新参数,技能库,应用过滤和版本引用,技能解析与参数绑定,拒绝错应用,在隔离窗口以新输入调用,同名升级或错误作用域,fixture,pass,scripts/screen_control/skills.py,specs/02-skills/acceptance.md
+R04,进程重启不重复已核验的点击,流程运行时,稳定动作号与游标对账,工作流与动作日志,未决时暂停,重启后核对目标点击次数,回执已登记但游标未前移,fixture,pass,scripts/screen_control/workflow.py,specs/03-planning/acceptance.md
+R05,主动录制的已核验窗口步骤能换参数发布,轨迹整理器,动作指纹去重与人工审核,回执到模板,拒绝未核验轨迹,两个窗口重放并检查旧值未代入,重复或跨窗回执,fixture,pass,scripts/screen_control/traces.py,specs/04-learning/acceptance.md
+R06,授权的协同首段不能因回包再次执行,端云技能调度,首段回执与续段分开审批,技能排序请求,回退本机或仅报告首段,检查两个按钮分别触发一次,超时后返回旧编号,fixture,pass,scripts/screen_control/hybrid.py,specs/05-hybrid/acceptance.md
+R07,同稿交付到新记事本和独立 TXT,组合执行器,共享 final 引用与独占创建,预览到两个目标,未决时停止后继写入,系统记事本和临时文件全文比较,已有文件或替换预览,live,pass,scripts/composition/engine.py,specs/07-dataflow/acceptance.md
+R08,短文本留出集首次至少 10/12 完成,计划编译器,受限能力选择与依赖补全,本机模型提案,计划不完整则拒绝,最近一批首次 11/12,丢失目标或增加额外写入,fixture,pass,scripts/composition/planner.py,specs/08-planning/acceptance.md
+R09,显式概念仅能映射到当前唯一可用控件,应用常识,角色和实际 UIA 身份复核,I-03,无证据保留手动路径,隔离输入框取消和授权两次对照,仅 OCR 存在同名项,fixture,pass,scripts/screen_control/knowledge.py,specs/08a-app-knowledge/acceptance.md
+R10,断点恢复仅推进未执行且合法的交付,交付恢复器,原稿指纹与动作回执核验,节点到交付账本,保留未知状态,硬退出后比较实际写入次数,写后无回执或窗口替换,fixture,pass,scripts/composition/recovery.py,specs/09-dynamic/acceptance.md
+R11,受控重叠等待削减预览 P50 且首步 P50 不增加,并行调度器,共享已核准的本机首步,规划票据与节点,失效回包不交付,30 对样本复算两个分位,候选预览没有改善,simulation,pass,scripts/composition/parallel.py,system-engineering/examples/parallel/pairs.csv
+R12,组合技能回放使用新内容和新文件,配方库,审核后重编译结构与重新绑定,配方到运行时,结构版本变化即拒绝,核对上海和北京两份译稿与原件,变更依赖或复用旧回执,fixture,pass,scripts/composition/recipes.py,specs/11-recipes/acceptance.md
+R13,模拟工单链路只有一次草稿创建且需单独读回,工单状态机,同账本领取及匹配任务标记,I-04 到 I-08,断网只对账,临时 Git 和模拟平台检查创建次数,CI 过期或 ACK 错号,fixture,pass,src/freefall/tasks/repair_pilot.py,specs/12-pilot/acceptance.md
+R14,只读核对历史工单与草稿的关联,试点审计,固定基线和原始提交,I-04 和 I-08,引用变化则停,核对真实工单 1 和草稿 4,无远端检查时不得标新任务完成,live,pass,scripts/smoke_repair_pilot.py,specs/12-pilot/acceptance.md
+R15,真实编码模型到远端 CI 和新建草稿的全程验证,工单集成负责人,独立测试仓和新工单,I-04 到 I-08,缺证据不发布,确认真实 CI 和新草稿标记,请求发出后断网并重启,pending,open,scripts/repair_task.py,
+R16,真实记事本中断恢复及混合 DPI 切换,桌面集成负责人,测试账号和新页绑定,I-01 和 I-03,停在原目标核对,核对原页和所有相邻目标,重开标签或切换显示器,pending,open,scripts/notepad_story.py,
+R17,在目标设备和真实网络核算端到端收益,性能评审负责人,同负载分层配对,观察及端云时序,保留本机串行路径,区分冷热并记录成本与最终读回,网络尾延迟或单并发争用抵消收益,pending,open,scripts/composition/parallel.py,
+R18,按预期技能库规模评估前 20 项召回与排序,检索评审负责人,分层构造易混淆样本,预筛选到排序,低置信时请求澄清,分别统计召回和入选后排序,近义技能或跨应用同名,pending,open,scripts/screen_control/workflow.py,

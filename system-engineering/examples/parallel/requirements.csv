@@ -1,0 +1,4 @@
+id,requirement,owner,mechanism,interface,on_failure,verification,counterexample,level,result,implementation,evidence
+P-01,在同一组模拟任务下保留首步响应,本地运行时,独立执行固定耗时的转换,I-01,首步失败即停止,成对样本的首步 P50 不增加,候选首步更慢则复查竞争,simulation,pass,study.md,pairs.csv
+P-02,模拟预览 P95 不超过 180 ms,规划调度器,本地首步与规划同时进行,I-01,超时不交付,30 对同负载样本按全分母计算,串行同任务作为对照,simulation,pass,study.md,pairs.csv
+P-03,真实网络下交付时间也改善,集成验收负责人,分开记录审批等待和业务读回,I-02,恢复本机串行并保留未知状态,网络分层后测真实交付分位数,断网和冷启动单列,pending,open,study.md,

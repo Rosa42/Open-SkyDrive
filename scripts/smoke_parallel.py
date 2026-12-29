@@ -1,6 +1,7 @@
 """Run paired delays offline, a real Tk + local 4B fixture, or one explicit synthetic cloud request."""
 
 from contextlib import ExitStack
+import csv
 import json
 from pathlib import Path
 from statistics import median
@@ -18,7 +19,7 @@ TASK = "将这段话翻译成英语，导出一份 TXT。原文：我们在上�
 ANSWER = {"source": "input", "steps": [3], "outputs": [9]}
 
 
-def compare(folder):
+def compare(folder, export=None):
     class Fixture:
         def transform(self, source, instruction):
             time.sleep(0.07)
@@ -46,6 +47,12 @@ def compare(folder):
             )
             assert res.provider == "cloud"
             trials[mode].append(res)
+    if export is not None:
+        with export.open("x", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(["case", "baseline_first_ms", "baseline_ms", "candidate_first_ms", "candidate_ms"])
+            for i, (baseline, candidate) in enumerate(zip(trials[False], trials[True], strict=True), 1):
+                writer.writerow([i, baseline.first_ms, baseline.total_ms, candidate.first_ms, candidate.total_ms])
     for mode, rows in trials.items():
         print(
             "parallel" if mode else "serial",
@@ -136,9 +143,9 @@ def pill(folder, live):
 
 if __name__ == "__main__":
     with TemporaryDirectory() as folder:
-        if sys.argv[1:] == ["--paired"]:
-            compare(Path(folder))
+        if sys.argv[1:2] == ["--paired"] and len(sys.argv) in (2, 3):
+            compare(Path(folder), Path(sys.argv[2]) if len(sys.argv) == 3 else None)
         elif sys.argv[1:] in (["--isolated"], ["--live-synthetic"]):
             pill(Path(folder), sys.argv[1] == "--live-synthetic")
         else:
-            raise SystemExit("Use --paired, --isolated, or --live-synthetic to send one fixed goal to DeepSeek.")
+            raise SystemExit("Use --paired [new.csv] or --isolated offline. Only --live-synthetic contacts DeepSeek.")

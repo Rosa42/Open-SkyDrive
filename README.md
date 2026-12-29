@@ -4,6 +4,10 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 ## 系统设计与开发资料
 
+**系统工程如何落地**　[当前系统详细设计](docs/system-engineering-design.md)从三类用户任务解释八项职责分配、架构、接口、时延预算及恢复边界。[需求与验证追溯表](docs/system-engineering-trace.csv)列出每项实现、反例、证据和待验证范围。
+
+**单独复用设计方法**　[系统工程 SKILL 与开发套件](system-engineering/README.md)可独立下载，包含方法来源、评审模板、检查工具、受控试验与原始样本。
+
 **恢复组合交付**　输入「恢复组合」，点预览看断点，点执行可核对原稿、重绑未写入的目标或取消剩余交付。详见[等待条件、分支与恢复示例](specs/09-dynamic/acceptance.md)。
 
 **端云并行**　选择「端云协同」，输入「协同组合 将这段话翻译成英语，导出 TXT。原文：我们在上海拍了16张照片。」核对外发内容后启动。见[降级方式和实测](specs/10-parallel/acceptance.md)。
@@ -26,7 +30,7 @@ Open SkyDrive 基于 [Freefall](https://github.com/walidboulanouar/freefall) 开
 
 | 想了解的内容 | 阅读入口 |
 | --- | --- |
-| 系统职责分配、架构与分阶段验收 | [系统工程改造方案](docs/system-engineering-redesign.md) · [17 页 PDF 存档](output/pdf/Open-SkyDrive-System-Design-v1.0.pdf) |
+| 初版目标与历史设计基线 | [系统工程改造方案](docs/system-engineering-redesign.md) · [17 页 PDF 存档](output/pdf/Open-SkyDrive-System-Design-v1.0.pdf) |
 | 方案取舍与实验依据 | [总体设计评审](docs/system-trade-study.md) · [系统工程 Skill](skills/system-trade-study/SKILL.md) · [资料出处](skills/system-trade-study/references/synthesis.md) |
 | 屏幕感知与操作 | [实时看屏与键鼠兜底](docs/screen-control.md) · [Codex 状态观察](docs/codex-observation.md) |
 | 多步任务、回执和测试 | [长程任务与离线回归](docs/long-task-review.md) · [端云协同与调研](docs/hybrid-research.md) |
