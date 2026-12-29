@@ -86,7 +86,8 @@ def native_text(hwnd):
     # write worker has a hard timeout for unresponsive applications.
     from ctypes import wintypes
 
-    data = ctypes.create_unicode_buffer(258)
+    # 256 printable Unicode characters may occupy 512 UTF-16 code units.
+    data = ctypes.create_unicode_buffer(514)
     read = ctypes.WinDLL("user32").SendMessageW
     read.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID]
     read(hwnd, 0x000D, len(data), data)
@@ -147,6 +148,36 @@ def probe(w, label):
         # the panel is out of the way, then recheck right before dispatch.
         return "P1"
     return ""
+
+
+def check_grounding(req, frame, epoch):
+    """Repeat the adaptive binding inside the worker, including after Journal.claim."""
+    from .scene import scan
+
+    w = req.target
+    bound = req.grounding
+    l, t, r, b = bound.box
+    point = ((l + r) // 2, (t + b) // 2)
+    pos = frame.screen(point)
+    nodes = scan(w, frame.rect)
+    hits = [node for node in nodes if node.box[0] <= point[0] < node.box[2]
+            and node.box[1] <= point[1] < node.box[3]]
+    if req.runtime:
+        if (len(hits) != 1 or hits[0].key != req.runtime or hits[0].box != bound.box
+                or hits[0].label != req.label or not hits[0].allowed):
+            raise Refused("控件身份或命中已改变")
+    elif hits or req.kind != "click" or point != req.point:
+        raise Refused("画面目标与控件冲突")
+    live = capture(w, epoch, frame.seq + 1, False)
+    check_patch(frame, live, point, bounds=bound.box)
+    check(w)
+    frame.fresh(w, epoch, 30)
+    if hit(w, pos) != bound.child:
+        raise Refused("命中窗口已改变")
+    if req.kind in {"type", "set"}:
+        if (receiver(w) != bound.child or gui.GetClassName(bound.child).lower() != "edit"
+                or gui.GetWindowLong(bound.child, -16) & 0x800 or native_text(bound.child)):
+            raise Refused("输入焦点或内容已改变")
 
 
 def prepare(req, frame, epoch, focus, pill_pid, stopped):
@@ -213,9 +244,13 @@ def prepare(req, frame, epoch, focus, pill_pid, stopped):
             raise Refused("审批后目标控件已被替换")
 
         def semantic():
+            if req.grounding:
+                check_grounding(req, frame, epoch)
             other = named(w, req.label, ctx, is_edit)
             if other is None or not api.CompareElements(other, el):
                 raise Refused("控件身份已改变")
+            if req.grounding and is_edit and other.CurrentNativeWindowHandle != req.grounding.child:
+                raise Refused("输入框身份已改变")
             fresh()
 
         if is_edit:
@@ -262,8 +297,14 @@ def prepare(req, frame, epoch, focus, pill_pid, stopped):
     if kind in MOUSE:
         pos = frame.screen(point)
         child = hit(w, pos)
+        if req.grounding:
+            l, t, r, b = req.grounding.box
+            if child != req.grounding.child or not (l <= point[0] < r and t <= point[1] < b):
+                raise Refused("命中点不在已确认控件内")
 
         def dispatch_guard():
+            if req.grounding and semantic is None:
+                check_grounding(req, frame, epoch)
             if semantic is not None:
                 semantic()
                 actual, ok = el.GetClickablePoint()

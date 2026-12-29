@@ -58,6 +58,7 @@ class Runtime:
         self._transitions = []
         self._log = []
         self._fault = None
+        self._confirmed = False
         self._hold = False
         self.last_decision = None
 
@@ -105,11 +106,15 @@ class Runtime:
             return "IN_FLIGHT"
         if self._goal is None or self._hold:
             return "CLARIFY"
-        if self._plan.checkpoints and self._current() is None and self._adapter.goal_met(self._goal):
+        if self._plan.checkpoints and self._current() is None and (
+                self._confirmed or self._adapter.goal_met(self._goal)):
             return "DONE"
         return "READY"
 
     def post(self, event: Event):
+        if event.kind == "stop":
+            # A live preflight may still hold the state-machine lock.
+            self._adapter.cancel()
         # Copy mutable user slots before crossing the thread boundary.
         if event.kind == "goal" and isinstance(event.payload, GoalSpec):
             event = Event(event.kind, event.payload.model_copy(deep=True), event.version)
@@ -226,6 +231,8 @@ class Runtime:
 
     def _set_goal(self, goal):
         # A malformed new goal invalidates the old unclaimed plan as well.
+        if self._intent is not None:
+            self._adapter.cancel()
         if isinstance(goal, GoalSpec):
             try:
                 goal = GoalSpec.model_validate(goal)
@@ -235,10 +242,11 @@ class Runtime:
                 or goal.outcome not in self._adapter.outcomes
                 or not set(goal.allowed) <= self._adapter.capabilities.keys()
                 or not set(goal.allowed) - set(goal.forbidden)
-                or not goal.intent.strip()):
+                or not goal.intent.strip() or not self._adapter.accepts_goal(goal)):
             goal = None
             self._log.append("clarify:goal")
         self._goal = goal
+        self._confirmed = False
         self._hold = False
         self._plan = Plan()
         self._bump(goal=True, plan=True)
@@ -281,7 +289,11 @@ class Runtime:
             return False
         before = self._anchor(guidance)
         retained = len(self.plan.checkpoints) if guidance.kind == "INSERT_BEFORE" else before
-        return retained + len(guidance.steps) <= 32
+        if retained + len(guidance.steps) > 32:
+            return False
+        names = tuple(cp.step.capability_id for cp in self.plan.checkpoints)
+        suffix = names[before:] if guidance.kind == "INSERT_BEFORE" else ()
+        return self._adapter.accepts_plan(names[:before] + tuple(s.capability_id for s in guidance.steps) + suffix)
 
     def _anchor(self, guidance):
         return next((index for index, item in enumerate(self.plan.checkpoints) if item.id == guidance.anchor),
@@ -313,7 +325,7 @@ class Runtime:
             "history": [self._checkpoint_data(item) for item in self.history[-8:]],
             "verified_count": len(self.history),
             "inflight_action": self.inflight_id,
-            "observation": asdict(self._snapshot),
+            "observation": self._adapter.model_observation(self._snapshot),
         }
 
     def _options(self):
@@ -377,6 +389,8 @@ class Runtime:
         if not all(self._adapter.permits(self._snapshot, self._goal, op, require_focus=index == 0)
                    for index, op in enumerate(operations)):
             self._log.append("refused:local-preflight")
+            if self._adapter.block_on_refusal:
+                self._settle("BLOCKED")
             return
         self._intent = _Intent(checkpoint, self.version.goal_revision, self._snapshot, operations)
         self._send_next()
@@ -409,6 +423,7 @@ class Runtime:
     def _settle(self, fault=None):
         self._intent = None
         if fault is not None:
+            self._adapter.cancel()
             self._fault = fault
         self._bump()
 
@@ -443,6 +458,12 @@ class Runtime:
         if intent.index == len(intent.operations):
             self._history.append(intent.checkpoint)
             self._verified.add(intent.checkpoint.action_id)
+            if self._current() is None and self.version.goal_revision == intent.goal_revision:
+                final = self._adapter.final_readback(self._goal)
+                if final is False:
+                    self._settle("UNKNOWN")
+                    return
+                self._confirmed = final is True
             self._settle()
         else:
             self._bump()

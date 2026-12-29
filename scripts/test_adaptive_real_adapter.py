@@ -50,7 +50,7 @@ class Desktop:
         self.release.set()
         self.reads = []
 
-    def check(self, w):
+    def check(self, w, **kwargs):
         if w != self.w or not self.foreground:
             raise Refused("window changed")
 
@@ -90,7 +90,13 @@ def desk(tmp_path, monkeypatch):
     d = Desktop()
     d.journal = Journal(tmp_path / "actions.sqlite")
     monkeypatch.setattr(windows, "check", d.check)
-    monkeypatch.setattr(windows, "hit", lambda w, pos: d.child)
+
+    def hit(w, pos):
+        if pos == (d.rect[0] + PAINT.center[0], d.rect[1] + PAINT.center[1]) and d.child == 31:
+            return w.hwnd
+        return d.child
+
+    monkeypatch.setattr(windows, "hit", hit)
     monkeypatch.setattr(worker, "dispatch", d.dispatch)
     monkeypatch.setattr("adaptive.real_adapter._edit_matches", d.edit_matches)
     yield d
@@ -363,3 +369,191 @@ def test_value_set_and_later_drift(desk):
         assert rt.status == "DONE" and desk.value == text
         desk.value = text + "!"
         assert not a.goal_met(a.goal)
+
+
+def test_foreground_mutex_refusal_is_known_before_dispatch(desk, monkeypatch):
+    def occupied(*args):
+        raise Refused("foreground busy")
+
+    monkeypatch.setattr(worker, "dispatch", occupied)
+    with make(desk) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert complete(rt, a).status == "failed"
+        assert rt.status == "BLOCKED" and not rt.history and not desk.calls
+
+
+def test_published_control_patch_covers_the_control_edges(desk):
+    with make(desk) as a:
+        rt = start(a)
+        desk.image.putpixel((7, 7), (17, 8, 3))  # inside the Edit but outside the center sample
+        rt.tick(deterministic=True)
+        assert not rt.ledger and not desk.calls
+
+
+def test_ocr_receipt_needs_an_independent_new_result(desk):
+    with make(desk, LAUNCH) as a:
+        desk.effect = False
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert desk.entered.wait(1)
+        desk.items += (replace(READY, label="Finished", key=(), source="ocr"),)
+        complete(rt, a)
+        assert rt.status == "DONE" and desk.journal.pending(desk.w) is None
+        desk.items += (desk.items[-1],)
+        assert not a.goal_met(a.goal)
+
+
+@pytest.mark.parametrize("fault", ["uia", "child", "focus", "class", "style", "readonly", "ok"])
+def test_native_reader_fails_closed_before_wm_gettext(desk, monkeypatch, fault):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from adaptive.real_adapter import _inspect_edit
+
+    channel = Mock()
+    reader = Mock(return_value=TYPE.text)
+    el = SimpleNamespace(CurrentNativeWindowHandle=0 if fault == "child" else desk.child,
+                         GetRuntimeId=lambda: () if fault == "uia" else EDIT.key)
+    monkeypatch.setattr(windows, "ensure_dpi_aware", lambda: None)
+    monkeypatch.setattr(windows, "automation", lambda w: (None, None, None))
+    monkeypatch.setattr(windows, "named", lambda *a, **kw: el)
+    monkeypatch.setattr(windows, "pattern", lambda *a: SimpleNamespace(CurrentIsReadOnly=fault == "readonly"))
+    monkeypatch.setattr(windows, "receiver", lambda w: 0 if fault == "focus" else desk.child)
+    monkeypatch.setattr(windows, "gui", SimpleNamespace(
+        GetClassName=lambda child: "Button" if fault == "class" else "Edit",
+        GetWindowLong=lambda *a: 0x800 if fault == "style" else 0,
+    ))
+    monkeypatch.setattr(windows, "native_text", reader)
+    _inspect_edit(channel, desk.w, EDIT, desk.child, TYPE.text)
+    channel.send.assert_called_once_with(fault == "ok")
+    assert reader.call_count == int(fault == "ok")
+
+
+def test_uia_has_priority_and_does_not_depend_on_ocr(desk):
+    desk.ocr = False
+    with make(desk, RUN) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert rt.inflight_id
+        complete(rt, a)
+        assert rt.status == "DONE" and desk.calls[0].kind == "invoke"
+        assert not any(need_ocr for _, need_ocr in desk.reads)
+
+
+def test_no_visual_matching_over_unknown_native_child(desk):
+    desk.child = 99
+    with make(desk, LAUNCH) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert rt.status == "BLOCKED" and not desk.calls
+
+
+def test_approved_order_and_snapshot_required_between_steps(desk):
+    with make(desk, TYPE, RUN) as a:
+        rt = Runtime(None, a)
+        rt.post(Event("goal", a.goal))
+        rt.pump()
+        plan = guide(a)
+        rt.post(Event("guide", plan.model_copy(update={"steps": plan.steps[::-1]}), rt.version))
+        rt.tick(deterministic=True)
+        assert not desk.calls and not rt.ledger
+        rt.post(Event("guide", plan, rt.version))
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        rt.tick(deterministic=True)  # no new observation since the first action
+        assert len(desk.calls) == 1 and rt.status == "BLOCKED"
+
+
+def test_end_state_needs_second_read_and_failure_is_terminal(desk, monkeypatch):
+    def read_once(*args):
+        matched = desk.edit_matches(*args)
+        if args[-1]:
+            desk.value = "drift"
+        return matched
+
+    monkeypatch.setattr("adaptive.real_adapter._edit_matches", read_once)
+    with make(desk) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        assert rt.status == "UNKNOWN" and len(rt.history) == 1
+        desk.value = TYPE.text
+        rt.tick(deterministic=True)
+        assert rt.status == "UNKNOWN" and len(desk.calls) == 1
+
+
+def test_worker_local_verification_does_not_release_the_journal(desk):
+    from screen_control.core import Grounding, Request, execute
+
+    req = Request(desk.w, "type", text="demo", runtime=EDIT.key, grounding=Grounding(EDIT.box, desk.child))
+    result = execute(req, desk.journal, lambda: ("P2", lambda: None, lambda: None, lambda: True), lambda: False)
+    assert result.status == "sent" and desk.journal.pending(desk.w)[0] == req.action_id
+
+
+@pytest.mark.parametrize("fault", ["patch", "overlap", "password", "focus", "occupied", "child", "none"])
+def test_p0_rechecks_after_journal_claim(desk, monkeypatch, fault):
+    from types import SimpleNamespace
+    from screen_control import scene
+    from screen_control.core import Grounding, Request, execute
+
+    original = desk.read(None).frame
+    bound = Grounding(EDIT.box, desk.child)
+    req = Request(desk.w, "set", label=EDIT.label, runtime=EDIT.key, text=TYPE.text, grounding=bound)
+    writes = []
+    value = SimpleNamespace(CurrentIsReadOnly=False, CurrentValue=TYPE.text, SetValue=writes.append)
+    el = SimpleNamespace(CurrentNativeWindowHandle=desk.child, GetRuntimeId=lambda: EDIT.key)
+    api = SimpleNamespace(CompareElements=lambda a, b: a == b)
+    monkeypatch.setattr(windows, "automation", lambda w: (None, api, None))
+    monkeypatch.setattr(windows, "named", lambda *a: el)
+    monkeypatch.setattr(windows, "pattern", lambda *a: value)
+    monkeypatch.setattr(windows, "ensure_dpi_aware", lambda: None)
+    monkeypatch.setattr(windows, "rect", lambda w, desktop: desk.rect)
+    monkeypatch.setattr(windows, "receiver", lambda w: desk.child if desk.focused else 0)
+    monkeypatch.setattr(windows, "gui", SimpleNamespace(GetClassName=lambda child: "Edit", GetWindowLong=lambda *a: 0))
+    monkeypatch.setattr(windows, "native_text", lambda child: desk.value)
+    monkeypatch.setattr(windows, "capture", lambda *a: desk.read(None).frame)
+    monkeypatch.setattr(scene, "scan", lambda *a: desk.items)
+    claim = desk.journal.claim
+
+    def race(request, route):
+        claim(request, route)
+        if fault == "patch":
+            desk.image.putpixel(EDIT.center, (1, 1, 1))
+        elif fault == "overlap":
+            desk.items += (EDIT,)
+        elif fault == "password":
+            desk.items = (replace(EDIT, allowed=False),)
+        elif fault == "focus":
+            desk.focused = False
+        elif fault == "occupied":
+            desk.value = "existing"
+        elif fault == "child":
+            desk.child += 1
+
+    monkeypatch.setattr(desk.journal, "claim", race)
+
+    def prepare():
+        return windows.prepare(req, original, desk.epoch, bound.child, 0, lambda: False)
+
+    result = execute(req, desk.journal, prepare, lambda: False)
+    if fault == "none":
+        assert result.status == "sent" and writes == [TYPE.text]
+    else:
+        assert result.status == "blocked" and not writes
+
+
+@pytest.mark.parametrize("fault", ["locked", "inactive", "busy", "no_foreground"])
+def test_live_fixture_refuses_before_spawning(desk, monkeypatch, fault):
+    import smoke_adaptive_real as smoke
+    import smoke_desktop_loop
+
+    def forbidden(*args):
+        pytest.fail("must not start a fixture on a busy or locked desktop")
+
+    monkeypatch.setattr(smoke_desktop_loop, "target", forbidden)
+    monkeypatch.setattr(smoke, "sleep", lambda delay: None)
+    info = dict(active=fault != "inactive", unlocked=fault != "locked", foreground=fault != "no_foreground",
+                idle_ms=0 if fault == "busy" else 6000)
+    monkeypatch.setattr(smoke, "desktop", lambda: info)
+    report = {"desktop": info}
+    assert not smoke.live(report) and report["blocked"] == "desktop"
