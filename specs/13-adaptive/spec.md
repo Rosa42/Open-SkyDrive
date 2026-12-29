@@ -35,6 +35,8 @@ Runtime 独占状态写入和动作登记，外部调用者只投递事件，所
 
 ## 实验接口
 
+- `RealAdapter(window, view, journal, steps, approved=accepted)` 仅由可信调用方在原确认流程后构造。调用方管理已启动的同窗 View，使用上下文管理器关闭适配器。每次确认接受 1–12 个 `screen_control.loop.Step`，类型限定为 `type`、`set` 或带 expect 的 `invoke`。通用药丸入口不自动切换实现。
+- 先提交 `Event("goal", adapter.goal)`，计划只能沿确认顺序延伸。每个检查点之前投递 `Event("observe", adapter.change())`，使本次推理绑定到新观测。在途时轮询 `adapter.complete(runtime.inflight_id)`，未完成返回 None，完成后投递一次 receipt。持续调用 pump 处理停止和超时。独立文本读回由有超时的进程完成，状态标签按新帧和可比的感知来源核验。最后一次核验与终态复读分开，后者失败保留已核验历史并终止为 UNKNOWN。
 - `InferenceBroker` 接收每次调用的角色、输入、Schema 和超时。生产传输在本机回环上复用 `local_llama.request`，Fixture smoke 可注入 fake。推理时延从 worker 开始计，排队计入总截止时间。
 - `Runtime.post(Event(...))` 可跨线程提交，运行循环在创建线程调用 `pump()` 处理队列、检查回执超时及接收模型结果。`request_plan()` 和 `tick()` 只提交异步工作。调用方可读 `version`、`suggestion`、`status`、`history` 和子动作状态账本。
 - 用户指导提交 `Event("guide", guidance, version)`，采用 Planner 建议提交 `Event("accept", version=version)`。采用权属于可信调用方。用户停止后可继续收取已派发动作的回执。宏中途因校验或回执受阻时，本运行保持 BLOCKED 或 UNKNOWN。
