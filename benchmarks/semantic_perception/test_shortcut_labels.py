@@ -18,6 +18,53 @@ def locate(*objects, instructions="Use Launch."):
 
 
 class TestShortcutLabels(unittest.TestCase):
+    def test_split_words_corroborate_padding_past_single_word_boundaries(self):
+        label = row("Launch", [110, 90, 176, 122], 1, seq=4, status="tracked")
+        legend = row("Enter", [200, 90, 282, 122], 2, seq=4, status="tracked")
+        for dx, dy, needs_legend in ((8, 3, False), (9, 3, True), (8, 4, True), (10, 6, True)):
+            merged = row("Launch Enter", [110 - dx, 90 - dy, 282 + dx, 122 + dy], 3, seq=5)
+            self.assertEqual(locate(merged, label) is None, needs_legend)
+            self.assertIs(locate(merged, label, legend), merged)
+            self.assertIs(locate(legend, label, merged), merged)
+        previous = row("Launch Enter", [101, 85, 291, 127], 4, seq=3)
+        self.assertIs(locate(label, merged, previous, legend), merged)
+
+    def test_split_corroboration_rejects_competing_tracks_misalignment_and_revisions(self):
+        label = row("Launch", [110, 90, 176, 122], 1, seq=4, status="tracked")
+        legend = row("Enter", [200, 90, 282, 122], 2, seq=4, status="tracked")
+        merged = row("Launch Enter", [100, 84, 292, 128], 3, seq=5)
+        for alternative in (
+            dict(legend, id=1),
+            dict(legend, evidence={}),
+            dict(legend, evidence={"text": {"seq": 4, "ms": 201}}),
+            dict(legend, status="ambiguous"),
+            dict(legend, status="visual_return"),
+            dict(legend, box=[200, 124, 282, 156]),
+            dict(legend, box=[235, 90, 282, 122]),
+            dict(legend, box=[200, 90, 239, 122]),
+            dict(legend, text="Ente"),
+            row("Enter", legend["box"], 2, seq=5),
+        ):
+            self.assertIsNone(locate(label, merged, alternative))
+        for rival in (
+            dict(label, id=9, box=[320, 90, 386, 122]),
+            dict(merged, id=9, box=[100, 140, 292, 184]),
+            dict(legend, id=9),
+            row("Launch later", [113, 90, 230, 122], 9, seq=6),
+            row("Escape", [200, 90, 282, 122], 9, seq=6),
+            row("No", [175, 90, 200, 122], 9, seq=6),
+        ):
+            self.assertIsNone(locate(label, merged, legend, rival))
+        for alternative in (
+            dict(merged, status="tracked"),
+            dict(merged, status="missing"),
+            dict(merged, box=[67, 84, 292, 128]),
+            dict(merged, evidence={"text": {"seq": 5, "ms": 150}}),
+            dict(merged, evidence={"text": {"seq": 5, "ms": 250}, "visual": {}}),
+            row("Launch Enter", merged["box"], 3, seq=3),
+        ):
+            self.assertIsNone(locate(label, alternative, legend))
+
     def test_original_exact_and_qualified_matches(self):
         item = dict(id=1, text="Launch   panel!")
         self.assertIs(locate(item, instructions="Please launch panel."), item)

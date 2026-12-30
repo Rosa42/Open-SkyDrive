@@ -25,6 +25,7 @@ class SpeechContext:
         self._pending = None
         self._last_id = self._last_version = -1
         self._failed = False
+        self.confirmed_before_onset = None
 
     @property
     def sentences(self) -> tuple[Utterance, ...]:
@@ -49,6 +50,7 @@ class SpeechContext:
 
     def update(self, events):
         """Apply ordered ASR evidence. Never turn a partial or delayed revision into a new sentence."""
+        completed = None
         for event in events:
             if self._failed:
                 return
@@ -56,6 +58,7 @@ class SpeechContext:
             if kind in ("gap", "error"):
                 self._history.clear()
                 self._pending = None
+                self.confirmed_before_onset = completed = None
                 self._failed = kind == "error"
                 self._last_id = max(self._last_id, event.get("utterance_id", -1))
                 self.revision += 1
@@ -74,11 +77,22 @@ class SpeechContext:
                 onset = None
             item = Utterance(uid, event.get("text", "").strip(), onset, end, kind == "final")
             previous = self._pending
+            self.confirmed_before_onset = None
             if item.final:
                 self._pending = None
+                completed = item if item.text else None
                 if item.text:
                     self._history.append(item)
             else:
+                if (
+                    kind == "onset"
+                    and not item.text
+                    and completed is not None
+                    and onset is not None
+                    and completed.end_ms <= onset
+                ):
+                    self.confirmed_before_onset = completed
+                completed = None
                 self._pending = item
                 if previous and (item.id, item.text, item.onset_ms) == (previous.id, previous.text, previous.onset_ms):
                     continue

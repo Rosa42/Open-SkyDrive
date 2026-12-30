@@ -234,7 +234,7 @@ def spoken_match(entry, utterance):
     return True
 
 
-def cue_options(entries, state, speech, instructions="", *, preview=False):
+def cue_options(entries, state, speech, instructions="", *, preview=False, confirmed=None):
     """Ground explicit shortcuts in independent text matches. No implicit key bindings."""
     candidates = []
     for entry in entries:
@@ -255,9 +255,11 @@ def cue_options(entries, state, speech, instructions="", *, preview=False):
         if visible and match is None:
             continue
         if phrase:
-            if not speech.sentences or (not speech.ready and not preview):
+            if not speech.sentences or (not speech.ready and not preview and confirmed is None):
                 continue
             last = speech.sentences[-1]
+            if confirmed is not None and (confirmed is not last or not last.final):
+                continue
             if preview and last.final:
                 continue
             if not 0 <= state["ms"] - last.end_ms < 3000:
@@ -743,21 +745,34 @@ class Controller:
         return result
 
     def _follow_request(self, state, image):
-        match = self._locate(state)
+        preview = not self.speech.ready
+        if preview:
+            last = self.speech.sentences[-1] if self.speech.sentences else None
+            if not last or last.final or not 0 <= state["ms"] - last.end_ms < 1000:
+                return None
+            match = locate(
+                state, self.gesture["targets"], last.text, excluded=self.gesture["release"] + self.gesture["avoid"]
+            )
+            if not match or match["source"] != "speech":
+                return None
+        else:
+            match = self._locate(state)
         if not match:
             return None
         # Cache the semantic decision only. A current, unambiguous match is required on every tick.
         key = (match["source"], match["label"], match["evidence"])
         if "tracking" in self.jobs:
-            job, old = self.jobs["tracking"]
+            job, old, speculative = self.jobs["tracking"]
             if not job.done():
                 return None
             self.jobs.pop("tracking")
             result = job.result()
-            self._record("tracking_choice", result, old)
+            self._record("tracking_choice", result, old, speculative=speculative)
             self.tracking_choices[old] = result
         if key not in self.tracking_choices:
-            self.jobs["tracking"] = self.workers.submit(select_hold, self.decider, self.gesture, match), key
+            self.jobs["tracking"] = self.workers.submit(select_hold, self.decider, self.gesture, match), key, preview
+            return None
+        if preview:
             return None
         response = self.tracking_choices[key]
         if response["review"] or response["selection"] != "follow":
@@ -832,6 +847,26 @@ class Controller:
         if not self.bindings or state["phase"] == "baseline":
             return None
         pending = not self.speech.ready
+        confirmed = None
+        entries = self.bindings
+        if pending:
+            # A separate onset may share a poll with a confirmed instruction.
+            # Never let that onset authorize a new choice or overwrite a final
+            # with an unrelated partial. Only a cached, explicitly urgent action
+            # may use this narrow boundary, before any further words arrive.
+            latest = next((u for u in reversed(self.speech.sentences) if u.final), None)
+            targeted = [e for e in self.bindings if e["heard"] and latest and spoken_match(e, latest.text)]
+            if targeted and 0 <= state["ms"] - latest.end_ms < 3000:
+                if (
+                    getattr(self.speech, "confirmed_before_onset", None) is not latest
+                    or state.get("reset")
+                    or state["ms"] - latest.end_ms > 200
+                    or not all(
+                        re.search(r"\b(immediately|instantly|right away)\b", e["meaning"], re.I) for e in targeted
+                    )
+                ):
+                    return self._wait_cue(state, "confirmed_request_pending")
+                entries, confirmed, pending = targeted, latest, False
         if pending and self.speech.sentences and not self.speech.sentences[-1].final:
             # Speculation is read-only. A changed final text, menu or screen
             # binding will be checked independently before any action can run.
@@ -843,7 +878,9 @@ class Controller:
                 return self._wait_cue(state, "speculative_only")
         if pending and not (self.cycles and continuing_visual(self.speech, self.bindings)):
             return self._wait_cue(state, "speech_pending")
-        options = cue_options(self.bindings, cue_state(state, self.cycles), self.speech, self.instructions)
+        options = cue_options(
+            entries, cue_state(state, self.cycles), self.speech, self.instructions, confirmed=confirmed
+        )
         if pending:
             options = [
                 (e, o)
@@ -891,6 +928,8 @@ class Controller:
         else:
             cycle = None
         self.proposed = dict(cue=ident, cycle=cycle, grant=reply)
+        if confirmed is not None:
+            self.log(event="priority_final", seq=state["seq"], uid=confirmed.id, decision_id=reply["decision_id"])
         self.cue_wait = None
         return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
 
@@ -911,6 +950,7 @@ class Controller:
                     total=len(rows),
                     elapsed_ms=round(state["ms"] - sample.ms),
                     observed=[r.get("text") or r.get("label") for r in rows],
+                    boxes=[list(map(int, r["box"])) if r.get("box") is not None else None for r in rows],
                 )
             if state["ms"] >= self.deadlines.get(k, 0):
                 sample = self.stream.sample(image)

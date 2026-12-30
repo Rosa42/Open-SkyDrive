@@ -1,0 +1,113 @@
+"""Revisions can precompute choices. Only a completed, currently grounded request can use one."""
+
+from types import SimpleNamespace
+
+import pytest
+
+if __package__:
+    from . import agent
+    from .speech_context import SpeechContext
+    from .test_hold_binding import sample, row, scene
+else:
+    import agent
+    from speech_context import SpeechContext
+    from test_hold_binding import sample, row, scene
+
+
+def event(kind, text="", uid=1, revision=1, end=51):
+    return dict(kind=kind, text=text, utterance_id=uid, revision=revision, end_ms=end, t0_ms=end - 5)
+
+
+@pytest.fixture
+def control(monkeypatch):
+    monkeypatch.setattr(agent, "now", lambda: 125)
+    choices = []
+
+    def choose(prompt, menu):
+        choices.append((prompt, menu))
+        return SimpleNamespace(
+            route="zeroshot", confidence=0.88, choice=next(iter(menu)), needs_review=False, latency_ms=2
+        )
+
+    c = agent.Controller(
+        "Press N immediately when asked to close.", None, SimpleNamespace(choose=choose), SpeechContext()
+    )
+    c.bindings = [dict(visible="Close", key="n", heard="Bo close", meaning=c.instructions, exclusions=["do not close"])]
+    c.gesture = dict(
+        gesture="Hold and follow the request", targets=("Garden", "Desk"), avoid=("Door",), release=("stop",)
+    )
+    c.latest = sample(1, [row(label="Close")])
+    yield c, choices
+    c.close()
+
+
+def preview(c):
+    c.speech.update([event("partial", "Bo close")])
+    assert c._shortcut(c.latest, None) is None and c.proposed is None
+    c.jobs["cue"][0].result()
+
+
+def test_confirmed_urgent_action_preempts_bare_onset_only_once(control):
+    c, choices = control
+    preview(c)
+    c.speech.update([event("final", "Bo close", revision=2), event("onset", uid=2, end=58)])
+    assert not c.speech.ready
+    c.latest = sample(2, [row(17, "Close")])
+    command = c._shortcut(c.latest, None)
+    assert command["value"] == "n" and command["evidence"] == 17
+    assert c.proposed["cue"] == ("n", 1)
+    c.receipt(command, sent=True)
+    assert not c._shortcut(c.latest, None)
+    assert len(choices) == 1
+
+
+@pytest.mark.parametrize(
+    "case", ["cancel", "other_words", "missing", "ambiguous", "reset", "not_urgent", "gap", "stale"]
+)
+def test_preemption_does_not_overrule_more_evidence(control, case):
+    c, _ = control
+    if case == "not_urgent":
+        c.bindings[0]["meaning"] = "Close panel."
+    preview(c)
+    events = [event("final", "Bo close", revision=2), event("onset", uid=2, end=59)]
+    if case in ("cancel", "other_words"):
+        events.append(event("partial", "Cancel" if case == "cancel" else "Bo", uid=2, revision=2, end=63))
+    if case == "gap":
+        events.append(dict(kind="gap"))
+    c.speech.update(events)
+    c.latest = sample(2, [row(label="Close")])
+    if case == "missing":
+        c.latest["objects"].clear()
+    if case == "ambiguous":
+        c.latest["objects"].append(row(7, "Close"))
+    if case == "reset":
+        c.latest["reset"] = "gap"
+    if case == "stale":
+        c.latest["ms"] = 500
+    assert not c._shortcut(c.latest, None) and c.proposed is None
+
+
+def test_new_speech_cannot_silently_resume_background_cycle(control):
+    c, _ = control
+    c.speech.update([event("final", "Bo close"), event("partial", "Other words", uid=2, end=58)])
+    assert c._shortcut(c.latest, None) is None
+    assert c.cue_wait == "confirmed_request_pending"
+
+
+@pytest.mark.parametrize("change", ["same", "replace", "stop", "lost", "duplicate"])
+def test_follow_preview_has_no_coordinates_and_checks_final_target(control, change):
+    c, choices = control
+    c.speech.update([event("partial", "Find Garden")])
+    assert not c._follow_request(sample(1, [row()]), scene()) and not c.proposed
+    c.jobs["tracking"][0].result()
+    assert not c._follow_request(sample(1, [row()]), scene()) and not c.proposed
+    text = {"replace": "Find Desk", "stop": "stop"}.get(change, "Find Garden")
+    c.speech.update([event("final", text, revision=2)])
+    objects = [] if change == "lost" else [row(8)]
+    if change == "duplicate":
+        objects.append(row(9))
+    command = c._follow_request(sample(2, objects), scene())
+    if change == "same":
+        assert command["target"] == 8 and command["op"] == "follow" and len(choices) == 1
+    else:
+        assert not command and not c.proposed

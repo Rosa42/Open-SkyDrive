@@ -83,6 +83,61 @@ def _same_site(first, second, caption, full):
     return abs(a[0] - b[0]) <= 0.25 * height and a[2] <= b[2] + 0.1 * height and b[0] < a[2]
 
 
+def _merged_reading(matches, caption, full, legends, other):
+    """Resolve a larger OCR crop using two earlier, jointly observed words.
+
+    The semantic stream keeps a track for each word and a separate OCR-only
+    object for a combined reading. Compare the latter to the *union* of the
+    two words. Never collapse two established tracks or guess missing text.
+    """
+    words = [o for o, text in matches if text == caption]
+    joined = [o for o, text in matches if text == full]
+    if len(words) != 1 or len(legends) != 1 or not joined or len(matches) != len(joined) + 1:
+        return None
+    word, legend = words[0], legends[0]
+    if any(o.get("status") not in ("observed", "tracked") for o in (word, legend)):
+        return None
+    if any(o.get("status") != "observed" for o in joined):
+        return None
+    if _seq(word) < 0 or _reading(word) != _reading(legend):
+        return None
+    rows = [word, legend, *joined]
+    if any(_seq(o) < 0 or o.get("id") is None or "visual" in o["evidence"] for o in rows):
+        return None
+    if len({o["id"] for o in rows}) != len(rows):
+        return None
+    newest = max(joined, key=_seq)
+    if _seq(newest) <= _seq(word):
+        return None
+    earlier, later = _reading(word).get("ms"), _reading(newest).get("ms")
+    if earlier is not None or later is not None:
+        if not all(isinstance(t, (int, float)) and isfinite(t) for t in (earlier, later)) or later <= earlier:
+            return None
+    a, b, c = _box(word), _box(legend), _box(newest)
+    if not a or not b or not c or not _same_line(a, b):
+        return None
+    height = min(a[3] - a[1], b[3] - b[1])
+    if not -0.1 * height <= b[0] - a[2] <= 1.5 * height:
+        return None
+    union = (a[0], min(a[1], b[1]), b[2], max(a[3], b[3]))
+    # Scale padding by the shared text height. Both ends and the baseline
+    # must agree, including when several almost identical crops survive.
+    for o in joined:
+        crop = _box(o)
+        if not _same_crop(crop, c):
+            return None
+        padding = [union[0] - crop[0], union[1] - crop[1], crop[2] - union[2], crop[3] - union[3]]
+        if min(padding) < -0.12 * height or max(padding) > 0.45 * height:
+            return None
+        if abs(padding[1] - padding[3]) > 0.30 * height:
+            return None
+    for rival in other:
+        box = _box(rival)
+        if not box or (min(c[2], box[2]) > max(c[0], box[0]) and min(c[3], box[3]) > max(c[1], box[1])):
+            return None
+    return newest
+
+
 def match_label(objects, visible, key, instructions):
     """Return the original object or None. Keep text, IDs and evidence untouched."""
     visible = _norm(visible)
@@ -117,8 +172,10 @@ def match_label(objects, visible, key, instructions):
             matches.append((fragment, None))
         else:
             other.append(fragment)
-    if not matches or any(not _same_site(a, b, visible, full) for a, b in combinations(matches, 2)):
+    if not matches:
         return None
+    if any(not _same_site(a, b, visible, full) for a, b in combinations(matches, 2)):
+        return _merged_reading(matches, visible, full, legends, other)
     if any(o.get("status") in ("missing", "ambiguous", "reappeared") for o, _ in matches):
         return None
     # A different label occupying the same crop may be a correction or a
