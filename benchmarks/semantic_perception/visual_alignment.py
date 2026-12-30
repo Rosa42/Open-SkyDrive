@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import re
+from collections import deque
+
 import cv2 as cv
 
 _NEG = re.compile(r"\b(?:not|no|never|don't|don’t|avoid|wait|after|before|unless|without|if|until)\b", re.I)
@@ -172,6 +174,78 @@ def _response(points, center):
     return dict(delta=[mx, my], along=round(along, 2), cross=round(cross, 2), required=round(minimum, 2), status=status)
 
 
+def _separate_changes(old, recent, current):
+    """Veto evidence only. A separated change need not be another target."""
+    first, middle, last = old[0], recent[0], current[0]
+    radius = max(2, round(min(first.shape[:2]) / 100))
+
+    def change(a, b):
+        return cv.bitwise_not(cv.inRange(cv.absdiff(a, b), (0, 0, 0), (35, 35, 35)))
+
+    # Require continuing local change across both steps, and reject blinks
+    # that return to the starting appearance.
+    before = cv.dilate(change(first, middle), None, iterations=radius)
+    after = cv.dilate(change(middle, last), None, iterations=radius)
+    support = cv.bitwise_and(change(first, last), cv.bitwise_and(before, after))
+    # Mask the union on the difference, so a lost OCR line or a changing
+    # status badge cannot itself create a second moving patch.
+    for start, end in old[1] | recent[1] | current[1]:
+        cv.rectangle(support, start, end, 0, -1)
+    if cv.countNonZero(support) < 4 * radius**2:
+        return False
+    regions = cv.dilate(support, None, iterations=radius)
+    _, _, stats, _ = cv.connectedComponentsWithStats(regions)
+    separated = []
+    for x, y, w, h, area in stats[1:]:
+        if area < 7 * radius**2 or cv.countNonZero(support[y : y + h, x : x + w]) < 2 * radius**2:
+            continue
+        center = x + w / 2, y + h / 2
+        extent = math.hypot(w, h)
+        if any(math.dist(center, p) > 1.5 * max(extent, d) for p, d in separated):
+            return True
+        separated.append((center, extent))
+    return False
+
+
+class _Competition:
+    """Inspect each labeled view separately. Never project points across views."""
+
+    def __init__(self):
+        self.history = deque(maxlen=2)
+
+    def observe(self, image, state, views, *, reset=False):
+        source = state.get("stream"), state["epoch"], image.shape
+        if self.history:
+            key, seq, ms, _ = self.history[-1]
+            if reset or key != source or seq + 1 != state["seq"] or not 0 < state["ms"] - ms <= 250:
+                self.history.clear()
+        current = {}
+        conflict = None
+        for view in views:
+            if not view.get("title"):
+                continue
+            box = tuple(view["box"])
+            x, y, r, b = box
+            scale = min(1, 384 / max(r - x, b - y))
+            if min(r - x, b - y) * scale < 12:
+                continue
+            tile = cv.resize(image[y:b, x:r], None, fx=scale, fy=scale, interpolation=cv.INTER_LINEAR)
+            exclude = set()
+            labels = [label["box"] for label in view["labels"] if "box" in label]
+            for l, t, u, v in [*labels, *view.get("badges", ())]:
+                start = int((l - x) * scale), int((t - y) * scale)
+                end = math.ceil((u - x) * scale), math.ceil((v - y) * scale)
+                exclude.add((start, end))
+            identity = box, _words(view["title"])
+            current[identity] = tile, exclude
+            if not conflict and len(self.history) == 2:
+                old, recent = (entry[-1].get(identity) for entry in self.history)
+                if old and recent and _separate_changes(old, recent, current[identity]):
+                    conflict = box
+        self.history.append((source, state["seq"], state["ms"], current))
+        return conflict
+
+
 class Alignment:
     def __init__(self, plan, choice, log):
         from freefall.perception.local_motion import LocalMotion
@@ -180,6 +254,7 @@ class Alignment:
         self.enabled = choice["selection"] == "align" and not choice["review"]
         self.log = log
         self.motion = LocalMotion(max_gap_ms=250)
+        self._competition = _Competition()
         self.sent = set()
         self.last = None
         self.prior = None
@@ -207,11 +282,17 @@ class Alignment:
         # prove which target satisfied an earlier wait or ordering condition.
         if self._hold:
             return self._hold
+        conditional = self._cues or self._multiple
         if speech is None:
-            return "speech_unavailable" if self._cues or self._pending_speech is not None else None
+            return "speech_unavailable" if conditional or self._pending_speech is not None else None
         finals = [r for r in speech.sentences if r.final]
         latest = max((r.id for r in finals), default=-1)
         gaps = getattr(speech, "discontinuities", 0)
+        if conditional and gaps:
+            # A gap can hide an entire cue, including the onset. A later
+            # quiet endpoint cannot establish that the condition was met.
+            self._hold = "speech_interrupted"
+            return self._hold
         # A bare onset need not contain any words. Only a later final in
         # that uninterrupted stream can end the temporary listening pause.
         if self._pending_speech is not None:
@@ -289,7 +370,8 @@ class Alignment:
             return self._reject(state, "discontinuity" if self.enabled else "not_authorized")
         if pause and self._pending_feedback is None:
             return self._reject(state, pause, revision=getattr(speech, "revision", None))
-        view = select_view(analyze_views(image, state), self.plan)
+        layout = analyze_views(image, state)
+        view = select_view(layout, self.plan)
         signature = tuple(view["box"]) if view else None
         if signature != self.last:
             # Losing a caption is not positive feedback. The old drag remains
@@ -303,6 +385,12 @@ class Alignment:
             self._feedback(state, "different_view")
             return self._reject(state, "different_view")
         data = self.motion.feed(image, state["ms"], seq=state["seq"], epoch=state["epoch"], box=view["box"])
+        conflict = self._competition.observe(image, state, layout["views"], reset=data["reset"])
+        if conflict:
+            if self._multiple:
+                self._hold = "order_unverified" if self._multiple["ordered"] else "wait_unverified"
+            self._feedback(state, "spatial_competition")
+            return self._reject(state, "spatial_competition", view=conflict)
         if data["reset"]:
             self._feedback(state, "motion_reset")
             return self._reject(state, "motion_reset")

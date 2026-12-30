@@ -258,3 +258,99 @@ def test_bounded_lead_and_competition(velocity):
     assert not get([anchor], [dict(moving, center=[15, 17])])
     assert not get([anchor], [dict(moving, velocity=[0, 0])])
     assert not get([anchor], [dict(moving, velocity=[1500, 0])])
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        'Upon "new instructions", wait for the next notice.',
+        "When two arrive, wait for the first pulse.",
+    ],
+)
+def test_gap_even_without_onset_cannot_clear_a_conditional_wait(monkeypatch, condition):
+    _, step, speech, _, _, log = _observer(monkeypatch, condition)
+    speech.update([dict(kind="gap")])
+    assert speech.ready
+    assert not step(1)
+    _speak(speech, 1, "A fresh comment.")
+    assert not step(2, epoch=2)
+    assert log[-1]["reason"] == "speech_interrupted"
+
+
+def _changes(monkeypatch, condition="", choice=None):
+    import cv2 as cv
+    from freefall.perception import viewports
+
+    actor, _, speech, data, _, log = _observer(monkeypatch, condition)
+    other = dict(title="Elsewhere", labels=[], box=[280, 40, 600, 220])
+    allowed = dict(title="Side panel", labels=[], box=[20, 15, 260, 148])
+    layout = dict(ambiguous=False, views=[allowed, other])
+    monkeypatch.setattr(viewports, "analyze_views", lambda *_: layout)
+    if choice:
+        actor = aim.Alignment(actor.plan, choice, lambda **row: log.append(row))
+        monkeypatch.setattr(actor.motion, "feed", lambda *a, **kw: data)
+
+    def feed(n, *, rival=True, blink=False, reset_motion=False, **extra):
+        data["reset"] = "global_motion" if reset_motion else None
+        pic = np.full((250, 620, 3), 94, np.uint8)
+        cv.circle(pic, (132 + 3 * n, 75), 11, (230, 16, 54), -1)
+        cv.circle(pic, (350, 85 + 3 * n), 11, (23, 86, 201), -1)
+        if rival or blink and n == 2:
+            cv.circle(pic, (495, 110 - 3 * n), 12, (207, 36, 240), -1)
+        st = dict(seq=n, stream="video", epoch=1, ms=n * 70, phase="quiet", reset=None)
+        st.update(extra)
+        return actor.observe(pic, st, lambda: st["ms"] + 10, speech)
+
+    return feed, other, log
+
+
+def test_competing_regions_in_another_view_only_veto_the_track(monkeypatch):
+    feed, _, log = _changes(monkeypatch, "When two appear, wait for the first pulse.")
+    feed(1)
+    feed(2)
+    assert not feed(3)
+    assert any(r.get("reason") == "spatial_competition" for r in log)
+    assert not feed(4, rival=False)
+    assert log[-1]["reason"] == "order_unverified"
+
+
+def test_camera_motion_does_not_create_a_permanent_order_veto(monkeypatch):
+    feed, _, log = _changes(monkeypatch, "When two appear, wait for the first pulse.")
+    feed(1)
+    feed(2)
+    assert not feed(3, reset_motion=True)
+    assert log[-1]["reason"] == "motion_reset"
+    feed(4, rival=False)
+    assert all(item.get("reason") != "spatial_competition" for item in log)
+
+
+@pytest.mark.parametrize(
+    "event",
+    ["single", "blink", "caption", "badge", "transient_caption", "different_title", "epoch", "stream", "gap", "missing"],
+)
+def test_duplicate_views_and_unrelated_changes_do_not_prove_competition(monkeypatch, event):
+    feed, other, log = _changes(monkeypatch)
+    if event in ("caption", "transient_caption"):
+        other["labels"] = [dict(text="Elapsed time", box=[470, 70, 530, 140])]
+    if event == "badge":
+        other["badges"] = [[470, 70, 530, 140]]
+    params = dict(rival=event not in ("single", "blink"), blink=event == "blink")
+    feed(1, **params)
+    feed(2, **params)
+    if event == "different_title":
+        other["title"] = "New viewport"
+    if event == "transient_caption":
+        other["labels"] = []
+    override = dict(epoch=dict(epoch=2), stream=dict(stream="other"), gap=dict(ms=700))
+    offer = feed(4 if event == "missing" else 3, **params, **override.get(event, {}))
+    assert all(r.get("reason") != "spatial_competition" for r in log)
+    if event not in ("epoch", "stream", "gap", "missing"):
+        assert offer and offer["view"] == (20, 15, 260, 148)
+        assert all(x < other["box"][0] for x, _ in offer["points"])
+
+
+@pytest.mark.parametrize("choice", [dict(selection="align", review=True), dict(selection="wait", review=False)])
+def test_new_observations_cannot_override_review_or_wait(monkeypatch, choice):
+    feed, _, _ = _changes(monkeypatch, choice=choice)
+    for n in range(1, 6):
+        assert not feed(n, rival=False)
