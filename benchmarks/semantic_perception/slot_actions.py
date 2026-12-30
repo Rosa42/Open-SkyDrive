@@ -11,7 +11,7 @@ from freefall.perception.axis_binding import bind_axes
 from freefall.perception.slot_grid import measure
 
 if __package__:
-    from . import slot_evidence, slot_move, slot_revision, slot_rules
+    from . import slot_evidence, slot_move, slot_revision, slot_rules, slot_subject
     from .slot_dispatch import Placement
     from .slot_history import Callouts
     from .local_planner import Request, _complete, loads
@@ -20,6 +20,7 @@ else:
     import slot_move
     import slot_revision
     import slot_rules
+    import slot_subject
     from slot_dispatch import Placement
     from slot_history import Callouts
     from local_planner import Request, _complete, loads
@@ -91,13 +92,32 @@ def read(sample, rows, confirm):
                     ],
                 )
             return dict(grid=grid, axes=axes, mark=mark)
-    issues, proofs, revision = [], [], []
-    clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs, revision=revision)
-    return dict(clauses=clauses, issues=issues, proofs=proofs, revision=revision)
+    issues, proofs, revision, bubble = [], [], [], []
+    clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs, revision=revision, bubble=bubble)
+    result = dict(clauses=clauses, issues=issues, proofs=proofs, revision=revision)
+    if len(bubble) == 1:
+        result["bubble"] = bubble[0]
+    return result
 
 
-def _background(sample, rows, confirm, history, plan, scope, boundary=None):
+def _find_subject(sample, reading, key, hint):
+    bubble = reading["bubble"]
+    if reading["clauses"]:
+        if len(reading["clauses"]) == 1 and reading["clauses"][0]["kind"] == "request":
+            return slot_subject.capture(sample.image, bubble)
+    elif hint and hint[0] == key and hint[1] < sample.seq and 0 < sample.ms - hint[2] <= 1400:
+        return slot_subject.recover(sample.image, bubble, hint[3])
+    return None
+
+
+def _background(sample, rows, confirm, history, plan, scope, boundary=None, search=None):
     reading = read(sample, rows, confirm)
+    if reading.get("bubble"):
+        result = None
+        if search:
+            key, hint = search
+            result = scope, key, hint, _find_subject(sample, reading, key, hint)
+        return dict(reading, subject_probe=result)
     if history is not None and reading.get("axes", {}).get("status") == "observed":
         grid, axes = reading["grid"], reading["axes"]
         if boundary is not None:
@@ -157,6 +177,7 @@ class Slots:
         self.continued_audio = continued_audio
         self.anchor = self.initial_audio = None
         self.last_image = self.drag = None
+        self.subject_hint = None
         self.session = self.previous = self.status = None
         self.rebinding = None
         self.rebound = False
@@ -235,7 +256,10 @@ class Slots:
             return False
         return self.history.resume(self.epoch, epoch)
 
-    def submit(self, sample, rows, workers):
+    def _subject_scope(self, sample, audio):
+        return sample.stream, sample.epoch, sample.image.shape, self.version, audio
+
+    def submit(self, sample, rows, workers, *, audio=None):
         if self.job is None:
             confirm = bool(
                 self.plan["confirm"] and self.session and self.session.stage == "confirm" and not self.session.submitted
@@ -250,11 +274,17 @@ class Slots:
                     boundary.done = set()
                 if not self.session or current:
                     history = deepcopy(self.history)
+            search = None
+            if type(audio) is int and not self.seen_grid and not self.history.fault:
+                search = self._subject_scope(sample, audio), self.subject_hint
             self.job = (
-                workers.submit(_background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary),
+                workers.submit(
+                    _background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary, search
+                ),
                 sample,
             )
         else:
+            self.subject_hint = None
             self.log(event="slot_overrun", seq=sample.seq)
 
     def _untouched(self):
@@ -290,7 +320,62 @@ class Slots:
             self.status = reason
             self.log(event="slot_observation", seq=sample.seq, version=self.version, reason=reason, **details)
 
+    def _resolve_subject(self, sample, reading, audio, hint):
+        """Use a recent verified crop only to locate a new, independently parsed observation."""
+        bubble = reading.get("bubble")
+        if (
+            not bubble
+            or type(audio) is not int
+            or self.seen_grid
+            or self.history.fault
+            or reading.get("revision")
+            or reading.get("issues")
+            or bubble.get("ambiguous")
+            or bubble["kind"] != "bubble"
+        ):
+            return reading
+        key = self._subject_scope(sample, audio)
+        if "subject_probe" in reading:
+            proof = reading["subject_probe"]
+            if not proof or proof[0] != self._scope(sample) or proof[1] != key or proof[2] is not hint:
+                return reading
+            found = proof[3]
+        else:
+            found = _find_subject(sample, reading, key, hint)
+        if reading["clauses"]:
+            facts = reading["clauses"]
+            if (
+                len(facts) == 1
+                and facts[0]["kind"] == "request"
+                and not bubble.get("missing")
+                and bubble.get("subject")
+                and facts[0].get("subject") == bubble["subject"]
+            ):
+                if found is not None:
+                    self.subject_hint = key, sample.seq, sample.ms, found
+            return reading
+        if (
+            not hint
+            or hint[0] != key
+            or hint[1] >= sample.seq
+            or not 0 < sample.ms - hint[2] <= 1400
+            or bubble.get("subject") is not None
+            or bubble.get("missing") != ["subject"]
+        ):
+            return reading
+        site = found
+        if site is None:
+            return reading
+        current = dict(bubble, subject=site, missing=[])
+        fact = slot_evidence.parse(current, sample.image)
+        if not fact or fact["kind"] != "request" or fact.get("subject") != site:
+            return reading
+        self.subject_hint = hint
+        self.log(event="slot_subject_reobserved", seq=sample.seq, origin=hint[1])
+        return dict(reading, clauses=[fact], proofs=[slot_evidence._clock_source(sample.image, current, fact)])
+
     def ingest(self, sample, reading, *, audio=None):
+        hint, self.subject_hint = self.subject_hint, None
         prepared = reading.get("prepared")
         boundary = reading.get("boundary")
         if boundary and (boundary[0] != self._scope(sample) or not self._untouched()):
@@ -322,11 +407,15 @@ class Slots:
             self._note(sample, self.history.fault)
             return
         if "clauses" in reading:
+            if not (prior and prior.pending):
+                reading = self._resolve_subject(sample, reading, audio, hint)
             clauses = reading["clauses"]
             if clauses:
                 if self.seen_grid:
                     self._clear()
                 n = self.history.add(sample, clauses, proofs=reading.get("proofs"))
+                if n != 1 or self.history.fault:
+                    self.subject_hint = None
                 if n and not self.history.fault:
                     self.revision = slot_revision.anchor(sample, reading, audio)
                     if prior and prior.pending:
@@ -402,6 +491,8 @@ class Slots:
             reading = job.result()
             if (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500:
                 self.ingest(sample, reading, audio=audio)
+            else:
+                self.subject_hint = None
         if self.history.rows and not self.seen_grid and self.continued_audio is None:
             if self.anchor is None:
                 self.initial_audio = audio
