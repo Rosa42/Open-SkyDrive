@@ -76,7 +76,7 @@ def supported(hypothesis):
         reply = local_planner.loads(
             local_planner._complete(local_planner.Request("planner", context, _SCHEMA, _LANGUAGE), 6)
         )
-    except (ValueError, TypeError, TimeoutError):
+    except (ValueError, TypeError, RuntimeError, OSError):
         return False
     return (
         isinstance(reply, dict)

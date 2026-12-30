@@ -246,3 +246,16 @@ def test_language_is_read_once_but_action_is_decided_for_each_revision(outcome):
         assert steps.decide(decider, offer, c.returned)["review"]
     assert choose.call_count == 2 * outcome
     read.assert_called_once_with(offer["language_check"])
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, OSError, TimeoutError, ValueError])
+def test_unavailable_language_reader_cannot_trigger_retries_or_a_decision(failure):
+    c, _, tick, follow = editor("Back to you, keep my work. Showa compass")
+    assert not tick(9, stale=True) and not tick(10)
+    offer = tick(11)
+    decider = SimpleNamespace(choose=lambda *_: pytest.fail("no positive speech evidence"))
+    with patch.object(follow.local_planner, "_complete", side_effect=failure) as read:
+        for offset in (0, 1):
+            proposal = dict(offer, revision=offer["revision"] + offset)
+            assert steps.decide(decider, proposal, c.returned)["review"]
+        assert read.call_count == 1
