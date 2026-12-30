@@ -262,33 +262,41 @@ class ColumnCheck:
             return "pending"
         if stamp[0] <= first[0] or stamp[1] <= first[1] or len(signature) != len(proof.signature):
             return None
-        missing = [k for k, v in cells.items() if v != prior[k]]
-        if len(missing) != 1:
-            return None
-        i, j = key = missing[0]
-        upper, lower = layout[4]
-        if i != upper or upper + 1 != lower or cells[key] != ("", True, True, False):
-            return None
-        columns = {}
-        for old, new in zip(proof.signature, signature, strict=True):
-            k, _, labels, _, col = old
-            if (
-                len(labels) != 2 or labels[-1] != k[1] or not any(c.isalpha() for c in labels[1])
-                or not labels[0].isascii() or not labels[0].isupper() or len(labels[0]) != 1
-                or columns.setdefault(col, labels) != labels
-                or prior.get((upper, col)) != (labels[0], True, True, False)
-                or prior.get((lower, col)) != (labels[1], True, True, False)
-            ):
-                return None
-            if col == j:
-                if k == proof.token[1:3] or new != (*old[:2], ("", labels[1]), *old[3:]):
-                    return None
-            elif old != new:
-                return None
+        ok = _column_omitted(layout, prior, cells, proof.signature, signature, proof.token[1:3])
+        return "verified" if ok else None
+
+
+def _column_omitted(layout, prior, cells, original, signature, protected):
+    """Exactly one interior, redundant letter is unread. No value is inferred."""
+    if cells.keys() != prior.keys() or len(signature) != len(original) or len(layout[4]) != 2:
+        return False
+    missing = [k for k, v in cells.items() if v != prior[k]]
+    if len(missing) != 1:
+        return False
+    i, j = key = missing[0]
+    upper, lower = layout[4]
+    if i != upper or upper + 1 != lower or cells[key] != ("", True, True, False):
+        return False
+    columns = {}
+    for old, new in zip(original, signature, strict=True):
+        k, _, labels, _, col = old
         if (
-            not {j - 1, j, j + 1} <= columns.keys() or len(set(columns.values())) != len(columns)
-            or len({ord(v[0]) - col for col, v in columns.items()}) != 1
-            or len({v[1].casefold() for v in columns.values()}) != len(columns)
+            len(labels) != 2 or labels[-1] != k[1] or not any(c.isalpha() for c in labels[1])
+            or not labels[0].isascii() or not labels[0].isupper() or len(labels[0]) != 1
+            or columns.setdefault(col, labels) != labels
+            or prior.get((upper, col)) != (labels[0], True, True, False)
+            or prior.get((lower, col)) != (labels[1], True, True, False)
         ):
-            return None
-        return "verified"
+            return False
+        if col == j:
+            if k == protected or new != (*old[:2], ("", labels[1]), *old[3:]):
+                return False
+        elif old != new:
+            return False
+    if (
+        not {j - 1, j, j + 1} <= columns.keys() or len(set(columns.values())) != len(columns)
+        or len({ord(v[0]) - col for col, v in columns.items()}) != 1
+        or len({v[1].casefold() for v in columns.values()}) != len(columns)
+    ):
+        return False
+    return True

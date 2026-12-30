@@ -10,8 +10,10 @@ from hashlib import sha256
 from collections import Counter
 
 if __package__:
+    from .field_readback import _column_omitted, _layout, _publication
     from .field_recovery import _reading, _reappeared_index, _signature
 else:
+    from field_readback import _column_omitted, _layout, _publication
     from field_recovery import _reading, _reappeared_index, _signature
 
 
@@ -93,6 +95,38 @@ class Panel:
     last: tuple | None = None
     fragment_seen: bool = False
     signature: tuple = ()
+    clocks: dict | None = None
+    column_first: tuple | None = None
+
+    def _column_sample(self, state, grid, fields, stamp):
+        # This extra path never crosses a reset, even one accepted by follows().
+        # Both batches must have been captured on the unchanged surface.
+        if (
+            not self.clocks or self.clocks.get(stamp[0]) != stamp[1]
+            or self.fragment_seen or not self.signature
+            or any(not all(row) or not all(column) for _, row, column, _, _ in self.signature)
+        ):
+            return None
+        layout = _layout(grid)
+        if not layout or layout[0] != self.box or len(layout[3]) != 2 or len(layout[4]) != 2:
+            return None
+        packet = _publication(state, grid)
+        if not packet or packet[0] != stamp:
+            return None
+        return stamp, layout, packet[1], _signature(fields)
+
+    def _lost_column(self, state, grid, fields, stamp):
+        if (
+            not self.column_first or self.column_first[0] != self.first
+            or stamp[0] <= self.first[0] or stamp[1] <= self.first[1]
+        ):
+            return False
+        current = self._column_sample(state, grid, fields, stamp)
+        _, layout, prior, original = self.column_first
+        return bool(
+            current and current[1] == layout
+            and _column_omitted(layout, prior, current[2], original, current[3], None)
+        )
 
     def _same_register(self, state, grid, fields, observed):
         if observed == self.register:
@@ -171,7 +205,7 @@ class Panel:
         return None
 
     def unchanged(self, image, state, speech):
-        return (
+        same = (
             self.identity == _identity(state, speech)
             and image is not None
             and image.shape[:2] == (state["height"], state["width"])
@@ -179,6 +213,16 @@ class Panel:
             and 0 < state["ms"] - self.ms <= 2400
             and _digest(image, self.box) == self.digest
         )
+        if self.clocks:
+            q, ms = state["seq"], state["ms"]
+            last = next(reversed(self.clocks))
+            if not same or state.get("reset") or self.epoch != state.get("epoch"):
+                self.clocks = None
+            elif q == last + 1 and 0 < ms - self.clocks[last] <= 250 and len(self.clocks) < 32:
+                self.clocks[q] = ms
+            elif (q, ms) != (last, self.clocks[last]):
+                self.clocks = None
+        return same
 
     def follows(self, image, state, speech):
         if not self.unchanged(image, state, speech):
@@ -240,13 +284,20 @@ class Panel:
         stamp = _sample(state, grid, fields, self.fingerprint, receipt=self.first)
         if not stamp or not (self.seq < stamp[0] and self.ms < stamp[1]):
             self.first = None
+            self.column_first = None
             return "wait"
         if not same:
+            if self._lost_column(state, grid, fields, stamp):
+                return "verified"
             return "stale"
         if self.first and stamp[0] > self.first[0] and stamp[1] > self.first[1]:
             return "verified"
         if self.first and stamp != self.first:
             return "stale"
+        if self.first is None and observed == self.register:
+            packet = self._column_sample(state, grid, fields, stamp)
+            if packet and packet[3] == self.signature and all(v[0] or not v[1] for v in packet[2].values()):
+                self.column_first = packet
         self.first = stamp
         return "wait"
 
@@ -267,4 +318,5 @@ def capture(image, state, speech, grid, fields, fingerprint):
     return Panel(
         _identity(state, speech), state["epoch"], state["seq"], state["ms"], box, digest, _register(grid), fingerprint,
         signature=_signature(fields) if len(grid.get("header_rows", ())) == 2 else (),
+        clocks={state["seq"]: state["ms"]} if _layout(grid) else None,
     )

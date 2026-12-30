@@ -40,6 +40,7 @@ if __package__:
     from .acoustic_stream import AcousticStream
     from .background_speech import continuing_visual
     from .caption_proof import CaptionProof
+    from .holding_rows import HoldingRows
     from .continuous_target import locate, occluded_request, request_veto
     from .visual_proof import reject_reason
     from .visual_bindings import VisualCycle, cue_state
@@ -63,6 +64,7 @@ else:
     from acoustic_stream import AcousticStream
     from background_speech import continuing_visual
     from caption_proof import CaptionProof
+    from holding_rows import HoldingRows
     from continuous_target import locate, occluded_request, request_veto
     from visual_proof import reject_reason
     from visual_bindings import VisualCycle, cue_state
@@ -363,6 +365,7 @@ class Controller:
         self.resolved = {}
         self.answered = set()
         self.gesture = None
+        self.holding_rows = HoldingRows()
         self.pointer = True
         self.tracking_choices = {}
         self.released = ReleasedText()
@@ -940,6 +943,7 @@ class Controller:
         tracker = Tracker(image, box, state["ms"], state["epoch"], state["seq"])
         if match["source"] == "speech":
             tracker.caption = CaptionProof(state, image, match, self.speech.revision)
+            tracker.caption.history = getattr(self,"holding_rows",None)
         # Store only appearance from an original authorized match. Never
         # publish it into the shared stream or use it as a future coordinate.
         self.released.remember(image, state, match, self.speech.revision, now())
@@ -967,6 +971,8 @@ class Controller:
             return "tracking_" + tracker.reason
         if not occluded_request(state, self.gesture, match, box, self._request(state), caption=caption):
             return "request_unconfirmed"
+        if caption and getattr(caption, "legend",False):
+            self.log(event="static_guide",seq=state["seq"],hold_start=caption.start[0])
         if caption and caption.corroborated:
             self.log(event="caption_corroborated", seq=state["seq"], hold_start=caption.start[0])
         if __package__:
@@ -1139,7 +1145,7 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
-                if k == "text" and getattr(self, "gesture", None) and self.follow:
+                if k == "text" and getattr(self, "gesture", None):
                     self.caption_delivery = sample, self.stream.accepted_text(sample) if n else (), rows
                 if k == "text" and (table := getattr(getattr(self.fields, "recovery", None), "table", None)):
                     table.submit(state, sample, self.stream.accepted_text(sample) if n else (), rows)
@@ -1272,13 +1278,25 @@ class Controller:
                 compare = None
                 deferred = "busy"
         elif compare is not None and self.slots is not None and not self.recheck_comparison:
-            if not compare.due(image, ms) or self.slots.reading_grid(image, ms):
+            # A finished placement decision will be consumed this tick.
+            # Run the conflict scan on this very image instead of waiting
+            # another tick for an offer. No decision is read or granted here.
+            request = self.jobs.get("slot")
+            due = (
+                request and self.speech.ready and request[0].done()
+                and request[1][2] == "assign" and request[1][-2] == self.speech.revision
+            )
+            if not due and (not compare.due(image, ms) or self.slots.reading_grid(image, ms)):
                 compare = None
         self.recheck_comparison = False
         pairs_job = self.workers.submit(compare.measure, image) if compare is not None else None
         palette_job = self.workers.submit(compare.stream.feed, image, ms) if compare and compare.stream else None
         state = self.latest = self.stream.feed(image, ms)
         self._read(image, state)
+        if self.gesture and (window:=getattr(self,"holding_rows",None)):
+            if any(e["kind"] in ("gap","error") for e in events):
+                window.reset()
+            window.update(state,image,getattr(self,"caption_delivery",None))
         geometry = None if surface_job is None else surface_job.result()
         measurement = None if grid_job is None else grid_job.result()
         if pairs_job is not None and self.slots is not None:

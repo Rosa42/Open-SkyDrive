@@ -431,6 +431,20 @@ class Transfer:
 
     def _hear(self, speech, workers, rows, cols, external=()):
         self._collect(speech)
+        if not hasattr(self, "_read_ahead"):
+            if __package__:
+                from .field_precompute import ReadAhead
+            else:
+                from field_precompute import ReadAhead
+
+            self._read_ahead = ReadAhead()
+        speculative = self._read_ahead.inspect(self, speech, workers, rows, cols, external, _spoken_rows)
+        if speculative is self._read_ahead.WAIT:
+            return False
+        if speculative is not None:
+            sentence = self.deferred.pop(speech.current.id)
+            self.handled.add(sentence.id)
+            self.pending = speculative, sentence, rows, cols, rows
         if self.overflow:
             return False
         if self.pending:
@@ -444,6 +458,10 @@ class Transfer:
                 self._withdraw(voice, "error")
                 self.log(event="field_error", error=type(e).__name__)
             else:
+                if speculative is not None and not self._read_ahead.matches(result, self.instructions, voice, r, c):
+                    result = None
+                if speculative is not None and result:
+                    self.log(event="field_precomputed", uid=voice.id, seq=self.panel.seq)
                 if result and spoken_rows != r:
                     names = dict(zip(spoken_rows, r, strict=True))
                     for entry in result.get("assign", ()):

@@ -343,3 +343,43 @@ def test_discarding_a_late_palette_clears_stability_not_the_receipts():
     assert old is not a.stream and old.max_gap_ms == a.stream.max_gap_ms
     assert a.tones == {site: [((20, 30, 40), (50, 60, 70))]}
     assert not a.previous and a._probe is None and a.last is None
+
+@pytest.mark.parametrize("case",["ready","pending","conflict","review","wait","expired","old_revision","no_item","new_onset","select"])
+def test_ready_assignment_wakes_all_observers_without_reusing_a_conflict_check(case):
+    from concurrent.futures import Future
+
+    speech = SimpleNamespace(ready=case!="new_onset", revision=8, sentences=[], update=lambda events: None)
+    c = agent.Controller("Observe both panels.", None, None, speech)
+    screen = np.zeros((240, 320, 3), np.uint8)
+    empty = dict(matches=[], ambiguous=[], dropped=0)
+    c.analogies = analogy.Analogies({"drag": "match"}, lambda **k: None)
+    c.analogies.observe(screen, frame(1), empty)
+    sampled = []
+    c.analogies.measure = lambda img: sampled.append(img is screen) or empty
+    role = "select" if case=="select" else "assign"
+    scope=(3,1,role,2,(1,0),(22,37,44,62))
+    item=dict(scope=scope,role=role,partial=False,member=2,cell=scope[4],box=scope[5])
+    c.slots = SimpleNamespace(reading_grid=lambda image, ms: True,
+        observe=lambda *a,**k: None if case in ("no_item","old_revision","select") else item)
+    c.stream = SimpleNamespace(feed=lambda image, ms: frame(ms // 100))
+    def compare(*args):
+        if case=="conflict":
+            c.proposed = dict(comparison=1)
+            return dict(op="click",source="comparison")
+    c._compare=compare
+    pending=Future()
+    if case!="pending":
+        pending.set_result(dict(review=case=="review",selection="wait" if case=="wait" else role))
+    c.jobs["slot"]=pending, scope+(7 if case=="old_revision" else 8,False)
+    try:
+        with patch.object(agent,"now",return_value=352 if case=="expired" else 201):
+            command=c.tick(screen,200,[])
+            if case=="ready":
+                assert command["source"]=="allocation" and command["member"]==2
+                assert c.proposed["grant"]["selection"]=="assign"
+            else:
+                assert command is None and c.proposed is None
+            expect=case not in ("pending","new_onset","old_revision","select")
+            assert sampled==([True] if expect else [])
+    finally:
+        c.close()

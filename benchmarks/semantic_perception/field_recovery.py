@@ -10,10 +10,12 @@ import numpy as np
 
 if __package__:
     from . import field_index
+    from .field_literal import Literal
     from .field_readback import ColumnCheck, SameTable
     from .field_unchanged import Unchanged
 else:
     import field_index
+    from field_literal import Literal
     from field_readback import ColumnCheck, SameTable
     from field_unchanged import Unchanged
 
@@ -75,6 +77,7 @@ class _NumberContinuity:
     ms: float
     batch_ms: float | None = None
     started: bool = False
+    literal: Literal | None = None
 
     def advance(self, state, image, *, baseline=False):
         if (
@@ -85,12 +88,17 @@ class _NumberContinuity:
         ):
             self.patches.clear()
             return
+        if self.literal and ((not baseline and state["ms"] - self.ms > 250) or not self.literal.same(state, image)):
+            self.patches.clear()
+            return
         self.started = True
         self.seq, self.ms = state["seq"], state["ms"]
         for row, (box, prior) in list(self.patches.items()):
             x, y, r, b = box
             if not np.array_equal(prior, image[y:b, x:r]):
                 del self.patches[row]
+        if self.literal and self.literal.row not in self.patches:
+            self.patches.clear()
 
     def read(self, state, grid, before, after, target):
         if not self.patches or len(before) != len(after):
@@ -119,6 +127,8 @@ class _NumberContinuity:
         ):
             return None
         stamp = _reading(state, target)
+        if self.literal and not self.literal.matches(state, grid, row, target, stamp, _reading):
+            return None
         return stamp if stamp and stamp == _reading(state, name) else None
 
 
@@ -139,13 +149,22 @@ def _capture_numbers(state, image, grid, fields, key):
     if len(rows) < 3 or max(rows) - min(rows) + 1 != len(rows):
         return None
     patches, offsets, stamps, seen = {}, set(), set(), set()
+    variant = None
     for row, (text, name) in rows.items():
         number, title = (headers.get((row, col)) for col in columns)
         if (
             not number or not title or not text.isascii() or not text.isdecimal() or len(text) > 9
-            or number["text"] != text or title["text"] != name or not any(c.isalpha() for c in name)
+            or number["text"] != text or not any(c.isalpha() for c in name)
         ):
             return None
+        if title["text"] != name:
+            raw = title["text"]
+            if (
+                variant or row == fields[key]["row"] or not raw or not raw.isascii()
+                or not name.isascii() or not raw.isalpha() or raw.lower() != name.lower()
+            ):
+                return None
+            variant = row, title
         offsets.add(int(text) - row)
         for cell in (number, title):
             stamp = _reading(state, cell)
@@ -163,7 +182,14 @@ def _capture_numbers(state, image, grid, fields, key):
             return None
         patches[row] = (tuple(number["box"]), patch.copy())
     if len(offsets) == len(stamps) == 1:
-        return _NumberContinuity(columns, patches, state["seq"], state["ms"])
+        literal = None
+        if variant:
+            if len({name.casefold() for _, name in rows.values()}) != len(rows):
+                return None
+            literal = Literal.prepare(state, grid, image, *variant, fields[key], next(iter(stamps)))
+            if not literal:
+                return None
+        return _NumberContinuity(columns, patches, state["seq"], state["ms"], literal=literal)
     return None
 
 
@@ -252,6 +278,8 @@ class Checkpoint:
     def check(self, state, speech, fields, grid=None, image=None, *, delivered=False):
         if delivered:
             self.unchanged = self.column = None
+            if self.numbers and self.numbers.literal:
+                self.numbers = None
         if (
             self.identity != _identity(state, speech)
             or state["epoch"] != self.epoch + 1
@@ -263,6 +291,19 @@ class Checkpoint:
             self.numbers.advance(state, image)
         signature = _signature(fields) if fields else ()
         values = _observed(fields) if fields else {}
+        literal_stamp = None
+        if self.numbers and self.numbers.literal and (
+            signature or self.first is not None or any(o.get("text") for o in state["objects"])
+        ):
+            # A contradictory batch permanently retires this extra witness,
+            # even if the old display later returns. Ordinary complete
+            # readings retain their original path and independent checks.
+            if values == self.expected and (self.first is None or signature == self.observed_signature):
+                literal_stamp = self.numbers.read(
+                    state, grid, self.signature, signature, fields[self.token[1:3]]
+                )
+            if not literal_stamp or (self.first is not None and literal_stamp[0] < self.first):
+                self.numbers = None
         witness = self.table or (self.column and self.column.table)
         continuous = witness and witness.advance(state, image)
         if self.column:
@@ -277,6 +318,18 @@ class Checkpoint:
                     result = self.unchanged.observe(state, grid, image, fields, self, signature, values, _reading)
                     if result:
                         return result
+                    # Preparing a witness for a missing old number does not
+                    # consume a read. When the first full batch instead reads
+                    # every value, it can start the ordinary column check.
+                    # Never switch after an incomplete batch supplied evidence.
+                    if (
+                        self.unchanged.first is None and self.first is None and self.column is None
+                        and self.table.reference is None and self.table.gap is None
+                        and signature == self.signature and values == self.expected
+                    ):
+                        column = ColumnCheck(self.table)
+                        if column.check(state, grid, self, signature, values) == "pending" and column.sample:
+                            self.column = column
                 self.unchanged = None
             same = continuous and self.table.observe(state, grid, self, signature, values)
             if same == "hold":
@@ -299,7 +352,7 @@ class Checkpoint:
             self.observed_signature = signature
         cell = fields[self.token[1:3]]
         if lost_number:
-            stamp = self.numbers.read(state, grid, self.signature, signature, cell)
+            stamp = literal_stamp or self.numbers.read(state, grid, self.signature, signature, cell)
             if not stamp or stamp[0] <= self.seq or stamp[1] <= self.ms:
                 self.first = None
                 return "wait"

@@ -200,16 +200,37 @@ class Detection:
 def discover(image, clause):
     """Measure one missing subject from two independent transforms of current pixels."""
     site = _site(image, clause, missing=True)
-    if not site or len(clause["fragments"]) != 1:
+    if not site:
         return None
     pane, pointer, side, _ = site
-    part = clause["fragments"][0]
-    if part["kind"] != "tag" or part.get("text") or part.get("stroke"):
+    parts = clause["fragments"]
+    tags = [p for p in parts if p["kind"] == "tag"]
+    if len(tags) != 1 or tags[0].get("text") or any(p.get("stroke") for p in parts):
         return None
+    part = tags[0]
     tag = tuple(part["box"])
     group = _box(image, part.get("group_box", tag))
     if not group or vc._inside(tag, group) != 1 or vc._inside(group, pane) != 1:
         return None
+    if len(parts) != 1:
+        # Allow additional data only in a distinct, completely read group.
+        # Never pass a subset of the fragments on to the parser.
+        siblings = [p for p in parts if p is not part]
+        if (
+            part.get("group") is None or sum(p["kind"] == "number" for p in siblings) != 1
+            or any(p.get("group") != siblings[0].get("group") for p in siblings)
+            or any(type(p.get("confidence")) not in (int, float) or not 0.8 <= p["confidence"] <= 1 for p in parts)
+        ):
+            return None
+        for sibling in siblings:
+            area = _box(image, sibling.get("group_box"))
+            if (
+                sibling["kind"] not in ("number","symbol")
+                or sibling.get("group") is None or sibling["group"] == part["group"]
+                or not area or vc._inside(area, pane) != 1 or vc._inside(sibling["box"], area) != 1
+                or vc._inside(area, group) or (sibling["kind"] == "symbol" and sibling.get("text"))
+            ):
+                return None
     unit = pane[3] - pane[1]
     radius = round(2.3 * unit)
     x, y = max(0, pointer[0] - radius), max(0, pointer[1] - radius)
@@ -228,20 +249,35 @@ def discover(image, clause):
         return None
     enhanced = cv.addWeighted(crop, 2, cv.GaussianBlur(crop, (5, 5), 1), -1, 0)
     first = hits(enhanced)
-    if len(first) != 1:
-        return None
     second = hits(cv.cvtColor(crop, cv.COLOR_BGR2HSV))
-    if len(second) != 1:
+    if len(first) > 1 or len(second) > 1:
         return None
-    a, b = first[0], second[0]
-    if max(abs(u - v) for u, v in zip(a, b)) > 1 or _iou(a, b) < 0.90:
-        return None
+    if first and second:
+        a, b = first[0], second[0]
+        if max(abs(u - v) for u, v in zip(a, b)) > 1 or _iou(a, b) < 0.90:
+            return None
+        candidates = (a, b)
+    else:
+        if __package__:
+            from . import slot_boundary
+        else:
+            import slot_boundary
+        pair = slot_boundary.pair(crop, (x,y), pointer, side, unit)
+        if not pair:
+            return None
+        # A weak response from another detector can veto the new evidence
+        # but never establish the subject on its own.
+        extras = first + second
+        if any(_iou(view, item) < 0.90 for view in pair for item in extras):
+            return None
+        candidates = (*pair, *extras)
     if any(symbol_memory.spanning_stroke(image, rect) for rect in {tag, group}):
         return None
     # Reuse the raw search and gradient. A competing peak anywhere in the
     # pointer neighborhood invalidates either projection.
     edges = _edges(crop)
-    for rect in dict.fromkeys((a, b)):
+    descriptors = []
+    for rect in dict.fromkeys(candidates):
         patch = vc._crop(image, rect)
         if vc._inside(rect, pane) or min(patch.shape[:2]) < 10 or max(patch.shape[:2]) > 2.3 * unit:
             return None
@@ -249,7 +285,20 @@ def discover(image, clause):
         peak = rect[0] - x, rect[1] - y
         if edge.std() < 6 or _peak(crop, patch, 0.90) != peak or _peak(edges, edge, 0.80) != peak:
             return None
-    lhs, rhs = (symbol_memory._describe(image, rect) for rect in (a, b))
-    if lhs and rhs and symbol_memory._score(lhs, rhs) >= 0.90:
-        return Detection(a)
-    return None
+        descriptor = symbol_memory._describe(image, rect)
+        if descriptor is None or any(symbol_memory._score(descriptor, d) < 0.90 for d in descriptors):
+            return None
+        descriptors.append(descriptor)
+    subject = candidates[0]
+    if len(parts) != 1:
+        if __package__:
+            from . import slot_evidence
+        else:
+            import slot_evidence
+        parsed = slot_evidence.parse(dict(clause, subject=subject, missing=[]), image)
+        if (
+            not parsed or set(parsed) != {"kind", "subject", "tag", "time"}
+            or parsed["kind"] != "request" or tuple(parsed["tag"]) != tag or parsed["subject"] != subject
+        ):
+            return None
+    return Detection(subject)

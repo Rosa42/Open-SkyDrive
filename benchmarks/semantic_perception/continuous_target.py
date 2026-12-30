@@ -309,8 +309,16 @@ def occluded_request(state, plan, original, box, request, *, caption=None):
         overlap = _inside(obj.get("box"), box) or _inside(box, obj.get("box"))
         for line in _lines(obj):
             names = _hits(line, vocab)
-            if (not moving or overlap) and _independent_stop(line):
-                return False
+            if _independent_stop(line):
+                if not spoken or moving or overlap or not caption or names:
+                    return False
+                if __package__:
+                    from .holding_rows import operating_legend
+                else:
+                    from holding_rows import operating_legend
+                if not operating_legend(caption,state,plan,original,obj):
+                    return False
+                caption.legend=True
             if not names:
                 continue
             if name in names and (

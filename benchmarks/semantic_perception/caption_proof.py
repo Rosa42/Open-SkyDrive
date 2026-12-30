@@ -78,8 +78,21 @@ def _mark(image, rect):
         # No competing low-contrast stroke hidden by the main ink threshold.
         # Exclude one antialiased column immediately next to each word from
         # this weaker secondary veto. Both spaces already passed the ink mask.
-        if contrast[:, a + 1 : l].max() > 22 or contrast[:, u : d - 1].max() > 22:
-            continue
+        # At most a two-pixel antialiased endcap attached directly
+        # to the verified slash. An isolated or longer mark still vetoes.
+        weak_y, weak_x = np.where(contrast[:, a + 1 : d - 1] > 22)
+        weak_x += a + 1
+        exterior = (weak_x < l) | (weak_x >= u)
+        count=int(exterior.sum())
+        if count:
+            outside = weak_x[exterior]
+            top = weak_y[exterior]
+            if (count>2 or int(np.ptp(top))!=count-1 or int(np.ptp(outside))!=0
+                or outside[0] not in (l-1,u)
+                or not np.all(mask[top,l if outside[0]==l-1 else u-1])
+                or outside[0]==l-1 and top.min()<ys.max()-2
+                or outside[0]==u and top.max()>ys.min()+2):
+                continue
         origin = x - pad
         possible.append((origin + a, origin + l, origin + u, origin + d))
     return possible[0] if len(possible) == 1 else None
@@ -127,7 +140,8 @@ class CaptionProof:
         self.match = match.copy()
         self.receipts = deque(maxlen=5)
         self.stamps = deque([self.start], maxlen=40)
-        self.corroborated = False
+        self.corroborated = self.legend = False
+        self.history = None
         self.failed = False
 
     def observe(self, state, image, revision, delivery):
@@ -146,7 +160,7 @@ class CaptionProof:
             return
         self.last = seq, ms
         self.stamps.append(self.last)
-        self.corroborated = False
+        self.corroborated = self.legend = False
         equal = cv.inRange(cv.absdiff(self.base, image), (0, 0, 0), (5, 5, 5))
         cv.bitwise_and(self.stable, equal, dst=self.stable)
         if not delivery:
@@ -233,8 +247,15 @@ class CaptionProof:
         first = min(sources)
         if self.last[1] - first[1] > 2000:
             return False
+        receipts = self.receipts
+        if first < self.start:
+            if not self.history:
+                return False
+            receipts = self.history.read(state,area,first[0])
+            if not receipts or receipts[0][0]!=first or receipts[-1][0]<self.start:
+                return False
         observed = set()
-        for origin, proof, rows in self.receipts:
+        for origin, proof, rows in receipts:
             if origin < first:
                 continue
             local = [(box, s) for box, s in rows if _near(box, area)]

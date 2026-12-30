@@ -51,6 +51,85 @@ def _scope(state, speech):
     return state.get("stream"), state.get("epoch"), getattr(speech, "discontinuities", 0)
 
 
+def _repeated_line(state, packet, layout, line, peers, since):
+    """Identify one redundant moving parent of an independently read notice line.
+
+    An old projection can explain a duplicate only. All surviving lines must
+    still pass the unmodified direct packet check at each of the two reads.
+    """
+    from freefall.perception.controls import _area, _center, _intersection, _iou
+
+    objects = {o["id"]: o for o in state["objects"] if o.get("text") and "id" in o}
+    projected = [
+        p for p in peers if p is not line and len(p.get("text_ids", ())) == 1
+        and objects.get(p["text_ids"][0], {}).get("text_projection")
+    ]
+    if len(peers) != 3 or len(projected) != 1 or state.get("phase") == "baseline":
+        return None
+    echo = projected[0]
+    parent = objects[echo["text_ids"][0]]
+    text = parent["text"]
+    rows = parent.get("text_rows") or ()
+    stamp = (parent.get("evidence") or {}).get("moving_text")
+    seq, ms = packet[2:4]
+    if (
+        parent.get("status") != "tracked" or echo["text"] != text or len(rows) != 1
+        or rows[0].get("text") != text or not isinstance(stamp, dict) or set(stamp) != {"seq", "ms"}
+        or parent["evidence"] != {"text": stamp, "moving_text": stamp}
+        or type(stamp["seq"]) is not int or type(stamp["ms"]) not in (float, int)
+        or not 0 <= parent.get("since", -1) <= stamp["seq"] < seq or not since < stamp["ms"] < ms
+    ):
+        return None
+    copies = [o for o in objects.values() if o is not parent and o["text"] == text]
+    if len(copies) != 2 or any(
+        o.get("status") != "observed" or o.get("text_rows") or o.get("text_projection") for o in copies
+    ):
+        return None
+    current = [o for o in copies if o["id"] in line.get("text_ids", ())]
+    if len(current) != 1:
+        return None
+    for item in peers:
+        if item is echo:
+            continue
+        live = [objects.get(i) for i in item.get("text_ids", ())]
+        if (
+            not live
+            or any(not o or o.get("evidence") != {"text": {"seq": seq, "ms": ms}} for o in live)
+            or " ".join(o["text"] for o in live) != item["text"]
+        ):
+            return None
+    fresh = current[0]
+    source = next(o for o in copies if o is not fresh)
+    if (
+        not stamp["seq"] < fresh.get("since", -1) <= seq
+        or source.get("evidence") != {"text": stamp} or source.get("since") != stamp["seq"]
+        or parent["text_projection"] != dict(
+            stream=state["stream"], epoch=state["epoch"], frame=state["seq"],
+            owner=parent["id"], sample=stamp, child=list(source["box"]),
+        )
+    ):
+        return None
+    projected_box = rows[0].get("box")
+    if not projected_box or len(projected_box) != 4:
+        return None
+    old, new = source["box"], fresh["box"]
+    surface = parent["box"]
+    panel = layout["regions"][line["region"]]
+    x, y = _center(projected_box)
+    if (
+        surface != echo["box"] or not (surface[0] <= x < surface[2] and surface[1] <= y < surface[3])
+        or any(_intersection(b, panel) != _area(b) for b in (old, new, projected_box, surface))
+        or min(_iou(old, new), _iou(old, projected_box), _iou(new, projected_box)) < 0.90
+        or any(_intersection(c["box"], new) for c in layout.get("controls", ()))
+        or any(
+            o["text"] != text and _intersection(o["box"], new) > 0.5 * min(_area(o["box"]), _area(new))
+            for o in objects.values()
+        )
+    ):
+        return None
+    return echo, (parent["id"], source["id"], fresh["id"], tuple(old), tuple(new))
+
+
 class Handoff:
     """At most one return per pause. No operation survives the transition."""
 
@@ -59,6 +138,7 @@ class Handoff:
         self.since = state["ms"]
         self.prev = self.confirmed = None
         self.last_sample = -1
+        self.projection = self.previous_projection = None
 
     def ready(self, state, speech, sentence, packet, layout_fn):
         if not self.scope[0] or state.get("reset") or self.scope != _scope(state, speech):
@@ -75,11 +155,16 @@ class Handoff:
                 and any((o.get("evidence") or {}).get("text") == dict(seq=seq, ms=stamp) for o in state["objects"])
             ):
                 self.last_sample = seq
+                self.projection = None
                 match = self._observe(state, packet, layout_fn())
                 if match:
-                    if self.prev and self.prev[0] == match and 0 < stamp - self.prev[2] <= 1200:
+                    if (
+                        self.prev and self.prev[0] == match and self.previous_projection == self.projection
+                        and 0 < stamp - self.prev[2] <= 1200
+                    ):
                         self.confirmed = match, self.prev[2], stamp
                     self.prev = match, seq, stamp
+                    self.previous_projection = self.projection
         current = getattr(speech, "current", None)
         if current is None or current != sentence or not self.confirmed or current.onset_ms is None:
             return False
@@ -99,6 +184,11 @@ class Handoff:
         region = line["region"]
         panel = layout["regions"][region]
         peers = [p for p in layout["paragraphs"] if p.get("region") == region]
+        if len(peers) == 3:
+            repeated = _repeated_line(state, packet, layout, line, peers, self.since)
+            if repeated:
+                echo, self.projection = repeated
+                peers = [p for p in peers if p is not echo]
         labels = [p["text"] for p in peers if p is not line]
         if len(labels) > 1 or any(
             not re.fullmatch(r"[a-zA-Z]{2,22}", t) or _STOP.search(t) or not edit_intent._latest(t) for t in labels
