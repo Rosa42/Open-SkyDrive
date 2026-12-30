@@ -56,6 +56,30 @@ def test_geometry_disambiguates_a_repeated_word(dx, dy, vertical, invert):
     assert any(p["text"] == "Choose the next Vega" and p["region"] is not None for p in result["paragraphs"])
 
 
+@pytest.mark.parametrize("vertical,invert", [(False, False), (True, True)])
+@pytest.mark.parametrize("case", ["complete", "broken", "rival", "other"])
+def test_all_four_sides_must_disambiguate_similar_edge_contrast(case, vertical, invert):
+    im, objects = scene(selected=None, vertical=vertical)
+    for member in (1, 2, 3):
+        x, y, r, b = next(o["box"] for o in objects if o["id"] == member)
+        color = (130 + 17 * (member - 1), 80, 127)
+        points = [(x, y), (r - 1, y), (r - 1, b - 1), (x, b - 1)]
+        for edge in range(4):
+            contrast = 5
+            if member == 2:
+                contrast = 12 if case == "broken" and edge == 3 else (40, 49, 45, 52)[edge]
+            if member == 1:
+                contrast = 42 if case == "rival" or edge != 2 else 10
+            if member == 3 and case == "other":
+                contrast = 44
+            cv.line(im, points[edge], points[(edge + 1) % 4], tuple(v + contrast for v in color), 2)
+    result = analyze_controls(255 - im if invert else im, objects)
+    if case == "complete":
+        assert [c["id"] for c in result["controls"] if c["selected"]] == [2]
+    else:
+        assert all(c["selected"] is None for c in result["controls"])
+
+
 def test_unmarked_siblings_have_unknown_selection():
     im, objs = scene(selected=None)
     layout = analyze_controls(im, objs)

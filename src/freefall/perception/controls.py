@@ -134,7 +134,7 @@ def _components(items, near):
         yield sorted(result)
 
 
-def _outline_contrast(image, box):
+def _outline_profile(image, box):
     """Profile the four sides. Highlighting can be lighter, darker or hue shifted."""
     x, y, r, b = box
     H, W = image.shape[:2]
@@ -154,7 +154,23 @@ def _outline_contrast(image, box):
     ).mean(axis=1)
     ends = profiles[:, [0, -1], :]
     spike = np.maximum(profiles - ends.max(axis=1, keepdims=True), ends.min(axis=1, keepdims=True) - profiles)
-    return float(np.median(spike.max(axis=(1, 2))))
+    contrast = spike.max(axis=2)
+    peaks = contrast.max(axis=1)
+    return float(np.median(peaks)), float(peaks.min()), int(np.ptp(contrast.argmax(axis=1)))
+
+
+def _distinct_border(image, controls, indexes):
+    edges = {i: _outline_profile(image, controls[i]["box"]) for i in indexes}
+    first, second = sorted(indexes, key=lambda i: edges[i][0], reverse=True)[:2]
+    score, minimum, spread = edges[first]
+    if score > 22 and score - edges[second][0] > 13:
+        return first
+    # A neighbouring surface can brighten one or two sides. Only break a
+    # close ranking with four aligned edges on the same unique leader.
+    competitor = max(edges[i][1] for i in indexes if i != first)
+    if score > edges[second][0] and minimum > 22 and competitor <= 22 and minimum - competitor > 13 and spread <= 2:
+        return first
+    return None
 
 
 def _caption_score(box, line, grouped):
@@ -336,13 +352,12 @@ def analyze_controls(image, objects):
                 )
             )
         if len(indexes) > 1:
-            edges = sorted((_outline_contrast(image, controls[i]["box"]), i) for i in indexes)
-            distinctive = edges[-1][0] > 22 and edges[-1][0] - edges[-2][0] > 13
+            selected = _distinct_border(image, controls, indexes)
             for i in indexes:
                 controls[i]["group"] = len(sibling_groups)
                 controls[i]["siblings"] = [j for j in indexes if j != i]
-                if distinctive:
-                    controls[i]["selected"] = edges[-1][1] == i
+                if selected is not None:
+                    controls[i]["selected"] = selected == i
             sibling_groups.append(indexes)
     paragraphs = _paragraphs([line for j, line in enumerate(labels) if j not in used], regions)
     return dict(controls=controls, groups=sibling_groups, regions=regions, paragraphs=paragraphs)
