@@ -6,6 +6,7 @@ reveal, and continuity through an overlap are hypotheses, never actions.
 
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass
 from math import hypot, isfinite
 
@@ -378,6 +379,81 @@ def _edge_layout(members, image, boxes, sides, ms, max_gap, merged):
     return result
 
 
+def _local_reunion(members, image, boxes, sides, sites, ms, max_gap):
+    """Recheck one shallow fringe against measured background outside a shorter outline.
+
+    Only an already observed crossing can use this. A probe that fails the
+    ordinary strip test or assignment cannot advance the live motion state.
+    """
+    if (
+        not sites
+        or not sides.crossed
+        or sides.samples < 2
+        or sides.seen_ms == ms
+        or sites.keys() != sides.starts.keys()
+        or sites.keys() != {m.id for m in members}
+    ):
+        return None
+    if any(m.misses or m.box != sites[m.id][0] for m in members):
+        return None
+    pool = [b for b in boxes if _scale(b, _size(members[0].base)) <= 0.33]
+    if len(pool) != len(members) or any(_coverage(a, b) > 0.03 for i, a in enumerate(pool) for b in pool[:i]):
+        return None
+    axis = sides.axis
+    for box, patch in sites.values():
+        size = _size(box)
+        hits = [b for b in pool if _distance(_center(b), _center(box), size) <= 0.10 and _scale(b, size) <= 0.10]
+        if len(hits) != 1 or _appearance(_thumb(image, hits[0]), patch) > 0.04:
+            return None
+        if abs(_center(hits[0])[axis] - _center(box)[axis]) > 0.038 * sides.width:
+            return None
+        pool.remove(hits[0])
+
+    plane = image if axis == 0 else image.transpose(1, 0, 2)
+    probe = copy(sides)
+    probe.bands = list(sides.bands)
+    extended = False
+    for i, (x, y, sample) in enumerate(sides.bands):
+        h, w = sample.shape[:2]
+        signal = (cv.absdiff(plane[y : y + h, x : x + w], sample).max(axis=2) > 24).sum(axis=0)
+        if signal.max() >= max(2, 0.08 * h):
+            continue
+        # The original exterior must already identify one continuous run.
+        # Do not crop out any competing activity or repair two missing ends.
+        run = x + np.flatnonzero(signal >= 2)
+        if extended or len(run) < 0.12 * sides.width or np.ptp(run) != len(run) - 1:
+            return None
+        anchors = [sites[k][0] for k in sides.ids if sites[k][0][axis] <= run[0] and run[-1] < sites[k][0][axis + 2]]
+        if len(anchors) != 1:
+            return None
+        box = anchors[0]
+        extra = y - box[3 - axis] if i else box[1 - axis] - y - h
+        if not 0 < extra <= len(sides._inside[i]):
+            return None
+        a, b = box[axis::2]
+        part = slice(a - x, b - x)
+        outside = sample[:, part]
+        strip = sides._inside[i][-extra:, part] if i else sides._inside[i][:extra, part]
+        if np.abs(strip.astype(np.int16) - (outside[:1] if i else outside[-1:])).max() > 24:
+            return None
+        # Increase the sampled height along with the evidence requirement.
+        joined = np.vstack((strip, outside) if i else (outside, strip))
+        probe.bands[i] = (a, y - extra if i else y, joined)
+        extended = True
+    if not extended:
+        return None
+    probe.observe(members, image, ms, max_gap)
+    if probe.invalid or probe.seen_ms != ms:
+        return None
+    restored = _reunite(members, image, boxes, ms, probe)
+    if not restored:
+        return None
+    for m, box in zip(members, restored):
+        if m.id in probe.ids and abs(probe.last[probe.ids.index(m.id)] - _center(box)[axis]) > 0.038 * probe.width:
+            return None
+    return restored
+
+
 def _isolated_layout(members, uid, image, boxes, sides, ms, max_gap, merged):
     """Witness a stationary reference during one remote merger, then a complete new layout.
 
@@ -509,7 +585,19 @@ class Constellation:
         self._merged = None
         self._isolated = False
         self._sides = None
+        self._sites = None
         self._just_separated = False
+
+    def _measure(self, image, boxes):
+        self._sites = None
+        sides = SideMotion.measure(self._members, image)
+        if sides and len(self._members) == self._support:
+            peers = {b for b in boxes if _scale(b, _size(self._members[0].base)) <= 0.33}
+            if peers == {m.box for m in self._members} and not any(
+                _coverage(a, b) for a in peers for b in peers if a != b
+            ):
+                self._sites = {m.id: (m.box, _thumb(image, m.box)) for m in self._members}
+        return sides
 
     def end_selection(self):
         """Retire all evidence from the previous interaction, keeping IDs monotonic."""
@@ -590,6 +678,11 @@ class Constellation:
                 self._clear()
                 return
             restored = _reunite(members, image, boxes, ms, self._sides)
+            if self._sides and self._sides.seen_ms != ms:
+                if not restored and near and self._merged is not None and ms - self._merged <= self.max_gap:
+                    restored = _local_reunion(members, image, boxes, self._sides, self._sites, ms, self.max_gap)
+                # No second chance after any interruption in paired observations.
+                self._sites = None
             if restored:
                 self._isolated = False
                 if self._merged is not None:
@@ -771,14 +864,14 @@ class Constellation:
             )
         ):
             if self._sides is None or self._sides.ids is not None:
-                self._sides = SideMotion.measure(self._members, image)
+                self._sides = self._measure(image, boxes)
             elif not incomplete and (moving or self._sides.tighter(self._members)) and _aligned_again(self._members):
                 # Refine only a directly observed, uncontested group. Local
                 # template matches cannot certify a new background sample.
                 peers = {b for b in boxes if _scale(b, _size(self._members[0].base)) <= 0.33}
                 if peers == {m.box for m in self._members}:
                     if self._sides.tighter(self._members):
-                        self._sides = SideMotion.measure(self._members, image) or self._sides
+                        self._sides = self._measure(image, boxes) or self._sides
                     else:
                         self._sides.settling(self._members, image)
         if stable_ms >= 180 and not self._candidate:

@@ -533,6 +533,97 @@ def test_origin_evidence_requires_isolated_changes(bad):
     assert not sample._departures(image, contacts)
 
 
+def _uneven_edges(vertical, fault=None):
+    """A short outline exposes background inside the line's common border."""
+    points = [(100 + i * 90, 220) for i in range(6)]
+
+    def scene(d, dy, merged=False):
+        pic = np.full((430, 680, 3), 35, np.uint8)
+        boxes = []
+        for i, (x, y) in enumerate(points):
+            direction = 1 if i == 0 else -1 if i == len(points) - 1 else 0
+            x += direction * d
+            y -= direction * dy
+            box = (x - 32, y - 30, x + 32, y + 30 - 2 * bool(direction))
+            pic[box[1] : box[3], box[0] : box[2]] = (170, 205, 155)
+            boxes.append(box)
+        if merged:
+            for k in (0, -1):
+                j = min(range(1, len(points) - 1), key=lambda idx: abs(center(boxes[k])[0] - points[idx][0]))
+                x, y, r, b = boxes[k]
+                a, c, u, v = boxes[j]
+                boxes[j] = (min(x, a), min(y, c), max(r, u), max(b, v))
+            boxes = boxes[1:-1]
+        if dy == 0 and fault == "unclean":
+            pic[248:250, 68:132] = 120
+        if (dy == 0 and fault == "unverified") or (dy == 4 and fault == "extra"):
+            boxes.append((280, 85, 344, 145))
+        if dy == 4:
+            if fault == "third":
+                pic[250:252, 300:340] = 174
+            if fault == "absent":
+                pic[250:252, 68:132] = 35
+            if fault == "narrow":
+                pic[250:252, 74:132] = 35
+            if fault == "changed":
+                pic[190:250, 248:312] -= 40
+            if fault == "incomplete":
+                boxes.pop(2)
+        if vertical:
+            pic = pic.transpose(1, 0, 2).copy()
+            boxes = [(y, x, b, r) for x, y, r, b in boxes]
+        return pic, [dict(box=box) for box in boxes]
+
+    tracker = Constellation()
+    image, objects = scene(0, 0)
+    tracker.update(image, 0, 0, 0, objects)
+    tracker._relation = dict(id=tracker._members[0].id, seq=0, ms=0, kind="revealed")
+    tracker._certainty = 1.0
+    for q, (d, dy) in enumerate([(0, 0), (64, 8), (340, 10), (0 if fault == "reverse" else 450, 4)], 1):
+        pic, objects = scene(d, dy, q in (2, 3))
+        sides = tracker._sides
+        if q == 4 and fault == "broken":
+            missing, fragments = scene(340, 10, True)
+            missing[250:] = 35
+            assert not tracker.update(missing, 310, 0, q, fragments)["target"]
+        ms = q * 90 + 125 * (q == 4 and fault == "late")
+        result = tracker.update(pic, ms, 0, q + (q == 4 and fault in ("broken", "gap")), objects)
+        if q in (2, 3):
+            assert result["reason"] == "overlap" and not result["box"]
+    assert sides.crossed and sides.samples == 2 and not sides._ends(pic)
+    return result
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+def test_local_exterior_pixels_must_meet_the_full_strip_threshold_after_crossing(vertical):
+    result = _uneven_edges(vertical)
+    assert result["target"] == result["relation"]["id"]
+    assert center(result["box"]) == ((215, 550) if vertical else (550, 215))
+    assert result["moving"] and result["stable_ms"] == 0
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "unclean",
+        "unverified",
+        "extra",
+        "third",
+        "absent",
+        "narrow",
+        "changed",
+        "incomplete",
+        "reverse",
+        "late",
+        "gap",
+        "broken",
+    ],
+)
+def test_one_live_side_cannot_resolve_a_disputed_pair_without_local_confirmation(fault):
+    result = _uneven_edges(False, fault)
+    assert not result["target"] and not result["box"]
+
+
 @pytest.mark.parametrize("ds,de,delay", [(1, 0, 0), (0, 1, 0), (0, 0, 300)])
 def test_gaps_and_source_changes_are_unknown(ds, de, delay):
     points = [(125, 215), (295, 215)]
