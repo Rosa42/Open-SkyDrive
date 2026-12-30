@@ -229,3 +229,93 @@ def test_competing_header_margins_suppress_entry_hints():
     r = analyze_table(im, state)
     assert r["reason"] == "ambiguous_headers" and r["ambiguous"]
     assert r["body_box"] is None and not any(c["entry"] for c in r["cells"])
+
+
+def _interrupted():
+    """Row edges are faint on the index and interrupted over styled fields."""
+    im, state, xs, ys = layered(True)
+    im[ys[0] + 2 : ys[1] - 2, xs[0] + 2 : xs[1] - 2] = (133, 94, 74)
+    state["objects"] = [o for o in state["objects"] if o["id"] != 0]
+    for k in (3, 4, 5):
+        cv.line(im, (xs[0], ys[k]), (xs[1], ys[k]), (143, 104, 84))
+    for k in (3, 4):
+        im[ys[k] - 1 : ys[k] + 2, xs[6] + 2 : xs[-1] - 2] = (83, 69, 97)
+    return im, state, xs, ys
+
+
+@pytest.mark.parametrize("invert", [True, False])
+def test_full_index_overrides_an_aligned_lattice_with_a_false_merged_row(invert):
+    im, state, xs, ys = _interrupted()
+    if invert:
+        im = 255 - im
+    m = measure_grid(im)
+    assert len(m[2]) == 1 and m[2][0][3] and len(m[2][0][1]) < len(ys)
+    r = analyze_table(im, state, measurement=m)
+    assert r["partial"] and not r["ambiguous"]
+    assert r["x_edges"] == pytest.approx(xs, abs=3)
+    assert r["y_edges"] == pytest.approx(ys, abs=3)
+    assert r["header_rows"] == [0, 1] and r["header_cols"] == [0, 1]
+    assert r["body_box"] == pytest.approx([xs[2], ys[2], xs[6], ys[6]], abs=3)
+    assert len([c for c in r["cells"] if c["entry"]]) == 15
+    assert not r["cells"][4 * r["cols"] + 3]["entry"]
+
+
+def test_missing_index_transcript_needs_both_visual_rules_and_an_independent_label():
+    im, state, xs, ys = _interrupted()
+    state["objects"] = [o for o in state["objects"] if o["id"] != 400]
+    r = analyze_table(im, state)
+    assert r["y_edges"] == pytest.approx(ys, abs=3)
+    assert r["cells"][4 * r["cols"]]["text"] == ""
+    assert r["cells"][4 * r["cols"] + 2]["row_label"] == "V4"
+    unlabeled = dict(objects=[o for o in state["objects"] if o["id"] // 100 != 4])
+    assert analyze_table(im, unlabeled)["rows"] < len(ys) - 1
+    # An adjacent name cannot manufacture a boundary missing from the index.
+    im[ys[4] - 2 : ys[4] + 2, xs[0] + 1 : xs[1]] = (133, 94, 74)
+    assert analyze_table(im, state)["rows"] < len(ys) - 1
+
+
+def test_index_labels_without_evidence_of_a_drawn_index_cannot_extend_a_grid():
+    im, state, xs, ys = _interrupted()
+    im[ys[4] + 3 : ys[5] - 3, xs[0] + 3 : xs[1] - 3] = (133, 94, 74)
+    im[ys[4] + 17, xs[0] + 19] = 240  # an isolated noisy pixel is not a glyph
+    assert analyze_table(im, state)["rows"] < len(ys) - 1
+
+
+def test_current_partial_ruling_cannot_be_relocated_by_a_conflicting_index():
+    im, state, xs, ys = _interrupted()
+    # Shift an observed interior vertical rule only below the index strip.
+    im[ys[6] + 2 : ys[-1] - 2, xs[3] - 3 : xs[3] + 4] = (83, 69, 97)
+    cv.line(im, (xs[3] + 22, ys[6]), (xs[3] + 22, ys[-1]), (207, 221, 234))
+    m = measure_grid(im)
+    assert len(m[2]) == 1 and m[2][0][3]
+    result = analyze_table(im, state, measurement=m)
+    assert result["ambiguous"] and not result["cells"]
+
+
+def test_right_index_with_ocr_center_jitter_uses_observed_line_pitch():
+    im, state, xs, ys = _interrupted()
+    width = im.shape[1]
+    for o in state["objects"]:
+        l, t, r, b = o["box"]
+        jitter = 3 * (-1) ** (o["id"] // 100) if o["id"] % 100 == 0 else 0
+        o["box"] = [width - r, t + jitter, width - l, b + jitter]
+    result = analyze_table(cv.flip(im, 1), state)
+    assert result["x_edges"] == pytest.approx([width - x for x in xs[::-1]], abs=3)
+    assert result["y_edges"] == pytest.approx(ys, abs=3)
+    assert result["header_cols"] == [len(xs) - 2, len(xs) - 3]
+
+
+def test_narrow_trailing_sliver_is_excluded_only_when_unlabeled():
+    im, state, xs, ys = _interrupted()
+    end = xs[-1] + 32
+    cv.line(im, (end, ys[1]), (end, ys[-1]), (207, 221, 234))
+    for k in [1, 2, 5, 6, 7, 8, 9]:
+        cv.line(im, (xs[-1], ys[k]), (end, ys[k]), (207, 221, 234))
+    m = measure_grid(im)
+    assert len(m[2]) == 1 and len(m[2][0][0]) == len(xs) + 1
+    result = analyze_table(im, state, measurement=m)
+    assert result["x_edges"] == pytest.approx(xs, abs=3)
+    assert result["y_edges"] == pytest.approx(ys, abs=3)
+    state["objects"].append(dict(id=2222, box=[xs[-1] + 7, ys[5] + 14, end - 6, ys[5] + 33], text="Ink"))
+    conflict = analyze_table(im, state, measurement=m)
+    assert conflict["ambiguous"] and not conflict["cells"]

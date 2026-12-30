@@ -249,6 +249,7 @@ def _recover(readings, numbers, row_names, col_names, hits):
     rows = set(row_names.values())
     missing = rows - {h["row_label"] for h in hits}
     aliases = {}
+    spellings = {}
     for name in missing:
         if tuple(_WORD.findall(_canonical(name))) in exact:
             continue
@@ -260,14 +261,16 @@ def _recover(readings, numbers, row_names, col_names, hits):
         if terms in row_names or terms in col_names or sum(_similar_label(alias, n) for n in rows) != 1:
             continue
         aliases[terms] = name
+        spellings[name] = alias
     if not aliases:
         return []
     candidates = _resolve(readings, numbers, {**row_names, **aliases}, col_names)
     used = {tuple(h["box"]) for h in hits}
     recovered = defaultdict(list)
     for hit in candidates:
-        if hit["row_label"] in missing and hit["column_label"] in verified and tuple(hit["box"]) not in used:
+        if hit["row_label"] in spellings and hit["column_label"] in verified and tuple(hit["box"]) not in used:
             hit["confidence"] = round(0.9 * hit["confidence"], 4)
+            hit["observed_row"] = spellings[hit["row_label"]]
             recovered[hit["row_label"]].append(hit)
     return [h for group in recovered.values() if len(group) >= 2 for h in group]
 

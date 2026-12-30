@@ -11,6 +11,11 @@ from collections import Counter
 
 from freefall.perception.table_grid import analyze_table
 
+if __package__:
+    from .field_recovery import expectation
+else:
+    from field_recovery import expectation
+
 _ENTRY = re.compile(
     r"\b(?:click|select|choose)\b.+\bcell\b.+\b(?:type|enter|input)\b.+\b(?:number|numeric|value)\b.+\b(?:press|hit)\s+enter\b",
     re.I,
@@ -65,22 +70,98 @@ def _numeric(text):
     return text.replace(",", "").strip()
 
 
+def current_text(state):
+    """Only one OCR publication may describe a table and its source."""
+
+    def seq(o):
+        return o.get("evidence", {}).get("text", {}).get("seq", -1)
+
+    latest = max((seq(o) for o in state["objects"] if o.get("text")), default=-1)
+    return dict(state, objects=[o for o in state["objects"] if not o.get("text") or seq(o) == latest])
+
+
+def _anchors(grid, rows, cols):
+    """Text at measured header sites only provides evidence that the panel is still present."""
+    wanted = [label.casefold() for label in rows + cols]
+    if len(set(wanted)) != len(wanted):
+        return ()
+    cells = [c for c in grid["cells"] if c["header"] and not c["ambiguous"]]
+    labels = [(c["text"].casefold(), tuple(c["box"])) for c in cells if c["text"].casefold() in wanted]
+    return tuple(labels) if Counter(name for name, _ in labels) == Counter(wanted) else ()
+
+
+def _same_panel(anchors, objects):
+    if not anchors:
+        return False
+    for name, (x, y, r, b) in anchors:
+        here = []
+        for obj in objects:
+            if not obj.get("text") or obj.get("status") in ("ambiguous", "missing", "reappeared"):
+                continue
+            l, t, u, v = obj["box"]
+            if x < (l + u) / 2 < r and y < (t + v) / 2 < b:
+                here.append(obj["text"].casefold())
+        if here != [name]:
+            return False
+    return True
+
+
+def _spoken_rows(voice, rows, cols, external):
+    """Use a second spelling only if spoken literally and corroborated by an independent table."""
+    from freefall.perception.aligned_values import locate
+
+    supported = {}
+    for hit in locate(external, rows, cols):
+        alias = hit.get("observed_row")
+        if alias and hit["confidence"] >= 0.8 and re.search(r"\b" + re.escape(alias) + r"\b", voice, re.I):
+            supported.setdefault((hit["row_label"], alias), set()).add(hit["column_label"])
+    substitutions = {name: alias for (name, alias), keys in supported.items() if len(keys) >= 2}
+    chosen = [substitutions.get(r, r) for r in rows]
+    return chosen if len({s.casefold() for s in chosen}) == len(rows) else rows
+
+
 def _sum_formula(cells, tot):
-    cells = sorted(cells, key=lambda c: c["row"])
-    if not cells or any(not _DIGITS.fullmatch(_numeric(c["text"])) for c in cells):
+    """Require separate outer sheet indices and inner labels at every site."""
+    if not cells or not _TOTAL.fullmatch(tot.get("row_label", "")):
         return None
-    indices = [c["row"] for c in cells]
-    if indices != list(range(indices[0], tot["row"])):
+    indices = []
+    letter = None
+    for cell in [*cells, tot]:
+        column = cell.get("column_labels") or []
+        row = cell.get("row_labels") or []
+        if (
+            cell.get("ambiguous")
+            or cell.get("header")
+            or type(cell.get("col")) is not int
+            or type(cell.get("row")) is not int
+            or cell["col"] != tot.get("col")
+            or cell.get("column_label") != tot.get("column_label")
+            or not isinstance(column, (list, tuple))
+            or len(column) < 2
+            or not isinstance(row, (list, tuple))
+            or len(row) < 2
+            or not column[-1]
+            or column[-1] != cell.get("column_label")
+            or not row[-1]
+            or row[-1] != cell.get("row_label")
+            or not re.fullmatch("[A-Z]{1,2}", str(column[0]))
+            or not re.fullmatch("[1-9][0-9]{0,3}", str(row[0]))
+            or letter is not None
+            and letter != column[0]
+        ):
+            return None
+        letter = column[0]
+        if cell is not tot:
+            value = (cell.get("text") or "").strip()
+            if _TOTAL.fullmatch(row[-1]) or cell.get("entry") or not _DIGITS.fullmatch(_numeric(value)):
+                return None
+            if "," in value and not re.fullmatch(r"[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?", value):
+                return None
+        indices.append((cell["row"], int(row[0])))
+    ordered = sorted(indices[:-1]) + [indices[-1]]
+    if any(y != x + 1 or j != i + 1 for (x, i), (y, j) in zip(ordered, ordered[1:])):
         return None
-    columns = {str(v).strip() for c in cells for v in c.get("column_labels", []) if re.fullmatch(r"[A-Z]{1,2}", str(v))}
-    rows = [[int(v) for v in c.get("row_labels", []) if re.fullmatch("[1-9][0-9]{0,3}", str(v))] for c in cells]
-    if len(columns) != 1 or any(len(nums) != 1 for nums in rows):
-        return None
-    ids = [nums[0] for nums in rows]
-    if ids != list(range(ids[0], ids[0] + len(ids))):
-        return None
-    letter = next(iter(columns))
-    return f"=SUM({letter}{ids[0]}:{letter}{ids[-1]})"
+    return f"=SUM({letter}{ordered[0][1]}:{letter}{ordered[-2][1]})"
 
 
 def choose(decider, plan, offer):
@@ -113,6 +194,8 @@ def choose(decider, plan, offer):
         ),
     }
     fact, action = descriptions[kind]
+    if kind != "finish":
+        fact += f" Current row: {offer['row']}. Proposed {label}: {offer['value']}."
     menu = {"apply": action, "wait": "Wait if the request, displayed numbers or destination remain unclear"}
     prompt = (
         ((" ".join(plan["finish"])) if kind == "finish" else plan["action"]) + "\n" + offer["utterance"] + "\n" + fact
@@ -136,11 +219,16 @@ class Transfer:
         self.since = 0
         self.version = 0
         self.handled = set()
+        self.audio_generation = None
         self._clear()
 
     def _clear(self):
         self.version += 1
+        self.preview = self.dispatched = self.recovery = None
         self.pending = None
+        self.deferred = {}
+        self.anchors = ()
+        self.overflow = False
         self.targets = {}
         self.sums = {}
         self.sent = set()
@@ -249,9 +337,24 @@ class Transfer:
                 for row in rows:
                     if not _TOTAL.fullmatch(row):
                         self.targets[row, name] = ("copy", sentence, None)
-        for name in result.get("sum", []):
-            if name in cols and self.plan["sums"]:
-                self.sums[name] = sentence
+        # A direct request narrows the general guidance. Once a summary
+        # row has been observed, a partial re-read must not waive it.
+        explicit = result.get("sum", [])
+        if explicit:
+            self.sums = {k: v for k, v in self.sums.items() if v["explicit"]}
+        indirect = result.get("sum_if_present", []) if not any(v["explicit"] for v in self.sums.values()) else []
+        for name in explicit or indirect:
+            if name not in cols or not self.plan["sums"]:
+                self.unresolved = True
+                continue
+            old = self.sums.get(name)
+            roster = frozenset(r for r in rows if not _TOTAL.fullmatch(r))
+            self.sums[name] = dict(
+                voice=sentence,
+                explicit=bool(explicit),
+                roster=roster | (old["roster"] if old else frozenset()),
+                observed=any(_TOTAL.fullmatch(r) for r in rows) or bool(old and old["observed"]),
+            )
         for patch in result.get("assign", []):
             row, name, value = patch["row_label"], patch["column_label"], patch["value"]
             if row in rows and name in cols and not _TOTAL.fullmatch(row) and _DIGITS.fullmatch(value):
@@ -259,9 +362,23 @@ class Transfer:
         self.requests += 1
         self.log(event="field_request", uid=sentence.id, change=result, version=self.version)
 
-    def _hear(self, speech, workers, rows, cols):
+    def _collect(self, speech):
+        for sentence in speech.sentences:
+            if not sentence.final or sentence.id in self.handled or sentence.end_ms < self.since:
+                continue
+            if len(self.deferred) >= 32 and sentence.id not in self.deferred:
+                self.overflow = True
+                self.deferred.clear()
+                self.log(event="field_backlog_overflow", version=self.version)
+                return
+            self.deferred[sentence.id] = sentence
+
+    def _hear(self, speech, workers, rows, cols, external=()):
+        self._collect(speech)
+        if self.overflow:
+            return False
         if self.pending:
-            future, voice, r, c = self.pending
+            future, voice, r, c, spoken_rows = self.pending
             if not future.done():
                 return False
             self.pending = None
@@ -271,20 +388,26 @@ class Transfer:
                 self.unresolved = True
                 self.log(event="field_error", error=type(e).__name__)
             else:
+                if result and spoken_rows != r:
+                    names = dict(zip(spoken_rows, r, strict=True))
+                    for entry in result.get("assign", ()):
+                        entry["row_label"] = names.get(entry["row_label"], entry["row_label"])
+                    self.log(event="field_alias", uid=voice.id, observed=spoken_rows, targets=r)
                 self._update(result, voice, r, c)
-        for sentence in speech.sentences:
-            if not sentence.final or sentence.id in self.handled or sentence.end_ms < self.since:
-                continue
+        if self.deferred:
+            sentence = self.deferred.pop(min(self.deferred))
             if __package__:
                 from .spoken_fields import extract as interpret
             else:
                 from spoken_fields import extract as interpret
             self.handled.add(sentence.id)
+            spoken_rows = _spoken_rows(sentence.text, rows, cols, external)
             self.pending = (
-                workers.submit(interpret, self.instructions, sentence.text, rows, cols),
+                workers.submit(interpret, self.instructions, sentence.text, spoken_rows, cols),
                 sentence,
                 rows,
                 cols,
+                spoken_rows,
             )
             return False
         return speech.ready
@@ -294,7 +417,7 @@ class Transfer:
             return None
         label, subject = self.plan["finish"]
         if not any(
-            re.fullmatch(re.escape(subject) + r"\s+(?:ended|finished|complete|completed|over)", o["text"].strip(), re.I)
+            re.fullmatch(re.escape(subject) + r"\s*(?:ended|finished|complete|completed|over)", o["text"].strip(), re.I)
             for o in external
         ):
             return None
@@ -327,15 +450,33 @@ class Transfer:
                 work[target] = work_item
             else:
                 complete = False
-        for col, sentence in self.sums.items():
-            totals = [r for r in rows if _TOTAL.fullmatch(r) and (r, col) in fields]
-            if len(totals) == 1:
-                cells = [fields[r, col] for r in rows if not _TOTAL.fullmatch(r) and (r, col) in fields]
-                if len(cells) == len(rows) - 1:
-                    work[totals[0], col] = ("sum", sentence, _sum_formula(cells, fields[totals[0], col]))
+        totals = [r for r in rows if _TOTAL.fullmatch(r)]
+        body = [r for r in rows if not _TOTAL.fullmatch(r)]
+        for col, rule in self.sums.items():
+            rule["observed"] |= bool(totals)
+            if not rule["explicit"] and not rule["observed"]:
+                continue
+            if (
+                self.unresolved
+                or len(totals) != 1
+                or not body
+                or frozenset(body) != rule["roster"]
+                or any((r, col) not in fields for r in rows)
+                # Wait for any narrower spoken instruction before using a default.
+                or not rule["explicit"]
+                and self.plan["finish"]
+                and not self._finish(external)
+            ):
+                complete = False
+                continue
+            target = totals[0], col
+            formula = _sum_formula([fields[r, col] for r in body], fields[target])
+            work[target] = ("sum", rule["voice"], formula)
         for key, (kind, sentence, amount) in sorted(
-            work.items(), key=lambda p: (p[1][0] not in ("assign", "adjust"), -p[1][1].id)
+            work.items(), key=lambda p: (p[1][0] == "sum", p[1][0] not in ("assign", "adjust"), -p[1][1].id)
         ):
+            if kind == "sum" and not complete:
+                continue
             if key not in fields:
                 complete = False
                 continue
@@ -391,40 +532,114 @@ class Transfer:
         return self._finish(external) if complete else None
 
     def observe(self, image, state, speech, workers, measurement=None):
-        if state["reset"] or state["phase"] == "baseline":
+        sent, self.dispatched = self.dispatched, None
+        self.preview = None
+        generation = getattr(speech, "discontinuities", 0)
+        changed = self.audio_generation is not None and self.audio_generation != generation
+        self.audio_generation = generation
+        if changed:
             self._clear()
             self.since = state["ms"]
             return None
+        if state["reset"] or state["phase"] == "baseline":
+            if sent and sent.follows(state, speech) and self.pending is None and not self.committed:
+                self.version += 1
+                self.previous = None
+                self.prior_values = {}
+                self.recovery = sent
+                self.log(event="field_suspended", seq=state["seq"], version=self.version, token=sent.token)
+                return None
+            self._clear()
+            self.since = state["ms"]
+            return None
+        state = current_text(state)
         grid = analyze_table(image, state, measurement=measurement)
         fields = get_fields(grid)
+        if self.fingerprint:
+            labels = {r.casefold(): r for r in self.fingerprint[0]}
+            canonical = {}
+            for (r, c), field in fields.items():
+                row = labels.get(r.casefold(), r)
+                if row != r:
+                    field = dict(field, row_label=row, row_labels=[*field["row_labels"][:-1], row])
+                canonical[row, c] = field
+            fields = canonical
+        if self.recovery:
+            proof = self.recovery
+            result = proof.check(state, speech, fields)
+            if result == "stale":
+                self._clear()
+                self.since = state["ms"]
+                self.log(event="field_recovery_failed", seq=state["seq"], token=proof.token)
+            elif result == "verified":
+                self.recovery = None
+                self.last_grid = state["ms"]
+                self.verified.add(proof.token)
+                self.log(
+                    event="field_verified",
+                    token=proof.token,
+                    dispatched=True,
+                    reacquired=True,
+                    seq=state["seq"],
+                    version=self.version,
+                    first=proof.first,
+                )
+            return None
         if not fields:
             self.previous = None
-            if self.last_grid is not None and state["ms"] - self.last_grid > 900:
+            if self.fingerprint and _same_panel(self.anchors, state["objects"]):
+                self.last_grid = state["ms"]
+                self._collect(speech)
+            elif self.last_grid is not None and state["ms"] - self.last_grid > 900:
                 self._clear()
                 self.since = state["ms"]
             return None
-        self.last_grid = state["ms"]
         rows = list(dict.fromkeys(r for r, _ in fields))
         cols = list(dict.fromkeys(c for _, c in fields))
         signature = tuple(rows), tuple(cols)
+        external = outside(state["objects"], grid["box"])
         if signature != self.fingerprint:
+            if self.fingerprint:
+                old_rows, old_cols = self.fingerprint
+                if set(rows) <= set(old_rows) and set(cols) <= set(old_cols):
+                    self.previous = None
+                    if _same_panel(self.anchors, state["objects"]):
+                        self.last_grid = state["ms"]
+                        self._collect(speech)
+                    elif state["ms"] - self.last_grid > 900:
+                        self._clear()
+                        self.since = state["ms"]
+                    return None
+                if self.requests or self.pending or self.sent or self.deferred:
+                    self.previous = None
+                    if state["ms"] - self.last_grid > 900 and not _same_panel(self.anchors, state["objects"]):
+                        self._clear()
+                        self.since = state["ms"]
+                    return None
             self.fingerprint = signature
+            self.anchors = _anchors(grid, rows, cols)
+            self.last_grid = state["ms"]
             self.previous = None
             self.prior_values = {}
             self.log(event="field_layout", seq=state["seq"], rows=rows, columns=cols)
             return None
+        self.last_grid = state["ms"]
         self._remember(fields)
-        if self.committed or not self._hear(speech, workers, rows, cols):
+        if self.committed or not self._hear(speech, workers, rows, cols, external):
             self.previous = None
             return None
-        external = outside(state["objects"], grid["box"])
         proposal = self._match(fields, rows, cols, external)
         key = (proposal["token"], tuple(proposal["box"])) if proposal else None
         stable = self.previous == (state["seq"] - 1, key)
         self.previous = (state["seq"], key)
+        if stable and proposal:
+            self.preview = expectation(state, speech, fields, proposal)
         return proposal if stable else None
 
     def receipt(self, offer):
+        if self.preview and self.preview.token == offer["token"]:
+            self.dispatched = self.preview
+        self.preview = None
         self.sent.add(offer["token"])
         if offer["kind"] == "finish":
             self.committed = True

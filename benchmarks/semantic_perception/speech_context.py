@@ -21,6 +21,7 @@ class SpeechContext:
 
     def __init__(self):
         self.revision = 0
+        self.discontinuities = 0
         self._history = deque(maxlen=3)
         self._pending = None
         self._last_id = self._last_version = -1
@@ -56,6 +57,7 @@ class SpeechContext:
                 return
             kind = event["kind"]
             if kind in ("gap", "error"):
+                self.discontinuities += 1
                 self._history.clear()
                 self._pending = None
                 self.confirmed_before_onset = completed = None

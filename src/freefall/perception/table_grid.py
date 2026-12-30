@@ -342,11 +342,15 @@ def _describe(image, objects, xs, ys, edges, scale, partial, index=None):
     )
 
 
-def _index_rules(strip, centers):
-    """Require visible ruling across the index strip between adjacent OCR centers."""
+def _strip_bands(strip):
     gradient = cv.morphologyEx(strip, cv.MORPH_GRADIENT, np.ones((1, 3), np.uint8))
     ids = np.flatnonzero((gradient.max(axis=2) >= 8).mean(axis=0) > 0.60)
-    lines = [(int(k[0]), int(k[-1]) + 1) for k in np.split(ids, np.flatnonzero(np.diff(ids) > 2) + 1) if len(k)]
+    return [(int(k[0]), int(k[-1]) + 1) for k in np.split(ids, np.flatnonzero(np.diff(ids) > 2) + 1) if len(k)]
+
+
+def _index_rules(strip, centers):
+    """Require visible ruling across the index strip between adjacent OCR centers."""
+    lines = _strip_bands(strip)
     if not lines:
         return []
 
@@ -364,6 +368,47 @@ def _index_rules(strip, centers):
     if not lo:
         return []
     return [lo, *between] + ([hi] if hi else [])
+
+
+def _index_rows(image, labels, xs, index, top, first):
+    """Read the actual row separators, rather than estimating pitch from OCR.
+
+    Each row needs an index mark and a current text label. A label from an
+    adjacent field may support a missing transcript, never a missing ruler.
+    """
+    left, right = _mid(xs[index]), _mid(xs[index + 1])
+    pad = max(2, round(0.10 * (right - left)))
+    if left + pad >= right - pad:
+        return []
+    strip = image[:, left + pad : right - pad]
+    lines = _strip_bands(strip.transpose(1, 0, 2))
+    start = next((i for i, b in enumerate(lines) if _mid(b) > top), 0)
+    if not start or start + 1 >= len(lines):
+        return []
+    ys = lines[start - 1 : start + 1]
+    if not ys[0][1] <= top < ys[1][0] or not ys[1][1] <= first < lines[start + 1][0]:
+        return []
+    pitch = _mid(lines[start + 1]) - _mid(ys[1])
+    if pitch < 10:
+        return []
+    for band in lines[start + 1 :]:
+        prev = ys[-1]
+        if abs(_mid(band) - _mid(prev) - pitch) > 0.14 * pitch:
+            break
+        center = (_mid(prev) + _mid(band)) / 2
+        if not any(xs[0][1] < x < xs[-1][0] and abs(y - center) < 0.26 * pitch for x, y, _ in labels):
+            break
+        # Exclude the ruling itself when verifying a visible index glyph.
+        inset = max(1, round(0.08 * pitch))
+        patch = strip[prev[1] + inset : band[0] - inset]
+        if not patch.size:
+            break
+        background = np.median(patch, axis=(0, 1))
+        mark = np.any(np.abs(patch - background) > 12, axis=2)
+        if np.count_nonzero(mark) < max(4, 0.004 * mark.size):
+            break
+        ys.append(band)
+    return ys
 
 
 def _indexed(image, objects):
@@ -388,26 +433,58 @@ def _indexed(image, objects):
                 continue
             if min(abs(x - c) for c in centers) > 1.55 * np.median(np.diff(centers)):
                 continue
-            vertical = sorted(set(round(b) for a, b, d in labels if abs(x - a) < 0.42 * h and b >= y))
-            start, end = _regular_run([(k, k + 1) for k in vertical])
-            if start != 0 or end < 3:
+            vertical = {round(b) for a, b, _ in labels if abs(x - a) < 0.42 * h and b >= y}
+            if len(vertical) < 3:
                 continue
-            candidates.append((len(centers) * (end + 1), top, centers, x, h, vertical[: end + 1]))
-    for _, top, centers, x, h, vertical in sorted(candidates, key=lambda c: -c[0])[:6]:
+            candidates.append((top, centers, x, y))
+    if len(candidates) > 12:
+        return None
+    result = None
+    for top, centers, x, first in candidates:
         y = int(np.median([p[1] for p in top]))
         a = max(3, int(min(p[2] for p in top) * 0.30))
-        b = max(3, int(h * 0.52))
-        if y < a or x < b:
+        if y < a:
             continue
         columns = sorted([x, *centers])
         xs = _index_rules(image[y - a : y + a], columns)
-        ys = _index_rules(image[:, int(x) - b : int(x) + b].transpose(1, 0, 2), [y, *vertical])
-        if min(len(xs), len(ys)) < 4 or len(xs) * len(ys) > 512 or columns.index(x) >= len(xs) - 1:
+        index = columns.index(x)
+        if len(xs) < 4 or index not in (0, len(xs) - 2):
+            continue
+        ys = _index_rows(image, labels, xs, index, y, first)
+        if len(ys) < 5 or len(xs) * len(ys) > 512:
             continue
         if any(v[0] - u[1] < 5 for bands in (xs, ys) for u, v in zip(bands, bands[1:])):
             continue
-        return xs, ys, columns.index(x)
-    return None
+        if result is not None and result != (xs, ys, index):
+            return None
+        result = xs, ys, index
+    return result
+
+
+def _refines(local, indexed):
+    """Every local ruling must agree, except an unlabeled terminal sliver."""
+    for axis in ("x_edges", "y_edges"):
+        old, new = local[axis], indexed[axis]
+        pitch = np.median(np.diff(new))
+        tolerance = max(3, 0.08 * pitch)
+        matches = []
+        for i, pos in enumerate(old):
+            near = [k for k, v in enumerate(new) if abs(pos - v) <= tolerance]
+            if len(near) == 1:
+                matches.append(near[0])
+                continue
+            if axis != "x_edges" or i not in (0, len(old) - 1):
+                return False
+            # A clipped last column may end at the viewport, without an
+            # exterior separator on the index. Never drop a labeled column.
+            col = 0 if not i else i - 1
+            if not 0 < (new[0] - pos if not i else pos - new[-1]) < 0.5 * pitch:
+                return False
+            if any(c["text"] or c["ambiguous"] for c in local["cells"] if c["col"] == col):
+                return False
+        if len(matches) < 3 or len(set(matches)) != len(matches):
+            return False
+    return True
 
 
 def measure_grid(image):
@@ -461,7 +538,7 @@ def analyze_table(image, state, *, measurement=None):
         return dict(empty, reason="different_frame")
     ratios = w / view.shape[1], h / view.shape[0]
     tables = [_describe(view, objects, xs, ys, edges, ratios, partial) for xs, ys, edges, partial in lattices]
-    if not tables:
+    if not tables or (len(tables) == 1 and tables[0]["partial"]):
         indexed = _indexed(image, objects)
         if indexed:
             xs, ys, index = indexed
@@ -470,11 +547,15 @@ def analyze_table(image, state, *, measurement=None):
                 return [(round(a / k), round(b / k)) for a, b in bands]
 
             xs, ys = low(xs, ratios[0]), low(ys, ratios[1])
-            if all(v[0] - u[1] >= 5 for bands in (xs, ys) for u, v in zip(bands, bands[1:])):
+            more_rows = not tables or len(ys) > len(tables[0]["y_edges"])
+            if more_rows and all(v[0] - u[1] >= 5 for bands in (xs, ys) for u, v in zip(bands, bands[1:])):
                 edges = cv.bitwise_not(
                     cv.inRange(cv.morphologyEx(view, cv.MORPH_GRADIENT, None), (0, 0, 0), (12, 12, 12))
                 )
-                tables.append(_describe(view, objects, xs, ys, edges, ratios, True, index))
+                candidate = _describe(view, objects, xs, ys, edges, ratios, True, index)
+                if tables and not _refines(tables[0], candidate):
+                    return dict(empty, ambiguous=True, reason="competing_grids")
+                tables = [candidate]
     if not tables:
         return empty
 

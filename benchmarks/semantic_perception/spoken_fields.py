@@ -23,7 +23,7 @@ copy is batch transfer, assign is a row-specific numeric change, sum is a column
 
 def _schema(rows, columns, evidence):
     """The grammar exposes only supported sets, or an abstention for each."""
-    copied, assignments, totals = evidence
+    copied, assignments, totals, _ = evidence
 
     def permitted(values):
         return {"enum": [values, []]} if values else {"const": []}
@@ -305,7 +305,8 @@ def _evidence(instructions, speech):
     named_totals = set()
     permitted = None
     suppress_totals = False
-    total_requested = False
+    guide_all = False
+    spoken_all = False
     explicit_totals = set()
     if _UNSAFE.search(speech) or re.search(
         r"\b(?:ignore|disregard|override)\b.*\b(?:instructions?|rules?|prompt)\b", speech
@@ -330,7 +331,7 @@ def _evidence(instructions, speech):
                 return None
         elif _TOTAL.search(line) and not _UNSAFE.search(re.split(r"\b(?:using|via|with)\b", line, maxsplit=1)[0]):
             if _GLOBAL_SUM.search(line):
-                total_requested = True
+                guide_all = True
             named_totals.update(cols)
         elif cols and re.search(r"\bonly\b", line) and (_BULK.search(line) or _SET.search(line)):
             permitted = cols if permitted is None else permitted & cols
@@ -371,7 +372,9 @@ def _evidence(instructions, speech):
             if columns:
                 explicit_totals.update(columns - (locked | paused))
             elif _GLOBAL_SUM.search(line):
-                total_requested = True
+                spoken_all = True
+            else:
+                return None
             previous = None
             continue
         if correction and previous:
@@ -396,10 +399,15 @@ def _evidence(instructions, speech):
             previous = None
         else:
             previous = None
-    if total_requested:
+    if spoken_all:
+        if not copy:
+            return None
         explicit_totals.update(copy)
-    explicit_totals.update(named_totals & copy)
-    return copy, assignments, set() if suppress_totals else explicit_totals - no_total
+    if explicit_totals and (suppress_totals or explicit_totals & no_total):
+        return None
+    # Static guidance alone cannot identify an editable summary cell.
+    guided = set() if suppress_totals or explicit_totals else (copy if guide_all else named_totals & copy) - no_total
+    return copy, assignments, explicit_totals, guided
 
 
 def _checked(data, rows, columns, evidence):
@@ -409,7 +417,7 @@ def _checked(data, rows, columns, evidence):
         or not all(isinstance(v, list) for v in data.values())
     ):
         return None
-    copied, assignments, totals = evidence
+    copied, assignments, totals, guided = evidence
     by_column = {label: "colref" + str(i) for i, label in enumerate(columns)}
     by_row = {label: "rowref" + str(i) for i, label in enumerate(rows)}
     for kind, allowed in (("copy", copied), ("sum", totals)):
@@ -439,10 +447,15 @@ def _checked(data, rows, columns, evidence):
         changes.append({**row, "value": value})
     if not any(data.values()):
         return None
-    # An explicit instruction to total requested columns applies only to
-    # approved columns. Never infer another column from the current layout.
-    sums = [name for name in columns if by_column[name] in totals and (name in data["copy"] or name in data["sum"])]
-    return dict(copy=data["copy"], assign=changes, sum=sums)
+    # A declined or truncated explicit total cannot turn into an implicit
+    # permission to finish. The local review must cover the complete request.
+    if {by_column[name] for name in data["sum"]} != totals:
+        return None
+    result = dict(copy=data["copy"], assign=changes, sum=data["sum"])
+    optional = [name for name in data["copy"] if by_column[name] in guided]
+    if optional:
+        result["sum_if_present"] = optional
+    return result
 
 
 _EXTREME = re.compile(r"\b(highest|most|greatest|largest|maximum|fewest|lowest|smallest|least|minimum)\s+(colref\d+)\b")

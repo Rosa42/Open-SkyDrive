@@ -86,8 +86,9 @@ def validate(grant, command):
         _check(scope["key"].casefold() == command["value"].casefold(), "wrong_key")
     if source == "field":
         _check(scope[1] == command["column"] and scope[2] == command["instruction"], "wrong_field")
-        if scope[0] == "adjust":
-            _check(tuple(scope[5:7]) == (command["row"], command["value"]), "wrong_adjustment")
+        # Original traces had column-wide grants for simple copies.
+        if scope[0] == "adjust" or len(scope) > 5:
+            _check(tuple(scope[5:7]) == (command["row"], command["value"]), "wrong_field_value")
     if source == "edit":
         _check(tuple(scope[2:4]) == (command["role"], command["label"]), "wrong_edit")
         if len(scope) == 7:

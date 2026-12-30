@@ -105,6 +105,7 @@ def test_one_ambiguous_glyph_requires_two_verified_rows_and_columns():
     result = locate(readings, names, ["Height", "Width"])
     assert len(result) == 6
     recovered = [r for r in result if r["row_label"] == "lnner"]
+    assert all(r["observed_row"] == "Inner" for r in recovered)
     assert [r["value"] for r in recovered] == ["24", "46"]
     assert max(r["confidence"] for r in recovered) < result[0]["confidence"]
     assert len(locate(readings[:-1], names, ["Height", "Width"])) == 4

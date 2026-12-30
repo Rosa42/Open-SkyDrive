@@ -55,7 +55,7 @@ def test_current_authorized_copy_and_aggregate_scope():
     guide = GUIDE + " Keep labels and other costs intact. Total the requested columns with a sum or addition."
     text = "Copy orders and returns. Leave cost alone for now. Set the cost of Harbor to seven hundred."
     proposal = plan(["Orders", "Returns"], [cell("700")])
-    assert extract(text, proposal, guide)[0] == plan(["Orders", "Returns"], [cell("700")], ["Orders", "Returns"])
+    assert extract(text, proposal, guide)[0] == dict(proposal, sum_if_present=["Orders", "Returns"])
     assert extract(text, plan(assign=[cell("700")], totals=["Cost"]), guide)[0] is None
     assert extract("Copy orders. Do not total orders.", plan(["Orders"]), guide)[0] == plan(["Orders"])
     assert extract("Total the returns column.", plan(totals=["Returns"]))[0] == plan(totals=["Returns"])
@@ -154,8 +154,21 @@ def test_summary_row_is_not_a_named_assignment_or_a_default_total_column():
     named = GUIDE + " Total orders."
     rows = ROWS + ["Total"]
     result, _ = extract("Copy orders and returns.", plan(["Orders", "Returns"]), named, rows)
-    assert result == plan(["Orders", "Returns"], totals=["Orders"])
+    assert result == dict(plan(["Orders", "Returns"]), sum_if_present=["Orders"])
     assert extract("Total returns.", plan(totals=["Returns"]), GUIDE, rows)[0] == plan(totals=["Returns"])
+
+
+def test_direct_aggregate_overrides_general_scope_and_needs_approval():
+    guide = GUIDE + " Sum all requested columns."
+    text = "Copy orders and returns. On the total row, add up orders."
+    reply = plan(["Orders", "Returns"], totals=["Orders"])
+    assert extract(text, reply, guide)[0] == reply
+    assert extract(text, plan(["Orders", "Returns"]), guide)[0] is None
+    assert extract(text, plan(["Orders", "Returns"], totals=["Returns"]), guide)[0] is None
+    text = "Copy orders and returns. Total both columns."
+    assert extract(text, reply, guide)[0] is None
+    reply = plan(["Orders", "Returns"], totals=["Orders", "Returns"])
+    assert extract(text, reply, guide)[0] == reply
 
 
 def test_parenthetical_phrases_do_not_supply_an_unrelated_unit():

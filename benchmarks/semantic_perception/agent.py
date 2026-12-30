@@ -538,8 +538,8 @@ class Controller:
         if not item or not self.speech.ready or now() > state["expires_ms"]:
             return None
         key = (item["kind"], item.get("column"), item.get("voice"), item["utterance"], self.fields.version)
-        if item["kind"] == "adjust":
-            key += (item["row"], item["value"], item["calculation"])
+        if item["kind"] != "finish":
+            key += (item["row"], item["value"], item.get("calculation", ""))
         if key not in self.field_choices:
             self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
             return None

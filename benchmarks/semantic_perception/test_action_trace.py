@@ -52,6 +52,15 @@ def cue():
     return dict(op="press", value="z", source="cue")
 
 
+def test_field_authorization_is_specific_to_the_current_value_and_row():
+    grant = decision("field_choice", "apply", ["copy", "Size", 4, "copy size", 6, "Elm", "52", ""])
+    cmd = dict(op="type", source="field", row="Elm", column="Size", value="52", instruction=4)
+    validate(grant, cmd)
+    for alt in (dict(row="Fir"), dict(value="82"), dict(instruction=13)):
+        with pytest.raises(ValueError):
+            validate(grant, dict(cmd, **alt))
+
+
 def test_reuse_denials_and_standing_conditions_are_distinguished():
     rows = sample(decision(), [cue(), cue()])
     assert verify(rows)["sent"] == {"first_use": 1, "reused": 1}
