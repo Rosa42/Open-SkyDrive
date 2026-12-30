@@ -1,10 +1,14 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 if __package__:
     from . import edit_steps as steps
+    from .speech_context import SpeechContext
 else:
     import edit_steps as steps
+    from speech_context import SpeechContext
 
 
 def layout():
@@ -229,3 +233,118 @@ def test_finish_requires_visible_terminal_transition_and_two_observations():
     assert finish["action"] == "finish" and finish["target"] == 88
     edits.receipt(finish)
     assert not tick(9, "All done") and not tick(10, "All done")
+
+
+def endpoint(uid, text, ms):
+    return dict(kind="final", utterance_id=uid, text=text, revision=1, end_ms=ms)
+
+
+def test_empty_final_never_authorizes_a_previous_unsent_request_or_finish():
+    voice = SpeechContext()
+    edits, d, _, _, _ = session()
+    request = d["paragraphs"][0]["text"]
+    voice.update([endpoint(1, request, 25), endpoint(2, "", 75)])
+
+    def tick(n):
+        with patch.object(steps, "analyze_controls", return_value=d):
+            return edits.observe(None, dict(seq=n, ms=n * 100, objects=[dict(text="All done")], phase="quiet"), voice)
+
+    assert not tick(1) and not tick(2)
+    voice.update([endpoint(3, request, 250)])
+    assert not tick(3) and tick(4)["action"] == "choose"
+    d["controls"][0]["selected"], d["controls"][1]["selected"] = True, False
+    assert not tick(5)
+    edits.receipt(tick(6))
+    d["controls"][2].update(id=33, text="Close")
+    voice.update([endpoint(4, "", 650)])
+    assert not tick(7) and not tick(8)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    (
+        "none",
+        "incomplete",
+        "stale",
+        "mixed",
+        "unbound",
+        "moved",
+        "conflict",
+        "foreign",
+        "not_selected",
+        "second",
+        "identical_refresh",
+        "changed_refresh",
+        "expired",
+        "stale_option",
+    ),
+)
+def test_empty_final_requires_current_in_place_readback_and_does_not_block_a_new_request(fault):
+    edits, d, _, _, _ = session()
+    voice = SpeechContext()
+    spoken = d["paragraphs"][0]["text"]
+    voice.update([endpoint(1, spoken, 25)])
+    d["regions"] = [[100, 0, 300, 100]]
+    d["paragraphs"][0].update(text_ids=[40, 41], box=[105, 5, 245, 50], region=0)
+    for control in d["controls"]:
+        control["text_ids"] = [control["id"]]
+    rows = [
+        dict(text="Make the", box=[105, 5, 200, 25]),
+        dict(text="layout wide", box=[105, 30, 245, 50]),
+        *[dict(text=c["text"], box=c["box"]) for c in d["controls"]],
+    ]
+    sample = SimpleNamespace(stream="capture", epoch=1, seq=4, ms=400)
+    accepted = len(rows)
+
+    def tick(n):
+        objects = [
+            dict(id=i, status="observed", since=1, evidence={"text": dict(seq=sample.seq, ms=sample.ms)}, **r)
+            for i, r in zip([40, 41, 15, 18, 20], rows)
+        ]
+        if fault in ("mixed", "stale_option"):
+            objects[1 if fault == "mixed" else 2]["evidence"]["text"] = dict(seq=2, ms=200)
+        if fault == "unbound":
+            objects.pop(0)
+        state = dict(seq=n, ms=n * 100, objects=objects, stream="capture", epoch=1, phase="quiet")
+        if fault == "expired" and n in (5, 6, 7):
+            state["ms"] += 1500
+        with patch.object(steps, "analyze_controls", return_value=d):
+            return edits.observe(None, state, voice)
+
+    assert not tick(1)
+    edits.receipt(tick(2))
+    voice.update([endpoint(2, "", 290)])
+    assert not tick(3)
+    if fault != "not_selected":
+        d["controls"][0]["selected"], d["controls"][1]["selected"] = True, False
+    if fault == "incomplete":
+        accepted -= 1
+    if fault == "stale":
+        sample.seq, sample.ms = 2, 200
+    if fault == "moved":
+        d["controls"][0]["box"] = [50, 80, 80, 140]
+    if fault == "foreign":
+        sample.stream = "other"
+    if fault == "conflict":
+        rows.append(dict(text="Do not", box=[105, 55, 168, 75]))
+        accepted += 1
+    edits.submit_text(sample, rows, accepted)
+    assert not tick(5)
+    if fault == "second":
+        voice.update([endpoint(3, "", 510)])
+    if fault in ("identical_refresh", "changed_refresh"):
+        # Newly received OCR has not entered the current frame's state yet.
+        refresh = [dict(r) for r in rows]
+        if fault == "changed_refresh":
+            refresh[1]["text"] = "layout compact"
+        edits.submit_text(SimpleNamespace(stream="capture", epoch=1, seq=5, ms=500), refresh, accepted)
+    result = tick(6)
+    if fault in ("none", "identical_refresh"):
+        assert result["action"] == "confirm" and result["uid"] == 1
+        edits.receipt(result)
+    else:
+        assert not result
+    assert not tick(7)
+    voice.update([endpoint(4, "Make the layout compact", 710)])
+    d["paragraphs"][0]["text"] = "Make the layout compact"
+    assert not tick(8) and tick(9)["uid"] == 4

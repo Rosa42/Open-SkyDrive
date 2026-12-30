@@ -24,6 +24,7 @@ class SpeechContext:
         self.discontinuities = 0
         self._history = deque(maxlen=3)
         self._pending = None
+        self._latest_final = None
         self._last_id = self._last_version = -1
         self._failed = False
         self.confirmed_before_onset = None
@@ -44,6 +45,11 @@ class SpeechContext:
         return self._pending is None and not self._failed
 
     @property
+    def latest_final(self) -> Utterance | None:
+        """The current sealed endpoint, including silence. History omits empty text."""
+        return self._latest_final
+
+    @property
     def onset_ms(self) -> float | None:
         if self._pending:
             return self._pending.onset_ms
@@ -60,6 +66,7 @@ class SpeechContext:
                 self.discontinuities += 1
                 self._history.clear()
                 self._pending = None
+                self._latest_final = None
                 self.confirmed_before_onset = completed = None
                 self._failed = kind == "error"
                 self._last_id = max(self._last_id, event.get("utterance_id", -1))
@@ -79,6 +86,7 @@ class SpeechContext:
                 onset = None
             item = Utterance(uid, event.get("text", "").strip(), onset, end, kind == "final")
             previous = self._pending
+            self._latest_final = item if item.final else None
             self.confirmed_before_onset = None
             if item.final:
                 self._pending = None

@@ -157,6 +157,21 @@ class TestContext(unittest.TestCase):
         s.update([self.event(1, 6, "partial", "late")])
         self.assertEqual((s.text, s.ready), (["b"], True))
 
+    def test_latest_final_preserves_an_empty_endpoint_without_altering_history(self):
+        s = SpeechContext()
+        self.assertIsNone(s.latest_final)
+        s.update([self.event(1, 1, "final", "earlier"), self.event(2, 1, "final", "  ")])
+        self.assertEqual((s.latest_final.id, s.latest_final.text, s.latest_final.end_ms), (2, "", 201))
+        self.assertEqual((s.ready, s.text, s.onset_ms), (True, ["earlier"], 100))
+        s.update([self.event(2, 2, "final", "late")])
+        self.assertFalse(s.latest_final.text)
+        s.update([self.event(3, 1, "onset")])
+        self.assertIsNone(s.latest_final)
+        s.update([self.event(3, 2, "final", "present")])
+        self.assertEqual(s.latest_final, s.sentences[-1])
+        s.update([{"kind": "gap"}])
+        self.assertIsNone(s.latest_final)
+
     def test_bounded_history_gap_and_terminal_error(self):
         s = SpeechContext()
         s.update([self.event(i, 1, "final", str(i)) for i in range(1, 6)])

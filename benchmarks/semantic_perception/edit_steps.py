@@ -254,8 +254,11 @@ class Edits:
         self.wait_reason = None
         self.drag_proof = self.preview = None
         self.readings = None
+        self.prior_readings = None
+        self.blank = None
 
     def submit_text(self, sample, rows, accepted):
+        self.prior_readings = self.readings
         self.readings = None
         if rows and len(rows) == accepted and all(r.get("text") and placement._box(r.get("box")) for r in rows):
             self.readings = sample.stream, sample.epoch, sample.seq, sample.ms, rows
@@ -336,9 +339,52 @@ class Edits:
             min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i]) for i in (0, 1)
         )
 
+    def _after_blank(self, proposal, layout, state, sentence, packet):
+        """A silent endpoint can only verify an already sent edit, never initiate one."""
+        if proposal["action"] != "confirm" or not packet or not self.pending:
+            return False
+        _, first, after = self.blank
+        _, _, seq, ms, _ = packet
+        if not (first < seq and after < ms):
+            return False
+        verified = edit_intent.regroup(layout, state, packet, sentence.text, readback=True)
+        if verified is layout or _request(verified, sentence.text) != proposal["request"]:
+            return False
+        # Verify the control captions and the instruction in one complete sample.
+        # Selection, position and numeric changes also have to pass _readback.
+        binding = proposal["binding"]
+        controls = [_unique(layout["controls"], self.plan["confirm"])]
+        if binding["kind"] == "selection":
+            controls.append(_unique(layout["controls"], proposal["option"]))
+        if any(not c or not c.get("text_ids") for c in controls):
+            return False
+        ids = {i for c in controls for i in c["text_ids"]}
+        objects = {o["id"]: o for o in state["objects"] if "id" in o}
+        if binding["kind"] == "level" or binding.get("inspector"):
+            meters = [o for o in objects.values() if placement._RATIO.search((o.get("text") or "").strip())]
+            if len(meters) != 1:
+                return False
+            ids.add(meters[0]["id"])
+        if binding["kind"] == "placement" and objects.get(binding["id"], {}).get("text"):
+            ids.add(binding["id"])
+        return all(
+            i in objects
+            and objects[i].get("status") in ("tracked", "observed")
+            and objects[i].get("text")
+            and objects[i].get("evidence", {}).get("text") == {"seq": seq, "ms": ms}
+            for i in ids
+        )
+
     def observe(self, image, state, speech):
+        prior, self.prior_readings = self.prior_readings, None
         messages = [o["text"] for o in state["objects"] if o.get("text")]
         sentence = speech.sentences[-1] if speech.sentences else None
+        endpoint = getattr(speech, "latest_final", None)
+        blank = endpoint is not None and not endpoint.text
+        if blank and (not self.blank or endpoint.id != self.blank[0]):
+            self.blank = endpoint.id, state["seq"], max(endpoint.end_ms, state["ms"])
+        elif not blank:
+            self.blank = None
         source = state.get("stream"), state.get("epoch")
         discontinuity = self.source is not None and (self.source != source or state.get("reset"))
         self.source = source
@@ -346,7 +392,7 @@ class Edits:
             self._invalidate()
             if sentence:
                 self.done.add(sentence.id)
-        if self._control(messages, sentence, speech):
+        if self._control(messages, None if blank else sentence, speech):
             return self._wait(state, "reacquire_after_handback")
         if self.paused:
             return self._wait(state, "other_participant")
@@ -354,13 +400,16 @@ class Edits:
             return self._wait(state, "discontinuity")
         if not speech.ready or not sentence or not sentence.final:
             return self._wait(state, "await_final")
+        if blank and (not self.pending or self.pending["uid"] != sentence.id):
+            return self._wait(state, "await_next_request")
         if not 0 <= state["ms"] - sentence.end_ms <= 25000:
             return self._wait(state, "expired_request")
         state = edit_view(state)
         proposal = None
         final = self.plan.get("finish")
         if (
-            final
+            not blank
+            and final
             and self.confirmed
             and any(edit_intent.completed(s) for s in messages)
             and sentence.id not in self.finished
@@ -414,6 +463,16 @@ class Edits:
             return self._wait(state, "unresolved_target_or_state")
         if not self._readback(proposal, image, state):
             return self._wait(state, "await_readback")
+        if blank and not self._after_blank(proposal, layout, state, sentence, self.readings):
+            # annotate() runs after feed(). Its packet first appears in the
+            # next state. Never bridge a partial or conflicting new reading.
+            if not (
+                edit_intent.same_readings(prior, self.readings)
+                and self.readings[2] < state["seq"]
+                and self.readings[3] <= state["ms"]
+                and self._after_blank(proposal, layout, state, sentence, prior)
+            ):
+                return self._wait(state, "await_fresh_readback")
         if _sent_key(proposal) in self.sent:
             return self._wait(state, "already_dispatched")
         key = tuple(proposal[k] for k in ("uid", "request", "option", "action", "label", "target")) + (

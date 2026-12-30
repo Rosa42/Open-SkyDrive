@@ -64,7 +64,7 @@ def request(layout, utterance):
     return matches[0] if len(matches) == 1 else None
 
 
-def regroup(layout, state, packet, utterance):
+def regroup(layout, state, packet, utterance, *, readback=False):
     """Recover a multi-line instruction from one verified set of OCR crops.
 
     Tracking rectangles and UI outlines may split text at different places.
@@ -86,7 +86,7 @@ def regroup(layout, state, packet, utterance):
     if not wanted:
         return layout
     group = next(g for g in groups if _latest(g["text"]) == wanted)
-    if group["region"] is None or not 2 <= len(group["text_ids"]) <= 6:
+    if group["region"] is None or not (1 if readback else 2) <= len(group["text_ids"]) <= 6:
         return layout
     ids = set()
     for i in group["text_ids"]:
@@ -106,6 +106,12 @@ def regroup(layout, state, packet, utterance):
     if any(c.get("group") is not None and ids.intersection(c.get("text_ids", ())) for c in layout["controls"]):
         return layout
     bounds = layout["regions"][group["region"]]
+    if readback:
+        for i, row in enumerate(rows):
+            if i in group["text_ids"] or not _intersection(bounds, row["box"]):
+                continue
+            if _intersection(group["box"], row["box"]) or not _latest(row["text"]) or _REPAIR.search(row["text"]):
+                return layout
     for obj in state["objects"]:
         text = obj.get("text")
         if not text or obj.get("id") in ids or not _intersection(bounds, obj["box"]):
@@ -121,3 +127,23 @@ def regroup(layout, state, packet, utterance):
         else:
             keep.append(p)
     return dict(layout, paragraphs=[*keep, dict(group, text_ids=sorted(ids))])
+
+
+def same_readings(earlier, later):
+    """Bridge only the one-frame annotation lag when every reading still agrees."""
+    from freefall.perception.controls import _iou
+
+    if not earlier or not later or earlier[:2] != later[:2] or not (earlier[2] < later[2] and earlier[3] < later[3]):
+        return False
+    first, second = earlier[4], later[4]
+    if len(first) != len(second):
+        return False
+    seen = set()
+    for row in first:
+        matches = [
+            i for i, new in enumerate(second) if new["text"] == row["text"] and _iou(new["box"], row["box"]) >= 0.7
+        ]
+        if len(matches) != 1 or matches[0] in seen:
+            return False
+        seen.add(matches[0])
+    return True
