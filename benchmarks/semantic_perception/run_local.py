@@ -232,6 +232,8 @@ def run(args, task, folder, models):
                                 transport.held = None
                         if audio:
                             summary.update(audio_packets=audio.packets, active_packets=audio.active_packets)
+                    if controller.sounds:
+                        summary["acoustic_counts"] = controller.sounds.stream.counts()
                     if getattr(host, "finished", False):
                         result = host.save_result(folder)
                         summary.update(

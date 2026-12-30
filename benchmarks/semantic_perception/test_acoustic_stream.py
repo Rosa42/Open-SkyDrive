@@ -40,6 +40,45 @@ def waiting(*, jitter=False):
     return stream, samples
 
 
+def test_diagnostics_only_expose_counts_and_preserve_rejected_windows():
+    stream = AcousticStream(complete=True)
+    stream.phase("learn", 1000)
+    samples = noise()
+    packets(stream, samples, 1000)
+    stream.phase("search", 1640)
+    packets(stream, samples, 1640)
+    assert stream.poll(2280)
+    counts = stream.counts()
+    assert counts["references"] == counts["armed"] == 1
+    assert 0 < counts["coherent"] <= counts["eligible"] <= counts["similar"] <= counts["compared"]
+    assert counts["clock_verified"] > 0
+    counts.clear()
+    stream.feed(2280, 1, samples[:160].tobytes(), False)
+    assert not stream.poll(2300)
+    stream.phase("learn", 2400)
+    packets(stream, np.zeros_like(samples), 2400)
+    stream.phase("search", 3040)
+    result = stream.counts()
+    assert result["references"] == 2 and result["armed"] == 1
+    assert result["capture_gap"] == 1 and result["invalid_reference"] == 1
+    assert set(result) <= {
+        "references",
+        "armed",
+        "capture_gap",
+        "invalid_reference",
+        "clock_mismatch",
+        "compared",
+        "similar",
+        "eligible",
+        "coherent",
+        "clock_verified",
+        "stale",
+        "dropped",
+    }
+    assert all(type(v) is int for v in result.values())
+    json.dumps(result)
+
+
 def test_capture_boundaries_and_jitter_allow_a_live_match():
     stream, samples = waiting(jitter=True)
     assert stream.poll(1640) is None

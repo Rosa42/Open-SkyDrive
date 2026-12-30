@@ -136,6 +136,7 @@ class SoundMatch:
         self.reset()
 
     def reset(self):
+        self._counts = dict(compared=0, similar=0, eligible=0, coherent=0)
         self._mode = "idle"
         self._last = None
         self._begin = None
@@ -144,6 +145,10 @@ class SoundMatch:
         self._lengths = self._indexes = None
         self._window = self._times = None
         self._clear_pending()
+
+    def counts(self):
+        """Aggregate window counts only. No signal or time series."""
+        return self._counts.copy()
 
     def _clear_pending(self):
         self._sum = np.zeros(len(self._widths), np.float64)
@@ -239,8 +244,12 @@ class SoundMatch:
         rows = self._window[stop + self._indexes[valid]]
         similarity, confidence = _similarity(self._template, rows)
         accepted = (similarity >= self._threshold) & (confidence >= 0.4)
+        self._counts["compared"] += len(rows)
+        self._counts["similar"] += int(np.count_nonzero(similarity >= min(0.80, self._threshold)))
+        self._counts["eligible"] += int(np.count_nonzero(accepted))
         if self._complete and accepted.any():
             accepted[accepted] = _consistent(self._template, rows[accepted])
+        self._counts["coherent"] += int(np.count_nonzero(accepted))
         j = int(np.argmax(confidence + accepted))
         score = float(similarity[j])
         certainty = float(confidence[j])

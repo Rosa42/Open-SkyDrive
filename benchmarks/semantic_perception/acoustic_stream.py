@@ -6,7 +6,7 @@ boundaries and a short-lived decision. It has no audio capture or export path.
 
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 from math import ceil, floor, isfinite
 from threading import Lock
 
@@ -41,9 +41,18 @@ class AcousticStream:
         # Keep clock watermarks across resets so stale worker and foreground
         # data cannot open a second observation of an earlier interval.
         self._last_phase = self._last_poll = self._consumed = -1.0
+        self._counts = Counter()
         self._clear()
 
+    def counts(self):
+        """Detached totals for this stream, without event timing or content."""
+        with self._lock:
+            total = self._counts.copy()
+            total.update(self._matcher.counts())
+            return dict(total)
+
     def _clear(self):
+        self._counts.update(self._matcher.counts())
         self._matcher.reset()
         self._mode = "reset"
         self._begin = self._switch = None
@@ -75,6 +84,7 @@ class AcousticStream:
                     return
                 self._mode = mode
                 self._begin = float(ms)
+                self._counts["references"] += 1
                 return
             if (
                 self._mode != "learn"
@@ -94,12 +104,15 @@ class AcousticStream:
             self._cursor is None
             or self._switch - self._learn_end > self._JITTER + self._step
             or abs(self._learn_end - self._cursor) > 2 * self._JITTER + self._step
-            or not (
-                self._matcher.end(self._cursor, isolated=True) if self._isolated else self._matcher.end(self._cursor)
-            )
         ):
+            self._counts["clock_mismatch"] += 1
             self._clear()
             return
+        if not (self._matcher.end(self._cursor, isolated=True) if self._isolated else self._matcher.end(self._cursor)):
+            self._counts["invalid_reference"] += 1
+            self._clear()
+            return
+        self._counts["armed"] += 1
         self._ready = True
         self._history_ms = 1.2 * (self._switch - self._begin) + 100
 
@@ -133,6 +146,7 @@ class AcousticStream:
                 observed = hi - lo
                 expected = report["end_ms"] - report["start_ms"]
                 if self._switch <= lo < hi and abs(observed - expected) <= 2 * self._JITTER + self._step:
+                    self._counts["clock_verified"] += 1
                     self._latest = dict(
                         matched=True,
                         confidence=report["confidence"],
@@ -170,11 +184,13 @@ class AcousticStream:
             if self._last_qpc is None and end <= self._begin:
                 return
             if dropped or flags & 1:
+                self._counts["dropped" if dropped else "capture_gap"] += 1
                 self._clear()
                 return
             if self._last_qpc is not None and (
                 t <= self._last_qpc or end <= self._last_end or abs(t - self._last_end) > self._JITTER
             ):
+                self._counts["clock_mismatch"] += 1
                 self._clear()
                 return
             self._last_qpc, self._last_end = t, end
@@ -205,6 +221,7 @@ class AcousticStream:
                 return None
             age = ms - self._latest["end_ms"]
             if age > self._hold:
+                self._counts["stale"] += 1
                 self._latest = None
                 return None
             return self._latest.copy() if age >= 0 else None
