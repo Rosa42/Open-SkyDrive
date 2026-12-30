@@ -105,7 +105,7 @@ def count_reading(instructions, clause):
     """Generate a competing ASR hypothesis, without changing the transcript."""
     match = re.fullmatch(
         r"(?:(?:please|go|step|move|skip|look|jump)\s+)*(back(?:wards?)?|forward(?:s)?|ahead)\s+"
-        r"(to|for|ate)\s+([a-z]+)s(?:[,.!]\s*(?:please )?(?:select|save|keep|pick|choose|use) "
+        r"(to|for|ate)\s+([a-z]+)s(?:(?:[,.!]\s*|\s+)(?:please )?(?:select|save|keep|pick|choose|use) "
         r"(?:that|this|it)(?: one)?(?: for me)?)?[.!]?",
         clause.strip(),
         re.I,
