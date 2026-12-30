@@ -7,6 +7,7 @@ No pointer target, model choice or image is retained.
 
 from dataclasses import dataclass
 from hashlib import sha256
+from collections import Counter
 
 
 def _identity(state, speech):
@@ -84,6 +85,48 @@ class Panel:
     fingerprint: tuple
     first: tuple | None = None
     last: tuple | None = None
+    fragment_seen: bool = False
+
+    def delivery(self, state, sample, accepted, rows):
+        """A current OCR receipt may be checked before the next frame.
+
+        Account for every line inside the frozen region, including a
+        rejected line or competing transcript on the same track. This view
+        is only for check(), never for selection or execution.
+        """
+        if (
+            not accepted
+            or (sample.stream, sample.epoch) != (state["stream"], state["epoch"])
+            or not self.seq < sample.seq <= state["seq"]
+            or not self.ms < sample.ms <= state["ms"] <= sample.ms + 1200
+        ):
+            return None
+        stamp = dict(seq=sample.seq, ms=sample.ms)
+        if any(o.get("evidence", {}).get("text") != stamp for o in accepted):
+            return None
+
+        def lines(items):
+            result = Counter()
+            for row in items:
+                if not row.get("text") or len(row.get("box", ())) != 4:
+                    return None
+                x, y, r, b = row["box"]
+                cx, cy = (x + r) / 2, (y + b) / 2
+                l, t, u, v = self.box
+                if l <= cx < u and t <= cy < v:
+                    cell = next(
+                        (rect for rect, *_ in self.register if rect[0] <= cx < rect[2] and rect[1] <= cy < rect[3]),
+                        None,
+                    )
+                    if not cell:
+                        return None
+                    result[cell, " ".join(row["text"].split())] += 1
+            return result
+
+        current = lines(accepted)
+        if current and current == lines(rows):
+            return dict(state, objects=list(accepted))
+        return None
 
     def unchanged(self, image, state, speech):
         return (
@@ -120,6 +163,24 @@ class Panel:
         ):
             return "stale"
         self.last = state["seq"], state["ms"]
+        if (
+            grid.get("reason") == "unclassified"
+            and grid.get("partial") is True
+            and not fields
+            and not any(grid.get(k) for k in ("header_cols", "header_rows", "body_box", "ambiguous"))
+        ):
+            # An unclassified fragment has no indexed geometry. The original
+            # pixels are still identical. Allow one missed observation only,
+            # and require two entirely new full reads after it.
+            names = {box: text for box, text, _, _ in self.register}
+            if self.fragment_seen or any(
+                c["text"] and tuple(c["box"]) in names and names[tuple(c["box"])] != c["text"]
+                for c in grid.get("cells", ())
+            ):
+                return "stale"
+            self.first = None
+            self.fragment_seen = True
+            return "wait"
         if grid.get("box") and tuple(grid["box"]) != self.box:
             return "stale"
         if grid.get("cells") and grid.get("header_cols"):

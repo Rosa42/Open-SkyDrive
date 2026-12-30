@@ -373,6 +373,7 @@ class Controller:
         self.alignment = None
         self.sounds = None
         self.fields = None
+        self.direct_form = None
         self.field_choices = {}
         self.readback_scans = 0
         self.analogies = None
@@ -541,6 +542,9 @@ class Controller:
                 self.paths = connectors.Paths(connection, self.log)
 
     def _fields(self, image, state, measurement):
+        delivery, self.direct_form = self.direct_form, None
+        if delivery and delivery[0] is state and self.fields.paused_panel is delivery[1]:
+            state = delivery[2]
         item = self.fields.observe(image, state, self.speech, self.workers, measurement)
         early = item is None
         if early:
@@ -1037,6 +1041,7 @@ class Controller:
         return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
 
     def _read(self, image, state):
+        self.direct_form = None
         for k, fn in self.readers.items():
             if k in self.jobs:
                 fut, sample = self.jobs[k]
@@ -1047,6 +1052,10 @@ class Controller:
                 n = self.stream.annotate(sample, rows, kind=k)
                 if self.signal_actions and k == "text" and n:
                     self.signal_actions.submit_text(state, sample, self.stream.accepted_text(sample), rows)
+                if k == "text" and n and (panel := getattr(self.fields, "paused_panel", None)):
+                    view = panel.delivery(state, sample, self.stream.accepted_text(sample), rows)
+                    if view:
+                        self.direct_form = state, panel, view
                 if self.edits and k == "text":
                     self.edits.submit_text(sample, rows, n)
                 if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):

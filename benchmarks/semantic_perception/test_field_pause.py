@@ -219,6 +219,73 @@ def test_stale_and_mixed_readings_do_not_verify_a_table():
     assert s.tick(15)["kind"] == "assign"
 
 
+@pytest.mark.parametrize("fault", ["none", "different_grid", "header", "conflict", "pixels", "second"])
+def test_single_unclassified_fragment_cannot_supply_a_read_or_contradict_the_register(fault):
+    s = Study()
+    s.interrupt()
+    piece = dict(
+        reason="observed" if fault == "different_grid" else "unclassified",
+        ambiguous=False,
+        partial=True,
+        box=[0, 0, 120, 60],
+        body_box=None,
+        header_rows=[0] if fault == "header" else [],
+        header_cols=[],
+        cells=[dict(text="15" if fault == "conflict" else "", box=[72, 36, 108, 72])],
+    )
+    if fault == "pixels":
+        s.image[13, 15] += 1
+    with patch.object(tx, "analyze_table", return_value=piece):
+        for seq in [8, 9] if fault == "second" else [8]:
+            state = dict(
+                seq=seq,
+                ms=seq * 200,
+                stream="screen",
+                epoch=1,
+                reset=None,
+                phase="quiet",
+                height=140,
+                width=130,
+                objects=[],
+            )
+            assert s.form.observe(s.image, state, s.voice, None) is None
+    if fault == "none":
+        assert s.form.paused_panel and not s.form.paused_panel.first
+        assert not s.tick(9) and not s.tick(10) and not s.tick(11)
+        assert s.tick(12)["value"] == "25"
+    else:
+        assert not s.form.targets
+
+
+@pytest.mark.parametrize("fault", ["none", "missing", "rewritten", "old", "duplicate", "epoch", "moved"])
+def test_same_tick_panel_view_is_detached_and_covers_every_in_panel_reading(fault):
+    s = Study()
+    s.interrupt()
+    sample = SimpleNamespace(stream="screen", epoch=1, seq=8, ms=1600)
+    state = dict(stream="screen", epoch=1, seq=9, ms=1800, objects=[])
+    _, accepted = panel(8, 8)
+    rows = [dict(text=o["text"], box=o["box"]) for o in accepted]
+    rows.append(dict(text="unrelated", box=[2, 118, 77, 138]))
+    if fault == "missing":
+        accepted.pop()
+    elif fault == "rewritten":
+        accepted[1]["text"] = "Area"
+    elif fault == "old":
+        accepted[0]["evidence"]["text"]["seq"] = 7
+    elif fault == "duplicate":
+        rows.append(rows[1])
+    elif fault == "epoch":
+        sample.epoch = 0
+    elif fault == "moved":
+        accepted[-1]["box"] = accepted[0]["box"]
+    view = s.form.paused_panel.delivery(state, sample, accepted, rows)
+    assert not state["objects"] and not s.form.paused_panel.first
+    if fault == "none":
+        assert view and view["objects"] == accepted
+    else:
+        assert view is None
+
+
 @pytest.mark.parametrize("invalid", [False, True])
 def test_reparse_unresolved_speech_in_order_without_reusing_old_future(invalid):
     s = Study()
