@@ -51,6 +51,113 @@ def _anchor(box, objects):
     return min(containers, key=_area, default=box)
 
 
+@dataclass(frozen=True)
+class _Meter:
+    """A single solid strip measured in the text's local coordinates."""
+
+    ms: float
+    vertical: bool
+    offset: float
+    width: int
+    start: float
+    end: float
+
+    @property
+    def length(self):
+        return self.end - self.start
+
+    def aligned(self, other):
+        return (
+            self.vertical == other.vertical
+            and abs(self.offset - other.offset) <= max(2, self.width / 2)
+            and abs(self.width - other.width) <= max(1, self.width / 3)
+        )
+
+
+def _meter(image, box, ms, prior=None):
+    """Look beside the text, on either axis and with either contrast polarity."""
+    x, y, r, b = box
+    w, h = r - x, b - y
+    cx, cy = (x + r) / 2, (y + b) / 2
+    radius = round(max(w, h) * 1.4)
+    left, top = max(0, int(cx) - radius), max(0, int(cy) - radius)
+    crop = image[top : int(cy) + radius, left : int(cx) + radius]
+    background = tuple(float(v) for v in np.median(image[y:b, x:r], axis=(0, 1)))
+    delta = cv.absdiff(crop, background)
+    contrast = cv.max(cv.max(delta[:, :, 0], delta[:, :, 1]), delta[:, :, 2])
+    _, mask = cv.threshold(contrast, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
+    _, _, stats, _ = cv.connectedComponentsWithStats(mask)
+    found = []
+    for u, v, a, d, area in stats[1:].tolist():
+        if not (u > 0 and v > 0 and u + a < crop.shape[1] and v + d < crop.shape[0]):
+            continue
+        if min(a, d) < 2 or area < 0.8 * a * d:
+            continue
+        # A shrinking strip can end in a stub shorter than its thickness.
+        # Only a previously established strip at this same site can orient it.
+        vertical = d > a
+        if prior and min(a, d) <= prior.width and max(a, d) < 2 * prior.width:
+            vertical = prior.vertical
+        length, width = (d, a) if vertical else (a, d)
+        if width > 0.5 * min(w, h):
+            continue
+        dx, dy = u + left - cx, v + top - cy
+        start, cross, normal = (dy, dx, w) if vertical else (dx, dy, h)
+        offset = cross + width / 2
+        if not 0 <= abs(offset) - (normal + width) / 2 <= 1.5 * min(w, h):
+            continue
+        if np.max(contrast[v : v + d, u : u + a]) < 24:
+            continue
+        strip = _Meter(ms, vertical, offset, width, start, start + length)
+        if length >= 2 * width or (prior and prior.aligned(strip)):
+            found.append(strip)
+    return found[0] if len(found) == 1 else None
+
+
+def _reflow(previous, local, meters, history, ms):
+    """Only explain shifted survivors if all remaining losses were near exhaustion."""
+    # Existing stationary matches retain priority. Do not resolve overlapping claims here.
+    occupied = [i for ids in local.values() for i in ids]
+    if any(len(ids) > 1 for ids in local.values()) or len(occupied) != len(set(occupied)):
+        return {}
+    moving = {j: meters[j] for j, ids in local.items() if not ids}
+    if not moving or None in moving.values():
+        return {}
+    candidates = {j: [] for j in moving}
+    for i in previous.keys() - set(occupied):
+        if len(history.get(i, ())) != 2:
+            return {}
+        a, b = history[i]
+        delta = a.length - b.length
+        tolerance = max(2, b.width / 2)
+        if not a.aligned(b) or delta <= 2 * tolerance:
+            return {}
+        fixed = [end for end in ("start", "end") if abs(getattr(a, end) - getattr(b, end)) <= tolerance]
+        if len(fixed) != 1:
+            return {}
+        step = delta * (ms - b.ms) / (b.ms - a.ms)
+        expected = b.length - step
+        error = max(2 * tolerance, step * 0.35)
+        matches = [
+            j
+            for j, c in moving.items()
+            if b.aligned(c)
+            and abs(getattr(b, fixed[0]) - getattr(c, fixed[0])) <= tolerance
+            and b.length - c.length > tolerance
+            and abs(c.length - expected) <= error
+        ]
+        if expected <= error:
+            # Quantization alone cannot prove expiry. A strip still compatible
+            # with a visible reading must also block attribution to its peer.
+            if matches or b.length > 2 * step:
+                return {}
+            continue
+        if len(matches) != 1:
+            return {}
+        candidates[matches[0]].append(i)
+    return {j: ids[0] for j, ids in candidates.items()} if all(len(ids) == 1 for ids in candidates.values()) else {}
+
+
 @dataclass
 class _Example:
     text: str
@@ -113,6 +220,7 @@ class VisualSignals:
         self._serial = 0
         self._examples = {}
         self._active = {}
+        self._meters = {}
         self._floor_seq = self._floor_ms = 0
         self._stream = self._seq = self._ms = None
 
@@ -206,6 +314,7 @@ class VisualSignals:
         )
         self._stream, self._seq, self._ms = stream, seq, ms
         old, self._active = self._active, {}
+        history, self._meters = self._meters, {}
         if gap:
             self._examples.clear()
             self._floor_seq, self._floor_ms = seq, ms
@@ -218,9 +327,26 @@ class VisualSignals:
             ]
             gray = cv.cvtColor(image, cv.COLOR_BGR2GRAY)
             hits = self._detect(gray, objects, state)
-            for text, box, evidence in hits:
+            meters, rebound = {}, {}
+            for text in {value for value, _, _ in hits}:
+                phrase = self.phrases[text][1]
+                previous = {i: row["box"] for i, row in old.items() if row["phrase"] == phrase}
+                group = {j: rect for j, (value, rect, _) in enumerate(hits) if value == text}
+                if max(len(previous), len(group)) < 2:
+                    continue
+                local = {
+                    j: [i for i, old_rect in previous.items() if _same(old_rect, rect)] for j, rect in group.items()
+                }
+                for j, adjacent in local.items():
+                    track = history.get(adjacent[0]) if len(adjacent) == 1 else None
+                    meters[j] = _meter(image, group[j], ms, track[-1] if track else None)
+                if len(previous) > len(group):
+                    rebound.update(_reflow(previous, local, meters, history, ms))
+            for j, (text, box, evidence) in enumerate(hits):
                 phase, phrase = self.phrases[text]
                 matches = [i for i, row in old.items() if row["phrase"] == phrase and _same(row["box"], box)]
+                if not matches and j in rebound:
+                    matches = [rebound[j]]
                 if len(matches) == 1:
                     ident = matches[0]
                     prior = old.pop(ident)
@@ -228,6 +354,8 @@ class VisualSignals:
                     self._serial += 1
                     ident = self._serial
                     prior = None
+                if meters.get(j) is not None:
+                    self._meters[ident] = (*history.get(ident, ())[-1:], meters[j])
                 # Preserve a predecessor only for an unambiguous local switch.
                 predecessors = [
                     i

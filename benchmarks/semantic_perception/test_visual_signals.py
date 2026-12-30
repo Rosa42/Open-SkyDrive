@@ -33,6 +33,137 @@ def active(rows):
     return [row for row in rows if row["event"] != "disappeared"]
 
 
+def metered(seq, lengths, *, vertical=False, reverse=False, extra=False, **attrs):
+    sites = {1: [(290, 105)], 2: [(72, 232), (478, 190)], 3: [(72, 232), (478, 190), (750, 211)]}
+    labels = [("Prompt", *point) for point in sites[len(lengths)]]
+    image = scene(*labels, shape=(405, 940))
+    for (_, x, y), size in zip(labels, lengths):
+        if not size:
+            continue
+        for distance in [8, 24] if extra else [8]:
+            start = (y + 17 if vertical else x + 48) + (75 - size if reverse else -75)
+            if vertical:
+                image[start : start + size, x - distance - 5 : x - distance] = (213, 106, 23)
+            else:
+                image[y + 34 + distance : y + 39 + distance, start : start + size] = (38, 190, 213)
+    return (255 - image if reverse else image), packet(seq, *labels, **attrs)
+
+
+@pytest.mark.parametrize("vertical,reverse,survivor", [(False, False, 1), (True, True, 0), (True, False, 1)])
+def test_only_the_exhausted_cue_ends_on_asymmetric_reflow(vertical, reverse, survivor):
+    tracker = VisualSignals("Prompt")
+    options = dict(vertical=vertical, reverse=reverse)
+    # Different rates. The last sampling interval is twice as long as the first.
+    order = 1 if survivor else -1
+    first = tracker.update(*metered(1, (36, 132)[::order], **options))
+    old = first[survivor]["id"]
+    assert tracker.consume(old)
+    tracker.update(*metered(2, (20, 110)[::order], **options))
+    image, state = metered(3, (66,), ms=200, **options)
+    state["objects"].clear()  # Verify the new site directly from the learned pixels.
+    rows = tracker.update(image, state)
+    assert [(r["id"], r["event"]) for r in rows] == [(old, "continued"), (first[1 - survivor]["id"], "disappeared")]
+    assert rows[0]["first_ms"] == 50 and rows[0]["consumed"] and not tracker.consume(old)
+    assert rows[0]["evidence"]["source"] == "template" and rows[0]["evidence"]["ms"] == 100
+
+
+def test_reflow_preserves_unrelated_occupied_site():
+    tracker = VisualSignals("Prompt")
+    start = tracker.update(*metered(1, (92, 36, 125)))
+    tracker.update(*metered(2, (82, 17, 105)))
+    image, state = metered(3, (72, 85))
+    # Keep the first and move the last to a new site.
+    shifted, packet3 = metered(3, (85,))
+    image[:, 380:] = 18
+    image[:180, 180:380] = shifted[:180, 180:380]
+    state["objects"][1]["box"] = packet3["objects"][0]["box"]
+    rows = tracker.update(image, state)
+    assert [r["id"] for r in active(rows)] == [start[0]["id"], start[2]["id"]]
+    assert [r["id"] for r in rows if r["event"] == "disappeared"] == [start[1]["id"]]
+
+
+@pytest.mark.parametrize("vertical,reverse", [(True, False), (False, True)])
+def test_a_short_residual_must_use_the_previous_strip_axis(vertical, reverse):
+    tracker = VisualSignals("Prompt")
+    frames = [(23, 125), (3, 105), (85,)]
+    for seq, sizes in enumerate(frames, 1):
+        rows = tracker.update(*metered(seq, sizes, vertical=vertical, reverse=reverse))
+    assert [(r["id"], r["event"]) for r in rows] == [(2, "continued"), (1, "disappeared")]
+
+
+def test_residual_cannot_move_away_from_the_established_edge():
+    tracker = VisualSignals("Prompt")
+    tracker.update(*metered(1, (23, 125)))
+    image, state = metered(2, (3, 105))
+    image[270:, :260] = np.roll(image[270:, :260], 14, axis=1)
+    tracker.update(image, state)
+    rows = tracker.update(*metered(3, (85,)))
+    assert [r["event"] for r in rows] == ["appeared", "disappeared", "disappeared"]
+
+
+def test_reflow_must_not_bridge_a_stream_reset():
+    tracker = VisualSignals("Prompt")
+    tracker.update(*metered(1, (36, 125)))
+    tracker.update(*metered(2, (17, 105)))
+    rows = tracker.update(*metered(3, (85,), reset="time_gap"))
+    assert len(rows) == 2 and all(r["reason"] == "reset" for r in rows)
+    assert tracker.update(*metered(4, (65,)))[0]["event"] == "appeared"
+
+
+@pytest.mark.parametrize(
+    "first,second,third,options",
+    [
+        ((125, 125), (105, 105), (85,), {}),  # two identical predictions
+        ((112, 67), (64, 49), (31,), {}),  # near exhaustion, but either trajectory could still match
+        ((96, 125), (81, 105), (85,), {}),  # unexplained disappearance
+        ((36, 125), (17, 105), (105,), {}),  # stationary
+        ((36, 125), (17, 105), (133,), {}),  # restart
+        ((36, 125), (17, 105), (55,), {}),  # wrong rate
+        ((36, 125), (17, 105), (85,), {"reverse": True}),
+        ((36, 125), (17, 105), (85,), {"vertical": True}),
+        ((36, 125), (17, 105), (85,), {"extra": True}),
+        ((36, 125), (17, 105), (0,), {}),
+        ((0, 125), (17, 105), (85,), {}),
+        ((36, 0), (17, 105), (85,), {}),
+    ],
+)
+def test_reflow_does_not_guess_from_partial_or_conflicting_evidence(first, second, third, options):
+    tracker = VisualSignals("Prompt")
+    tracker.update(*metered(1, first))
+    tracker.update(*metered(2, second))
+    rows = tracker.update(*metered(3, third, **options))
+    assert [r["event"] for r in rows] == ["appeared", "disappeared", "disappeared"]
+
+
+def test_reflow_must_have_two_prior_observations_per_site():
+    tracker = VisualSignals("Prompt")
+    tracker.update(*metered(1, (17, 105)))
+    rows = tracker.update(*metered(2, (85,)))
+    assert [r["event"] for r in rows] == ["appeared", "disappeared", "disappeared"]
+
+
+@pytest.mark.parametrize("conflicting", [True, False])
+def test_report_at_reflow_can_only_teach_a_unique_departure(monkeypatch, conflicting):
+    if __package__:
+        from . import event_binding as binding
+    else:
+        import event_binding as binding
+
+    reports = []
+    observer = binding.EventBinding(dict(preparation="Wait", trigger="Prompt", allowed={}), lambda **kw: None)
+    monkeypatch.setattr(binding, "legend", lambda *_: {"note": ("u", [2, 1, 13, 16])})
+    monkeypatch.setattr(observer.bank, "update", lambda *args, **kw: {})
+    monkeypatch.setattr(observer.bank, "teach", lambda i, label: reports.append((i, label)))
+    observer.observe(*metered(1, (36, 125)))
+    observer.observe(*metered(2, (17, 105)))
+    image, state = metered(3, (85,), extra=conflicting)
+    state["objects"].append(
+        dict(id=8, box=[530, 50, 690, 75], text="Requested · Note", evidence=dict(text=dict(seq=3, ms=150)))
+    )
+    observer.observe(image, state)
+    assert reports == ([] if conflicting else [(1, "note")])
+
+
 def test_distinct_simultaneous_sites_continue_and_retire_independently():
     a, b, c = ("Prompt", 39, 40), ("Prompt", 431, 107), ("Before", 157, 63)
     image = scene(a, b, c)
