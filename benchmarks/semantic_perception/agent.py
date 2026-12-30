@@ -34,6 +34,7 @@ if __package__:
         audio_response,
         field_transfer,
         visual_alignment,
+        slot_actions,
     )
     from .acoustic_stream import AcousticStream
     from .background_speech import continuing_visual
@@ -55,6 +56,7 @@ else:
     import audio_response
     import field_transfer
     import visual_alignment
+    import slot_actions
     from acoustic_stream import AcousticStream
     from background_speech import continuing_visual
     from continuous_target import locate, occluded_request
@@ -366,6 +368,8 @@ class Controller:
         self.field_choices = {}
         self.analogies = None
         self.comparison_choices = {}
+        self.slots = None
+        self.slot_choices = {}
         self.cancelled = False
         self.last_voice = None
         self.decision_count = 0
@@ -463,6 +467,15 @@ class Controller:
         if comparisons:
             self.analogies = analogy.Analogies(comparisons, self.log)
             self.log(event="comparisons", plan=comparisons)
+        if self.reader:
+            try:
+                slots = slot_actions.extract(self.instructions)
+            except (ValueError, TimeoutError) as exc:
+                self.log(event="slot_error", error=type(exc).__name__)
+            else:
+                if slots:
+                    self.slots = slot_actions.Slots(slots, self.log)
+                    self.log(event="slot_plan", plan=slots)
         contact = contact_action.requirement(self.instructions)
         aim = visual_alignment.extract(self.instructions)
         if aim:
@@ -545,6 +558,36 @@ class Controller:
             row=item["row"],
             column=item["column"],
             instruction=item["voice"],
+        )
+
+    def _slots(self, image, state):
+        item = self.slots.observe(image, state)
+        if "slot" in self.jobs:
+            job, key = self.jobs["slot"]
+            if not job.done():
+                return None
+            self.jobs.pop("slot")
+            reply = job.result()
+            self._record("slot_choice", reply, key)
+            self.slot_choices[key] = reply
+        if not item or not self.speech.ready or now() > state["expires_ms"]:
+            return None
+        key = item["scope"]
+        if key not in self.slot_choices:
+            self.jobs["slot"] = self.workers.submit(slot_actions.choose, self.decider, self.slots.plan, item), key
+            return None
+        reply = self.slot_choices[key]
+        if reply["review"] or reply["selection"] != item["role"]:
+            return None
+        self.proposed = dict(slot=item, area=item["box"], grant=reply)
+        return dict(
+            op="click",
+            source="allocation",
+            role=item["role"],
+            member=item["member"],
+            cell=item["cell"],
+            version=key[0],
+            points=[center(item["box"])],
         )
 
     def _compare(self, image, state, pairs, report):
@@ -942,6 +985,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):
+                    self.slots.submit(sample, rows, self.workers)
                 self.log(
                     event=k,
                     seq=sample.seq,
@@ -981,6 +1026,8 @@ class Controller:
             self.alignment.sent.add(proposal["alignment"])
         if "comparison" in proposal:
             self.analogies.receipt(proposal["comparison"])
+        if "slot" in proposal:
+            self.slots.session.receipt(proposal["slot"], state)
         if "sound" in proposal:
             self.sounds.last_end = proposal["sound"]
         if "field" in proposal:
@@ -1032,6 +1079,7 @@ class Controller:
                 self.associations,
                 self.reference,
                 self.analogies,
+                self.slots,
             )
         ):
             self.visual_history.update(image, state)
@@ -1071,6 +1119,7 @@ class Controller:
             (self.signal_actions, self._event, ()),
             (self.associations, self._association, ()),
             (self.analogies, self._compare, (pairs, report)),
+            (self.slots, self._slots, ()),
             (self.fields, self._fields, (measurement,)),
         ]
         if (

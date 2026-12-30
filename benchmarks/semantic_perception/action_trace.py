@@ -15,6 +15,7 @@ _ROUTES = {
     "field": ("field_choice", "apply", "type"),
     "completed_form": ("field_choice", "apply", "click"),
     "comparison": ("comparison_choice", None, None),
+    "allocation": ("slot_choice", None, "click"),
     "symbol": ("association_choice", "select", "click"),
     "association": ("association_choice", "select", "click"),
     "visual_event": ("event_choice", "respond", "press"),
@@ -63,6 +64,11 @@ def validate(grant, command):
         _check(choice == required, "wrong_selection")
     if source in ("comparison", "edit"):
         _check(op in ("click", "drag") and choice == op, "wrong_operation")
+    if source == "allocation":
+        version, _, role, member, cell, (x, y, r, b) = scope
+        _check(choice == role == command["role"] and role in ("select", "assign", "confirm"), "wrong_slot_role")
+        _check((version, member, cell) == (command["version"], command["member"], command["cell"]), "wrong_slot")
+        _check([tuple(p) for p in command["points"]] == [((x + r) // 2, (y + b) // 2)], "wrong_slot_point")
     if source == "cue":
         _check(choice.isdecimal() and int(choice) < len(scope[0]), "invalid_cue_slot")
         _check(scope[0][int(choice)][1].casefold() == command["value"].casefold(), "wrong_key")
@@ -161,6 +167,8 @@ def verify(events, *, require_release=False):
                 mode = "release" if cmd["op"] == "release" else "continuation"
             else:
                 validate(grant, cmd)
+                if cmd.get("source") == "allocation":
+                    _check(grant["scope"][1] == row["epoch"], "wrong_slot_epoch")
                 mode = "standing" if grant["event"] in _STANDING else ("reused" if n in used else "first_use")
             pending, last_seq = row, seq
         if event in ("sent", "denied"):

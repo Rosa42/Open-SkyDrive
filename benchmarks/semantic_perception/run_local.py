@@ -300,6 +300,7 @@ def main():
         "freefall.perception.local_motion",
         "freefall.perception.reticles",
         "freefall.perception.viewports",
+        "freefall.perception.confirm_mark",
     )
     for name in modules:
         importlib.import_module(name)

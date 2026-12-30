@@ -1,0 +1,97 @@
+from types import SimpleNamespace
+
+import cv2 as cv
+import numpy as np
+import pytest
+
+if __package__:
+    from .slot_dispatch import Placement
+    from .test_slot_grid import form
+else:
+    from slot_dispatch import Placement
+    from test_slot_grid import form
+
+from freefall.perception.slot_grid import measure
+
+
+def sample(img, seq=1):
+    return SimpleNamespace(image=img, stream="view", epoch=2, seq=seq, ms=seq * 100)
+
+
+def state(frame, age=60, **extra):
+    return dict(stream="view", epoch=2, seq=frame.seq + 1, ms=frame.ms + age, **extra)
+
+
+def make():
+    image = form(3, 5)
+    frame = sample(image)
+    grid = measure(image)
+    axes = dict(
+        status="observed",
+        times=["04:00", "07:00", "10:00"],
+        time_axis="row",
+        tag_axis="col",
+        tag_boxes=grid["headers"]["col"],
+        time_boxes=grid["headers"]["row"],
+    )
+    solution = {0: (1, 2), 1: (0, 1), 2: (2, 1), 3: (2, 2)}
+    p = Placement(frame, grid, axes, solution, 7)
+    return p, frame, grid, axes
+
+
+def test_one_selection_requires_current_evidence_and_two_readbacks():
+    p, frame, grid, axes = make()
+    proposal = p.offer(frame.image, state(frame))
+    assert proposal["role"] == "select" and proposal["member"] == 0
+    # Waiting for model approval must not count as a successful click.
+    assert p.offer(frame.image, state(frame))["scope"] == proposal["scope"]
+    p.receipt(proposal, state(frame))
+    assert not p.offer(frame.image, state(frame))
+    p.update(sample(frame.image, 3), grid, axes)
+    assert not p.offer(frame.image, state(sample(frame.image, 3)))
+    selected = frame.image.copy()
+    x, y, r, b = grid["members"][0]
+    cv.circle(selected, ((x + r) // 2, (y + b) // 2), (r - x) // 2 + 2, (32, 18, 155), 4)
+    p.update(sample(selected, 4), grid, axes)
+    target = p.offer(selected, state(sample(selected, 4)))
+    assert target["role"] == "assign" and target["cell"] == (1, 2)
+    assert not p.offer(frame.image, state(sample(selected, 4)))
+    p.receipt(target, state(sample(selected, 4)))
+    p.update(sample(selected, 6), grid, axes)
+    assert not p.offer(selected, state(sample(selected, 6)))
+    placed = frame.image.copy()
+    l, t, u, v = target["box"]
+    a, d = (l + u - r + x) // 2, (t + v - b + y) // 2
+    placed[d : d + b - y, a : a + r - x] = frame.image[y:b, x:r]
+    p.update(sample(placed, 7), measure(placed), axes)
+    nxt = p.offer(placed, state(sample(placed, 7)))
+    assert nxt and nxt["member"] == 1 and nxt["role"] == "select"
+
+
+@pytest.mark.parametrize(
+    "reason", ["reset", "epoch", "expired", "shift", "header", "occupied", "distractor", "unchanged"]
+)
+def test_wait_on_any_unverified_step(reason):
+    p, frame, grid, axes = make()
+    image = frame.image.copy()
+    current = state(frame)
+    if reason == "epoch":
+        current["epoch"] += 1
+    if reason == "expired":
+        current["ms"] += 5000
+    if reason == "reset":
+        current["reset"] = "gap"
+    if reason == "shift":
+        image = np.roll(image, 25, axis=1)
+    if reason in ("header", "occupied"):
+        box = axes["time_boxes"][1] if reason == "header" else p.offer(image, current)["destination"]
+        x, y, r, b = box
+        image[y:b, x:r] = 0
+    if reason in ("distractor", "unchanged"):
+        p.receipt(p.offer(image, current), current)
+        if reason == "distractor":
+            l, t, u, v = grid["members"][2]
+            image[t:v, l:u] = 0
+        p.update(sample(image, 4), grid, axes)
+        current = state(sample(image, 4))
+    assert not p.offer(image, current)

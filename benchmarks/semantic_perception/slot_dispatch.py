@@ -1,0 +1,195 @@
+"""Closed-loop evidence for assigning a visible icon to a measured empty cell."""
+
+from __future__ import annotations
+
+import cv2 as cv
+import numpy as np
+
+from freefall.perception.symbol_memory import SymbolMemory, propose_symbols
+
+
+def _close(a, b):
+    return len(a) == len(b) and all(abs(x - y) <= 0.1 * min(a[2] - a[0], a[3] - a[1]) for x, y in zip(a, b))
+
+
+def _delta(a, b, box, margin=0):
+    x, y, r, d = box
+    pad = round(margin * min(r - x, d - y))
+    region = np.s_[max(y - pad, 0) : d + pad, max(x - pad, 0) : r + pad]
+    diff = cv.absdiff(a[region], b[region])
+    return float((np.max(diff, axis=2) > 38).mean())
+
+
+def _cells(grid):
+    return {(row["row"], row["col"]): row for row in grid["cells"]}
+
+
+def _inside(rect, box):
+    x, y, r, b = rect
+    l, t, u, v = box
+    return l <= x < r <= u and t <= y < b <= v
+
+
+class Placement:
+    """Never act from the click receipt alone. A new observation must verify the effect."""
+
+    def __init__(self, sample, grid, axes, solution, version):
+        self.initial = self.frame = sample
+        self.axes = axes
+        self.grid = grid
+        self.cells = _cells(grid)
+        self.guards = [*axes["tag_boxes"], *axes["time_boxes"]]
+        self.verified = {}
+        self.solution = dict(solution)
+        self.version = version
+        self.stage = "select"
+        self.selected = None
+        self.highlight = None
+        self.done = set()
+        self.pending = None
+        self.reason = None
+        self.confirm = None
+        self.original = SymbolMemory()
+        self.original.remember(sample.image, sample.ms, sample.epoch, sample.seq, grid["members"])
+        self.source = None
+        self.submitted = False
+        if (
+            set(solution) != set(range(len(grid["members"])))
+            or len(set(solution.values())) != len(solution)
+            or any(self.cells.get(c, {}).get("occupancy") != "empty" for c in solution.values())
+        ):
+            self.reason = "invalid_solution"
+
+    def _layout(self, sample, grid, axes):
+        if (
+            grid.get("status") != "observed"
+            or axes.get("status") != "observed"
+            or (sample.stream, sample.epoch) != (self.initial.stream, self.initial.epoch)
+            or sample.image.shape != self.initial.image.shape
+            or axes["times"] != self.axes["times"]
+            or axes["time_axis"] != self.axes["time_axis"]
+            or grid["shape"] != self.grid["shape"]
+        ):
+            return False
+        lookup = _cells(grid)
+        return (
+            lookup.keys() == self.cells.keys()
+            and all(_close(o["box"], lookup[c]["box"]) for c, o in self.cells.items())
+            and all(_delta(self.initial.image, sample.image, b) < 0.10 for b in self.guards)
+        )
+
+    def _placed(self, sample, box):
+        # Check identity against *all* original tokens, including lookalikes.
+        # A mere change of fill or the disappearance of a source is insufficient.
+        icons = [b for b in propose_symbols(sample.image) if _inside(b, box)]
+        if len(icons) != 1:
+            return False
+        candidates = self.original.match(sample.image, sample.ms, sample.epoch, sample.seq, icons)["matches"]
+        ranked = sorted(candidates, key=lambda m: m["score"], reverse=True)
+        return (
+            len(ranked) == len(self.solution) >= 2
+            and ranked[0]["status"] == "matched"
+            and ranked[0]["score"] - ranked[1]["score"] >= 0.15
+            and tuple(ranked[0]["source"]["box"]) == tuple(self.grid["members"][self.selected])
+        )
+
+    def update(self, sample, grid, axes, confirm=None):
+        if self.reason or sample.seq <= self.frame.seq or sample.ms <= self.frame.ms:
+            return
+        if not self._layout(sample, grid, axes):
+            self.reason = "layout_changed"
+            return
+        self.frame = sample
+        cells = _cells(grid)
+        for i, cell in self.solution.items():
+            if self.pending and self.pending[0] == "assign" and i == self.selected:
+                continue
+            exp = "occupied" if i in self.done else "empty"
+            if cells[cell]["occupancy"] != exp:
+                self.reason = "unexpected_occupancy"
+                return
+        if self.pending:
+            role, seq, stamp = self.pending
+            if sample.seq <= seq:
+                return
+            if sample.ms - stamp > 3500:
+                self.reason = "unconfirmed"
+                return
+            src = self.grid["members"][self.selected]
+            dst = cells[self.solution[self.selected]]
+            if role == "select":
+                if _delta(self.source, sample.image, src, 0.15) < 0.045:
+                    return
+                if _delta(self.source, sample.image, src, -0.18) > 0.12:
+                    return
+                if any(
+                    i != self.selected and i not in self.done and _delta(self.source, sample.image, b, 0.12) > 0.04
+                    for i, b in enumerate(self.grid["members"])
+                ):
+                    return
+                self.stage = "assign"
+                self.highlight = sample.image
+            elif role == "assign":
+                if dst["occupancy"] != "occupied" or not self._placed(sample, dst["box"]):
+                    return
+                self.done.add(self.selected)
+                x, y, r, b = dst["box"]
+                self.verified[x, y, r, b] = sample.image[y:b, x:r].copy()
+                self.selected = None
+                self.highlight = None
+                self.stage = "select" if len(self.done) < len(self.solution) else "confirm"
+            self.pending = self.source = None
+        if self.stage == "confirm":
+            self.confirm = confirm
+
+    def offer(self, image, state):
+        if (
+            self.reason
+            or self.submitted
+            or self.pending
+            or state.get("reset")
+            or (state["stream"], state["epoch"]) != (self.frame.stream, self.frame.epoch)
+            or state["seq"] < self.frame.seq
+            or not 0 <= state["ms"] - self.frame.ms <= 1250
+            or image.shape != self.frame.image.shape
+            or any(_delta(self.frame.image, image, b) > 0.04 for b in self.guards)
+            or any(
+                _delta(patch, image[y:b, x:r], (0, 0, r - x, b - y)) > 0.04
+                for (x, y, r, b), patch in self.verified.items()
+            )
+        ):
+            return None
+        if self.stage == "confirm":
+            if not self.confirm or _delta(self.frame.image, image, self.confirm) > 0.04:
+                return None
+            box = self.confirm
+            member = cell = dst = None
+        else:
+            member = min(set(self.solution) - self.done)
+            if self.selected is not None and self.selected != member:
+                return None
+            cell = self.solution[member]
+            src = self.grid["members"][member]
+            dst = self.cells[cell]["box"]
+            if (
+                _delta(self.initial.image, image, src, -0.16) > 0.1
+                or self.stage == "assign"
+                and (self.highlight is None or _delta(self.highlight, image, src, 0.15) > 0.04)
+                or _delta(self.frame.image, image, src, 0.10) > 0.05
+                or _delta(self.frame.image, image, dst) > 0.04
+                or _delta(self.initial.image, image, dst, -0.15) > 0.08
+            ):
+                return None
+            box = src if self.stage == "select" else dst
+        scope = (self.version, self.frame.epoch, self.stage, member, cell, tuple(box))
+        return dict(scope=scope, role=self.stage, member=member, cell=cell, box=box, destination=dst)
+
+    def receipt(self, proposal, state):
+        if self.pending or proposal["role"] != self.stage or proposal["scope"][0] != self.version:
+            raise ValueError("invalid placement receipt")
+        if self.stage == "confirm":
+            self.submitted = True
+            return
+        self.selected = proposal["member"]
+        self.pending = self.stage, state["seq"], state["ms"]
+        self.source = self.frame.image
