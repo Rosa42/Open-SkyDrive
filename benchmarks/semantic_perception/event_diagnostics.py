@@ -19,6 +19,7 @@ _STAGE = (
     "no_examples",
     "weak",
     "ambiguous",
+    "unlinked_motion",
     "matched",
     "disagreement",
     "missing_control",

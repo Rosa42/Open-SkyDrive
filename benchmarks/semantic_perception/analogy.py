@@ -1,12 +1,14 @@
 """Match equivalent visible objects, compare repeated controls to a reference.
 
 Only a stable measured discrepancy and a matching instruction warrant action.
-We never infer the result of a click, or the order of a control's values.
+Click selection never uses expected responses. A separate diagnostic compares
+past responses with subsequent verified observations.
 """
 
 from __future__ import annotations
 
 import re
+from time import perf_counter
 
 import cv2 as cv
 import numpy as np
@@ -109,12 +111,126 @@ def choose(decider, instruction, item):
     )
 
 
+def _clock():
+    return perf_counter() * 1000
+
+
+class _CycleEffect:
+    """Observe selected offers and their existing verification. No decision callbacks."""
+
+    def __init__(self):
+        from freefall.perception.discrete_effect import DiscreteEffect
+
+        self.memory = DiscreteEffect(radius=20)
+        self.rows = self.anchor = self.offered = None
+
+    def interrupt(self, reason):
+        self.rows = self.anchor = self.offered = None
+        self.memory.interrupt(reason)
+
+    def frame(self, state, scope, rows, pending, layout):
+        self.offered = None
+        if not rows or len(rows) > 32 or layout and not pending:
+            return self.interrupt("unresolved")
+        if bool(pending) != bool(self.memory.pending):
+            return self.interrupt("missing_receipt")
+        if not self.memory.begin(scope, state["seq"], state["ms"], state["expires_ms"], _clock()):
+            self.rows = self.anchor = None
+            return
+        if self.anchor is None:
+            self.anchor = rows
+        boxes = [b for r in rows for b in r[1:3]]
+        if len(rows) != len(self.anchor) or any(
+            a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for i, a in enumerate(boxes) for b in boxes[:i]
+        ):
+            return self.interrupt("membership")
+        for i, (a, b) in enumerate(zip(self.anchor, rows, strict=True)):
+            if a[:2] != b[:2] or not _similar(a[4], b[4]):
+                return self.interrupt("reference")
+            if pending and i == pending[-1]:
+                # The controller already checks transient enlargements. Keep
+                # the exact centre and demand the exact original box at rest.
+                if a[2] != b[2] and (
+                    _same_site(a[2], b[2]) or any(a[2][k] + a[2][k + 2] != b[2][k] + b[2][k + 2] for k in (0, 1))
+                ):
+                    return self.interrupt("moved")
+            elif a[2:4] != b[2:4] or not _similar(a[5], b[5]):
+                return self.interrupt("peer")
+        self.rows = rows
+
+    def _member(self, item):
+        box = tuple(item["signature"])
+        if (
+            self.rows
+            and item["op"] == "click"
+            and item["generation"] == self.memory.scope[2]
+            and tuple(item["box"]) == box
+            and item["points"] == [_middle(box)]
+        ):
+            for i, r in enumerate(self.rows):
+                if r[2] == box and r[3] == "mismatch" and r[4:] == (item["reference"], item["tone"]):
+                    return i
+        return None
+
+    def freeze(self, item):
+        if self.rows and not self.memory.pending and (i := self._member(item)) is not None:
+            self.memory.freeze(i, self.rows[i][5], _clock)
+            # Identity only. The immutable feature copy lives in the meter.
+            self.offered = item
+
+    def accept(self, item, pending):
+        scope, seq, _, rows, index = pending
+        if (
+            item is not self.offered
+            or scope != self.memory.scope
+            or self.rows != rows
+            or self._member(item) != index
+            or not self.memory.accept((seq, index), _clock())
+        ):
+            return self.interrupt("other_receipt")
+        self.offered = None
+
+    def verify(self, key, reason, current):
+        i = key[1]
+        if (
+            reason != "isolated_change"
+            or not current
+            or not self.rows
+            or current[3] != self.rows
+            or self.rows[i][2] != self.anchor[i][2]
+        ):
+            return self.interrupt("unverified")
+        row = self.rows[i]
+        if not self.memory.verify(key, row[5], _clock()):
+            return self.interrupt("not_verified")
+        anchor = list(self.anchor)
+        anchor[i] = (*row[:4], anchor[i][4], row[5])
+        self.anchor = tuple(anchor)
+
+    def finish(self):
+        if self.memory.pending:
+            self.interrupt("censored")
+        return self.memory.summary()
+
+
 class CycleFeedback:
     """Post-dispatch telemetry only. Nothing here grants a click or clears a receipt."""
 
     def __init__(self, log):
         self.log = log
         self.current = self.pending = None
+        try:
+            self.effect = _CycleEffect()
+        except Exception:
+            self.effect = None
+
+    def _effect(self, operation, *args):
+        if self.effect is not None:
+            try:
+                return getattr(self.effect, operation)(*args)
+            except Exception:
+                # The optional observer has no veto over a foreground action.
+                self.effect = None
 
     @staticmethod
     def _rows(report):
@@ -140,19 +256,22 @@ class CycleFeedback:
 
     def receipt(self, item):
         if not self.current or self.pending or item.get("op") != "click":
+            self._effect("interrupt", "other_receipt")
             return
         scope, seq, ms, rows = self.current
         indices = [i for i, r in enumerate(rows) if r[2] == tuple(item["signature"]) and r[3] == "mismatch"]
         if len(indices) != 1 or scope[2] != item["generation"] or item["points"] != [_middle(item["signature"])]:
+            self._effect("interrupt", "other_receipt")
             return
         self.pending = scope, seq, ms, rows, indices[0]
+        self._effect("accept", item, self.pending)
         self.last = seq, ms
         self.changed = None
         self.settled = self.pulses = 0
         self.expanded = False
 
     def _finish(self, state, reason, outcome="unverified"):
-        _, source, ms, _, _ = self.pending
+        _, source, ms, _, target = self.pending
         self.pending = None
         self.log(
             event="cycle_feedback",
@@ -163,10 +282,12 @@ class CycleFeedback:
             reason=reason,
             layout_resets=self.pulses,
         )
+        self._effect("verify", (source, target), reason, self.current)
 
     def observe(self, state, report, pairs, generation):
         self.current = None
         if not self.pending and (not report or report.get("stable_frames", 0) < 2):
+            self._effect("interrupt", "unstable")
             return
         scope = state.get("stream"), state["epoch"], generation
         n, now = state["seq"], state["ms"]
@@ -181,6 +302,7 @@ class CycleFeedback:
             and not (pairs and (pairs["matches"] or pairs["ambiguous"] or pairs["dropped"]))
         )
         rows = self._rows(report) if valid else None
+        self._effect("frame", state, scope, rows, self.pending, report and report.get("reset"))
         if rows and not report.get("reset") and report["stable_frames"] >= 2:
             self.current = scope, n, now, rows
         if not self.pending:
@@ -306,6 +428,16 @@ class Analogies:
         self._surface = self._probe = None
         self.click_window = ClickWindow(log)
         self.feedback = CycleFeedback(log)
+        self._closed = False
+
+    def flush(self):
+        if self.stream and not self._closed:
+            self._closed = True
+            report = self.feedback._effect("finish")
+            try:
+                self.log(event="cycle_effect", disabled=report is None, **(report or {}))
+            except Exception:
+                self.feedback.effect = None
 
     def _observe_surface(self, image, state, pairs, matches, report, continuity):
         """Retire receipts only after a verified replacement of the comparison surface."""
@@ -379,6 +511,7 @@ class Analogies:
     def interrupt(self):
         """Retain sent receipts, discard unfinished measurements and stability."""
         self.wake()
+        self.feedback._effect("interrupt", "interrupted")
         self.previous.clear()
         self.last = self._probe = None
         if self.stream:
@@ -398,6 +531,7 @@ class Analogies:
             if report is None:
                 report = self.stream.feed(image, state["ms"])
             if report.get("ms") != state["ms"]:
+                self.feedback._effect("interrupt", "stale_report")
                 self._probe = None
                 self.previous.clear()
                 return None
@@ -473,12 +607,16 @@ class Analogies:
         if self.last_event != key:
             self.log(event="comparison", seq=seq, offer=offer)
             self.last_event = key
+        if offer["op"] == "click" and self.feedback.current:
+            self.feedback._effect("freeze", offer)
         return offer
 
     def receipt(self, item):
         if item.get("generation", self.generation) != self.generation:
+            self.feedback._effect("interrupt", "late_receipt")
             return
         if item["op"] == "drag":
+            self.feedback._effect("interrupt", "other_receipt")
             self.consumed.add(item["signature"])
         else:
             self.feedback.receipt(item)

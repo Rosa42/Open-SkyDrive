@@ -239,12 +239,17 @@ class _Decoder:
 
     def _clear(self):
         self.onset = self.candidate = None
+        self.quiet_at = self.quiet_since = None
+        self.clock_error = 0.0
+        self.zero_samples = 0
         self.active = False
         self.previous = ""
         self.revision = 0
 
     def _notify(self, kind, end, text="", reason="", **timing):
         self.revision += 1
+        if kind == "final" and self.quiet_at is not None:
+            timing["timing_only_quiet_ms"] = self.quiet_at
         self.emit(
             dict(
                 kind=kind,
@@ -289,6 +294,13 @@ class _Decoder:
         # their QPC timestamps. Correct only the onset at that boundary.
         # Keep the measured endpoint, larger overlaps and all gaps intact.
         start = self.last_end if self.last_end is not None and 0 < self.last_end - t < 1000 / RATE else t
+        # The normal decoder accepts small driver jitter. Measuring silence
+        # additionally needs contiguous packets. Opposite errors cannot cancel.
+        if not self.active and self.candidate is None:
+            self.clock_error = 0.0
+        if self.last_end is not None:
+            drift = abs(t - self.last_end)
+            self.clock_error += drift if drift <= 1000 / RATE else float("inf")
         self.last_end = end
         self.prior_packet = (position, len(samples)) if type(position) is int and position >= 0 else None
         if not self.active:
@@ -322,6 +334,35 @@ class _Decoder:
                     self._notify("final", end, text, decode=cost)
                 self.model.reset(self.stream)
                 self._clear()
+        if (
+            self.active
+            and self.revision == 1
+            and self.onset is not None
+            and not self.previous
+            and self.clock_error <= 8
+            and self.quiet_at is None
+        ):
+            self._measure_quiet(start, end, samples)
+
+    def _measure_quiet(self, start, end, samples):
+        """Report the first qualifying timestamp only on the native endpoint.
+
+        Never close a stream, infer absence of speech or change any revision.
+        A later word in the same segment is an important counterexample.
+        """
+        if not len(samples) or np.any(samples):
+            self.quiet_since = None
+            self.zero_samples = 0
+            return
+        if self.quiet_since is None:
+            self.quiet_since = start
+        if not 0 < self.quiet_since - self.onset <= 360:
+            return
+        self.zero_samples += len(samples)
+        duration = self.zero_samples * 1000 / RATE
+        elapsed = end - self.quiet_since
+        if abs(duration - elapsed) <= 8 and min(elapsed, duration) - self.clock_error >= 1400:
+            self.quiet_at = end
 
 
 class ArenaAudio:

@@ -163,6 +163,7 @@ class _Example:
     ms: float
     features: np.ndarray
     legend: tuple | None
+    locations: tuple
 
 
 @dataclass
@@ -174,20 +175,67 @@ class _Suspended:
     verified: bool = False
 
 
-def _score(query, example):
+def _neighbors(a, b):
+    # Both boxes describe differences between adjacent frames. Permit a
+    # small gap between thin contours, relative to local object scale.
+    for i in (0, 1):
+        gap = max(a[i], b[i]) - min(a[i + 2], b[i + 2])
+        if 2 * gap > min(a[i + 2] - a[i], b[i + 2] - b[i]):
+            return False
+    return True
+
+
+def _linked(query, example, similarity, offset):
+    """Can two adjacent votes refer to the same patch on *each* side?
+
+    Never find a different winner after this check. A successful spatial
+    test is necessary but cannot establish the object's semantic role.
+    """
+    previous = None
+    for i in range(max(0, -offset), min(len(query.samples), len(example.locations) - offset)):
+        j = i + offset
+        pair = similarity[i, :, j, :]
+        winners = np.argwhere(pair == pair.max())
+        if len(winners) != 1 or pair.max() < 0.84:
+            previous = None
+            continue
+        u, v = winners[0]
+        seq, _, boxes = query.samples[i]
+        old_seq, old_boxes = example.locations[j]
+        current = seq, old_seq, boxes[u], old_boxes[v]
+        if (
+            previous
+            and seq == previous[0] + 1
+            and old_seq == previous[1] + 1
+            and _neighbors(previous[2], current[2])
+            and _neighbors(previous[3], current[3])
+        ):
+            return True
+        previous = current
+    return False
+
+
+def _score(query, example, *, check=False):
     """One vote per observed step, preserving temporal order within one step."""
     a, b = query.samples, example.features
     similarity = cv.gemm(np.vstack([s[1] for s in a]), b.reshape(-1, b.shape[-1]), 1, None, 0, flags=cv.GEMM_2_T)
     # Each step stores at most three disjoint local motions.
-    values = similarity.reshape(len(a), 3, len(b), 3).max(axis=(1, 3))
+    similarity = similarity.reshape(len(a), 3, len(b), 3)
+    values = similarity.max(axis=(1, 3))
     # An onset transition may be absent from one clip. Permit a one-step
     # offset but never count the same exemplar frame as two votes.
-    options = [np.diagonal(values, k) for k in (0, -1, 1)]
-    return max(
-        (max(0.0, min(1.0, float(path.mean()))), int(np.count_nonzero(path >= 0.84)))
-        for path in options
-        if len(path) >= 2
+    options = [(k, np.diagonal(values, k)) for k in (0, -1, 1)]
+    result = max(
+        (
+            (max(0.0, min(1.0, float(path.mean()))), int(np.count_nonzero(path >= 0.84)), k)
+            for k, path in options
+            if len(path) >= 2
+        ),
+        key=lambda row: row[:2],
     )
+    if check:
+        return _linked(query, example, similarity, result[2])
+    return result[:2]
 
 
 class EventExamples:
@@ -329,7 +377,8 @@ class EventExamples:
         ):
             return False
         legend = clip.legend if clip.legend == self._legend else None
-        example = _Example(key, label.strip(), clip.ms, np.stack([s[1] for s in clip.samples]), legend)
+        locations=tuple((seq,tuple(map(tuple,boxes))) for seq,_,boxes in clip.samples)
+        example = _Example(key, label.strip(), clip.ms, np.stack([s[1] for s in clip.samples]), legend, locations)
         self._ended.pop(key)
         self._store(self._examples, example)
         if held := self._suspended:
@@ -382,6 +431,8 @@ class EventExamples:
                 evidence["reason"] = "weak"
             elif score - second < 0.055:
                 evidence["reason"] = "ambiguous"
+            elif not _score(clip, example, check=True):
+                evidence["reason"] = "unlinked_motion"
             else:
                 row["label"] = example.label
                 evidence["reason"] = "matched"
