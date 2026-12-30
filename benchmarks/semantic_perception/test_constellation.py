@@ -144,6 +144,64 @@ def test_merged_tracks_do_not_survive_missing_screen_or_unbounded_overlap():
         assert not packet["target"] and not packet["relation"]
 
 
+@pytest.mark.parametrize("count,steps", [(4, 9), (5, 11), (6, 8), (7, 13)])
+@pytest.mark.parametrize("index", [0, 1])
+def test_visible_edges_cross_a_dense_line_of_identical_objects(count, steps, index):
+    points = [(int(330 + (i - (count - 1) / 2) * 76), 225) for i in range(count)]
+    tracker, seq, history = path(points, index, (0, -52))
+    ident = history[-1]["target"]
+    assert ident
+    covered = False
+    for i in range(1, steps + 6):
+        t = min(i / steps, 1)
+        span = points[-1][0] - points[0][0]
+        dx = round(span * (1 - np.cos(t * np.pi)) / 2)
+        dy = round(9 * np.sin(t * np.pi))
+        shown = [(points[0][0] + dx, 225 - dy), *points[1:-1], (points[-1][0] - dx, 225 + dy)]
+        row = tracker.update(paint(shown), (seq - 1) * 50 + i * 75, 0, seq - 1 + i)
+        if row["reason"] == "overlap":
+            covered = True
+            assert not row["box"] and not row["target"]
+    assert covered and row["target"] == ident
+    assert center(row["box"]) == pytest.approx(shown[index], abs=3)
+
+
+@pytest.mark.parametrize("fault", ["reverse", "missing", "delay", "source"])
+def test_evidence_against_a_crossing_vetoes_an_extrapolated_reunion(fault):
+    points = [(254, 225), (330, 225), (406, 225)]
+    tracker, seq, _ = path(points, 0, (0, -52))
+    for i in range(1, 14):
+        t = min(i / 8, 1)
+        dx = round(76 * (1 - np.cos(t * np.pi)))
+        if fault == "reverse":
+            dx = min(dx, 152 - dx)
+        dy = round(9 * np.sin(t * np.pi))
+        shown = [(254 + dx, 225 - dy), points[1], (406 - dx, 225 + dy)]
+        offset = int(i >= 5)
+        row = tracker.update(
+            paint(shown),
+            (seq - 1) * 50 + i * 75 + 310 * offset * (fault == "delay"),
+            offset * (fault == "source"),
+            seq - 1 + i + offset * (fault == "missing"),
+        )
+        if i >= 5:
+            assert not row["box"] and not row["target"]
+
+
+def test_fragments_after_a_disputed_overlap_cannot_create_a_new_reveal():
+    points = [(140 + 76 * j, 225) for j in range(6)]
+    tracker, seq, _ = path(points, 0, (0, -52))
+    for i in range(1, 19):
+        t = min(i / 13, 1)
+        dx = round(190 * (1 - np.cos(t * np.pi)))
+        dx = min(dx, 380 - dx)
+        dy = round(9 * np.sin(t * np.pi))
+        shown = [(140 + dx, 225 - dy), *points[1:-1], (520 - dx, 225 + dy)]
+        row = tracker.update(paint(shown), (seq - 1) * 50 + i * 75, 0, seq - 1 + i)
+        if i >= 8:
+            assert not row["relation"] and not row["target"]
+
+
 def test_unmarked_motion_and_nonunique_indications_are_unknown():
     tracker = Constellation()
     starts = [(120, 240), (260, 240), (420, 240)]

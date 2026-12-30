@@ -13,6 +13,7 @@ import cv2 as cv
 import numpy as np
 
 from .regions_fast import discover
+from .side_motion import SideMotion
 from .visual_change import _validate
 
 
@@ -259,13 +260,35 @@ def _resume_cost(m, box, patch, ms):
     return error + appearance + 0.65 * _scale(box, size)
 
 
-def _reunite(members, image, boxes, ms):
+def _reunite(members, image, boxes, ms, sides=None):
     """Require a complete and separated observation. Never fit a contour fragment as a track."""
     candidates = [b for b in boxes if _scale(b, _size(members[0].base)) <= 0.30]
     if len(candidates) < len(members):
         return None
     patches = [_thumb(image, b) for b in candidates]
-    costs = [[_resume_cost(m, b, p, ms) for b, p in zip(candidates, patches)] for m in members]
+    positions = sides.positions(members) if sides else None
+    if positions:
+
+        def cost(m, b, p):
+            axis = sides.axis
+            center = _center(b)
+            delta = (center[axis] - positions[m.id]) / sides.width
+            lateral = abs(delta)
+            # A visible edge may vanish as the member comes back onto
+            # the line. Allow travel in the measured direction only.
+            if m.id in sides.ids:
+                sign = sides.sign if m.id == sides.ids[0] else -sides.sign
+                if sign * delta > 0:
+                    lateral *= 0.45
+            across = abs(center[1 - axis] - _center(m.base)[1 - axis]) / _size(m.base)[1 - axis]
+            diff = _appearance(p, m.patch)
+            if lateral > 0.58 or across > 0.38 or diff > 0.25 or _scale(b, _size(m.base)) > 0.21:
+                return 10.0
+            return lateral + 0.4 * across + diff
+
+        costs = [[cost(m, b, p) for b, p in zip(candidates, patches)] for m in members]
+    else:
+        costs = [[_resume_cost(m, b, p, ms) for b, p in zip(candidates, patches)] for m in members]
     order, best = _assign(costs)
     resolved = []
     for row, col in zip(costs, order):
@@ -329,6 +352,7 @@ class Constellation:
         self.max_gap = max_gap_ms
         self.ttl = ttl_ms
         self._serial = 0
+        self._needs_rest = False
         self._epoch = self._seq = self._ms = self._shape = None
         self._clear()
 
@@ -340,10 +364,12 @@ class Constellation:
         self._support = 0
         self._scan = -float("inf")
         self._merged = None
+        self._sides = None
 
     def end_selection(self):
         """Retire all evidence from the previous interaction, keeping IDs monotonic."""
         self._clear()
+        self._needs_rest = False
 
     def _add(self, image, boxes, ms):
         for box in boxes:
@@ -389,19 +415,27 @@ class Constellation:
 
     def _associate(self, image, boxes, ms):
         members = self._members
-        if self._relation and (self._merged is not None or _converging(members, ms)):
+        if self._sides:
+            self._sides.observe(members, image, ms, self.max_gap)
+            if self._merged is not None and self._sides.invalid and self._sides.near:
+                self._clear()
+                return
+        near = self._sides and self._sides.near and not self._sides.invalid
+        if self._relation and (self._merged is not None or near or _converging(members, ms)):
             # Fitting a merged silhouette to a single member can reverse its
             # velocity and steal the identity of a stationary neighbor. Retain
             # the whole last clean observation during a short, *observed*
             # collision. A stream discontinuity still clears it immediately.
-            if not boxes or self._merged is not None and ms - self._merged > min(450, 1.8 * self.max_gap):
+            limit = min(900, 3.6 * self.max_gap) if near else min(450, 1.8 * self.max_gap)
+            if not boxes or self._merged is not None and ms - self._merged > limit:
                 self._clear()
                 return
-            restored = _reunite(members, image, boxes, ms)
+            restored = _reunite(members, image, boxes, ms, self._sides)
             if restored:
                 if self._merged is not None:
                     self._certainty = min(self._certainty, 0.80)
                 self._merged = None
+                self._sides = None
                 for member, box in zip(members, restored):
                     member.observe(box, ms)
                 return
@@ -450,7 +484,7 @@ class Constellation:
     def _reveal(self, boxes, ms, seq):
         # A committed reference can only expire or be retired. Fragments
         # from subsequent overlaps cannot nominate a different identity.
-        if self._relation or any(m.misses for m in self._members):
+        if self._relation or self._needs_rest or any(m.misses for m in self._members):
             self._candidate = None
             return
         displaced = []
@@ -495,9 +529,11 @@ class Constellation:
         )
         if reset:
             self._clear()
+            self._needs_rest = False
         self._epoch, self._seq, self._ms, self._shape = epoch, seq, ms, image.shape
         boxes = _boxes(image, objects)
         reason = "no_group"
+        had_relation = self._relation is not None
         if self._members:
             self._associate(image, boxes, ms)
             if self._merged is not None:
@@ -521,11 +557,16 @@ class Constellation:
                 reason = "identity_lost"
         if self._relation and ms - self._relation["ms"] >= self.ttl:
             self._relation = self._candidate = None
+            self._sides = None
             self._prior = boxes
         if len(self._members) < self._support and (
             not self._relation or any(m.id == self._relation["id"] and m.status != "tracked" for m in self._members)
         ):
             self._clear()
+        if had_relation and self._relation is None:
+            # Broken contours at the trailing edge of a collision are
+            # not a fresh reveal. Require a new stable reference image.
+            self._needs_rest = True
         if not self._members:
             self._add(image, _aligned_group(image, boxes), ms)
             self._prior = boxes
@@ -545,7 +586,15 @@ class Constellation:
         elif self._stable is None:
             self._stable = ms
         stable_ms = ms - self._stable if self._stable is not None else 0
+        if (
+            self._relation
+            and not moving
+            and not self._candidate
+            and (self._sides is None or self._sides.ids is not None)
+        ):
+            self._sides = SideMotion.measure(self._members, image)
         if stable_ms >= 180 and not self._candidate:
+            self._needs_rest = False
             for m in self._members:
                 m.base = m.box
             self._prior = boxes
