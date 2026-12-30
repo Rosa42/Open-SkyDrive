@@ -1,0 +1,300 @@
+[
+  {
+    "run": "full-16",
+    "start": 12,
+    "status": "history_only",
+    "facts": 3,
+    "elapsed_ms": 824.73,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": false,
+    "matching": 2
+  },
+  {
+    "run": "full-16",
+    "start": 12,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 855.38,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-16",
+    "start": 449,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 1120.74,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-16",
+    "start": 449,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 1045.44,
+    "cohort": "learn",
+    "mode": "cross",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-16",
+    "start": 1113,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 824.07,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-16",
+    "start": 1113,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 953.16,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-16",
+    "start": 2025,
+    "status": "history_only",
+    "facts": 5,
+    "elapsed_ms": 1178.02,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": false,
+    "matching": 4
+  },
+  {
+    "run": "full-16",
+    "start": 2025,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 1219.76,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-16",
+    "start": 3194,
+    "status": "history_only",
+    "facts": 5,
+    "elapsed_ms": 998.75,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 5
+  },
+  {
+    "run": "full-16",
+    "start": 3194,
+    "status": "ambiguous_icons",
+    "facts": 0,
+    "elapsed_ms": 1025.61,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 10,
+    "status": "history_only",
+    "facts": 3,
+    "elapsed_ms": 769.41,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": false,
+    "matching": 2
+  },
+  {
+    "run": "full-17",
+    "start": 10,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 772.65,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 306,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 988.0,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 306,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 936.98,
+    "cohort": "learn",
+    "mode": "cross",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 720,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 803.42,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 720,
+    "status": "history_only",
+    "facts": 4,
+    "elapsed_ms": 875.54,
+    "cohort": "learn",
+    "mode": "cross",
+    "equal_to_prior": true,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 1284,
+    "status": "history_only",
+    "facts": 5,
+    "elapsed_ms": 1177.9,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": false,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 1284,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 1190.7,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 1349,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.03,
+    "cohort": "timing",
+    "mode": "equal"
+  },
+  {
+    "run": "full-17",
+    "start": 1349,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.01,
+    "cohort": "timing",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 1351,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.01,
+    "cohort": "timing",
+    "mode": "equal"
+  },
+  {
+    "run": "full-17",
+    "start": 1351,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.01,
+    "cohort": "timing",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 1352,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.01,
+    "cohort": "timing",
+    "mode": "equal"
+  },
+  {
+    "run": "full-17",
+    "start": 1352,
+    "status": "discontinuous",
+    "facts": 0,
+    "elapsed_ms": 0.01,
+    "cohort": "timing",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 1355,
+    "status": "history_only",
+    "facts": 5,
+    "elapsed_ms": 944.54,
+    "cohort": "timing",
+    "mode": "equal",
+    "equal_to_prior": false,
+    "matching": 4
+  },
+  {
+    "run": "full-17",
+    "start": 1355,
+    "status": "unconfirmed",
+    "facts": 0,
+    "elapsed_ms": 1145.12,
+    "cohort": "timing",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 2234,
+    "status": "history_only",
+    "facts": 5,
+    "elapsed_ms": 1319.47,
+    "cohort": "learn",
+    "mode": "equal",
+    "equal_to_prior": true,
+    "matching": 5
+  },
+  {
+    "run": "full-17",
+    "start": 2234,
+    "status": "ambiguous_icons",
+    "facts": 0,
+    "elapsed_ms": 1205.44,
+    "cohort": "learn",
+    "mode": "cross"
+  },
+  {
+    "run": "full-17",
+    "start": 1356,
+    "status": "unverified_view",
+    "facts": 0,
+    "elapsed_ms": 910.02,
+    "cohort": "shifted",
+    "mode": "equal"
+  },
+  {
+    "run": "full-17",
+    "start": 1356,
+    "status": "unverified_view",
+    "facts": 0,
+    "elapsed_ms": 1110.7,
+    "cohort": "shifted",
+    "mode": "cross"
+  }
+]
