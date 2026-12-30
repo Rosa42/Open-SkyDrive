@@ -67,7 +67,13 @@ class SideMotion:
             pair = []
             # When the first visible fragment is already past the nearest
             # neighbor, use the last independently moving pair as anchors.
-            movers = [m.id for m in members if m.status == "moved" and m.id in self.starts]
+            movers = [
+                m.id
+                for m in members
+                if m.status == "moved"
+                and m.id in self.starts
+                and abs(sum(m.box[self.axis :: 2]) * 0.5 - self.starts[m.id]) > 0.07 * self.width
+            ]
             moving = len(movers) == 2
             pool = movers if moving else list(self.starts)
             for point in ends:
@@ -80,14 +86,18 @@ class SideMotion:
             self.ids = tuple(pair)
             self.last = [self.starts[uid] for uid in pair]
             self.sign = 1 if self.last[0] < self.last[1] else -1
+            self.span = abs(self.last[0] - self.last[1]) / self.width
         travel = [s * (v - u) / self.width for u, v, s in zip(self.last, ends, (self.sign, -self.sign))]
-        if min(travel) < -0.34 or max(travel) > 3.5 or abs(travel[0] - travel[1]) > 0.85:
+        limit = max(3.5, 0.85 * self.span) if self.samples else 3.5
+        if min(travel) < -0.34 or max(travel) > limit or abs(travel[0] - travel[1]) > 0.85:
             self.invalid = True
             return
         self.samples += 1
         self.seen_ms = ms
         self.last = ends
         self.crossed |= self.sign * (ends[0] - ends[1]) > 0.65 * self.width
+        if self.samples >= 2:
+            self.near |= self.crossed
         if self.samples >= 2 and not self.crossed:
             self.near = any(
                 abs(pos - end) < self.width
@@ -97,6 +107,6 @@ class SideMotion:
             )
 
     def positions(self, members):
-        if self.invalid or not self.crossed or self.samples < 3 or self.starts.keys() != {m.id for m in members}:
+        if self.invalid or not self.crossed or self.samples < 2 or self.starts.keys() != {m.id for m in members}:
             return None
         return {**self.starts, **dict(zip(self.ids, self.last))}

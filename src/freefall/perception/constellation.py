@@ -238,6 +238,45 @@ def _converging(members, ms):
     return False
 
 
+def _aligned_again(members):
+    """Can remeasure the background even if tracking velocity has not settled."""
+    if any(m.misses for m in members):
+        return False
+    available = [m.base for m in members]
+    for m in members:
+        compatible = [
+            base
+            for base in available
+            if _distance(_center(m.box), _center(base), _size(base)) <= 0.10 and _scale(m.box, _size(base)) <= 0.10
+        ]
+        if len(compatible) != 1:
+            return False
+        available.remove(compatible[0])
+    return True
+
+
+def _separated(members, image, boxes):
+    """A fast pair can brake on reappearing. Require positive evidence from every peer."""
+    result = []
+    for m in members:
+        size = _size(m.base)
+        nearby = [
+            b
+            for b in boxes
+            if _scale(b, size) < 0.19
+            and _distance(_center(b), _center(m.box), size) < 0.60
+            and (
+                _distance(_center(b), _center(m.box), size) < 0.43
+                or sum((v - u) * s for u, v, s in zip(_center(m.box), _center(b), m.velocity)) > 0
+            )
+            and _appearance(_thumb(image, b), m.patch) < 0.21
+        ]
+        if len(nearby) != 1 or any(_coverage(nearby[0], prior) > 0.03 for prior in result):
+            return None
+        result.append(nearby[0])
+    return result
+
+
 def _resume_cost(m, box, patch, ms):
     """Score a reappearing object against pre-occlusion evidence, allowing speed changes."""
     size = _size(m.base)
@@ -365,11 +404,12 @@ class Constellation:
         self._scan = -float("inf")
         self._merged = None
         self._sides = None
+        self._just_separated = False
 
     def end_selection(self):
         """Retire all evidence from the previous interaction, keeping IDs monotonic."""
         self._clear()
-        self._needs_rest = False
+        self._needs_rest = True
 
     def _add(self, image, boxes, ms):
         for box in boxes:
@@ -415,13 +455,21 @@ class Constellation:
 
     def _associate(self, image, boxes, ms):
         members = self._members
+        prior_overlap, self._just_separated = self._just_separated, False
         if self._sides:
             self._sides.observe(members, image, ms, self.max_gap)
             if self._merged is not None and self._sides.invalid and self._sides.near:
                 self._clear()
                 return
         near = self._sides and self._sides.near and not self._sides.invalid
-        if self._relation and (self._merged is not None or near or _converging(members, ms)):
+        occluding = self._relation and (self._merged is not None or near or _converging(members, ms))
+        if (prior_overlap or occluding) and self._merged is None and not near:
+            separate = _separated(members, image, boxes)
+            if separate:
+                for member, box in zip(members, separate):
+                    member.observe(box, ms)
+                return
+        if occluding:
             # Fitting a merged silhouette to a single member can reverse its
             # velocity and steal the identity of a stationary neighbor. Retain
             # the whole last clean observation during a short, *observed*
@@ -433,6 +481,7 @@ class Constellation:
             restored = _reunite(members, image, boxes, ms, self._sides)
             if restored:
                 if self._merged is not None:
+                    self._just_separated = True
                     self._certainty = min(self._certainty, 0.80)
                 self._merged = None
                 self._sides = None
@@ -588,9 +637,14 @@ class Constellation:
         stable_ms = ms - self._stable if self._stable is not None else 0
         if (
             self._relation
-            and not moving
             and not self._candidate
             and (self._sides is None or self._sides.ids is not None)
+            and (
+                not moving
+                or not incomplete
+                and (self._sides is None or self._sides.seen_ms != ms)
+                and _aligned_again(self._members)
+            )
         ):
             self._sides = SideMotion.measure(self._members, image)
         if stable_ms >= 180 and not self._candidate:

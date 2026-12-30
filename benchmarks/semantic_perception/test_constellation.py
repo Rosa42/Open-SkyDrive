@@ -322,6 +322,61 @@ def test_selection_change_clears_previous_relation_and_layout():
     assert not old_ids.intersection(t["id"] for t in packet["tracks"])
 
 
+def test_immediate_feedback_does_not_seed_a_later_independent_request():
+    points = [(125, 215), (305, 215), (485, 215)]
+    tracker, seq, _ = path(points, 0, (0, -55))
+    tracker.end_selection()
+    for index, offsets in [(0, [9, 41, 54, 54, 39, 13, 0] + [0] * 6), (1, [0, 19, 45, 55, 55, 42, 0, 0])]:
+        for shift in offsets:
+            moved = points.copy()
+            x, y = points[index]
+            moved[index] = (x, y - shift)
+            row = tracker.update(paint(moved, [points[index]] if shift else []), seq * 60, 0, seq)
+            if not index:
+                assert row["relation"] is None
+            seq += 1
+    assert center(row["box"]) == pytest.approx(points[1], abs=3)
+
+
+def test_geometry_can_rearm_the_edge_sensor_without_claiming_a_stable_target():
+    points = [(135, 225), (225, 225), (315, 225), (405, 225), (495, 225)]
+    tracker, seq, _ = path(points, 0, (0, -52))
+    for i in range(1, 12):
+        t = i / 11
+        dx = round(180 * (1 - np.cos(t * np.pi)))
+        dy = round(9 * np.sin(t * np.pi)) or 2
+        shown = [(135 + dx, 225 - dy), *points[1:-1], (495 - dx, 225 + dy)]
+        packet = tracker.update(paint(shown), 700 + (i * 65), 0, seq)
+        seq += 1
+    assert packet["target"] and packet["moving"] and packet["stable_ms"] == 0
+    assert tracker._sides is not None
+
+
+def test_deceleration_after_separation_does_not_invent_a_second_overlap():
+    points = [(110 + 100 * j, 225) for j in range(5)]
+    tracker, seq, history = path(points, 1, (0, -52))
+    original = history[-1]["target"]
+    for dx, dy in [(11, 6), (62, 9), (142, 9), (192, 6), (200, 1), (200, 0), (200, 0), (200, 0)]:
+        shown = [points[0], (210 + dx, 225 - dy), points[2], (410 - dx, 225 + dy), points[-1]]
+        row = tracker.update(paint(shown), (seq - 14) * 70 + 700, 0, seq)
+        seq += 1
+        if dx == 200:
+            assert row["target"] == original
+            assert center(row["box"]) == pytest.approx(shown[1], abs=3)
+
+
+@pytest.mark.parametrize("spans", [[10, 101, 326, 415, 425], [16, 213, 384, 425]])
+def test_rapid_crossing_observed_on_both_sides(spans):
+    points = [(112 + 85 * j, 225) for j in range(6)]
+    tracker, seq, history = path(points, 0, (0, -52))
+    for i, dist in enumerate(spans + [425] * 4):
+        lift = 9 if dist < 425 else 0
+        shown = [(points[0][0] + dist, 225 - lift), *points[1:-1], (points[-1][0] - dist, 225 + lift)]
+        row = tracker.update(paint(shown), 700 + (i + 1) * 90, 0, seq + i)
+    assert history[-1]["target"] and row["target"] == history[-1]["target"]
+    assert center(row["box"]) == pytest.approx(points[-1], abs=3)
+
+
 @pytest.mark.parametrize("ds,de,delay", [(1, 0, 0), (0, 1, 0), (0, 0, 300)])
 def test_gaps_and_source_changes_are_unknown(ds, de, delay):
     points = [(125, 215), (295, 215)]
