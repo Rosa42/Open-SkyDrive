@@ -55,6 +55,23 @@ def test_matched_window_needs_distinct_recent_reference_and_pro_permission():
     assert not denied.enabled
 
 
+def test_rejected_live_clock_change_cannot_poll_or_keep_an_old_reference():
+    stream = Mock()
+    stream.phase.side_effect = [True, False]
+    action = ar.Responses({}, dict(selection="respond", review=False), stream, lambda **kw: None)
+
+    def observe(t, label):
+        state = dict(seq=t, phase="quiet", reset=None, expires_ms=t + 80, objects=[dict(text=label)])
+        return action.observe(state, lambda: t)
+
+    assert not observe(1, "Sample")
+    assert not observe(100, "Search")
+    assert not observe(200, "Search")
+    assert not action.had_reference and action.phase == "reset"
+    assert stream.phase.call_count == 2 and stream.phase.call_args.kwargs["expires_ms"] == 180
+    stream.poll.assert_not_called()
+
+
 def test_replacement_monitoring_requires_a_visible_new_reference_and_standing_permission():
     text = "Listen to the example. Press R on a full match. Listen for a new sample. Follow only the new alert."
     rule = ar.extract(text, [dict(key="R")])

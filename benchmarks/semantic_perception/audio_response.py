@@ -118,9 +118,14 @@ class Responses:
                     for o in state["objects"]
                 ):
                     self.replacement = self.rule.get("replacement")
+            if not self.stream.phase(phase, t, clock=clock, expires_ms=state["expires_ms"]):
+                self.phase = "reset"
+                self.had_reference = False
+                self.replacement = None
+                self.log(event="sound_phase_rejected", seq=state["seq"], mode=phase)
+                return None
             self.phase = phase
             self.had_reference = True
-            self.stream.phase(phase, t)
             self.log(event="sound_phase", seq=state["seq"], mode=phase)
         if phase != "search":
             return None

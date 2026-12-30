@@ -96,6 +96,25 @@ def test_capture_boundaries_and_jitter_allow_a_live_match():
     assert stream.poll(2280) is None
 
 
+@pytest.mark.parametrize("stamp,accepted", [(1639.9, False), (1640, True), (1640.1, False), (1638.0, False)])
+def test_live_switch_reads_clock_under_lock_and_never_rewinds_or_outlives_the_view(stamp, accepted):
+    stream = AcousticStream()
+    data = noise()
+    stream.phase("learn", 1000)
+    packets(stream, data, 1000)
+    called = []
+
+    def clock():
+        called.append(stream._lock.locked())
+        return stamp
+
+    # The screen was checked just before the last packet was consumed.
+    assert stream.phase("search", 1639, clock=clock, expires_ms=1640) is accepted
+    assert called == [True]
+    packets(stream, data, 1640)
+    assert bool(stream.poll(2280)) is accepted
+
+
 def test_learning_and_search_split_a_single_queued_packet_at_sample_boundaries():
     samples = noise()
     stream = AcousticStream()

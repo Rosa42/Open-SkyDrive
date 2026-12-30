@@ -63,30 +63,39 @@ class AcousticStream:
         self._times = deque()
         self._latest = None
 
-    def phase(self, mode, ms):
-        """Open learning, switch to comparison, or forget everything."""
+    def phase(self, mode, ms, *, clock=None, expires_ms=None):
+        """Apply a fixed boundary or timestamp a live change under the packet lock."""
         with self._lock:
             if mode not in ("learn", "search", "reset"):
                 self._clear()
                 raise ValueError("expected learn, search or reset")
+            if clock is not None:
+                # The capture worker may have advanced since screen validation.
+                # Never set a timestamp from the cursor or use an expired view.
+                now = clock()
+                if not all(map(_valid_time, (ms, now, expires_ms))) or not ms <= now <= expires_ms:
+                    self._counts["invalid_phase_clock"] += 1
+                    self._clear()
+                    return False
+                ms = now
             if not _valid_time(ms) or ms < self._last_phase:
                 self._clear()
-                return
+                return False
             self._last_phase = float(ms)
             if mode == "reset":
                 self._clear()
-                return
+                return True
             if mode == self._mode:
-                return
+                return True
             if mode == "learn":
                 self._clear()
                 if ms + 1e-6 < max(self._consumed, self._last_poll):
                     self._counts["late_learn"] += 1
-                    return
+                    return False
                 self._mode = mode
                 self._begin = float(ms)
                 self._counts["references"] += 1
-                return
+                return True
             if (
                 self._mode != "learn"
                 or ms <= self._begin
@@ -95,11 +104,12 @@ class AcousticStream:
             ):
                 self._counts["missing_learn" if self._mode != "learn" else "late_search"] += 1
                 self._clear()
-                return
+                return False
             self._mode = mode
             self._switch = float(ms)
             if self._last_end is not None and self._last_end >= ms - 1e-6:
                 self._finish()
+            return self._mode == mode
 
     def _finish(self):
         if (
