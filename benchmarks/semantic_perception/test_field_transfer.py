@@ -186,6 +186,46 @@ def test_ranked_single_edit_requires_complete_unique_unmodified_subset_and_latch
         assert fields["Fir", "Cost"]["text"] == "80"
 
 
+@pytest.mark.parametrize("change", ["same", "case", "different"])
+def test_own_write_cannot_be_relearned_as_an_original_after_a_gap(change):
+    a = example()
+    rows, cols = ["Alder", "Oak"], ["Mass", "Cost"]
+    fields = {(r, c): field(r, c, "" if c == "Mass" else "80") for r in rows for c in cols}
+    a._update(
+        dict(assign=[dict(row_label="Oak", column_label="Cost", value="3500")]),
+        SimpleNamespace(id=1, text="Set Oak cost to 3500"),
+        rows, cols,
+    )
+    first = a._match(fields, rows, cols, [])
+    a.receipt(first)
+    fields["Oak", "Cost"]["text"] = "3,500"
+    assert not a._match(fields, rows, cols, []) and first["token"] in a.verified
+    a._clear()
+    assert not a.sent and not a.written and not a.verified
+    if change == "case":
+        rows[-1] = "oak"
+        for col in cols:
+            fields["oak", col] = dict(fields.pop(("Oak", col)), row_label="oak")
+    if change == "different":
+        fields["Oak", "Cost"]["text"] = "70"
+    a._remember(fields)
+    a._remember(fields)
+    spec = dict(rank_by="Mass", extreme="max", column="Cost", delta=15, unchanged_only=True)
+    a._update(dict(ranked=spec), SimpleNamespace(id=2, text="Confirmed"), rows, cols)
+    data = [dict(row_label=r, column_label="Mass", confidence=0.96, value=str(30 + i)) for i, r in enumerate(rows)]
+    with patch.object(aligned_values, "locate", return_value=data):
+        offer = a._match(fields, rows, cols, [])
+    if change == "different":
+        assert offer and offer["value"] == "85"
+    else:
+        assert not offer
+        a.targets[rows[0], "Mass"] = ("copy", SimpleNamespace(id=3, text="Copy mass"), None)
+        external = [dict(text="Submit", box=[1, 3, 20, 22]), dict(text="Meeting ended", box=[30, 4, 81, 24])]
+        assert not a._finish(external, 1)
+        a.targets[rows[-1], "Cost"] = ("assign", SimpleNamespace(id=4, text="Reconfirm"), "3500")
+        assert a._finish(external, 2)["kind"] == "finish"
+
+
 def test_refresh_needs_new_authorization_and_prior_readback():
     a = example()
     rows, cols = ["Elm"], ["Height"]

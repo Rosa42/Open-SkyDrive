@@ -228,6 +228,9 @@ class Transfer:
         self.since = 0
         self.version = 0
         self.handled = set()
+        # Session-local, negative evidence only. It can never authorize
+        # a refresh, identify a panel, or replace a current readback.
+        self.prior_writes = set()
         self.audio_generation = None
         self._clear()
 
@@ -254,6 +257,7 @@ class Transfer:
         self.last_signature = None
         self.baseline = {}
         self.prior_values = {}
+        self.uncertain_originals = set()
         self.comparison = None
 
     def _remember(self, fields):
@@ -266,7 +270,10 @@ class Transfer:
             if re.fullmatch(r"0|[1-9][0-9]{0,10}", value):
                 current[key] = value
                 if self.prior_values.get(key) == value:
-                    self.baseline[key] = value
+                    if (key[0].casefold(), key[1].casefold(), value) in self.prior_writes:
+                        self.uncertain_originals.add(key)
+                    elif key not in self.uncertain_originals:
+                        self.baseline[key] = value
         self.prior_values = current
 
     def _rank(self, fields, rows, values, counts):
@@ -438,7 +445,13 @@ class Transfer:
         return speech.ready
 
     def _finish(self, external, count):
-        if not self.plan["finish"] or self.committed or not self.targets or self.unresolved:
+        if (
+            not self.plan["finish"]
+            or self.committed
+            or not self.targets
+            or self.unresolved
+            or self.uncertain_originals - self.targets.keys()
+        ):
             return None
         label, subject = self.plan["finish"]
         statuses = {
@@ -757,6 +770,7 @@ class Transfer:
             self.committed = True
         else:
             self.written[offer["row"], offer["column"]] = offer["token"]
+            self.prior_writes.add((offer["row"].casefold(), offer["column"].casefold(), _numeric(offer["value"])))
             if offer["kind"] == "adjust":
                 # Freeze the selected row only after dispatch. Never promote
                 # the runner-up if the previous write has not been read back.
