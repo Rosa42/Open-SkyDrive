@@ -83,7 +83,9 @@ def read(sample, rows, confirm):
                     ],
                 )
             return dict(grid=grid, axes=axes, mark=mark)
-    return dict(clauses=slot_evidence.read(sample.image, rows))
+    issues = []
+    clauses = slot_evidence.read(sample.image, rows, issues=issues)
+    return dict(clauses=clauses, issues=issues)
 
 
 def choose(decider, plan, item):
@@ -141,6 +143,14 @@ class Slots:
             self.log(event="slot_observation", seq=sample.seq, version=self.version, reason=reason, **details)
 
     def ingest(self, sample, reading):
+        if reading.get("issues"):
+            # An identifiable but incomplete revision invalidates the old
+            # plan. Later unrelated evidence cannot repair the missing fact.
+            self._clear()
+            self.history.fault = "unresolved_revision"
+            self.history.epoch = sample.stream, sample.epoch
+            self._note(sample, self.history.fault)
+            return
         if "clauses" in reading:
             clauses = reading["clauses"]
             if clauses:

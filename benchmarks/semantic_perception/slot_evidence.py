@@ -252,7 +252,7 @@ def parse(clause, image=None):
     return None
 
 
-def read(image, rows):
+def read(image, rows, *, issues=None):
     """Interpret already-available OCR observations paired with their source frame."""
     lines = rows["objects"] if isinstance(rows, dict) else rows
     unique = {
@@ -260,4 +260,13 @@ def read(image, rows):
         if p.get("text") and p.get("box") and p.get("status") not in ("missing", "lost", "disappeared")
     }
     observed = observe_clauses(image, unique.values())
-    return [result for clause in observed["clauses"] if (result := parse(clause, image))]
+    results = []
+    for clause in observed["clauses"]:
+        result = parse(clause, image)
+        if result:
+            results.append(result)
+        elif issues is not None and clause.get("kind") == "banner" and any(
+            _UPDATE.fullmatch(_text(p)) or _CLOSE.fullmatch(_text(p)) for p in clause["fragments"]
+        ):
+            issues.append("unresolved_revision")
+    return results

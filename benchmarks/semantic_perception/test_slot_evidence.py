@@ -133,6 +133,16 @@ def test_banner_needs_observable_predicate():
     assert not se.parse(clause(symbol, arrow, TAG, banner=True))
 
 
+def test_unread_revision_can_block_an_old_assignment_but_cannot_create_one():
+    image = np.zeros((64, 180, 3), np.uint8)
+    for word in ("Reassign", "Unavailable"):
+        src = clause(fragment("text", word), banner=True)
+        with patch.object(se, "observe_clauses", return_value=dict(clauses=[src])):
+            issues = []
+            assert not se.read(image, [], issues=issues)
+            assert issues == ["unresolved_revision"]
+
+
 def test_visible_cross_and_arrow_not_a_blank_crop():
     image = np.full((95, 480, 3), 35, np.uint8)
     icon = fragment("unread", box=(255, 25, 291, 61))

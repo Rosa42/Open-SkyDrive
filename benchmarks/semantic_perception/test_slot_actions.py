@@ -64,6 +64,17 @@ def test_completion_must_be_observable_from_the_placements(order, confirm):
         assert plan["confirm"] is confirm
 
 
+def test_unread_revision_invalidates_both_pending_and_active_plans():
+    _, frame, grid, axes = make()
+    slots = slot_actions.Slots(dict(slot_rules.extract(TEXT), clause=ORDER, confirm=True), lambda **kw: None)
+    slots.session = object()
+    slots.previous = "previous"
+    slots.ingest(frame, dict(clauses=[], issues=["unresolved_revision"]))
+    assert slots.previous is None and slots.session is None
+    slots.ingest(sample(frame.image, 2), dict(grid=grid, axes=axes))
+    assert slots.status == "unresolved_revision" and slots.session is None
+
+
 def test_two_separate_grid_reads_after_recalled_observations_then_real_transport_check(monkeypatch):
     _, frame, grid, axes = make()
     seen = []
