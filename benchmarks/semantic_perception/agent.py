@@ -266,6 +266,8 @@ def cue_options(entries, state, speech, instructions="", *, preview=False, confi
             if not speech.sentences or (not speech.ready and not preview and confirmed is None):
                 continue
             last = speech.sentences[-1]
+            if not preview and confirmed is None and speech.current is not last:
+                continue
             if confirmed is not None and (confirmed is not last or not last.final):
                 continue
             if preview and last.final:
@@ -395,9 +397,9 @@ class Controller:
         self.log(event=event, **fields, **reply)
 
     def _recall(self, image, state):
-        if not self.speech.ready or not self.speech.sentences:
+        sentence = self.speech.current
+        if sentence is None:
             return False, None
-        sentence = self.speech.sentences[-1]
         if sentence.onset_ms is None or not 0 <= state["ms"] - sentence.onset_ms < 20000:
             return False, None
         if sentence.id in self.answered:
@@ -800,10 +802,9 @@ class Controller:
         return dict(op="click", source="relation", points=[center(current["box"])], observation=current)
 
     def _request(self, state):
-        if self.speech.sentences:
-            last = self.speech.sentences[-1]
-            if getattr(last, "final", True) and 0 <= state["ms"] - last.end_ms < 6000:
-                return last.text
+        last = self.speech.current
+        if last and 0 <= state["ms"] - last.end_ms < 6000:
+            return last.text
         return ""
 
     def _locate(self, state):
@@ -999,8 +1000,7 @@ class Controller:
         # An explicitly addressed, current instruction preempts background controls.
         if any(e["heard"] for e, _ in options):
             options = [(e, o) for e, o in options if e["heard"]]
-        elif not pending and self.speech.sentences:
-            last = self.speech.sentences[-1]
+        elif not pending and (last := confirmed or self.speech.current):
             if (
                 last.final
                 and 0 <= state["ms"] - last.end_ms < 3000
@@ -1294,8 +1294,10 @@ class Controller:
         suspended, command = self._recall(image, state)
         if suspended:
             return command
+        request = self._request(state)
+        voice_id = self.speech.current.id if request else None
         if "plan" in self.jobs:
-            future, source, ref = self.jobs["plan"]
+            future, source, ref, origin = self.jobs["plan"]
             if not future.done():
                 return None
             self.jobs.pop("plan")
@@ -1310,6 +1312,9 @@ class Controller:
             )
             if "skip" in result or result.get("review"):
                 return None
+            if voice_id != origin or (origin is not None and now() - self.speech.current.end_ms >= 6000):
+                self.log(event="rejected", reason="changed_or_expired_request")
+                return None
             action = result["action"]
             if action["op"] == "observe":
                 return None
@@ -1323,7 +1328,7 @@ class Controller:
                 return None
             signature = (
                 state["epoch"],
-                self.speech.sentences[-1].id if self.speech.sentences else None,
+                voice_id,
                 action["op"],
                 action.get("target"),
                 action.get("destination"),
@@ -1338,15 +1343,15 @@ class Controller:
             state["phase"] != "baseline"
             and self.speech.ready
             and ms >= self.deadlines.get("plan", 0)
-            and (not self.readers or any(o["evidence"] for o in state["objects"]) or self.speech.text)
+            and (not self.readers or any(o["evidence"] for o in state["objects"]) or request)
         ):
-            observation = compact(state, self.speech.text, self.instructions)
+            observation = compact(state, [request] if request else [], self.instructions)
             observation["session"] = "Already running. Start was clicked once before capture."
             self.log(event="plan", seq=state["seq"], observation=observation)
             fut = self.workers.submit(
                 choose, self.planner, self.decider, self.instructions, observation, list(self.history)
             )
-            self.jobs["plan"] = fut, state, self.speech.revision
+            self.jobs["plan"] = fut, state, self.speech.revision, voice_id
             self.deadlines["plan"] = ms + 750
         return None
 

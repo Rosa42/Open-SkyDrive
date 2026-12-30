@@ -93,7 +93,7 @@ def released():
 @pytest.mark.parametrize("case", ["ok", "denied", "ambiguous", "onset", "revised", "conflict", "wait"])
 def test_receipt_and_fresh_decision_scope_required(monkeypatch, case):
     sentence = SimpleNamespace(text=QUERY, id=1, end_ms=240, final=True)
-    speech = SimpleNamespace(ready=True, sentences=[sentence], revision=5)
+    speech = SimpleNamespace(ready=True, sentences=[sentence], current=sentence, revision=5)
     controller = agent.Controller("Follow a named object.", None, None, speech)
     controller.gesture = PLAN
     key = ("speech", "Aster", QUERY)

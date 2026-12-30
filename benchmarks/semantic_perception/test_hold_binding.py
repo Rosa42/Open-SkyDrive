@@ -30,9 +30,8 @@ def row(ident=3, label="Garden"):
 @pytest.fixture
 def started(monkeypatch):
     monkeypatch.setattr(agent, "now", lambda: 125)
-    speech = SimpleNamespace(
-        ready=True, sentences=[SimpleNamespace(text="Find Garden", id=1, end_ms=51, final=True)], revision=3
-    )
+    statement = SimpleNamespace(text="Find Garden", id=1, end_ms=51, final=True)
+    speech = SimpleNamespace(ready=True, sentences=[statement], current=statement, revision=3)
     c = agent.Controller("Find and hold the requested target.", None, None, speech)
     c.gesture = dict(targets=("Garden", "Desk"), avoid=("Door",), release=("stop",))
     c.tracking_choices[("speech", "Garden", "Find Garden")] = dict(selection="follow", review=False)

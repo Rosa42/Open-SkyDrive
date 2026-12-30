@@ -50,6 +50,12 @@ class SpeechContext:
         return self._latest_final
 
     @property
+    def current(self) -> Utterance | None:
+        """Return only a nonempty final at the current endpoint, with no history fallback."""
+        item = self.latest_final
+        return item if self.ready and item is not None and item.text else None
+
+    @property
     def onset_ms(self) -> float | None:
         if self._pending:
             return self._pending.onset_ms

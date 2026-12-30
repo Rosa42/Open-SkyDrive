@@ -47,6 +47,52 @@ def preview(c):
     c.jobs["cue"][0].result()
 
 
+@pytest.mark.parametrize("route", ["cue", "hold", "recall"])
+def test_a_silent_endpoint_cannot_reopen_an_old_command(control, route):
+    c, _ = control
+    preview(c)
+    c.speech.update([event("final", "Bo close", revision=2), event("final", uid=2, end=58)])
+    assert c.speech.ready and c.speech.text == ["Bo close"]
+    if route == "cue":
+        assert c._shortcut(c.latest, None) is None and c.proposed is None
+    elif route == "hold":
+        assert c._request(c.latest) == ""
+    else:
+        assert c._recall(None, c.latest) == (False, None) and "reference" not in c.jobs
+
+
+@pytest.mark.parametrize("case", ["empty", "expired", "fresh"])
+def test_general_planner_only_receives_current_speech(control, monkeypatch, case):
+    c, _ = control
+    c.gesture, c.bindings = None, []
+    c.speech.update([event("final", "First"), event("final", "" if case == "empty" else "Second", uid=2, end=58)])
+    c.resolved = {1: None, 2: None}
+    monkeypatch.setattr(c.visual_history, "update", lambda *args: None)
+    state = dict(sample(2, []), width=220, height=180, events=[], ms=6100 if case == "expired" else 120)
+    monkeypatch.setattr(c.stream, "feed", lambda *args: state)
+    monkeypatch.setattr(agent, "choose", lambda p, d, i, obs, h: obs)
+    assert not c.tick(scene(), state["ms"], [])
+    assert c.jobs["plan"][0].result()["speech"] == (["Second"] if case == "fresh" else [])
+
+
+def test_general_plan_rechecks_expiry_at_dispatch(control, monkeypatch):
+    c, _ = control
+    c.gesture, c.bindings = None, []
+    c.speech.update([event("final", "Open")])
+    c.resolved = {1: None}
+    monkeypatch.setattr(c.visual_history, "update", lambda *args: None)
+    state = dict(sample(2, []), width=220, height=180, events=[], ms=6000, expires_ms=6160)
+    monkeypatch.setattr(c.stream, "feed", lambda *args: state)
+    monkeypatch.setattr(agent, "choose", lambda *args: dict(action=dict(op="click")))
+    entries = []
+    c.log = lambda **kw: entries.append(kw)
+    assert not c.tick(scene(), state["ms"], [])
+    c.jobs["plan"][0].result()
+    monkeypatch.setattr(agent, "now", lambda: 6051)
+    assert not c.tick(scene(), state["ms"], [])
+    assert entries[-1] == dict(event="rejected", reason="changed_or_expired_request")
+
+
 def test_disabled_group_vetoes_even_a_cached_confirmed_choice(control):
     c, choices = control
     calls = []
