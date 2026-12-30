@@ -130,6 +130,7 @@ def test_reference_may_not_extend_back_before_marker_or_beyond_late_transition()
     s.phase("search", 2930)
     packets(s, samples, 2940)
     assert s.poll(3580) is None
+    assert s.counts()["late_search"] == 1
 
 
 @pytest.mark.parametrize(
@@ -171,6 +172,7 @@ def test_search_without_learning_and_silent_learning_are_unarmed():
     s.phase("search", 2340)
     packets(s, x, 2340)
     assert s.poll(2980) is None
+    assert s.counts()["missing_learn"] == 1
 
 
 def test_incomplete_search_and_interrupted_learning_never_match():

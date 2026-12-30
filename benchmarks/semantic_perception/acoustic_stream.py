@@ -81,6 +81,7 @@ class AcousticStream:
             if mode == "learn":
                 self._clear()
                 if ms + 1e-6 < max(self._consumed, self._last_poll):
+                    self._counts["late_learn"] += 1
                     return
                 self._mode = mode
                 self._begin = float(ms)
@@ -92,6 +93,7 @@ class AcousticStream:
                 or self._learn_end is not None
                 and self._learn_end > ms + 1e-6
             ):
+                self._counts["missing_learn" if self._mode != "learn" else "late_search"] += 1
                 self._clear()
                 return
             self._mode = mode
@@ -121,6 +123,7 @@ class AcousticStream:
         # justify inserting synthetic samples or replaying part of a packet.
         if self._cursor is None:
             if actual - self._begin > self._JITTER + self._step:
+                self._counts["clock_mismatch"] += 1
                 self._clear()
                 return
             self._cursor = actual

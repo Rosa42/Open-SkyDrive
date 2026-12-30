@@ -37,6 +37,19 @@ def test_isolated_reference_does_not_keep_late_unrelated_noise():
     assert result["start_ms"] >= end
 
 
+@pytest.mark.parametrize("seed", [804, 1205])
+def test_complete_reference_cannot_be_a_short_prefix_before_another_burst(seed):
+    # Independent low-energy stretches in irregular random noise can split
+    # a reference. A loud later burst cannot be silently omitted.
+    x = np.convolve(noise(seed, seconds=1.2), np.ones(13) / 13, mode="same")
+    s = SoundMatch(16000, complete=True)
+    s.begin(0)
+    blocks(s, x, block=170)
+    assert not s.end(1200, isolated=True)
+    assert s.counts()["ambiguous_burst"] == 1
+    assert not any(r["matched"] for r in blocks(s, x, 1200, block=170))
+
+
 @pytest.mark.parametrize("seed", [9, 19, 29])
 def test_complete_match_needs_local_agreement_inside_a_similar_noise_envelope(seed):
     ref = noise(seed, seconds=1.2)

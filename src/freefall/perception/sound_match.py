@@ -187,6 +187,14 @@ class SoundMatch:
                 return False
             breaks = np.flatnonzero(np.diff(active) * self._step / self._rate > 0.48)
             end = active[breaks[0]] if breaks.size else active[-1]
+            if self._complete and breaks.size:
+                # A long quiet interval can split a single complex event.
+                # Do not accept a prefix if the omitted portion carries
+                # comparable energy. Never stitch the two sounds together.
+                power = 10.0 ** ((level - level.max()) / 10.0)
+                if power[: end + 1].sum() <= 2 * power[end + 1 :].sum():
+                    self._counts["ambiguous_burst"] = 1
+                    return False
             rows = rows[active[0] : end + 1]
         n = len(rows)
         if n < 8:
