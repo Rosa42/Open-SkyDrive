@@ -651,7 +651,7 @@ class Transfer:
         if self.recovery:
             proof = self.recovery
             first = proof.first
-            result = proof.check(state, speech, fields)
+            result = proof.check(state, speech, fields, grid)
             # A single fresh readback may overlap *decision work* with
             # the second sample. Never mark a field verified on this path.
             if (

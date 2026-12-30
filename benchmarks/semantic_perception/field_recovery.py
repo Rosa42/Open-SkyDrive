@@ -18,6 +18,53 @@ def _identity(state, speech):
     return (state["stream"], state["width"], state["height"], getattr(speech, "discontinuities", 0))
 
 
+def _reappeared_index(before, after, grid):
+    """Only a directly read, previously blank interior column letter may be new."""
+    if not grid or len(grid.get("header_rows", [])) != 2 or len(before) != len(after):
+        return None
+    columns, changed = {}, set()
+    for old, new in zip(before, after):
+        key, _, labels, _, col = new
+        prior = old[2]
+        if (
+            old[:2] != new[:2]
+            or old[3:] != new[3:]
+            or len(prior) != 2
+            or len(labels) != 2
+            or not key[1]
+            or prior[1] != key[1]
+            or labels[1] != key[1]
+            or len(labels[0]) != 1
+            or not "A" <= labels[0] <= "Z"
+            or columns.setdefault(col, (prior, labels)) != (prior, labels)
+        ):
+            return None
+        if prior != labels:
+            if prior[0]:
+                return None
+            changed.add(col)
+    if len(changed) != 1:
+        return None
+    index = changed.pop()
+    if index - 1 not in columns or index + 1 not in columns:
+        return None
+    letter = columns[index][1][0]
+    if any(ord(pair[1][0]) - ord(letter) != col - index for col, pair in columns.items()):
+        return None
+    headers = [c for c in grid["cells"] if c["row"] == grid["header_rows"][0] and c["col"] == index]
+    if len(headers) != 1:
+        return None
+    header = headers[0]
+    if (
+        header.get("header")
+        and not header.get("ambiguous")
+        and header.get("text") == letter
+        and len(header.get("text_ids", ())) == 1
+    ):
+        return header
+    return None
+
+
 @dataclass
 class Checkpoint:
     token: tuple
@@ -28,6 +75,7 @@ class Checkpoint:
     signature: tuple
     expected: dict
     first: int | None = None
+    observed_signature: tuple | None = None
 
     def follows(self, state, speech):
         return (
@@ -38,25 +86,35 @@ class Checkpoint:
             and 250 < state["ms"] - self.ms <= 1500
         )
 
-    def check(self, state, speech, fields):
+    def check(self, state, speech, fields, grid=None):
         if (
             self.identity != _identity(state, speech)
             or state["epoch"] != self.epoch + 1
             or not 0 < state["ms"] - self.ms <= 3600
         ):
             return "stale"
-        if not fields or _signature(fields) != self.signature or _observed(fields) != self.expected:
+        signature = _signature(fields) if fields else ()
+        extra = None if signature == self.signature else _reappeared_index(self.signature, signature, grid)
+        if not fields or (signature != self.signature and not extra) or _observed(fields) != self.expected:
             self.first = None
             return "wait"
+        if self.observed_signature != signature:
+            self.first = None
+            self.observed_signature = signature
         cell = fields[self.token[1:3]]
         visible = {o["id"]: o for o in state["objects"]}
         stamps = []
-        for uid in cell.get("text_ids", ()):
+        ids = cell.get("text_ids", ())
+        if not ids:
+            return "wait"
+        extra_ids = extra["text_ids"] if extra else ()
+        for uid in (*ids, *extra_ids):
             obj = visible.get(uid, {})
             text = obj.get("evidence", {}).get("text", {})
             seq, ms = text.get("seq"), text.get("ms")
             if (
                 obj.get("status") not in ("observed", "tracked", "moved")
+                or (uid in extra_ids and (uid in ids or obj.get("text") != extra["text"] or obj["status"] == "moved"))
                 or type(seq) is not int
                 or not self.seq < seq <= state["seq"]
                 or not isinstance(ms, (int, float))
@@ -64,6 +122,9 @@ class Checkpoint:
             ):
                 return "wait"
             stamps.append(seq)
+        if extra and len(set(stamps)) != 1:
+            self.first = None
+            return "wait"
         if stamps:
             if self.first is not None and min(stamps) > self.first:
                 return "verified"
