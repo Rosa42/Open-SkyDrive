@@ -1,0 +1,8953 @@
+{
+  "mode": "main",
+  "device": "cuda",
+  "before": [
+    79,
+    5149.0
+  ],
+  "rows": [
+    {
+      "scene": "A1",
+      "seq": 335,
+      "bgr_ms": 457.5595,
+      "jpeg_ms": 465.2699,
+      "gpu": [
+        97,
+        5541.2
+      ],
+      "cpu_ms": 343.75,
+      "proposals": [
+        {
+          "box": [
+            538,
+            68,
+            742,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            560,
+            368,
+            680,
+            512
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            928,
+            365,
+            1040,
+            499
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            261,
+            352,
+            368,
+            472
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            563,
+            85,
+            715,
+            109
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            588,
+            412,
+            668,
+            472
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            272,
+            360,
+            357,
+            459
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            584,
+            84,
+            690,
+            110
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            48,
+            101,
+            80,
+            123
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            956,
+            400,
+            1028,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            600,
+            427,
+            643,
+            475
+          ],
+          "name": "button",
+          "group": 3
+        },
+        {
+          "box": [
+            990,
+            14,
+            1044,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            1045,
+            131,
+            1101,
+            147
+          ],
+          "name": "banner",
+          "group": 5
+        },
+        {
+          "box": [
+            288,
+            386,
+            356,
+            444
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            971,
+            437,
+            1008,
+            464
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            26,
+            14,
+            188,
+            48
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            48,
+            101,
+            120,
+            125
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            306,
+            394,
+            354,
+            444
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            538,
+            68,
+            602,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            48,
+            176,
+            368,
+            275
+          ],
+          "name": "lighthouse",
+          "group": 7
+        },
+        {
+          "box": [
+            970,
+            408,
+            1024,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            680,
+            68,
+            742,
+            114
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            934,
+            464,
+            1034,
+            484
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            1006,
+            648,
+            1092,
+            664
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            566,
+            472,
+            674,
+            496
+          ],
+          "name": "button",
+          "group": 3
+        },
+        {
+          "box": [
+            270,
+            444,
+            360,
+            464
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            70,
+            16,
+            188,
+            34
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            1044,
+            112,
+            1104,
+            148
+          ],
+          "name": "banner",
+          "group": 10
+        },
+        {
+          "box": [
+            46,
+            648,
+            214,
+            664
+          ],
+          "name": "cup",
+          "group": 11
+        },
+        {
+          "box": [
+            612,
+            392,
+            652,
+            414
+          ],
+          "name": "button",
+          "group": 3
+        },
+        {
+          "box": [
+            902,
+            24,
+            972,
+            40
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            902,
+            0,
+            1088,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 4
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 0
+    },
+    {
+      "scene": "A1",
+      "seq": 343,
+      "bgr_ms": 386.5572,
+      "jpeg_ms": 394.1268,
+      "gpu": [
+        96,
+        5669.2
+      ],
+      "cpu_ms": 296.875,
+      "proposals": [
+        {
+          "box": [
+            538,
+            68,
+            742,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            317,
+            349,
+            421,
+            467
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            512,
+            374,
+            620,
+            504
+          ],
+          "name": "cup",
+          "group": 1
+        },
+        {
+          "box": [
+            934,
+            370,
+            1034,
+            488
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            563,
+            85,
+            715,
+            109
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            534,
+            414,
+            614,
+            476
+          ],
+          "name": "cup",
+          "group": 2
+        },
+        {
+          "box": [
+            48,
+            101,
+            80,
+            123
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            584,
+            84,
+            690,
+            110
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            544,
+            427,
+            592,
+            477
+          ],
+          "name": "cup",
+          "group": 2
+        },
+        {
+          "box": [
+            956,
+            400,
+            1028,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 2
+        },
+        {
+          "box": [
+            1045,
+            131,
+            1101,
+            147
+          ],
+          "name": "banner",
+          "group": 4
+        },
+        {
+          "box": [
+            344,
+            386,
+            408,
+            436
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            971,
+            437,
+            1008,
+            464
+          ],
+          "name": "lighthouse",
+          "group": 2
+        },
+        {
+          "box": [
+            990,
+            14,
+            1044,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            48,
+            101,
+            120,
+            125
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            26,
+            14,
+            188,
+            48
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            538,
+            68,
+            602,
+            128
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            48,
+            176,
+            368,
+            275
+          ],
+          "name": "lighthouse",
+          "group": 7
+        },
+        {
+          "box": [
+            970,
+            408,
+            1024,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 2
+        },
+        {
+          "box": [
+            512,
+            478,
+            620,
+            500
+          ],
+          "name": "cup",
+          "group": 2
+        },
+        {
+          "box": [
+            680,
+            68,
+            742,
+            114
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            934,
+            464,
+            1034,
+            484
+          ],
+          "name": "lighthouse",
+          "group": 2
+        },
+        {
+          "box": [
+            1006,
+            648,
+            1092,
+            664
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            324,
+            438,
+            414,
+            456
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            358,
+            394,
+            404,
+            436
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            70,
+            16,
+            188,
+            34
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            1044,
+            112,
+            1104,
+            148
+          ],
+          "name": "banner",
+          "group": 10
+        },
+        {
+          "box": [
+            46,
+            648,
+            214,
+            664
+          ],
+          "name": "cup",
+          "group": 11
+        },
+        {
+          "box": [
+            902,
+            24,
+            972,
+            40
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            902,
+            0,
+            1088,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            556,
+            392,
+            600,
+            418
+          ],
+          "name": "cup",
+          "group": 2
+        },
+        {
+          "box": [
+            680,
+            104,
+            716,
+            128
+          ],
+          "name": "button",
+          "group": 8
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "A1",
+      "seq": 350,
+      "bgr_ms": 408.845,
+      "jpeg_ms": 432.6843,
+      "gpu": [
+        90,
+        5669.2
+      ],
+      "cpu_ms": 296.875,
+      "proposals": [
+        {
+          "box": [
+            538,
+            68,
+            742,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            408,
+            349,
+            533,
+            517
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            928,
+            365,
+            1040,
+            499
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            563,
+            85,
+            715,
+            109
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            442,
+            414,
+            522,
+            476
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            48,
+            101,
+            80,
+            123
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            584,
+            84,
+            690,
+            110
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            427,
+            472,
+            520,
+            496
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            956,
+            400,
+            1028,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            419,
+            355,
+            523,
+            456
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            990,
+            14,
+            1044,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            448,
+            416,
+            501,
+            477
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            26,
+            14,
+            188,
+            48
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            1045,
+            131,
+            1101,
+            147
+          ],
+          "name": "banner",
+          "group": 7
+        },
+        {
+          "box": [
+            538,
+            68,
+            602,
+            128
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            971,
+            437,
+            1008,
+            464
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            970,
+            408,
+            1024,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            48,
+            101,
+            120,
+            125
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            680,
+            68,
+            742,
+            114
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            934,
+            464,
+            1034,
+            484
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            419,
+            437,
+            440,
+            467
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            1006,
+            648,
+            1092,
+            664
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            418,
+            478,
+            514,
+            500
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            70,
+            16,
+            188,
+            34
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            424,
+            468,
+            524,
+            488
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            1044,
+            112,
+            1104,
+            148
+          ],
+          "name": "banner",
+          "group": 10
+        },
+        {
+          "box": [
+            46,
+            648,
+            214,
+            664
+          ],
+          "name": "cup",
+          "group": 11
+        },
+        {
+          "box": [
+            466,
+            392,
+            508,
+            418
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            902,
+            24,
+            972,
+            40
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            902,
+            0,
+            1088,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            680,
+            104,
+            716,
+            128
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            190,
+            142,
+            272,
+            160
+          ],
+          "name": "banner",
+          "group": 12
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 0
+    },
+    {
+      "scene": "A1",
+      "seq": 358,
+      "bgr_ms": 359.55,
+      "jpeg_ms": 366.9524,
+      "gpu": [
+        95,
+        5669.2
+      ],
+      "cpu_ms": 312.5,
+      "proposals": [
+        {
+          "box": [
+            538,
+            68,
+            742,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            517,
+            349,
+            619,
+            467
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            312,
+            374,
+            422,
+            504
+          ],
+          "name": "cup",
+          "group": 1
+        },
+        {
+          "box": [
+            928,
+            365,
+            1040,
+            499
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            563,
+            85,
+            715,
+            109
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            334,
+            394,
+            414,
+            476
+          ],
+          "name": "cup",
+          "group": 1
+        },
+        {
+          "box": [
+            48,
+            101,
+            80,
+            123
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            584,
+            84,
+            690,
+            110
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            320,
+            469,
+            403,
+            496
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            956,
+            400,
+            1028,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            315,
+            376,
+            416,
+            467
+          ],
+          "name": "cup",
+          "group": 3
+        },
+        {
+          "box": [
+            990,
+            14,
+            1044,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            347,
+            427,
+            395,
+            477
+          ],
+          "name": "cup",
+          "group": 3
+        },
+        {
+          "box": [
+            542,
+            382,
+            608,
+            436
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            1045,
+            131,
+            1101,
+            147
+          ],
+          "name": "banner",
+          "group": 5
+        },
+        {
+          "box": [
+            560,
+            390,
+            606,
+            436
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            971,
+            437,
+            1008,
+            464
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            26,
+            14,
+            188,
+            48
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            48,
+            101,
+            120,
+            125
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            346,
+            418,
+            410,
+            476
+          ],
+          "name": "cup",
+          "group": 3
+        },
+        {
+          "box": [
+            538,
+            68,
+            602,
+            128
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            970,
+            408,
+            1024,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            680,
+            68,
+            742,
+            114
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            312,
+            476,
+            422,
+            500
+          ],
+          "name": "cup",
+          "group": 3
+        },
+        {
+          "box": [
+            934,
+            464,
+            1034,
+            484
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            1006,
+            648,
+            1092,
+            664
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            70,
+            16,
+            188,
+            34
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            524,
+            438,
+            612,
+            458
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            1044,
+            112,
+            1104,
+            148
+          ],
+          "name": "banner",
+          "group": 9
+        },
+        {
+          "box": [
+            46,
+            648,
+            214,
+            664
+          ],
+          "name": "cup",
+          "group": 10
+        },
+        {
+          "box": [
+            902,
+            24,
+            972,
+            40
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            902,
+            0,
+            1088,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 4
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "A1",
+      "seq": 365,
+      "bgr_ms": 305.9793,
+      "jpeg_ms": 312.6639,
+      "gpu": [
+        7,
+        5669.2
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            538,
+            68,
+            742,
+            128
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            563,
+            352,
+            669,
+            472
+          ],
+          "name": "cup",
+          "group": 1
+        },
+        {
+          "box": [
+            264,
+            374,
+            372,
+            502
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            928,
+            365,
+            1040,
+            499
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            563,
+            85,
+            715,
+            109
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            286,
+            392,
+            366,
+            472
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            48,
+            101,
+            80,
+            123
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            584,
+            84,
+            690,
+            110
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            956,
+            400,
+            1028,
+            462
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            299,
+            429,
+            344,
+            475
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            590,
+            374,
+            658,
+            442
+          ],
+          "name": "cup",
+          "group": 1
+        },
+        {
+          "box": [
+            1045,
+            131,
+            1101,
+            147
+          ],
+          "name": "banner",
+          "group": 4
+        },
+        {
+          "box": [
+            990,
+            14,
+            1044,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            971,
+            437,
+            1008,
+            464
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            26,
+            14,
+            188,
+            48
+          ],
+          "name": "banner",
+          "group": 6
+        },
+        {
+          "box": [
+            48,
+            101,
+            120,
+            125
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            538,
+            68,
+            602,
+            128
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            302,
+            416,
+            362,
+            472
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            48,
+            176,
+            368,
+            275
+          ],
+          "name": "lighthouse",
+          "group": 7
+        },
+        {
+          "box": [
+            970,
+            408,
+            1024,
+            462
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            680,
+            68,
+            742,
+            114
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            264,
+            474,
+            372,
+            498
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            934,
+            464,
+            1034,
+            484
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            1006,
+            648,
+            1092,
+            664
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            606,
+            394,
+            652,
+            442
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            70,
+            16,
+            188,
+            34
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            1044,
+            112,
+            1104,
+            148
+          ],
+          "name": "banner",
+          "group": 10
+        },
+        {
+          "box": [
+            46,
+            648,
+            214,
+            664
+          ],
+          "name": "cup",
+          "group": 11
+        },
+        {
+          "box": [
+            572,
+            444,
+            652,
+            462
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            902,
+            24,
+            972,
+            40
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            902,
+            0,
+            1088,
+            48
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            680,
+            104,
+            716,
+            128
+          ],
+          "name": "button",
+          "group": 8
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "A2",
+      "seq": 385,
+      "bgr_ms": 421.9756,
+      "jpeg_ms": 430.6923,
+      "gpu": [
+        94,
+        5685.7
+      ],
+      "cpu_ms": 281.25,
+      "proposals": [
+        {
+          "box": [
+            28,
+            586,
+            476,
+            716
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            381,
+            131,
+            464,
+            152
+          ],
+          "name": "card",
+          "group": 1
+        },
+        {
+          "box": [
+            638,
+            580,
+            984,
+            712
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            197,
+            133,
+            339,
+            149
+          ],
+          "name": "bank",
+          "group": 3
+        },
+        {
+          "box": [
+            28,
+            206,
+            1252,
+            482
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            979,
+            131,
+            1125,
+            149
+          ],
+          "name": "arrow",
+          "group": 5
+        },
+        {
+          "box": [
+            150,
+            712,
+            736,
+            784
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            677,
+            213,
+            821,
+            235
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            428,
+            200,
+            850,
+            252
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            1008,
+            480,
+            1104,
+            507
+          ],
+          "name": "moon",
+          "group": 8
+        },
+        {
+          "box": [
+            732,
+            232,
+            1252,
+            436
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            456,
+            211,
+            659,
+            235
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            558,
+            96,
+            1252,
+            196
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            67,
+            69,
+            147,
+            83
+          ],
+          "name": "bank",
+          "group": 11
+        },
+        {
+          "box": [
+            28,
+            208,
+            426,
+            476
+          ],
+          "name": "mountain",
+          "group": 12
+        },
+        {
+          "box": [
+            1168,
+            709,
+            1197,
+            733
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            262,
+            338,
+            434,
+            572
+          ],
+          "name": "bank",
+          "group": 12
+        },
+        {
+          "box": [
+            515,
+            469,
+            603,
+            517
+          ],
+          "name": "arrow",
+          "group": 14
+        },
+        {
+          "box": [
+            584,
+            332,
+            724,
+            558
+          ],
+          "name": "arrow",
+          "group": 15
+        },
+        {
+          "box": [
+            677,
+            205,
+            821,
+            243
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            808,
+            712,
+            958,
+            784
+          ],
+          "name": "button",
+          "group": 16
+        },
+        {
+          "box": [
+            1072,
+            757,
+            1117,
+            773
+          ],
+          "name": "arrow",
+          "group": 17
+        },
+        {
+          "box": [
+            1192,
+            428,
+            1252,
+            614
+          ],
+          "name": "button",
+          "group": 18
+        },
+        {
+          "box": [
+            216,
+            547,
+            269,
+            579
+          ],
+          "name": "penguin",
+          "group": 0
+        },
+        {
+          "box": [
+            1028,
+            418,
+            1200,
+            614
+          ],
+          "name": "moon",
+          "group": 8
+        },
+        {
+          "box": [
+            976,
+            586,
+            1084,
+            710
+          ],
+          "name": "bank",
+          "group": 19
+        },
+        {
+          "box": [
+            510,
+            506,
+            674,
+            660
+          ],
+          "name": "arrow",
+          "group": 15
+        },
+        {
+          "box": [
+            28,
+            458,
+            192,
+            572
+          ],
+          "name": "penguin",
+          "group": 20
+        },
+        {
+          "box": [
+            430,
+            256,
+            714,
+            432
+          ],
+          "name": "button",
+          "group": 21
+        },
+        {
+          "box": [
+            1132,
+            610,
+            1252,
+            784
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            880,
+            372,
+            1054,
+            542
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            426,
+            332,
+            592,
+            508
+          ],
+          "name": "mountain",
+          "group": 22
+        }
+      ],
+      "total": 8,
+      "located": 6,
+      "named": 3
+    },
+    {
+      "scene": "A2",
+      "seq": 437,
+      "bgr_ms": 1245.2505,
+      "jpeg_ms": 1265.3899,
+      "gpu": [
+        96,
+        6086.8
+      ],
+      "cpu_ms": 343.75,
+      "proposals": [
+        {
+          "box": [
+            28,
+            586,
+            476,
+            710
+          ],
+          "name": "penguin",
+          "group": 0
+        },
+        {
+          "box": [
+            1008,
+            488,
+            1104,
+            509
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            638,
+            580,
+            984,
+            716
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            381,
+            131,
+            464,
+            152
+          ],
+          "name": "card",
+          "group": 3
+        },
+        {
+          "box": [
+            28,
+            210,
+            1252,
+            482
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            197,
+            133,
+            339,
+            149
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            428,
+            200,
+            850,
+            252
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            979,
+            131,
+            1125,
+            149
+          ],
+          "name": "arrow",
+          "group": 7
+        },
+        {
+          "box": [
+            150,
+            712,
+            474,
+            784
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            677,
+            213,
+            821,
+            235
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            558,
+            96,
+            1200,
+            188
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            515,
+            469,
+            600,
+            509
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            52,
+            118,
+            356,
+            166
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            69,
+            69,
+            147,
+            83
+          ],
+          "name": "bank",
+          "group": 10
+        },
+        {
+          "box": [
+            728,
+            230,
+            1252,
+            436
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            1168,
+            709,
+            1197,
+            733
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            472,
+            712,
+            736,
+            784
+          ],
+          "name": "bank",
+          "group": 12
+        },
+        {
+          "box": [
+            677,
+            205,
+            821,
+            245
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            726,
+            710,
+            978,
+            784
+          ],
+          "name": "fish",
+          "group": 12
+        },
+        {
+          "box": [
+            456,
+            211,
+            659,
+            243
+          ],
+          "name": "penguin",
+          "group": 13
+        },
+        {
+          "box": [
+            28,
+            212,
+            422,
+            476
+          ],
+          "name": "penguin",
+          "group": 14
+        },
+        {
+          "box": [
+            1072,
+            757,
+            1117,
+            773
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            262,
+            338,
+            434,
+            572
+          ],
+          "name": "penguin",
+          "group": 16
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 17
+        },
+        {
+          "box": [
+            872,
+            362,
+            1150,
+            546
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            584,
+            332,
+            724,
+            558
+          ],
+          "name": "button",
+          "group": 18
+        },
+        {
+          "box": [
+            1192,
+            428,
+            1252,
+            614
+          ],
+          "name": "button",
+          "group": 19
+        },
+        {
+          "box": [
+            510,
+            504,
+            674,
+            660
+          ],
+          "name": "arrow",
+          "group": 18
+        },
+        {
+          "box": [
+            976,
+            586,
+            1084,
+            710
+          ],
+          "name": "bank",
+          "group": 20
+        },
+        {
+          "box": [
+            1028,
+            418,
+            1200,
+            614
+          ],
+          "name": "penguin",
+          "group": 1
+        },
+        {
+          "box": [
+            28,
+            458,
+            192,
+            572
+          ],
+          "name": "mountain",
+          "group": 21
+        },
+        {
+          "box": [
+            1132,
+            610,
+            1252,
+            784
+          ],
+          "name": "button",
+          "group": 11
+        }
+      ],
+      "total": 8,
+      "located": 5,
+      "named": 1
+    },
+    {
+      "scene": "A2",
+      "seq": 490,
+      "bgr_ms": 534.6902,
+      "jpeg_ms": 541.9618,
+      "gpu": [
+        66,
+        6435.7
+      ],
+      "cpu_ms": 250.0,
+      "proposals": [
+        {
+          "box": [
+            28,
+            586,
+            476,
+            710
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            1008,
+            483,
+            1104,
+            501
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            638,
+            580,
+            984,
+            710
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            381,
+            131,
+            464,
+            152
+          ],
+          "name": "card",
+          "group": 3
+        },
+        {
+          "box": [
+            438,
+            226,
+            1252,
+            438
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            197,
+            133,
+            339,
+            149
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            428,
+            200,
+            850,
+            252
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            512,
+            475,
+            608,
+            517
+          ],
+          "name": "arrow",
+          "group": 7
+        },
+        {
+          "box": [
+            28,
+            216,
+            426,
+            482
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            677,
+            213,
+            821,
+            235
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            148,
+            712,
+            482,
+            784
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            979,
+            131,
+            1125,
+            149
+          ],
+          "name": "arrow",
+          "group": 9
+        },
+        {
+          "box": [
+            454,
+            96,
+            1200,
+            194
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            67,
+            69,
+            147,
+            83
+          ],
+          "name": "bank",
+          "group": 11
+        },
+        {
+          "box": [
+            720,
+            226,
+            1252,
+            436
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            1168,
+            709,
+            1197,
+            733
+          ],
+          "name": "button",
+          "group": 12
+        },
+        {
+          "box": [
+            52,
+            118,
+            356,
+            166
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            456,
+            211,
+            659,
+            245
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            726,
+            710,
+            978,
+            784
+          ],
+          "name": "fish",
+          "group": 14
+        },
+        {
+          "box": [
+            1005,
+            483,
+            1104,
+            528
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            478,
+            712,
+            736,
+            784
+          ],
+          "name": "bank",
+          "group": 15
+        },
+        {
+          "box": [
+            677,
+            205,
+            821,
+            243
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            262,
+            338,
+            434,
+            572
+          ],
+          "name": "penguin",
+          "group": 16
+        },
+        {
+          "box": [
+            477,
+            475,
+            624,
+            533
+          ],
+          "name": "arrow",
+          "group": 7
+        },
+        {
+          "box": [
+            738,
+            598,
+            958,
+            710
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            584,
+            332,
+            724,
+            558
+          ],
+          "name": "arrow",
+          "group": 17
+        },
+        {
+          "box": [
+            1192,
+            428,
+            1252,
+            614
+          ],
+          "name": "button",
+          "group": 18
+        },
+        {
+          "box": [
+            426,
+            330,
+            598,
+            514
+          ],
+          "name": "bank",
+          "group": 19
+        },
+        {
+          "box": [
+            1028,
+            418,
+            1200,
+            614
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            976,
+            586,
+            1084,
+            710
+          ],
+          "name": "bank",
+          "group": 20
+        },
+        {
+          "box": [
+            510,
+            504,
+            674,
+            660
+          ],
+          "name": "arrow",
+          "group": 17
+        },
+        {
+          "box": [
+            28,
+            458,
+            192,
+            572
+          ],
+          "name": "bank",
+          "group": 21
+        }
+      ],
+      "total": 8,
+      "located": 3,
+      "named": 2
+    },
+    {
+      "scene": "A2",
+      "seq": 545,
+      "bgr_ms": 422.6241,
+      "jpeg_ms": 428.6503,
+      "gpu": [
+        67,
+        6430.5
+      ],
+      "cpu_ms": 218.75,
+      "proposals": [
+        {
+          "box": [
+            28,
+            552,
+            444,
+            710
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            381,
+            131,
+            464,
+            152
+          ],
+          "name": "photo",
+          "group": 1
+        },
+        {
+          "box": [
+            606,
+            598,
+            926,
+            710
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            200,
+            133,
+            339,
+            149
+          ],
+          "name": "bank",
+          "group": 3
+        },
+        {
+          "box": [
+            432,
+            218,
+            1252,
+            438
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            979,
+            131,
+            1125,
+            149
+          ],
+          "name": "arrow",
+          "group": 5
+        },
+        {
+          "box": [
+            256,
+            328,
+            724,
+            572
+          ],
+          "name": "arrow",
+          "group": 6
+        },
+        {
+          "box": [
+            677,
+            213,
+            821,
+            235
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            428,
+            200,
+            850,
+            252
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            483,
+            469,
+            568,
+            509
+          ],
+          "name": "arrow",
+          "group": 6
+        },
+        {
+          "box": [
+            28,
+            610,
+            1252,
+            784
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            456,
+            213,
+            659,
+            243
+          ],
+          "name": "card",
+          "group": 8
+        },
+        {
+          "box": [
+            116,
+            712,
+            450,
+            784
+          ],
+          "name": "bank",
+          "group": 9
+        },
+        {
+          "box": [
+            67,
+            69,
+            147,
+            83
+          ],
+          "name": "bank",
+          "group": 10
+        },
+        {
+          "box": [
+            28,
+            226,
+            420,
+            484
+          ],
+          "name": "mountain",
+          "group": 11
+        },
+        {
+          "box": [
+            973,
+            480,
+            1072,
+            507
+          ],
+          "name": "mountain",
+          "group": 12
+        },
+        {
+          "box": [
+            414,
+            370,
+            1058,
+            660
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            1168,
+            709,
+            1197,
+            733
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            454,
+            96,
+            1200,
+            200
+          ],
+          "name": "button",
+          "group": 14
+        },
+        {
+          "box": [
+            459,
+            467,
+            576,
+            523
+          ],
+          "name": "arrow",
+          "group": 6
+        },
+        {
+          "box": [
+            52,
+            118,
+            356,
+            166
+          ],
+          "name": "bank",
+          "group": 3
+        },
+        {
+          "box": [
+            677,
+            205,
+            821,
+            243
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            448,
+            712,
+            704,
+            784
+          ],
+          "name": "mountain",
+          "group": 15
+        },
+        {
+          "box": [
+            581,
+            515,
+            621,
+            549
+          ],
+          "name": "arrow",
+          "group": 16
+        },
+        {
+          "box": [
+            942,
+            580,
+            1128,
+            710
+          ],
+          "name": "bank",
+          "group": 17
+        },
+        {
+          "box": [
+            258,
+            344,
+            428,
+            572
+          ],
+          "name": "bank",
+          "group": 18
+        },
+        {
+          "box": [
+            34,
+            102,
+            850,
+            252
+          ],
+          "name": "cup",
+          "group": 14
+        },
+        {
+          "box": [
+            580,
+            330,
+            722,
+            556
+          ],
+          "name": "arrow",
+          "group": 16
+        },
+        {
+          "box": [
+            774,
+            712,
+            932,
+            784
+          ],
+          "name": "button",
+          "group": 19
+        },
+        {
+          "box": [
+            1186,
+            428,
+            1252,
+            614
+          ],
+          "name": "button",
+          "group": 19
+        },
+        {
+          "box": [
+            942,
+            588,
+            1072,
+            710
+          ],
+          "name": "bank",
+          "group": 17
+        },
+        {
+          "box": [
+            1020,
+            418,
+            1192,
+            614
+          ],
+          "name": "mountain",
+          "group": 17
+        }
+      ],
+      "total": 8,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "A2",
+      "seq": 605,
+      "bgr_ms": 537.4019,
+      "jpeg_ms": 556.1153,
+      "gpu": [
+        97,
+        6419.5
+      ],
+      "cpu_ms": 328.125,
+      "proposals": [
+        {
+          "box": [
+            534,
+            598,
+            856,
+            712
+          ],
+          "name": "bank",
+          "group": 0
+        },
+        {
+          "box": [
+            413,
+            472,
+            499,
+            493
+          ],
+          "name": "penguin",
+          "group": 1
+        },
+        {
+          "box": [
+            28,
+            586,
+            372,
+            710
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            904,
+            488,
+            1000,
+            509
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            428,
+            208,
+            1252,
+            440
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            381,
+            131,
+            464,
+            152
+          ],
+          "name": "photo",
+          "group": 5
+        },
+        {
+          "box": [
+            28,
+            522,
+            398,
+            716
+          ],
+          "name": "bank",
+          "group": 2
+        },
+        {
+          "box": [
+            979,
+            131,
+            1125,
+            149
+          ],
+          "name": "arrow",
+          "group": 6
+        },
+        {
+          "box": [
+            28,
+            202,
+            910,
+            572
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            200,
+            133,
+            339,
+            149
+          ],
+          "name": "bank",
+          "group": 7
+        },
+        {
+          "box": [
+            806,
+            370,
+            1048,
+            660
+          ],
+          "name": "bank",
+          "group": 8
+        },
+        {
+          "box": [
+            411,
+            469,
+            501,
+            515
+          ],
+          "name": "penguin",
+          "group": 1
+        },
+        {
+          "box": [
+            46,
+            712,
+            378,
+            784
+          ],
+          "name": "fish",
+          "group": 9
+        },
+        {
+          "box": [
+            67,
+            69,
+            147,
+            83
+          ],
+          "name": "moon",
+          "group": 10
+        },
+        {
+          "box": [
+            454,
+            96,
+            1200,
+            202
+          ],
+          "name": "arrow",
+          "group": 11
+        },
+        {
+          "box": [
+            1168,
+            709,
+            1197,
+            733
+          ],
+          "name": "penguin",
+          "group": 12
+        },
+        {
+          "box": [
+            28,
+            230,
+            414,
+            486
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            901,
+            488,
+            1000,
+            531
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            376,
+            712,
+            632,
+            784
+          ],
+          "name": "arrow",
+          "group": 13
+        },
+        {
+          "box": [
+            400,
+            581,
+            437,
+            613
+          ],
+          "name": "penguin",
+          "group": 14
+        },
+        {
+          "box": [
+            1028,
+            608,
+            1252,
+            784
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            808,
+            136,
+            853,
+            149
+          ],
+          "name": "arrow",
+          "group": 16
+        },
+        {
+          "box": [
+            244,
+            330,
+            612,
+            572
+          ],
+          "name": "penguin",
+          "group": 8
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 17
+        },
+        {
+          "box": [
+            52,
+            114,
+            356,
+            166
+          ],
+          "name": "cup",
+          "group": 18
+        },
+        {
+          "box": [
+            376,
+            446,
+            816,
+            712
+          ],
+          "name": "penguin",
+          "group": 0
+        },
+        {
+          "box": [
+            1002,
+            418,
+            1176,
+            614
+          ],
+          "name": "mountain",
+          "group": 19
+        },
+        {
+          "box": [
+            574,
+            328,
+            718,
+            558
+          ],
+          "name": "mountain",
+          "group": 20
+        },
+        {
+          "box": [
+            1170,
+            428,
+            1252,
+            614
+          ],
+          "name": "button",
+          "group": 21
+        },
+        {
+          "box": [
+            704,
+            712,
+            854,
+            784
+          ],
+          "name": "button",
+          "group": 22
+        },
+        {
+          "box": [
+            248,
+            344,
+            422,
+            566
+          ],
+          "name": "penguin",
+          "group": 23
+        },
+        {
+          "box": [
+            122,
+            166,
+            780,
+            258
+          ],
+          "name": "moon",
+          "group": 7
+        }
+      ],
+      "total": 8,
+      "located": 4,
+      "named": 1
+    },
+    {
+      "scene": "B3",
+      "seq": 308,
+      "bgr_ms": 463.2565,
+      "jpeg_ms": 470.458,
+      "gpu": [
+        41,
+        6426.3
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            638,
+            332,
+            854,
+            586
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            360,
+            298,
+            606,
+            586
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            488,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            150,
+            258,
+            348,
+            606
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            459,
+            507,
+            480,
+            533
+          ],
+          "name": "arrow",
+          "group": 5
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            541,
+            507,
+            563,
+            533
+          ],
+          "name": "penguin",
+          "group": 6
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            541,
+            368,
+            563,
+            395
+          ],
+          "name": "cat",
+          "group": 7
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "cat",
+          "group": 8
+        },
+        {
+          "box": [
+            744,
+            355,
+            765,
+            381
+          ],
+          "name": "cat",
+          "group": 9
+        },
+        {
+          "box": [
+            886,
+            306,
+            1070,
+            604
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            744,
+            448,
+            765,
+            475
+          ],
+          "name": "moon",
+          "group": 11
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 12
+        },
+        {
+          "box": [
+            661,
+            355,
+            683,
+            381
+          ],
+          "name": "cat",
+          "group": 9
+        },
+        {
+          "box": [
+            658,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            661,
+            493,
+            683,
+            520
+          ],
+          "name": "moon",
+          "group": 11
+        },
+        {
+          "box": [
+            488,
+            152,
+            618,
+            224
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            416,
+            368,
+            437,
+            395
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 8
+        },
+        {
+          "box": [
+            787,
+            493,
+            808,
+            520
+          ],
+          "name": "building",
+          "group": 13
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            378,
+            670,
+            454,
+            762
+          ],
+          "name": "penguin",
+          "group": 8
+        },
+        {
+          "box": [
+            562,
+            676,
+            626,
+            762
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            28,
+            550,
+            132,
+            620
+          ],
+          "name": "button",
+          "group": 14
+        },
+        {
+          "box": [
+            514,
+            634,
+            580,
+            782
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            700,
+            634,
+            764,
+            782
+          ],
+          "name": "button",
+          "group": 1
+        }
+      ],
+      "total": 7,
+      "located": 5,
+      "named": 1
+    },
+    {
+      "scene": "B3",
+      "seq": 320,
+      "bgr_ms": 362.8423,
+      "jpeg_ms": 375.7885,
+      "gpu": [
+        63,
+        6417.9
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            620,
+            332,
+            830,
+            578
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            364,
+            298,
+            584,
+            584
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            864,
+            306,
+            1250,
+            636
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            30,
+            634,
+            380,
+            782
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            477,
+            368,
+            499,
+            395
+          ],
+          "name": "lighthouse",
+          "group": 6
+        },
+        {
+          "box": [
+            488,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            723,
+            493,
+            744,
+            520
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            520,
+            507,
+            541,
+            533
+          ],
+          "name": "penguin",
+          "group": 2
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            723,
+            355,
+            744,
+            381
+          ],
+          "name": "card",
+          "group": 8
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "penguin",
+          "group": 9
+        },
+        {
+          "box": [
+            395,
+            368,
+            416,
+            395
+          ],
+          "name": "lighthouse",
+          "group": 6
+        },
+        {
+          "box": [
+            864,
+            306,
+            1046,
+            578
+          ],
+          "name": "building",
+          "group": 4
+        },
+        {
+          "box": [
+            395,
+            507,
+            416,
+            533
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            1108,
+            340,
+            1250,
+            620
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            640,
+            493,
+            661,
+            520
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 12
+        },
+        {
+          "box": [
+            616,
+            165,
+            664,
+            189
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            658,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 14
+        },
+        {
+          "box": [
+            488,
+            152,
+            618,
+            224
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 9
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "building",
+          "group": 3
+        },
+        {
+          "box": [
+            378,
+            670,
+            454,
+            762
+          ],
+          "name": "penguin",
+          "group": 9
+        },
+        {
+          "box": [
+            562,
+            676,
+            626,
+            762
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            514,
+            634,
+            580,
+            782
+          ],
+          "name": "building",
+          "group": 1
+        }
+      ],
+      "total": 7,
+      "located": 5,
+      "named": 1
+    },
+    {
+      "scene": "B3",
+      "seq": 332,
+      "bgr_ms": 474.9754,
+      "jpeg_ms": 487.1899,
+      "gpu": [
+        70,
+        6418.3
+      ],
+      "cpu_ms": 296.875,
+      "proposals": [
+        {
+          "box": [
+            342,
+            298,
+            560,
+            578
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            596,
+            332,
+            796,
+            586
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            30,
+            634,
+            380,
+            782
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            26,
+            128,
+            800,
+            578
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            659,
+            355,
+            680,
+            381
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            28,
+            258,
+            304,
+            636
+          ],
+          "name": "cat",
+          "group": 6
+        },
+        {
+          "box": [
+            456,
+            368,
+            477,
+            395
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            488,
+            152,
+            792,
+            224
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            659,
+            448,
+            680,
+            475
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            798,
+            128,
+            1254,
+            578
+          ],
+          "name": "moon",
+          "group": 10
+        },
+        {
+          "box": [
+            741,
+            448,
+            763,
+            475
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            861,
+            331,
+            883,
+            357
+          ],
+          "name": "fish",
+          "group": 11
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 12
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "cat",
+          "group": 13
+        },
+        {
+          "box": [
+            67,
+            69,
+            160,
+            83
+          ],
+          "name": "bank",
+          "group": 14
+        },
+        {
+          "box": [
+            842,
+            306,
+            1024,
+            586
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            496,
+            413,
+            517,
+            440
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 15
+        },
+        {
+          "box": [
+            803,
+            736,
+            840,
+            755
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            682,
+            152,
+            792,
+            224
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            488,
+            152,
+            594,
+            224
+          ],
+          "name": "button",
+          "group": 16
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 13
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            590,
+            166,
+            688,
+            190
+          ],
+          "name": "button",
+          "group": 16
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "building",
+          "group": 3
+        },
+        {
+          "box": [
+            376,
+            440,
+            520,
+            520
+          ],
+          "name": "cat",
+          "group": 0
+        }
+      ],
+      "total": 6,
+      "located": 6,
+      "named": 2
+    },
+    {
+      "scene": "B3",
+      "seq": 345,
+      "bgr_ms": 401.3705,
+      "jpeg_ms": 414.2508,
+      "gpu": [
+        52,
+        6410.8
+      ],
+      "cpu_ms": 281.25,
+      "proposals": [
+        {
+          "box": [
+            326,
+            298,
+            540,
+            586
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            574,
+            330,
+            784,
+            578
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            814,
+            306,
+            1004,
+            586
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            28,
+            258,
+            280,
+            636
+          ],
+          "name": "building",
+          "group": 4
+        },
+        {
+          "box": [
+            635,
+            493,
+            656,
+            520
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            30,
+            634,
+            380,
+            782
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            635,
+            355,
+            656,
+            381
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            488,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            717,
+            355,
+            739,
+            381
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            1002,
+            340,
+            1250,
+            636
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            837,
+            331,
+            859,
+            357
+          ],
+          "name": "fish",
+          "group": 9
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            837,
+            469,
+            859,
+            496
+          ],
+          "name": "building",
+          "group": 10
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            432,
+            507,
+            453,
+            533
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "cat",
+          "group": 11
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 12
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 13
+        },
+        {
+          "box": [
+            67,
+            69,
+            160,
+            83
+          ],
+          "name": "bank",
+          "group": 14
+        },
+        {
+          "box": [
+            682,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            803,
+            736,
+            840,
+            755
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            370,
+            298,
+            474,
+            372
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            488,
+            152,
+            594,
+            224
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 11
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            590,
+            166,
+            688,
+            190
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            376,
+            346,
+            508,
+            430
+          ],
+          "name": "cat",
+          "group": 0
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        }
+      ],
+      "total": 6,
+      "located": 6,
+      "named": 2
+    },
+    {
+      "scene": "B3",
+      "seq": 356,
+      "bgr_ms": 439.9001,
+      "jpeg_ms": 450.3378,
+      "gpu": [
+        85,
+        6409.7
+      ],
+      "cpu_ms": 203.125,
+      "proposals": [
+        {
+          "box": [
+            554,
+            332,
+            764,
+            578
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            796,
+            306,
+            982,
+            584
+          ],
+          "name": "cat",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            310,
+            286,
+            516,
+            578
+          ],
+          "name": "cat",
+          "group": 4
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            1002,
+            340,
+            1250,
+            636
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            573,
+            355,
+            595,
+            381
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            488,
+            152,
+            790,
+            226
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            371,
+            507,
+            392,
+            533
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            67,
+            69,
+            160,
+            83
+          ],
+          "name": "building",
+          "group": 9
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            803,
+            736,
+            840,
+            755
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            26,
+            0,
+            1254,
+            248
+          ],
+          "name": "moon",
+          "group": 11
+        },
+        {
+          "box": [
+            592,
+            168,
+            688,
+            189
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 12
+        },
+        {
+          "box": [
+            72,
+            16,
+            192,
+            32
+          ],
+          "name": "bank",
+          "group": 9
+        },
+        {
+          "box": [
+            666,
+            152,
+            790,
+            226
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            523,
+            165,
+            688,
+            211
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            488,
+            152,
+            594,
+            226
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            435,
+            685,
+            469,
+            709
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 10
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            1004,
+            400,
+            1046,
+            534
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "building",
+          "group": 3
+        },
+        {
+          "box": [
+            376,
+            310,
+            506,
+            390
+          ],
+          "name": "cat",
+          "group": 14
+        },
+        {
+          "box": [
+            352,
+            298,
+            476,
+            346
+          ],
+          "name": "cat",
+          "group": 14
+        },
+        {
+          "box": [
+            378,
+            670,
+            454,
+            762
+          ],
+          "name": "cat",
+          "group": 10
+        }
+      ],
+      "total": 6,
+      "located": 6,
+      "named": 2
+    },
+    {
+      "scene": "B3",
+      "seq": 385,
+      "bgr_ms": 446.2541,
+      "jpeg_ms": 453.5428,
+      "gpu": [
+        81,
+        6112.6
+      ],
+      "cpu_ms": 203.125,
+      "proposals": [
+        {
+          "box": [
+            498,
+            332,
+            710,
+            578
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            619,
+            680,
+            661,
+            720
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            746,
+            306,
+            926,
+            578
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            803,
+            677,
+            843,
+            720
+          ],
+          "name": "penguin",
+          "group": 3
+        },
+        {
+          "box": [
+            256,
+            298,
+            510,
+            578
+          ],
+          "name": "cat",
+          "group": 4
+        },
+        {
+          "box": [
+            616,
+            677,
+            664,
+            752
+          ],
+          "name": "building",
+          "group": 1
+        },
+        {
+          "box": [
+            488,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            805,
+            376,
+            827,
+            403
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            740,
+            650,
+            906,
+            766
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            645,
+            355,
+            667,
+            381
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            558,
+            650,
+            722,
+            766
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            520,
+            448,
+            541,
+            475
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            374,
+            650,
+            540,
+            766
+          ],
+          "name": "cat",
+          "group": 7
+        },
+        {
+          "box": [
+            592,
+            165,
+            688,
+            189
+          ],
+          "name": "moon",
+          "group": 5
+        },
+        {
+          "box": [
+            990,
+            340,
+            1250,
+            636
+          ],
+          "name": "moon",
+          "group": 8
+        },
+        {
+          "box": [
+            603,
+            400,
+            624,
+            427
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            26,
+            0,
+            1252,
+            248
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            848,
+            331,
+            869,
+            357
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            978,
+            144,
+            1082,
+            248
+          ],
+          "name": "moon",
+          "group": 10
+        },
+        {
+          "box": [
+            645,
+            448,
+            667,
+            475
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            678,
+            152,
+            790,
+            224
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            888,
+            376,
+            909,
+            403
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            462,
+            480,
+            494,
+            578
+          ],
+          "name": "cat",
+          "group": 12
+        },
+        {
+          "box": [
+            765,
+            469,
+            787,
+            496
+          ],
+          "name": "building",
+          "group": 2
+        },
+        {
+          "box": [
+            462,
+            656,
+            534,
+            762
+          ],
+          "name": "cat",
+          "group": 7
+        },
+        {
+          "box": [
+            656,
+            656,
+            718,
+            762
+          ],
+          "name": "cat",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            656,
+            900,
+            762
+          ],
+          "name": "cat",
+          "group": 3
+        },
+        {
+          "box": [
+            488,
+            152,
+            594,
+            210
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            740,
+            670,
+            810,
+            762
+          ],
+          "name": "building",
+          "group": 3
+        },
+        {
+          "box": [
+            376,
+            412,
+            504,
+            490
+          ],
+          "name": "cat",
+          "group": 12
+        },
+        {
+          "box": [
+            382,
+            440,
+            488,
+            490
+          ],
+          "name": "cat",
+          "group": 12
+        },
+        {
+          "box": [
+            378,
+            670,
+            454,
+            762
+          ],
+          "name": "cat",
+          "group": 7
+        }
+      ],
+      "total": 6,
+      "located": 6,
+      "named": 2
+    },
+    {
+      "scene": "E3",
+      "seq": 180,
+      "bgr_ms": 349.2539,
+      "jpeg_ms": 354.8548,
+      "gpu": [
+        94,
+        6077.7
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            724,
+            386,
+            1024,
+            506
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            53,
+            117,
+            168,
+            160
+          ],
+          "name": "bank",
+          "group": 1
+        },
+        {
+          "box": [
+            786,
+            218,
+            1088,
+            338
+          ],
+          "name": "arrow",
+          "group": 2
+        },
+        {
+          "box": [
+            396,
+            554,
+            696,
+            674
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            784,
+            483,
+            960,
+            504
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            446,
+            600,
+            648,
+            648
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            509,
+            125,
+            608,
+            149
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            836,
+            266,
+            1038,
+            314
+          ],
+          "name": "arrow",
+          "group": 2
+        },
+        {
+          "box": [
+            669,
+            125,
+            771,
+            149
+          ],
+          "name": "photo",
+          "group": 5
+        },
+        {
+          "box": [
+            772,
+            432,
+            974,
+            482
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            491,
+            736,
+            635,
+            755
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            800,
+            445,
+            947,
+            467
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            754,
+            386,
+            992,
+            446
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            685,
+            736,
+            789,
+            755
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            754,
+            468,
+            992,
+            506
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            426,
+            554,
+            530,
+            612
+          ],
+          "name": "photo",
+          "group": 3
+        },
+        {
+          "box": [
+            501,
+            613,
+            592,
+            632
+          ],
+          "name": "banner",
+          "group": 8
+        },
+        {
+          "box": [
+            974,
+            226,
+            1076,
+            332
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            64,
+            69,
+            160,
+            83
+          ],
+          "name": "bank",
+          "group": 9
+        },
+        {
+          "box": [
+            798,
+            226,
+            902,
+            332
+          ],
+          "name": "arrow",
+          "group": 10
+        },
+        {
+          "box": [
+            717,
+            389,
+            757,
+            504
+          ],
+          "name": "card",
+          "group": 11
+        },
+        {
+          "box": [
+            990,
+            386,
+            1012,
+            506
+          ],
+          "name": "card",
+          "group": 12
+        },
+        {
+          "box": [
+            446,
+            600,
+            504,
+            648
+          ],
+          "name": "photo",
+          "group": 13
+        },
+        {
+          "box": [
+            734,
+            386,
+            756,
+            506
+          ],
+          "name": "card",
+          "group": 11
+        },
+        {
+          "box": [
+            588,
+            600,
+            648,
+            648
+          ],
+          "name": "banner",
+          "group": 8
+        },
+        {
+          "box": [
+            574,
+            554,
+            696,
+            674
+          ],
+          "name": "card",
+          "group": 14
+        },
+        {
+          "box": [
+            908,
+            386,
+            992,
+            436
+          ],
+          "name": "card",
+          "group": 12
+        },
+        {
+          "box": [
+            754,
+            386,
+            836,
+            438
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            836,
+            266,
+            882,
+            314
+          ],
+          "name": "arrow",
+          "group": 10
+        },
+        {
+          "box": [
+            994,
+            266,
+            1038,
+            314
+          ],
+          "name": "banner",
+          "group": 15
+        },
+        {
+          "box": [
+            974,
+            226,
+            1076,
+            286
+          ],
+          "name": "card",
+          "group": 16
+        },
+        {
+          "box": [
+            798,
+            226,
+            900,
+            288
+          ],
+          "name": "arrow",
+          "group": 17
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "E3",
+      "seq": 198,
+      "bgr_ms": 308.9288,
+      "jpeg_ms": 314.0773,
+      "gpu": [
+        48,
+        6077.7
+      ],
+      "cpu_ms": 250.0,
+      "proposals": [
+        {
+          "box": [
+            686,
+            386,
+            986,
+            506
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            53,
+            117,
+            168,
+            160
+          ],
+          "name": "bank",
+          "group": 1
+        },
+        {
+          "box": [
+            808,
+            218,
+            1108,
+            338
+          ],
+          "name": "arrow",
+          "group": 2
+        },
+        {
+          "box": [
+            446,
+            554,
+            746,
+            674
+          ],
+          "name": "card",
+          "group": 3
+        },
+        {
+          "box": [
+            747,
+            483,
+            925,
+            504
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            736,
+            432,
+            938,
+            482
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            765,
+            445,
+            909,
+            467
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            494,
+            600,
+            696,
+            648
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            509,
+            125,
+            608,
+            149
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            856,
+            266,
+            1058,
+            314
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            669,
+            125,
+            771,
+            149
+          ],
+          "name": "photo",
+          "group": 5
+        },
+        {
+          "box": [
+            491,
+            736,
+            635,
+            755
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            718,
+            386,
+            954,
+            444
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            680,
+            389,
+            720,
+            504
+          ],
+          "name": "card",
+          "group": 7
+        },
+        {
+          "box": [
+            718,
+            470,
+            954,
+            506
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            685,
+            736,
+            789,
+            755
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            698,
+            386,
+            720,
+            506
+          ],
+          "name": "card",
+          "group": 7
+        },
+        {
+          "box": [
+            994,
+            226,
+            1096,
+            332
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            64,
+            69,
+            160,
+            83
+          ],
+          "name": "bank",
+          "group": 9
+        },
+        {
+          "box": [
+            818,
+            226,
+            922,
+            332
+          ],
+          "name": "arrow",
+          "group": 10
+        },
+        {
+          "box": [
+            549,
+            613,
+            640,
+            632
+          ],
+          "name": "fish",
+          "group": 11
+        },
+        {
+          "box": [
+            474,
+            554,
+            586,
+            614
+          ],
+          "name": "banner",
+          "group": 11
+        },
+        {
+          "box": [
+            494,
+            600,
+            554,
+            648
+          ],
+          "name": "banner",
+          "group": 11
+        },
+        {
+          "box": [
+            636,
+            600,
+            696,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 12
+        },
+        {
+          "box": [
+            622,
+            554,
+            746,
+            674
+          ],
+          "name": "lighthouse",
+          "group": 12
+        },
+        {
+          "box": [
+            952,
+            386,
+            974,
+            502
+          ],
+          "name": "fish",
+          "group": 13
+        },
+        {
+          "box": [
+            718,
+            386,
+            798,
+            436
+          ],
+          "name": "card",
+          "group": 7
+        },
+        {
+          "box": [
+            872,
+            386,
+            954,
+            436
+          ],
+          "name": "button",
+          "group": 13
+        },
+        {
+          "box": [
+            762,
+            442,
+            838,
+            470
+          ],
+          "name": "button",
+          "group": 0
+        },
+        {
+          "box": [
+            1014,
+            266,
+            1058,
+            314
+          ],
+          "name": "mountain",
+          "group": 14
+        },
+        {
+          "box": [
+            856,
+            266,
+            902,
+            314
+          ],
+          "name": "arrow",
+          "group": 10
+        },
+        {
+          "box": [
+            994,
+            226,
+            1096,
+            286
+          ],
+          "name": "cup",
+          "group": 15
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 2
+    },
+    {
+      "scene": "E3",
+      "seq": 216,
+      "bgr_ms": 260.5021,
+      "jpeg_ms": 265.5629,
+      "gpu": [
+        33,
+        6077.3
+      ],
+      "cpu_ms": 218.75,
+      "proposals": [
+        {
+          "box": [
+            648,
+            386,
+            948,
+            506
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            53,
+            117,
+            168,
+            160
+          ],
+          "name": "bank",
+          "group": 1
+        },
+        {
+          "box": [
+            822,
+            218,
+            1122,
+            338
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            496,
+            554,
+            794,
+            674
+          ],
+          "name": "photo",
+          "group": 3
+        },
+        {
+          "box": [
+            707,
+            483,
+            885,
+            504
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            696,
+            432,
+            898,
+            482
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            912,
+            389,
+            944,
+            421
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            872,
+            266,
+            1074,
+            314
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            725,
+            445,
+            869,
+            467
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            544,
+            600,
+            746,
+            648
+          ],
+          "name": "fish",
+          "group": 3
+        },
+        {
+          "box": [
+            509,
+            125,
+            608,
+            149
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            912,
+            469,
+            944,
+            504
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            678,
+            386,
+            916,
+            446
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            669,
+            125,
+            771,
+            149
+          ],
+          "name": "button",
+          "group": 6
+        },
+        {
+          "box": [
+            678,
+            468,
+            916,
+            506
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            643,
+            389,
+            685,
+            509
+          ],
+          "name": "bank",
+          "group": 7
+        },
+        {
+          "box": [
+            524,
+            554,
+            628,
+            612
+          ],
+          "name": "photo",
+          "group": 8
+        },
+        {
+          "box": [
+            491,
+            736,
+            635,
+            755
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            1008,
+            226,
+            1112,
+            332
+          ],
+          "name": "mountain",
+          "group": 10
+        },
+        {
+          "box": [
+            685,
+            736,
+            789,
+            755
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            834,
+            226,
+            938,
+            332
+          ],
+          "name": "arrow",
+          "group": 12
+        },
+        {
+          "box": [
+            544,
+            600,
+            602,
+            648
+          ],
+          "name": "photo",
+          "group": 8
+        },
+        {
+          "box": [
+            914,
+            386,
+            936,
+            506
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            658,
+            386,
+            680,
+            506
+          ],
+          "name": "bank",
+          "group": 7
+        },
+        {
+          "box": [
+            686,
+            600,
+            746,
+            648
+          ],
+          "name": "moon",
+          "group": 13
+        },
+        {
+          "box": [
+            672,
+            554,
+            794,
+            674
+          ],
+          "name": "moon",
+          "group": 13
+        },
+        {
+          "box": [
+            832,
+            386,
+            916,
+            436
+          ],
+          "name": "photo",
+          "group": 14
+        },
+        {
+          "box": [
+            678,
+            386,
+            760,
+            436
+          ],
+          "name": "bank",
+          "group": 7
+        },
+        {
+          "box": [
+            1028,
+            266,
+            1074,
+            314
+          ],
+          "name": "mountain",
+          "group": 10
+        },
+        {
+          "box": [
+            872,
+            266,
+            916,
+            314
+          ],
+          "name": "arrow",
+          "group": 12
+        },
+        {
+          "box": [
+            1010,
+            226,
+            1112,
+            288
+          ],
+          "name": "cup",
+          "group": 15
+        },
+        {
+          "box": [
+            834,
+            226,
+            934,
+            284
+          ],
+          "name": "button",
+          "group": 16
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "E3",
+      "seq": 234,
+      "bgr_ms": 270.0019,
+      "jpeg_ms": 275.0988,
+      "gpu": [
+        36,
+        6077.4
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            604,
+            386,
+            904,
+            506
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            53,
+            117,
+            168,
+            160
+          ],
+          "name": "bank",
+          "group": 1
+        },
+        {
+          "box": [
+            832,
+            218,
+            1132,
+            338
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            544,
+            554,
+            844,
+            674
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            664,
+            483,
+            845,
+            504
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            654,
+            432,
+            856,
+            482
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            597,
+            389,
+            640,
+            504
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            882,
+            266,
+            1084,
+            314
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            509,
+            125,
+            608,
+            149
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            594,
+            600,
+            796,
+            648
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            683,
+            445,
+            827,
+            467
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            669,
+            125,
+            771,
+            149
+          ],
+          "name": "photo",
+          "group": 6
+        },
+        {
+          "box": [
+            636,
+            386,
+            872,
+            444
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            491,
+            736,
+            635,
+            755
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            636,
+            470,
+            872,
+            506
+          ],
+          "name": "card",
+          "group": 0
+        },
+        {
+          "box": [
+            685,
+            736,
+            789,
+            755
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            844,
+            226,
+            946,
+            332
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            1018,
+            226,
+            1122,
+            332
+          ],
+          "name": "card",
+          "group": 10
+        },
+        {
+          "box": [
+            651,
+            613,
+            741,
+            632
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            870,
+            386,
+            894,
+            506
+          ],
+          "name": "card",
+          "group": 11
+        },
+        {
+          "box": [
+            64,
+            69,
+            160,
+            83
+          ],
+          "name": "bank",
+          "group": 12
+        },
+        {
+          "box": [
+            614,
+            386,
+            638,
+            506
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            574,
+            554,
+            694,
+            612
+          ],
+          "name": "photo",
+          "group": 13
+        },
+        {
+          "box": [
+            594,
+            600,
+            652,
+            648
+          ],
+          "name": "photo",
+          "group": 13
+        },
+        {
+          "box": [
+            736,
+            600,
+            796,
+            648
+          ],
+          "name": "button",
+          "group": 3
+        },
+        {
+          "box": [
+            722,
+            554,
+            844,
+            674
+          ],
+          "name": "button",
+          "group": 14
+        },
+        {
+          "box": [
+            576,
+            554,
+            666,
+            604
+          ],
+          "name": "photo",
+          "group": 13
+        },
+        {
+          "box": [
+            636,
+            386,
+            716,
+            436
+          ],
+          "name": "card",
+          "group": 15
+        },
+        {
+          "box": [
+            680,
+            442,
+            756,
+            470
+          ],
+          "name": "fish",
+          "group": 15
+        },
+        {
+          "box": [
+            790,
+            386,
+            872,
+            436
+          ],
+          "name": "card",
+          "group": 11
+        },
+        {
+          "box": [
+            1038,
+            266,
+            1084,
+            314
+          ],
+          "name": "banner",
+          "group": 10
+        },
+        {
+          "box": [
+            882,
+            266,
+            928,
+            314
+          ],
+          "name": "card",
+          "group": 9
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 2
+    },
+    {
+      "scene": "E3",
+      "seq": 252,
+      "bgr_ms": 328.7663,
+      "jpeg_ms": 335.2371,
+      "gpu": [
+        18,
+        6075.8
+      ],
+      "cpu_ms": 281.25,
+      "proposals": [
+        {
+          "box": [
+            560,
+            386,
+            860,
+            506
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            53,
+            117,
+            168,
+            160
+          ],
+          "name": "bank",
+          "group": 1
+        },
+        {
+          "box": [
+            836,
+            218,
+            1138,
+            338
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            592,
+            554,
+            892,
+            674
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            619,
+            483,
+            800,
+            504
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            886,
+            266,
+            1088,
+            314
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            824,
+            389,
+            867,
+            504
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            642,
+            600,
+            844,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            840,
+            419,
+            864,
+            475
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            608,
+            432,
+            812,
+            482
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            509,
+            125,
+            608,
+            149
+          ],
+          "name": "lighthouse",
+          "group": 5
+        },
+        {
+          "box": [
+            637,
+            445,
+            784,
+            467
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            592,
+            386,
+            828,
+            444
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            669,
+            125,
+            771,
+            149
+          ],
+          "name": "photo",
+          "group": 6
+        },
+        {
+          "box": [
+            592,
+            470,
+            828,
+            506
+          ],
+          "name": "photo",
+          "group": 0
+        },
+        {
+          "box": [
+            491,
+            736,
+            635,
+            755
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            1024,
+            226,
+            1126,
+            332
+          ],
+          "name": "building",
+          "group": 8
+        },
+        {
+          "box": [
+            555,
+            389,
+            595,
+            504
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            848,
+            226,
+            952,
+            332
+          ],
+          "name": "card",
+          "group": 10
+        },
+        {
+          "box": [
+            685,
+            736,
+            789,
+            755
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            826,
+            386,
+            850,
+            506
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            570,
+            386,
+            594,
+            506
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            622,
+            554,
+            742,
+            612
+          ],
+          "name": "banner",
+          "group": 3
+        },
+        {
+          "box": [
+            642,
+            600,
+            700,
+            648
+          ],
+          "name": "photo",
+          "group": 12
+        },
+        {
+          "box": [
+            784,
+            600,
+            844,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 13
+        },
+        {
+          "box": [
+            770,
+            554,
+            892,
+            674
+          ],
+          "name": "lighthouse",
+          "group": 13
+        },
+        {
+          "box": [
+            624,
+            554,
+            714,
+            604
+          ],
+          "name": "banner",
+          "group": 12
+        },
+        {
+          "box": [
+            592,
+            386,
+            672,
+            436
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            746,
+            386,
+            828,
+            436
+          ],
+          "name": "card",
+          "group": 4
+        },
+        {
+          "box": [
+            636,
+            442,
+            712,
+            470
+          ],
+          "name": "photo",
+          "group": 14
+        },
+        {
+          "box": [
+            886,
+            266,
+            932,
+            314
+          ],
+          "name": "card",
+          "group": 10
+        },
+        {
+          "box": [
+            1044,
+            266,
+            1088,
+            314
+          ],
+          "name": "banner",
+          "group": 8
+        }
+      ],
+      "total": 3,
+      "located": 3,
+      "named": 1
+    },
+    {
+      "scene": "B1",
+      "seq": 1,
+      "bgr_ms": 277.4246,
+      "jpeg_ms": 283.2924,
+      "gpu": [
+        83,
+        6075.8
+      ],
+      "cpu_ms": 265.625,
+      "proposals": [
+        {
+          "box": [
+            322,
+            228,
+            958,
+            684
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            323,
+            507,
+            339,
+            635
+          ],
+          "name": "card",
+          "group": 1
+        },
+        {
+          "box": [
+            338,
+            380,
+            942,
+            648
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            744,
+            131,
+            909,
+            155
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            244,
+            942,
+            476
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            392,
+            291,
+            571,
+            435
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            416,
+            310,
+            554,
+            424
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            460,
+            128,
+            724,
+            158
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            592,
+            336,
+            749,
+            413
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            338,
+            402,
+            464,
+            524
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            852,
+            418,
+            942,
+            522
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            437,
+            325,
+            536,
+            400
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            595,
+            381,
+            629,
+            405
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            72,
+            16,
+            192,
+            32
+          ],
+          "name": "bank",
+          "group": 8
+        },
+        {
+          "box": [
+            68,
+            14,
+            194,
+            46
+          ],
+          "name": "bank",
+          "group": 8
+        },
+        {
+          "box": [
+            659,
+            341,
+            749,
+            403
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            422,
+            96,
+            470,
+            142
+          ],
+          "name": "button",
+          "group": 9
+        },
+        {
+          "box": [
+            371,
+            131,
+            432,
+            157
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            1130,
+            68,
+            1214,
+            84
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            704,
+            96,
+            752,
+            140
+          ],
+          "name": "photo",
+          "group": 12
+        },
+        {
+          "box": [
+            980,
+            24,
+            1050,
+            40
+          ],
+          "name": "mountain",
+          "group": 4
+        },
+        {
+          "box": [
+            1138,
+            22,
+            1180,
+            38
+          ],
+          "name": "button",
+          "group": 11
+        }
+      ],
+      "total": 2,
+      "located": 2,
+      "named": 1
+    },
+    {
+      "scene": "B1",
+      "seq": 2,
+      "bgr_ms": 349.827,
+      "jpeg_ms": 355.0834,
+      "gpu": [
+        93,
+        6077.4
+      ],
+      "cpu_ms": 218.75,
+      "proposals": [
+        {
+          "box": [
+            322,
+            228,
+            958,
+            684
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            744,
+            131,
+            909,
+            155
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            338,
+            380,
+            942,
+            648
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            244,
+            942,
+            476
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            416,
+            306,
+            554,
+            424
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            460,
+            128,
+            724,
+            158
+          ],
+          "name": "button",
+          "group": 4
+        },
+        {
+          "box": [
+            341,
+            475,
+            363,
+            533
+          ],
+          "name": "mountain",
+          "group": 5
+        },
+        {
+          "box": [
+            72,
+            16,
+            192,
+            32
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            338,
+            402,
+            464,
+            524
+          ],
+          "name": "mountain",
+          "group": 5
+        },
+        {
+          "box": [
+            520,
+            421,
+            560,
+            440
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            852,
+            418,
+            942,
+            522
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            371,
+            131,
+            432,
+            157
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            596,
+            338,
+            742,
+            412
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            392,
+            301,
+            483,
+            328
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            68,
+            14,
+            194,
+            46
+          ],
+          "name": "bank",
+          "group": 6
+        },
+        {
+          "box": [
+            422,
+            96,
+            470,
+            142
+          ],
+          "name": "cat",
+          "group": 9
+        },
+        {
+          "box": [
+            1130,
+            68,
+            1214,
+            84
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            704,
+            96,
+            752,
+            140
+          ],
+          "name": "button",
+          "group": 11
+        },
+        {
+          "box": [
+            980,
+            24,
+            1050,
+            40
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            1138,
+            22,
+            1180,
+            38
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            932,
+            228,
+            958,
+            254
+          ],
+          "name": "arrow",
+          "group": 12
+        }
+      ],
+      "total": 2,
+      "located": 2,
+      "named": 1
+    },
+    {
+      "scene": "B1",
+      "seq": 3,
+      "bgr_ms": 268.5705,
+      "jpeg_ms": 274.4611,
+      "gpu": [
+        88,
+        6077.4
+      ],
+      "cpu_ms": 281.25,
+      "proposals": [
+        {
+          "box": [
+            322,
+            228,
+            958,
+            684
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            744,
+            131,
+            909,
+            155
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            338,
+            548,
+            942,
+            648
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            941,
+            544,
+            955,
+            632
+          ],
+          "name": "button",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            244,
+            942,
+            458
+          ],
+          "name": "building",
+          "group": 3
+        },
+        {
+          "box": [
+            539,
+            403,
+            656,
+            544
+          ],
+          "name": "building",
+          "group": 4
+        },
+        {
+          "box": [
+            662,
+            314,
+            746,
+            542
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            544,
+            389,
+            573,
+            411
+          ],
+          "name": "building",
+          "group": 4
+        },
+        {
+          "box": [
+            835,
+            408,
+            861,
+            432
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            754,
+            406,
+            864,
+            544
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            656,
+            288,
+            936,
+            544
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            430,
+            428,
+            536,
+            544
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            621,
+            365,
+            680,
+            509
+          ],
+          "name": "building",
+          "group": 8
+        },
+        {
+          "box": [
+            338,
+            552,
+            684,
+            648
+          ],
+          "name": "fish",
+          "group": 0
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            338,
+            404,
+            434,
+            570
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            323,
+            563,
+            349,
+            632
+          ],
+          "name": "card",
+          "group": 9
+        },
+        {
+          "box": [
+            338,
+            402,
+            504,
+            572
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            715,
+            392,
+            760,
+            517
+          ],
+          "name": "building",
+          "group": 8
+        },
+        {
+          "box": [
+            460,
+            128,
+            724,
+            158
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            664,
+            317,
+            688,
+            347
+          ],
+          "name": "building",
+          "group": 11
+        },
+        {
+          "box": [
+            764,
+            566,
+            942,
+            648
+          ],
+          "name": "mountain",
+          "group": 12
+        },
+        {
+          "box": [
+            744,
+            310,
+            808,
+            412
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            604,
+            418,
+            942,
+            592
+          ],
+          "name": "building",
+          "group": 5
+        },
+        {
+          "box": [
+            68,
+            14,
+            194,
+            46
+          ],
+          "name": "bank",
+          "group": 13
+        },
+        {
+          "box": [
+            422,
+            96,
+            470,
+            142
+          ],
+          "name": "card",
+          "group": 14
+        },
+        {
+          "box": [
+            1130,
+            68,
+            1214,
+            84
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            704,
+            96,
+            752,
+            140
+          ],
+          "name": "lighthouse",
+          "group": 16
+        },
+        {
+          "box": [
+            980,
+            24,
+            1050,
+            40
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            370,
+            130,
+            432,
+            158
+          ],
+          "name": "button",
+          "group": 17
+        }
+      ],
+      "total": 2,
+      "located": 1,
+      "named": 0
+    },
+    {
+      "scene": "B1",
+      "seq": 4,
+      "bgr_ms": 214.8212,
+      "jpeg_ms": 219.9872,
+      "gpu": [
+        52,
+        6077.4
+      ],
+      "cpu_ms": 203.125,
+      "proposals": [
+        {
+          "box": [
+            322,
+            228,
+            958,
+            684
+          ],
+          "name": "lighthouse",
+          "group": 0
+        },
+        {
+          "box": [
+            547,
+            339,
+            587,
+            360
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            338,
+            366,
+            942,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 0
+        },
+        {
+          "box": [
+            323,
+            499,
+            339,
+            635
+          ],
+          "name": "card",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            244,
+            940,
+            420
+          ],
+          "name": "lighthouse",
+          "group": 3
+        },
+        {
+          "box": [
+            923,
+            296,
+            939,
+            368
+          ],
+          "name": "photo",
+          "group": 4
+        },
+        {
+          "box": [
+            716,
+            310,
+            856,
+            446
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            744,
+            131,
+            909,
+            155
+          ],
+          "name": "button",
+          "group": 5
+        },
+        {
+          "box": [
+            338,
+            402,
+            530,
+            522
+          ],
+          "name": "mountain",
+          "group": 6
+        },
+        {
+          "box": [
+            941,
+            520,
+            955,
+            635
+          ],
+          "name": "photo",
+          "group": 4
+        },
+        {
+          "box": [
+            602,
+            360,
+            942,
+            520
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            338,
+            368,
+            730,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 6
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            724,
+            418,
+            942,
+            592
+          ],
+          "name": "moon",
+          "group": 0
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 7
+        },
+        {
+          "box": [
+            460,
+            128,
+            724,
+            158
+          ],
+          "name": "button",
+          "group": 8
+        },
+        {
+          "box": [
+            661,
+            288,
+            923,
+            429
+          ],
+          "name": "moon",
+          "group": 3
+        },
+        {
+          "box": [
+            776,
+            278,
+            922,
+            384
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            72,
+            16,
+            192,
+            32
+          ],
+          "name": "bank",
+          "group": 10
+        },
+        {
+          "box": [
+            764,
+            566,
+            942,
+            648
+          ],
+          "name": "photo",
+          "group": 11
+        },
+        {
+          "box": [
+            701,
+            368,
+            872,
+            451
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            371,
+            131,
+            432,
+            157
+          ],
+          "name": "button",
+          "group": 12
+        },
+        {
+          "box": [
+            824,
+            280,
+            922,
+            384
+          ],
+          "name": "moon",
+          "group": 9
+        },
+        {
+          "box": [
+            608,
+            308,
+            760,
+            368
+          ],
+          "name": "lighthouse",
+          "group": 13
+        },
+        {
+          "box": [
+            646,
+            316,
+            728,
+            368
+          ],
+          "name": "lighthouse",
+          "group": 13
+        },
+        {
+          "box": [
+            68,
+            14,
+            194,
+            46
+          ],
+          "name": "bank",
+          "group": 10
+        },
+        {
+          "box": [
+            422,
+            96,
+            470,
+            142
+          ],
+          "name": "cat",
+          "group": 14
+        },
+        {
+          "box": [
+            1130,
+            68,
+            1214,
+            84
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            704,
+            96,
+            752,
+            140
+          ],
+          "name": "lighthouse",
+          "group": 16
+        },
+        {
+          "box": [
+            514,
+            306,
+            600,
+            362
+          ],
+          "name": "lighthouse",
+          "group": 1
+        },
+        {
+          "box": [
+            980,
+            24,
+            1050,
+            40
+          ],
+          "name": "mountain",
+          "group": 7
+        }
+      ],
+      "total": 2,
+      "located": 1,
+      "named": 0
+    },
+    {
+      "scene": "B1",
+      "seq": 5,
+      "bgr_ms": 278.1437,
+      "jpeg_ms": 283.7727,
+      "gpu": [
+        50,
+        6075.8
+      ],
+      "cpu_ms": 218.75,
+      "proposals": [
+        {
+          "box": [
+            322,
+            228,
+            958,
+            684
+          ],
+          "name": "sailboat",
+          "group": 0
+        },
+        {
+          "box": [
+            744,
+            131,
+            909,
+            155
+          ],
+          "name": "button",
+          "group": 1
+        },
+        {
+          "box": [
+            338,
+            534,
+            942,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 0
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            244,
+            942,
+            512
+          ],
+          "name": "sailboat",
+          "group": 3
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            402,
+            560,
+            572
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            29,
+            19,
+            56,
+            45
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            338,
+            534,
+            686,
+            648
+          ],
+          "name": "lighthouse",
+          "group": 0
+        },
+        {
+          "box": [
+            552,
+            373,
+            640,
+            517
+          ],
+          "name": "sailboat",
+          "group": 4
+        },
+        {
+          "box": [
+            742,
+            418,
+            942,
+            592
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            72,
+            16,
+            192,
+            32
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            508,
+            324,
+            648,
+            526
+          ],
+          "name": "sailboat",
+          "group": 4
+        },
+        {
+          "box": [
+            691,
+            568,
+            752,
+            581
+          ],
+          "name": "fish",
+          "group": 6
+        },
+        {
+          "box": [
+            460,
+            128,
+            724,
+            158
+          ],
+          "name": "button",
+          "group": 7
+        },
+        {
+          "box": [
+            341,
+            501,
+            357,
+            573
+          ],
+          "name": "card",
+          "group": 8
+        },
+        {
+          "box": [
+            764,
+            566,
+            942,
+            648
+          ],
+          "name": "sailboat",
+          "group": 9
+        },
+        {
+          "box": [
+            533,
+            445,
+            744,
+            533
+          ],
+          "name": "sailboat",
+          "group": 4
+        },
+        {
+          "box": [
+            658,
+            364,
+            768,
+            522
+          ],
+          "name": "sailboat",
+          "group": 4
+        },
+        {
+          "box": [
+            371,
+            131,
+            432,
+            157
+          ],
+          "name": "button",
+          "group": 10
+        },
+        {
+          "box": [
+            560,
+            376,
+            611,
+            451
+          ],
+          "name": "sailboat",
+          "group": 4
+        },
+        {
+          "box": [
+            392,
+            296,
+            509,
+            328
+          ],
+          "name": "penguin",
+          "group": 11
+        },
+        {
+          "box": [
+            644,
+            310,
+            738,
+            428
+          ],
+          "name": "moon",
+          "group": 12
+        },
+        {
+          "box": [
+            68,
+            14,
+            194,
+            46
+          ],
+          "name": "bank",
+          "group": 5
+        },
+        {
+          "box": [
+            422,
+            96,
+            470,
+            142
+          ],
+          "name": "cat",
+          "group": 13
+        },
+        {
+          "box": [
+            1130,
+            68,
+            1214,
+            84
+          ],
+          "name": "button",
+          "group": 14
+        },
+        {
+          "box": [
+            704,
+            96,
+            752,
+            140
+          ],
+          "name": "button",
+          "group": 15
+        },
+        {
+          "box": [
+            980,
+            24,
+            1050,
+            40
+          ],
+          "name": "mountain",
+          "group": 2
+        },
+        {
+          "box": [
+            1138,
+            22,
+            1180,
+            38
+          ],
+          "name": "button",
+          "group": 14
+        },
+        {
+          "box": [
+            932,
+            228,
+            958,
+            254
+          ],
+          "name": "arrow",
+          "group": 16
+        },
+        {
+          "box": [
+            600,
+            316,
+            642,
+            376
+          ],
+          "name": "button",
+          "group": 17
+        }
+      ],
+      "total": 2,
+      "located": 1,
+      "named": 0
+    },
+    {
+      "scene": "B1",
+      "seq": 6,
+      "bgr_ms": 307.985,
+      "jpeg_ms": 313.526,
+      "gpu": [
+        91,
+        5987.0
+      ],
+      "cpu_ms": 250.0,
+      "proposals": [
+        {
+          "box": [
+            180,
+            234,
+            1100,
+            678
+          ],
+          "name": "mountain",
+          "group": 0
+        },
+        {
+          "box": [
+            381,
+            496,
+            448,
+            557
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            492,
+            234,
+            1100,
+            452
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            373,
+            256,
+            461,
+            317
+          ],
+          "name": "moon",
+          "group": 2
+        },
+        {
+          "box": [
+            648,
+            464,
+            944,
+            678
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            187,
+            251,
+            467,
+            432
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            336,
+            464,
+            630,
+            678
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            811,
+            381,
+            1021,
+            432
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            492,
+            234,
+            788,
+            446
+          ],
+          "name": "sailboat",
+          "group": 5
+        },
+        {
+          "box": [
+            804,
+            234,
+            1100,
+            448
+          ],
+          "name": "building",
+          "group": 0
+        },
+        {
+          "box": [
+            499,
+            373,
+            781,
+            432
+          ],
+          "name": "sailboat",
+          "group": 5
+        },
+        {
+          "box": [
+            811,
+            251,
+            971,
+            384
+          ],
+          "name": "building",
+          "group": 6
+        },
+        {
+          "box": [
+            658,
+            536,
+            936,
+            660
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            901,
+            275,
+            1027,
+            368
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            344,
+            536,
+            622,
+            660
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            64,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            658,
+            474,
+            936,
+            582
+          ],
+          "name": "mountain",
+          "group": 3
+        },
+        {
+          "box": [
+            29,
+            69,
+            117,
+            83
+          ],
+          "name": "mountain",
+          "group": 8
+        },
+        {
+          "box": [
+            500,
+            242,
+            778,
+            366
+          ],
+          "name": "sailboat",
+          "group": 9
+        },
+        {
+          "box": [
+            659,
+            475,
+            685,
+            496
+          ],
+          "name": "fish",
+          "group": 10
+        },
+        {
+          "box": [
+            814,
+            242,
+            1092,
+            336
+          ],
+          "name": "building",
+          "group": 6
+        },
+        {
+          "box": [
+            344,
+            474,
+            622,
+            578
+          ],
+          "name": "mountain",
+          "group": 1
+        },
+        {
+          "box": [
+            908,
+            308,
+            958,
+            380
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            188,
+            242,
+            446,
+            322
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            664,
+            242,
+            778,
+            362
+          ],
+          "name": "sailboat",
+          "group": 9
+        },
+        {
+          "box": [
+            962,
+            272,
+            1002,
+            380
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            500,
+            314,
+            600,
+            394
+          ],
+          "name": "sailboat",
+          "group": 9
+        },
+        {
+          "box": [
+            1006,
+            316,
+            1056,
+            380
+          ],
+          "name": "building",
+          "group": 7
+        },
+        {
+          "box": [
+            188,
+            296,
+            370,
+            428
+          ],
+          "name": "lighthouse",
+          "group": 4
+        },
+        {
+          "box": [
+            500,
+            374,
+            666,
+            428
+          ],
+          "name": "sailboat",
+          "group": 5
+        },
+        {
+          "box": [
+            856,
+            326,
+            904,
+            380
+          ],
+          "name": "lighthouse",
+          "group": 11
+        },
+        {
+          "box": [
+            814,
+            384,
+            960,
+            428
+          ],
+          "name": "building",
+          "group": 0
+        }
+      ],
+      "total": 10,
+      "located": 8,
+      "named": 3
+    }
+  ],
+  "verify_ms": 1456.2997,
+  "load_ms": 26926.2191,
+  "menu_ms": 5918.8754,
+  "loaded": [
+    19,
+    5529.2
+  ],
+  "calls": 27,
+  "peak_mib": 1090.8828125,
+  "avg_cores": 0.6407920187004988,
+  "bgr_ms": {
+    "n": 26,
+    "p50_p95_p99": [
+      361.1962,
+      536.724,
+      1068.2884
+    ]
+  },
+  "jpeg_ms": {
+    "n": 26,
+    "p50_p95_p99": [
+      371.3704,
+      552.5769,
+      1088.0712
+    ]
+  },
+  "totals": {
+    "total": 128,
+    "located": 100,
+    "named": 33
+  }
+}

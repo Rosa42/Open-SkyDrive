@@ -1,0 +1,2425 @@
+{
+  "observation": {
+    "schema": "spatial/1",
+    "stream": "local",
+    "seq": 326,
+    "epoch": 1,
+    "ms": 5608.153,
+    "expires_ms": 5758.153,
+    "reset": null,
+    "refreshed": true,
+    "vision_passes": 0,
+    "dominant_translation_px": [
+      -1.69,
+      -0.0
+    ],
+    "objects": [
+      {
+        "id": 81,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          944.0,
+          442.0
+        ],
+        "bounds": [
+          854,
+          306,
+          1034,
+          578
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            858,
+            308
+          ],
+          [
+            1032,
+            312
+          ],
+          [
+            1028,
+            576
+          ],
+          [
+            854,
+            572
+          ]
+        ]
+      },
+      {
+        "id": 2,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          640.0,
+          700.0
+        ],
+        "bounds": [
+          619,
+          680,
+          661,
+          720
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            619,
+            680
+          ],
+          [
+            619,
+            712
+          ],
+          [
+            629,
+            712
+          ],
+          [
+            632,
+            717
+          ],
+          [
+            659,
+            717
+          ],
+          [
+            659,
+            680
+          ]
+        ]
+      },
+      {
+        "id": 3,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          468.0,
+          438.0
+        ],
+        "bounds": [
+          364,
+          298,
+          572,
+          578
+        ],
+        "velocity": [
+          100.6,
+          -150.91
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            370,
+            298
+          ],
+          [
+            570,
+            302
+          ],
+          [
+            566,
+            576
+          ],
+          [
+            480,
+            566
+          ],
+          [
+            522,
+            542
+          ],
+          [
+            528,
+            506
+          ],
+          [
+            504,
+            526
+          ],
+          [
+            466,
+            506
+          ],
+          [
+            464,
+            542
+          ],
+          [
+            364,
+            544
+          ]
+        ]
+      },
+      {
+        "id": 4,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          823.0,
+          698.5
+        ],
+        "bounds": [
+          803,
+          677,
+          843,
+          720
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            805,
+            677
+          ],
+          [
+            805,
+            712
+          ],
+          [
+            816,
+            717
+          ],
+          [
+            835,
+            715
+          ],
+          [
+            840,
+            699
+          ],
+          [
+            840,
+            677
+          ],
+          [
+            829,
+            685
+          ],
+          [
+            813,
+            685
+          ]
+        ]
+      },
+      {
+        "id": 33,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          726.0,
+          458.0
+        ],
+        "bounds": [
+          606,
+          330,
+          846,
+          586
+        ],
+        "velocity": [
+          503.02,
+          150.91
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            616,
+            330
+          ],
+          [
+            816,
+            336
+          ],
+          [
+            818,
+            576
+          ],
+          [
+            840,
+            584
+          ],
+          [
+            606,
+            578
+          ]
+        ]
+      },
+      {
+        "id": 6,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          640.0,
+          714.5
+        ],
+        "bounds": [
+          616,
+          677,
+          664,
+          752
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            619,
+            677
+          ],
+          [
+            619,
+            712
+          ],
+          [
+            627,
+            712
+          ],
+          [
+            629,
+            720
+          ],
+          [
+            653,
+            723
+          ],
+          [
+            651,
+            736
+          ],
+          [
+            629,
+            736
+          ],
+          [
+            621,
+            741
+          ],
+          [
+            621,
+            747
+          ],
+          [
+            653,
+            749
+          ],
+          [
+            653,
+            728
+          ],
+          [
+            659,
+            725
+          ],
+          [
+            661,
+            683
+          ],
+          [
+            659,
+            677
+          ]
+        ]
+      },
+      {
+        "id": 63,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          205.0,
+          708.0
+        ],
+        "bounds": [
+          30,
+          634,
+          380,
+          782
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            30,
+            650
+          ],
+          [
+            50,
+            634
+          ],
+          [
+            366,
+            636
+          ],
+          [
+            378,
+            764
+          ],
+          [
+            358,
+            780
+          ],
+          [
+            42,
+            778
+          ]
+        ]
+      },
+      {
+        "id": 82,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          680.0,
+          506.5
+        ],
+        "bounds": [
+          669,
+          493,
+          691,
+          520
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            669,
+            493
+          ],
+          [
+            669,
+            517
+          ],
+          [
+            688,
+            517
+          ],
+          [
+            688,
+            493
+          ]
+        ]
+      },
+      {
+        "id": 5,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          639.0,
+          188.0
+        ],
+        "bounds": [
+          488,
+          152,
+          790,
+          224
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            488,
+            168
+          ],
+          [
+            500,
+            222
+          ],
+          [
+            778,
+            222
+          ],
+          [
+            788,
+            212
+          ],
+          [
+            788,
+            164
+          ],
+          [
+            774,
+            152
+          ],
+          [
+            504,
+            152
+          ]
+        ]
+      },
+      {
+        "id": 83,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          762.5,
+          506.5
+        ],
+        "bounds": [
+          752,
+          493,
+          773,
+          520
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            752,
+            493
+          ],
+          [
+            752,
+            517
+          ],
+          [
+            771,
+            517
+          ],
+          [
+            771,
+            493
+          ]
+        ]
+      },
+      {
+        "id": 74,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          172.0,
+          447.0
+        ],
+        "bounds": [
+          28,
+          258,
+          316,
+          636
+        ],
+        "velocity": [
+          100.6,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            310,
+            260
+          ],
+          [
+            312,
+            578
+          ],
+          [
+            60,
+            632
+          ],
+          [
+            28,
+            598
+          ],
+          [
+            34,
+            552
+          ],
+          [
+            124,
+            576
+          ],
+          [
+            122,
+            536
+          ],
+          [
+            160,
+            538
+          ],
+          [
+            158,
+            512
+          ],
+          [
+            120,
+            512
+          ],
+          [
+            122,
+            444
+          ],
+          [
+            160,
+            446
+          ],
+          [
+            120,
+            410
+          ],
+          [
+            120,
+            312
+          ],
+          [
+            160,
+            282
+          ],
+          [
+            124,
+            286
+          ],
+          [
+            122,
+            262
+          ]
+        ]
+      },
+      {
+        "id": 84,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          762.5,
+          368.0
+        ],
+        "bounds": [
+          752,
+          355,
+          773,
+          381
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            752,
+            355
+          ],
+          [
+            752,
+            379
+          ],
+          [
+            771,
+            379
+          ],
+          [
+            771,
+            355
+          ]
+        ]
+      },
+      {
+        "id": 77,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          218.0,
+          432.0
+        ],
+        "bounds": [
+          120,
+          258,
+          316,
+          606
+        ],
+        "velocity": [
+          50.3,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            180,
+            258
+          ],
+          [
+            218,
+            266
+          ],
+          [
+            224,
+            308
+          ],
+          [
+            254,
+            260
+          ],
+          [
+            314,
+            274
+          ],
+          [
+            310,
+            322
+          ],
+          [
+            262,
+            326
+          ],
+          [
+            264,
+            354
+          ],
+          [
+            314,
+            366
+          ],
+          [
+            310,
+            416
+          ],
+          [
+            262,
+            422
+          ],
+          [
+            264,
+            446
+          ],
+          [
+            314,
+            458
+          ],
+          [
+            314,
+            566
+          ],
+          [
+            252,
+            604
+          ],
+          [
+            122,
+            588
+          ],
+          [
+            124,
+            548
+          ],
+          [
+            160,
+            538
+          ],
+          [
+            122,
+            496
+          ],
+          [
+            126,
+            454
+          ],
+          [
+            160,
+            446
+          ],
+          [
+            160,
+            420
+          ],
+          [
+            120,
+            404
+          ],
+          [
+            122,
+            324
+          ]
+        ]
+      },
+      {
+        "id": 85,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          680.0,
+          413.5
+        ],
+        "bounds": [
+          669,
+          400,
+          691,
+          427
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            672,
+            400
+          ],
+          [
+            669,
+            424
+          ],
+          [
+            688,
+            424
+          ],
+          [
+            688,
+            400
+          ]
+        ]
+      },
+      {
+        "id": 9,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          823.0,
+          708.0
+        ],
+        "bounds": [
+          740,
+          650,
+          906,
+          766
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            744,
+            660
+          ],
+          [
+            740,
+            746
+          ],
+          [
+            750,
+            762
+          ],
+          [
+            888,
+            764
+          ],
+          [
+            900,
+            756
+          ],
+          [
+            904,
+            672
+          ],
+          [
+            894,
+            654
+          ],
+          [
+            762,
+            650
+          ]
+        ]
+      },
+      {
+        "id": 86,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          722.5,
+          461.5
+        ],
+        "bounds": [
+          712,
+          448,
+          733,
+          475
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            712,
+            448
+          ],
+          [
+            712,
+            472
+          ],
+          [
+            728,
+            472
+          ],
+          [
+            731,
+            448
+          ]
+        ]
+      },
+      {
+        "id": 11,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          640.0,
+          708.0
+        ],
+        "bounds": [
+          558,
+          650,
+          722,
+          766
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            562,
+            658
+          ],
+          [
+            558,
+            750
+          ],
+          [
+            568,
+            762
+          ],
+          [
+            704,
+            764
+          ],
+          [
+            718,
+            754
+          ],
+          [
+            720,
+            668
+          ],
+          [
+            708,
+            652
+          ],
+          [
+            578,
+            650
+          ]
+        ]
+      },
+      {
+        "id": 87,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          882.5,
+          389.5
+        ],
+        "bounds": [
+          872,
+          376,
+          893,
+          403
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            872,
+            376
+          ],
+          [
+            872,
+            400
+          ],
+          [
+            891,
+            400
+          ],
+          [
+            891,
+            376
+          ]
+        ]
+      },
+      {
+        "id": 13,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          457.0,
+          708.0
+        ],
+        "bounds": [
+          374,
+          650,
+          540,
+          766
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            376,
+            662
+          ],
+          [
+            374,
+            748
+          ],
+          [
+            384,
+            762
+          ],
+          [
+            532,
+            758
+          ],
+          [
+            538,
+            678
+          ],
+          [
+            528,
+            654
+          ],
+          [
+            396,
+            650
+          ]
+        ]
+      },
+      {
+        "id": 88,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          882.5,
+          482.5
+        ],
+        "bounds": [
+          872,
+          469,
+          893,
+          496
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            872,
+            469
+          ],
+          [
+            872,
+            493
+          ],
+          [
+            891,
+            493
+          ],
+          [
+            891,
+            469
+          ]
+        ]
+      },
+      {
+        "id": 78,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          1030.0,
+          196.0
+        ],
+        "bounds": [
+          978,
+          144,
+          1082,
+          248
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            1018,
+            144
+          ],
+          [
+            986,
+            166
+          ],
+          [
+            978,
+            200
+          ],
+          [
+            984,
+            220
+          ],
+          [
+            1000,
+            238
+          ],
+          [
+            1038,
+            246
+          ],
+          [
+            1056,
+            240
+          ],
+          [
+            1074,
+            222
+          ],
+          [
+            1080,
+            182
+          ],
+          [
+            1072,
+            164
+          ],
+          [
+            1056,
+            150
+          ]
+        ]
+      },
+      {
+        "id": 44,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          640.0,
+          177.0
+        ],
+        "bounds": [
+          616,
+          165,
+          664,
+          189
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            616,
+            168
+          ],
+          [
+            616,
+            184
+          ],
+          [
+            659,
+            187
+          ],
+          [
+            659,
+            168
+          ]
+        ]
+      },
+      {
+        "id": 19,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          724.0,
+          188.0
+        ],
+        "bounds": [
+          658,
+          152,
+          790,
+          224
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            658,
+            160
+          ],
+          [
+            668,
+            152
+          ],
+          [
+            778,
+            154
+          ],
+          [
+            788,
+            166
+          ],
+          [
+            788,
+            208
+          ],
+          [
+            782,
+            218
+          ],
+          [
+            762,
+            222
+          ],
+          [
+            754,
+            218
+          ],
+          [
+            752,
+            202
+          ],
+          [
+            662,
+            200
+          ]
+        ]
+      },
+      {
+        "id": 89,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          965.5,
+          482.5
+        ],
+        "bounds": [
+          955,
+          469,
+          976,
+          496
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            957,
+            469
+          ],
+          [
+            957,
+            493
+          ],
+          [
+            973,
+            493
+          ],
+          [
+            973,
+            469
+          ]
+        ]
+      },
+      {
+        "id": 21,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          553.0,
+          188.0
+        ],
+        "bounds": [
+          488,
+          152,
+          618,
+          224
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            488,
+            168
+          ],
+          [
+            506,
+            152
+          ],
+          [
+            606,
+            152
+          ],
+          [
+            616,
+            160
+          ],
+          [
+            616,
+            194
+          ],
+          [
+            606,
+            202
+          ],
+          [
+            522,
+            202
+          ],
+          [
+            522,
+            218
+          ],
+          [
+            504,
+            222
+          ],
+          [
+            488,
+            206
+          ]
+        ]
+      },
+      {
+        "id": 23,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          498.0,
+          709.0
+        ],
+        "bounds": [
+          462,
+          656,
+          534,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            474,
+            658
+          ],
+          [
+            512,
+            656
+          ],
+          [
+            524,
+            660
+          ],
+          [
+            532,
+            672
+          ],
+          [
+            532,
+            744
+          ],
+          [
+            520,
+            758
+          ],
+          [
+            484,
+            758
+          ],
+          [
+            472,
+            744
+          ],
+          [
+            468,
+            720
+          ],
+          [
+            478,
+            704
+          ],
+          [
+            462,
+            672
+          ]
+        ]
+      },
+      {
+        "id": 25,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          687.0,
+          709.0
+        ],
+        "bounds": [
+          656,
+          656,
+          718,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            682,
+            656
+          ],
+          [
+            704,
+            658
+          ],
+          [
+            716,
+            672
+          ],
+          [
+            716,
+            744
+          ],
+          [
+            708,
+            756
+          ],
+          [
+            696,
+            760
+          ],
+          [
+            668,
+            758
+          ],
+          [
+            656,
+            744
+          ],
+          [
+            658,
+            684
+          ],
+          [
+            666,
+            664
+          ]
+        ]
+      },
+      {
+        "id": 26,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          868.0,
+          709.0
+        ],
+        "bounds": [
+          836,
+          656,
+          900,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            862,
+            656
+          ],
+          [
+            886,
+            658
+          ],
+          [
+            898,
+            672
+          ],
+          [
+            898,
+            744
+          ],
+          [
+            890,
+            756
+          ],
+          [
+            878,
+            760
+          ],
+          [
+            848,
+            756
+          ],
+          [
+            836,
+            730
+          ],
+          [
+            842,
+            672
+          ],
+          [
+            850,
+            660
+          ]
+        ]
+      },
+      {
+        "id": 62,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          775.0,
+          716.0
+        ],
+        "bounds": [
+          740,
+          670,
+          810,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            782,
+            670
+          ],
+          [
+            794,
+            674
+          ],
+          [
+            802,
+            686
+          ],
+          [
+            808,
+            730
+          ],
+          [
+            796,
+            756
+          ],
+          [
+            766,
+            760
+          ],
+          [
+            750,
+            752
+          ],
+          [
+            740,
+            732
+          ],
+          [
+            740,
+            696
+          ],
+          [
+            748,
+            684
+          ]
+        ]
+      },
+      {
+        "id": 71,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          416.0,
+          716.0
+        ],
+        "bounds": [
+          378,
+          670,
+          454,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            414,
+            670
+          ],
+          [
+            430,
+            678
+          ],
+          [
+            434,
+            694
+          ],
+          [
+            448,
+            704
+          ],
+          [
+            452,
+            722
+          ],
+          [
+            438,
+            736
+          ],
+          [
+            430,
+            756
+          ],
+          [
+            398,
+            760
+          ],
+          [
+            386,
+            756
+          ],
+          [
+            378,
+            744
+          ],
+          [
+            378,
+            696
+          ],
+          [
+            388,
+            682
+          ]
+        ]
+      },
+      {
+        "id": 72,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          594.0,
+          719.0
+        ],
+        "bounds": [
+          562,
+          676,
+          626,
+          762
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            596,
+            676
+          ],
+          [
+            608,
+            680
+          ],
+          [
+            616,
+            692
+          ],
+          [
+            616,
+            712
+          ],
+          [
+            624,
+            734
+          ],
+          [
+            612,
+            756
+          ],
+          [
+            582,
+            760
+          ],
+          [
+            570,
+            756
+          ],
+          [
+            562,
+            744
+          ],
+          [
+            562,
+            696
+          ],
+          [
+            570,
+            684
+          ]
+        ]
+      },
+      {
+        "id": 90,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          447.0,
+          546.0
+        ],
+        "bounds": [
+          362,
+          506,
+          532,
+          586
+        ],
+        "velocity": null,
+        "visible": true,
+        "source": "contour",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null,
+        "polygon": [
+          [
+            530,
+            510
+          ],
+          [
+            522,
+            534
+          ],
+          [
+            512,
+            520
+          ],
+          [
+            522,
+            540
+          ],
+          [
+            480,
+            562
+          ],
+          [
+            484,
+            582
+          ],
+          [
+            468,
+            566
+          ],
+          [
+            450,
+            566
+          ],
+          [
+            444,
+            582
+          ],
+          [
+            422,
+            580
+          ],
+          [
+            432,
+            566
+          ],
+          [
+            416,
+            582
+          ],
+          [
+            388,
+            582
+          ],
+          [
+            362,
+            550
+          ],
+          [
+            468,
+            542
+          ],
+          [
+            482,
+            518
+          ],
+          [
+            470,
+            532
+          ],
+          [
+            470,
+            506
+          ],
+          [
+            484,
+            506
+          ],
+          [
+            494,
+            526
+          ],
+          [
+            506,
+            526
+          ],
+          [
+            510,
+            506
+          ]
+        ]
+      }
+    ],
+    "events": [
+      {
+        "kind": "candidate_seen",
+        "id": 81
+      },
+      {
+        "kind": "appearance_changed",
+        "id": 33
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 82
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 83
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 84
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 85
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 86
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 87
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 88
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 89
+      },
+      {
+        "kind": "candidate_seen",
+        "id": 90
+      },
+      {
+        "kind": "track_lost",
+        "id": 64
+      },
+      {
+        "kind": "track_lost",
+        "id": 75
+      },
+      {
+        "kind": "track_lost",
+        "id": 76
+      },
+      {
+        "kind": "track_lost",
+        "id": 54
+      },
+      {
+        "kind": "track_lost",
+        "id": 79
+      },
+      {
+        "kind": "track_lost",
+        "id": 80
+      },
+      {
+        "kind": "track_lost",
+        "id": 73
+      }
+    ],
+    "relations": [
+      {
+        "ids": [
+          81,
+          89
+        ],
+        "delta_px": [
+          21.5,
+          40.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          2,
+          11
+        ],
+        "delta_px": [
+          0.0,
+          8.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          3,
+          90
+        ],
+        "delta_px": [
+          -21.0,
+          108.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          4,
+          9
+        ],
+        "delta_px": [
+          0.0,
+          9.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          33,
+          86
+        ],
+        "delta_px": [
+          -3.5,
+          3.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          6,
+          11
+        ],
+        "delta_px": [
+          0.0,
+          -6.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          63,
+          71
+        ],
+        "delta_px": [
+          211.0,
+          8.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          82,
+          86
+        ],
+        "delta_px": [
+          42.5,
+          -45.0
+        ],
+        "gap_px": [
+          21,
+          18
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          5,
+          44
+        ],
+        "delta_px": [
+          1.0,
+          -11.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          83,
+          86
+        ],
+        "delta_px": [
+          -40.0,
+          -45.0
+        ],
+        "gap_px": [
+          19,
+          18
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          74,
+          77
+        ],
+        "delta_px": [
+          46.0,
+          -15.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          84,
+          85
+        ],
+        "delta_px": [
+          -82.5,
+          45.5
+        ],
+        "gap_px": [
+          61,
+          19
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          85,
+          33
+        ],
+        "delta_px": [
+          46.0,
+          44.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          87,
+          81
+        ],
+        "delta_px": [
+          61.5,
+          52.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          13,
+          23
+        ],
+        "delta_px": [
+          41.0,
+          1.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          88,
+          81
+        ],
+        "delta_px": [
+          61.5,
+          -40.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          78,
+          87
+        ],
+        "delta_px": [
+          -147.5,
+          193.5
+        ],
+        "gap_px": [
+          85,
+          128
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          19,
+          44
+        ],
+        "delta_px": [
+          -84.0,
+          -11.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          21,
+          5
+        ],
+        "delta_px": [
+          86.0,
+          0.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          25,
+          11
+        ],
+        "delta_px": [
+          -47.0,
+          -1.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          26,
+          9
+        ],
+        "delta_px": [
+          -45.0,
+          -1.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          62,
+          9
+        ],
+        "delta_px": [
+          48.0,
+          -8.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          71,
+          13
+        ],
+        "delta_px": [
+          41.0,
+          -8.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          72,
+          6
+        ],
+        "delta_px": [
+          46.0,
+          -4.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      }
+    ]
+  },
+  "change": {
+    "schema": "visual-change/1",
+    "stream": "pixels",
+    "epoch": 1,
+    "seq": 326,
+    "ms": 5608.153,
+    "expires_ms": 5758.153,
+    "roi": [
+      0,
+      0,
+      1280,
+      800
+    ],
+    "phase": "changing",
+    "reset": null,
+    "revision": 1,
+    "hint": "track",
+    "recent": [
+      [
+        120,
+        360,
+        320,
+        560
+      ],
+      [
+        200,
+        280,
+        320,
+        360
+      ],
+      [
+        360,
+        400,
+        520,
+        560
+      ],
+      [
+        440,
+        320,
+        560,
+        400
+      ],
+      [
+        600,
+        320,
+        800,
+        520
+      ],
+      [
+        840,
+        320,
+        1040,
+        560
+      ]
+    ],
+    "middle_only": [],
+    "middle_ms": 5588.273,
+    "motion": null,
+    "events": []
+  }
+}

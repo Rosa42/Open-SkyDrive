@@ -1,0 +1,1150 @@
+{
+  "observation": {
+    "schema": "spatial/1",
+    "stream": "local",
+    "seq": 215,
+    "epoch": 1,
+    "ms": 3701.386,
+    "expires_ms": 3851.386,
+    "reset": null,
+    "refreshed": false,
+    "vision_passes": 0,
+    "dominant_translation_px": [
+      0.0,
+      0.0
+    ],
+    "objects": [
+      {
+        "id": 1,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          800.0,
+          446.0
+        ],
+        "bounds": [
+          650,
+          386,
+          950,
+          506
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 2,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          110.5,
+          138.5
+        ],
+        "bounds": [
+          53,
+          117,
+          168,
+          160
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 3,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          972.0,
+          278.0
+        ],
+        "bounds": [
+          822,
+          218,
+          1122,
+          338
+        ],
+        "velocity": [
+          69.16,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 4,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          642.0,
+          614.0
+        ],
+        "bounds": [
+          492,
+          554,
+          792,
+          674
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 5,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          804.0,
+          493.5
+        ],
+        "bounds": [
+          715,
+          483,
+          893,
+          504
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 10,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          799.0,
+          457.0
+        ],
+        "bounds": [
+          698,
+          432,
+          900,
+          482
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 52,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          665.5,
+          446.5
+        ],
+        "bounds": [
+          647,
+          389,
+          684,
+          504
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 6,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          643.0,
+          624.0
+        ],
+        "bounds": [
+          542,
+          600,
+          744,
+          648
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 7,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          558.5,
+          137.0
+        ],
+        "bounds": [
+          509,
+          125,
+          608,
+          149
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 8,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          972.0,
+          290.0
+        ],
+        "bounds": [
+          870,
+          266,
+          1074,
+          314
+        ],
+        "velocity": [
+          69.16,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 9,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          720.0,
+          137.0
+        ],
+        "bounds": [
+          669,
+          125,
+          771,
+          149
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 12,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          800.0,
+          456.0
+        ],
+        "bounds": [
+          727,
+          445,
+          873,
+          467
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 13,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          800.0,
+          415.0
+        ],
+        "bounds": [
+          682,
+          386,
+          918,
+          444
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 11,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          563.0,
+          745.5
+        ],
+        "bounds": [
+          491,
+          736,
+          635,
+          755
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 15,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          800.0,
+          488.0
+        ],
+        "bounds": [
+          682,
+          470,
+          918,
+          506
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 14,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          737.0,
+          745.5
+        ],
+        "bounds": [
+          685,
+          736,
+          789,
+          755
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 20,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          884.0,
+          279.0
+        ],
+        "bounds": [
+          832,
+          226,
+          936,
+          332
+        ],
+        "velocity": [
+          69.16,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 18,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          1060.0,
+          279.0
+        ],
+        "bounds": [
+          1008,
+          226,
+          1112,
+          332
+        ],
+        "velocity": [
+          69.16,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 76,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          112.0,
+          76.0
+        ],
+        "bounds": [
+          64,
+          69,
+          160,
+          83
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 73,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          928.0,
+          446.0
+        ],
+        "bounds": [
+          916,
+          386,
+          940,
+          506
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 77,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          643.5,
+          622.5
+        ],
+        "bounds": [
+          598,
+          613,
+          689,
+          632
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 74,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          672.0,
+          446.0
+        ],
+        "bounds": [
+          660,
+          386,
+          684,
+          506
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 16,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          582.0,
+          583.0
+        ],
+        "bounds": [
+          522,
+          554,
+          642,
+          612
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 23,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          571.0,
+          624.0
+        ],
+        "bounds": [
+          542,
+          600,
+          600,
+          648
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 69,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          714.0,
+          624.0
+        ],
+        "bounds": [
+          684,
+          600,
+          744,
+          648
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 26,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          731.0,
+          614.0
+        ],
+        "bounds": [
+          670,
+          554,
+          792,
+          674
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 70,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          566.0,
+          579.0
+        ],
+        "bounds": [
+          521,
+          554,
+          611,
+          604
+        ],
+        "velocity": [
+          207.48,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 27,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          878.0,
+          411.0
+        ],
+        "bounds": [
+          836,
+          386,
+          920,
+          436
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 28,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          724.0,
+          411.0
+        ],
+        "bounds": [
+          684,
+          386,
+          764,
+          436
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 62,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          764.0,
+          456.0
+        ],
+        "bounds": [
+          726,
+          442,
+          802,
+          470
+        ],
+        "velocity": [
+          -138.32,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 29,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          892.0,
+          290.0
+        ],
+        "bounds": [
+          870,
+          266,
+          914,
+          314
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      },
+      {
+        "id": 78,
+        "type": "unknown",
+        "role": "unknown",
+        "position": [
+          1049.0,
+          290.0
+        ],
+        "bounds": [
+          1026,
+          266,
+          1072,
+          314
+        ],
+        "velocity": [
+          0.0,
+          0.0
+        ],
+        "visible": true,
+        "source": "propagated",
+        "cluster": null,
+        "feature_seq": null,
+        "candidate": null
+      }
+    ],
+    "events": [],
+    "relations": [
+      {
+        "ids": [
+          1,
+          12
+        ],
+        "delta_px": [
+          0.0,
+          10.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          2,
+          76
+        ],
+        "delta_px": [
+          1.5,
+          -62.5
+        ],
+        "gap_px": [
+          0,
+          34
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          3,
+          8
+        ],
+        "delta_px": [
+          0.0,
+          12.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          4,
+          77
+        ],
+        "delta_px": [
+          1.5,
+          8.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          5,
+          15
+        ],
+        "delta_px": [
+          -4.0,
+          -5.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          10,
+          12
+        ],
+        "delta_px": [
+          1.0,
+          -1.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          52,
+          74
+        ],
+        "delta_px": [
+          6.5,
+          -0.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          6,
+          77
+        ],
+        "delta_px": [
+          0.5,
+          -1.5
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          7,
+          9
+        ],
+        "delta_px": [
+          161.5,
+          0.0
+        ],
+        "gap_px": [
+          61,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          13,
+          1
+        ],
+        "delta_px": [
+          0.0,
+          31.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          11,
+          23
+        ],
+        "delta_px": [
+          8.0,
+          -121.5
+        ],
+        "gap_px": [
+          0,
+          88
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          14,
+          69
+        ],
+        "delta_px": [
+          -23.0,
+          -121.5
+        ],
+        "gap_px": [
+          0,
+          88
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          20,
+          29
+        ],
+        "delta_px": [
+          8.0,
+          11.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          18,
+          78
+        ],
+        "delta_px": [
+          -11.0,
+          11.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          73,
+          27
+        ],
+        "delta_px": [
+          -50.0,
+          -35.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          16,
+          70
+        ],
+        "delta_px": [
+          -16.0,
+          -4.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          23,
+          16
+        ],
+        "delta_px": [
+          11.0,
+          -41.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          69,
+          26
+        ],
+        "delta_px": [
+          17.0,
+          -10.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          28,
+          62
+        ],
+        "delta_px": [
+          40.0,
+          45.0
+        ],
+        "gap_px": [
+          0,
+          6
+        ],
+        "same_cluster": null
+      },
+      {
+        "ids": [
+          62,
+          10
+        ],
+        "delta_px": [
+          35.0,
+          1.0
+        ],
+        "gap_px": [
+          0,
+          0
+        ],
+        "same_cluster": null
+      }
+    ]
+  },
+  "change": {
+    "schema": "visual-change/1",
+    "stream": "pixels",
+    "epoch": 1,
+    "seq": 215,
+    "ms": 3701.386,
+    "expires_ms": 3851.386,
+    "roi": [
+      0,
+      0,
+      1280,
+      800
+    ],
+    "phase": "changing",
+    "reset": null,
+    "revision": 1,
+    "hint": "track",
+    "recent": [
+      [
+        480,
+        560,
+        520,
+        640
+      ],
+      [
+        600,
+        600,
+        680,
+        640
+      ],
+      [
+        640,
+        400,
+        680,
+        480
+      ],
+      [
+        720,
+        440,
+        880,
+        480
+      ],
+      [
+        760,
+        560,
+        800,
+        640
+      ],
+      [
+        920,
+        400,
+        960,
+        480
+      ]
+    ],
+    "middle_only": [],
+    "middle_ms": 3686.927,
+    "motion": null,
+    "events": []
+  }
+}

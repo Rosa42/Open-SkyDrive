@@ -1,0 +1,6270 @@
+{
+  "calls": 31,
+  "wall_ms": 41184.706,
+  "scenes": {
+    "E3": {
+      "rows": [
+        {
+          "seq": 180,
+          "ms": 1567.9676,
+          "arrival": 3118.255,
+          "key": 1,
+          "simulated_age_ms": 1567.968,
+          "n": 32,
+          "reset": "initial",
+          "tracks": [
+            {
+              "box": [
+                724,
+                386,
+                1024,
+                506
+              ],
+              "id": 1,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                53,
+                117,
+                168,
+                160
+              ],
+              "id": 2,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                786,
+                218,
+                1088,
+                338
+              ],
+              "id": 3,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                396,
+                554,
+                696,
+                674
+              ],
+              "id": 4,
+              "age_frames": 0,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                784,
+                483,
+                960,
+                504
+              ],
+              "id": 5,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                446,
+                600,
+                648,
+                648
+              ],
+              "id": 6,
+              "age_frames": 0,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                509,
+                125,
+                608,
+                149
+              ],
+              "id": 7,
+              "age_frames": 0,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                836,
+                266,
+                1038,
+                314
+              ],
+              "id": 8,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                669,
+                125,
+                771,
+                149
+              ],
+              "id": 9,
+              "age_frames": 0,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                772,
+                432,
+                974,
+                482
+              ],
+              "id": 10,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                491,
+                736,
+                635,
+                755
+              ],
+              "id": 11,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                800,
+                445,
+                947,
+                467
+              ],
+              "id": 12,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                754,
+                386,
+                992,
+                446
+              ],
+              "id": 13,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                685,
+                736,
+                789,
+                755
+              ],
+              "id": 14,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                754,
+                468,
+                992,
+                506
+              ],
+              "id": 15,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                426,
+                554,
+                530,
+                612
+              ],
+              "id": 16,
+              "age_frames": 0,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                501,
+                613,
+                592,
+                632
+              ],
+              "id": 17,
+              "age_frames": 0,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                974,
+                226,
+                1076,
+                332
+              ],
+              "id": 18,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                64,
+                69,
+                160,
+                83
+              ],
+              "id": 19,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                798,
+                226,
+                902,
+                332
+              ],
+              "id": 20,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                717,
+                389,
+                757,
+                504
+              ],
+              "id": 21,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                990,
+                386,
+                1012,
+                506
+              ],
+              "id": 22,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                446,
+                600,
+                504,
+                648
+              ],
+              "id": 23,
+              "age_frames": 0,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                734,
+                386,
+                756,
+                506
+              ],
+              "id": 24,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                588,
+                600,
+                648,
+                648
+              ],
+              "id": 25,
+              "age_frames": 0,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                574,
+                554,
+                696,
+                674
+              ],
+              "id": 26,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                908,
+                386,
+                992,
+                436
+              ],
+              "id": 27,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                754,
+                386,
+                836,
+                438
+              ],
+              "id": 28,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                836,
+                266,
+                882,
+                314
+              ],
+              "id": 29,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                994,
+                266,
+                1038,
+                314
+              ],
+              "id": 30,
+              "age_frames": 0,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                974,
+                226,
+                1076,
+                286
+              ],
+              "id": 31,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                798,
+                226,
+                900,
+                288
+              ],
+              "id": 32,
+              "age_frames": 0,
+              "proposed": "arrow"
+            }
+          ]
+        },
+        {
+          "seq": 181,
+          "ms": 533.9105,
+          "arrival": 3135.876,
+          "key": 0,
+          "simulated_age_ms": 2084.257,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 182,
+          "ms": 123.879,
+          "arrival": 3153.628,
+          "key": 0,
+          "simulated_age_ms": 2190.384,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 183,
+          "ms": 160.7813,
+          "arrival": 3168.562,
+          "key": 0,
+          "simulated_age_ms": 2336.231,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 184,
+          "ms": 104.0448,
+          "arrival": 3185.015,
+          "key": 0,
+          "simulated_age_ms": 2423.823,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 185,
+          "ms": 52.7269,
+          "arrival": 3203.047,
+          "key": 0,
+          "simulated_age_ms": 2458.518,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 186,
+          "ms": 132.8562,
+          "arrival": 3221.471,
+          "key": 0,
+          "simulated_age_ms": 2572.95,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 187,
+          "ms": 82.0352,
+          "arrival": 3236.627,
+          "key": 0,
+          "simulated_age_ms": 2639.829,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 188,
+          "ms": 105.276,
+          "arrival": 3253.708,
+          "key": 0,
+          "simulated_age_ms": 2728.024,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 189,
+          "ms": 411.5367,
+          "arrival": 3268.952,
+          "key": 0,
+          "simulated_age_ms": 3124.317,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 190,
+          "ms": 552.5254,
+          "arrival": 3285.696,
+          "key": 1,
+          "simulated_age_ms": 3660.099,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 191,
+          "ms": 70.2612,
+          "arrival": 3301.022,
+          "key": 0,
+          "simulated_age_ms": 3715.034,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 192,
+          "ms": 107.0834,
+          "arrival": 3318.085,
+          "key": 0,
+          "simulated_age_ms": 3805.054,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 193,
+          "ms": 40.5364,
+          "arrival": 3336.85,
+          "key": 0,
+          "simulated_age_ms": 3826.826,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 194,
+          "ms": 196.4862,
+          "arrival": 3351.041,
+          "key": 0,
+          "simulated_age_ms": 4009.121,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 195,
+          "ms": 138.1134,
+          "arrival": 3369.569,
+          "key": 0,
+          "simulated_age_ms": 4128.706,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 196,
+          "ms": 84.8644,
+          "arrival": 3384.406,
+          "key": 0,
+          "simulated_age_ms": 4198.734,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 197,
+          "ms": 47.1671,
+          "arrival": 3402.274,
+          "key": 0,
+          "simulated_age_ms": 4228.033,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 198,
+          "ms": 117.3701,
+          "arrival": 3422.549,
+          "key": 0,
+          "simulated_age_ms": 4325.128,
+          "n": 24,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                686,
+                386,
+                986,
+                506
+              ],
+              "id": 1,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                53,
+                117,
+                168,
+                160
+              ],
+              "id": 2,
+              "age_frames": 8,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                808,
+                218,
+                1108,
+                338
+              ],
+              "id": 3,
+              "age_frames": 8,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                446,
+                554,
+                746,
+                674
+              ],
+              "id": 4,
+              "age_frames": 8,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                747,
+                483,
+                925,
+                504
+              ],
+              "id": 5,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                736,
+                432,
+                938,
+                482
+              ],
+              "id": 10,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                765,
+                445,
+                909,
+                467
+              ],
+              "id": 12,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                494,
+                600,
+                696,
+                648
+              ],
+              "id": 6,
+              "age_frames": 8,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                509,
+                125,
+                608,
+                149
+              ],
+              "id": 7,
+              "age_frames": 8,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                856,
+                266,
+                1058,
+                314
+              ],
+              "id": 8,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                669,
+                125,
+                771,
+                149
+              ],
+              "id": 9,
+              "age_frames": 8,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                491,
+                736,
+                635,
+                755
+              ],
+              "id": 11,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                718,
+                386,
+                954,
+                444
+              ],
+              "id": 13,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                680,
+                389,
+                720,
+                504
+              ],
+              "id": 55,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                718,
+                470,
+                954,
+                506
+              ],
+              "id": 15,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                685,
+                736,
+                789,
+                755
+              ],
+              "id": 14,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                698,
+                386,
+                720,
+                506
+              ],
+              "id": 58,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                994,
+                226,
+                1096,
+                332
+              ],
+              "id": 18,
+              "age_frames": 8,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                64,
+                69,
+                160,
+                83
+              ],
+              "id": 61,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                818,
+                226,
+                922,
+                332
+              ],
+              "id": 20,
+              "age_frames": 8,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                549,
+                613,
+                640,
+                632
+              ],
+              "id": 62,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                474,
+                554,
+                586,
+                614
+              ],
+              "id": 16,
+              "age_frames": 8,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                494,
+                600,
+                554,
+                648
+              ],
+              "id": 23,
+              "age_frames": 8,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                636,
+                600,
+                696,
+                648
+              ],
+              "id": 63,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                622,
+                554,
+                746,
+                674
+              ],
+              "id": 26,
+              "age_frames": 8,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                952,
+                386,
+                974,
+                502
+              ],
+              "id": 64,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                718,
+                386,
+                798,
+                436
+              ],
+              "id": 28,
+              "age_frames": 8,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                872,
+                386,
+                954,
+                436
+              ],
+              "id": 27,
+              "age_frames": 8,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                762,
+                442,
+                838,
+                470
+              ],
+              "id": 65,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                1014,
+                266,
+                1058,
+                314
+              ],
+              "id": 30,
+              "age_frames": 8,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                856,
+                266,
+                902,
+                314
+              ],
+              "id": 29,
+              "age_frames": 8,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                994,
+                226,
+                1096,
+                286
+              ],
+              "id": 53,
+              "age_frames": null,
+              "proposed": null
+            }
+          ]
+        },
+        {
+          "seq": 199,
+          "ms": 85.2259,
+          "arrival": 3436.737,
+          "key": 0,
+          "simulated_age_ms": 4396.166,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 200,
+          "ms": 710.5168,
+          "arrival": 3450.832,
+          "key": 1,
+          "simulated_age_ms": 5092.587,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 201,
+          "ms": 220.3921,
+          "arrival": 3468.512,
+          "key": 0,
+          "simulated_age_ms": 5295.3,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 202,
+          "ms": 69.8524,
+          "arrival": 3484.902,
+          "key": 0,
+          "simulated_age_ms": 5348.762,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 203,
+          "ms": 107.0609,
+          "arrival": 3502.781,
+          "key": 0,
+          "simulated_age_ms": 5437.944,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 204,
+          "ms": 138.0315,
+          "arrival": 3518.589,
+          "key": 0,
+          "simulated_age_ms": 5560.167,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 205,
+          "ms": 53.8346,
+          "arrival": 3534.125,
+          "key": 0,
+          "simulated_age_ms": 5598.466,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 206,
+          "ms": 47.9206,
+          "arrival": 3552.119,
+          "key": 0,
+          "simulated_age_ms": 5628.393,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 207,
+          "ms": 164.7186,
+          "arrival": 3569.217,
+          "key": 0,
+          "simulated_age_ms": 5776.013,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 208,
+          "ms": 118.2464,
+          "arrival": 3584.085,
+          "key": 0,
+          "simulated_age_ms": 5879.392,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 209,
+          "ms": 78.2848,
+          "arrival": 3601.827,
+          "key": 0,
+          "simulated_age_ms": 5939.934,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 210,
+          "ms": 400.6108,
+          "arrival": 3618.666,
+          "key": 1,
+          "simulated_age_ms": 6323.706,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 211,
+          "ms": 42.7328,
+          "arrival": 3636.724,
+          "key": 0,
+          "simulated_age_ms": 6348.381,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 212,
+          "ms": 78.8045,
+          "arrival": 3653.232,
+          "key": 0,
+          "simulated_age_ms": 6410.677,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 213,
+          "ms": 166.7661,
+          "arrival": 3668.217,
+          "key": 0,
+          "simulated_age_ms": 6562.459,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 214,
+          "ms": 119.7865,
+          "arrival": 3686.927,
+          "key": 0,
+          "simulated_age_ms": 6663.535,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 215,
+          "ms": 88.2476,
+          "arrival": 3701.386,
+          "key": 0,
+          "simulated_age_ms": 6737.324,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 216,
+          "ms": 127.1009,
+          "arrival": 3720.078,
+          "key": 0,
+          "simulated_age_ms": 6845.733,
+          "n": 26,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                648,
+                386,
+                948,
+                506
+              ],
+              "id": 1,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                53,
+                117,
+                168,
+                160
+              ],
+              "id": 2,
+              "age_frames": 6,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                822,
+                218,
+                1122,
+                338
+              ],
+              "id": 3,
+              "age_frames": 6,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                496,
+                554,
+                794,
+                674
+              ],
+              "id": 4,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                707,
+                483,
+                885,
+                504
+              ],
+              "id": 5,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                696,
+                432,
+                898,
+                482
+              ],
+              "id": 10,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                912,
+                389,
+                944,
+                421
+              ],
+              "id": 82,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                872,
+                266,
+                1074,
+                314
+              ],
+              "id": 8,
+              "age_frames": 6,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                725,
+                445,
+                869,
+                467
+              ],
+              "id": 12,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                544,
+                600,
+                746,
+                648
+              ],
+              "id": 6,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                509,
+                125,
+                608,
+                149
+              ],
+              "id": 7,
+              "age_frames": 6,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                912,
+                469,
+                944,
+                504
+              ],
+              "id": 83,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                678,
+                386,
+                916,
+                446
+              ],
+              "id": 13,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                669,
+                125,
+                771,
+                149
+              ],
+              "id": 9,
+              "age_frames": 6,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                678,
+                468,
+                916,
+                506
+              ],
+              "id": 15,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                643,
+                389,
+                685,
+                509
+              ],
+              "id": 55,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                524,
+                554,
+                628,
+                612
+              ],
+              "id": 16,
+              "age_frames": 6,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                491,
+                736,
+                635,
+                755
+              ],
+              "id": 11,
+              "age_frames": 6,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1008,
+                226,
+                1112,
+                332
+              ],
+              "id": 18,
+              "age_frames": 6,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                685,
+                736,
+                789,
+                755
+              ],
+              "id": 14,
+              "age_frames": 6,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                834,
+                226,
+                938,
+                332
+              ],
+              "id": 20,
+              "age_frames": 6,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                544,
+                600,
+                602,
+                648
+              ],
+              "id": 23,
+              "age_frames": 6,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                914,
+                386,
+                936,
+                506
+              ],
+              "id": 76,
+              "age_frames": 6,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                658,
+                386,
+                680,
+                506
+              ],
+              "id": 77,
+              "age_frames": 6,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                686,
+                600,
+                746,
+                648
+              ],
+              "id": 72,
+              "age_frames": 6,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                672,
+                554,
+                794,
+                674
+              ],
+              "id": 26,
+              "age_frames": 6,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                832,
+                386,
+                916,
+                436
+              ],
+              "id": 27,
+              "age_frames": 6,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                678,
+                386,
+                760,
+                436
+              ],
+              "id": 28,
+              "age_frames": 6,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                1028,
+                266,
+                1074,
+                314
+              ],
+              "id": 81,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                872,
+                266,
+                916,
+                314
+              ],
+              "id": 29,
+              "age_frames": 6,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                1010,
+                226,
+                1112,
+                288
+              ],
+              "id": 84,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                834,
+                226,
+                934,
+                284
+              ],
+              "id": 85,
+              "age_frames": null,
+              "proposed": null
+            }
+          ]
+        },
+        {
+          "seq": 217,
+          "ms": 112.3215,
+          "arrival": 3735.882,
+          "key": 0,
+          "simulated_age_ms": 6942.25,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 218,
+          "ms": 132.8068,
+          "arrival": 3752.535,
+          "key": 0,
+          "simulated_age_ms": 7058.404,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 219,
+          "ms": 143.0875,
+          "arrival": 3769.885,
+          "key": 0,
+          "simulated_age_ms": 7184.141,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 220,
+          "ms": 812.2597,
+          "arrival": 3786.3,
+          "key": 1,
+          "simulated_age_ms": 7979.986,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 221,
+          "ms": 380.3354,
+          "arrival": 3801.815,
+          "key": 0,
+          "simulated_age_ms": 8344.806,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 222,
+          "ms": 162.3195,
+          "arrival": 3819.061,
+          "key": 0,
+          "simulated_age_ms": 8489.88,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 223,
+          "ms": 98.1524,
+          "arrival": 3836.552,
+          "key": 0,
+          "simulated_age_ms": 8570.541,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 224,
+          "ms": 102.4894,
+          "arrival": 3852.759,
+          "key": 0,
+          "simulated_age_ms": 8656.824,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 225,
+          "ms": 198.3377,
+          "arrival": 3870.397,
+          "key": 0,
+          "simulated_age_ms": 8837.523,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 226,
+          "ms": 109.2004,
+          "arrival": 3886.464,
+          "key": 0,
+          "simulated_age_ms": 8930.657,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 227,
+          "ms": 63.0912,
+          "arrival": 3901.864,
+          "key": 0,
+          "simulated_age_ms": 8978.348,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 228,
+          "ms": 273.6682,
+          "arrival": 3924.971,
+          "key": 0,
+          "simulated_age_ms": 9228.909,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 229,
+          "ms": 126.4957,
+          "arrival": 3939.282,
+          "key": 0,
+          "simulated_age_ms": 9341.094,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 230,
+          "ms": 744.8193,
+          "arrival": 3953.361,
+          "key": 1,
+          "simulated_age_ms": 10071.834,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 231,
+          "ms": 252.8841,
+          "arrival": 3970.021,
+          "key": 0,
+          "simulated_age_ms": 10308.058,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 232,
+          "ms": 176.8613,
+          "arrival": 3985.817,
+          "key": 0,
+          "simulated_age_ms": 10469.124,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 233,
+          "ms": 207.6228,
+          "arrival": 4001.901,
+          "key": 0,
+          "simulated_age_ms": 10660.662,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 234,
+          "ms": 122.5588,
+          "arrival": 4018.992,
+          "key": 0,
+          "simulated_age_ms": 10766.13,
+          "n": 28,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                604,
+                386,
+                904,
+                506
+              ],
+              "id": 1,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                53,
+                117,
+                168,
+                160
+              ],
+              "id": 2,
+              "age_frames": 4,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                832,
+                218,
+                1132,
+                338
+              ],
+              "id": 3,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                544,
+                554,
+                844,
+                674
+              ],
+              "id": 4,
+              "age_frames": 4,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                664,
+                483,
+                845,
+                504
+              ],
+              "id": 5,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                654,
+                432,
+                856,
+                482
+              ],
+              "id": 10,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                597,
+                389,
+                640,
+                504
+              ],
+              "id": 102,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                882,
+                266,
+                1084,
+                314
+              ],
+              "id": 8,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                509,
+                125,
+                608,
+                149
+              ],
+              "id": 7,
+              "age_frames": 4,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                594,
+                600,
+                796,
+                648
+              ],
+              "id": 6,
+              "age_frames": 4,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                683,
+                445,
+                827,
+                467
+              ],
+              "id": 12,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                669,
+                125,
+                771,
+                149
+              ],
+              "id": 9,
+              "age_frames": 4,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                636,
+                386,
+                872,
+                444
+              ],
+              "id": 13,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                491,
+                736,
+                635,
+                755
+              ],
+              "id": 11,
+              "age_frames": 4,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                636,
+                470,
+                872,
+                506
+              ],
+              "id": 15,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                685,
+                736,
+                789,
+                755
+              ],
+              "id": 14,
+              "age_frames": 4,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                844,
+                226,
+                946,
+                332
+              ],
+              "id": 20,
+              "age_frames": 4,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                1018,
+                226,
+                1122,
+                332
+              ],
+              "id": 18,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                651,
+                613,
+                741,
+                632
+              ],
+              "id": 100,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                870,
+                386,
+                894,
+                506
+              ],
+              "id": 95,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                64,
+                69,
+                160,
+                83
+              ],
+              "id": 88,
+              "age_frames": 4,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                614,
+                386,
+                638,
+                506
+              ],
+              "id": 77,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                574,
+                554,
+                694,
+                612
+              ],
+              "id": 16,
+              "age_frames": 4,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                594,
+                600,
+                652,
+                648
+              ],
+              "id": 23,
+              "age_frames": 4,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                736,
+                600,
+                796,
+                648
+              ],
+              "id": 96,
+              "age_frames": 4,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                722,
+                554,
+                844,
+                674
+              ],
+              "id": 26,
+              "age_frames": 4,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                576,
+                554,
+                666,
+                604
+              ],
+              "id": 101,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                636,
+                386,
+                716,
+                436
+              ],
+              "id": 28,
+              "age_frames": 4,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                680,
+                442,
+                756,
+                470
+              ],
+              "id": 89,
+              "age_frames": 4,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                790,
+                386,
+                872,
+                436
+              ],
+              "id": 27,
+              "age_frames": 4,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                1038,
+                266,
+                1084,
+                314
+              ],
+              "id": 99,
+              "age_frames": 4,
+              "proposed": "banner"
+            },
+            {
+              "box": [
+                882,
+                266,
+                928,
+                314
+              ],
+              "id": 29,
+              "age_frames": 4,
+              "proposed": "arrow"
+            }
+          ]
+        },
+        {
+          "seq": 235,
+          "ms": 50.1615,
+          "arrival": 4036.398,
+          "key": 0,
+          "simulated_age_ms": 10798.886,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 236,
+          "ms": 48.6062,
+          "arrival": 4053.166,
+          "key": 0,
+          "simulated_age_ms": 10830.724,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 237,
+          "ms": 340.8285,
+          "arrival": 4070.045,
+          "key": 0,
+          "simulated_age_ms": 11154.673,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 238,
+          "ms": 65.3816,
+          "arrival": 4084.464,
+          "key": 0,
+          "simulated_age_ms": 11205.636,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 239,
+          "ms": 79.4307,
+          "arrival": 4101.811,
+          "key": 0,
+          "simulated_age_ms": 11267.72,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 240,
+          "ms": 586.9886,
+          "arrival": 4118.681,
+          "key": 1,
+          "simulated_age_ms": 11837.838,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 241,
+          "ms": 45.7733,
+          "arrival": 4134.741,
+          "key": 0,
+          "simulated_age_ms": 11867.552,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 242,
+          "ms": 48.7815,
+          "arrival": 4153.297,
+          "key": 0,
+          "simulated_age_ms": 11897.777,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 243,
+          "ms": 111.3385,
+          "arrival": 4170.406,
+          "key": 0,
+          "simulated_age_ms": 11992.007,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 244,
+          "ms": 50.8156,
+          "arrival": 4185.006,
+          "key": 0,
+          "simulated_age_ms": 12028.222,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 245,
+          "ms": 59.2922,
+          "arrival": 4202.479,
+          "key": 0,
+          "simulated_age_ms": 12070.041,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 246,
+          "ms": 99.5218,
+          "arrival": 4223.079,
+          "key": 0,
+          "simulated_age_ms": 12148.963,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 247,
+          "ms": 32.1488,
+          "arrival": 4241.582,
+          "key": 0,
+          "simulated_age_ms": 12162.609,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 248,
+          "ms": 31.6257,
+          "arrival": 4261.567,
+          "key": 0,
+          "simulated_age_ms": 12174.25,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 249,
+          "ms": 69.1724,
+          "arrival": 4281.167,
+          "key": 0,
+          "simulated_age_ms": 12223.822,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 250,
+          "ms": 518.0448,
+          "arrival": 4296.493,
+          "key": 1,
+          "simulated_age_ms": 12726.541,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 251,
+          "ms": 44.0389,
+          "arrival": 4309.083,
+          "key": 0,
+          "simulated_age_ms": 12757.99,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 252,
+          "ms": 157.6338,
+          "arrival": 4323.802,
+          "key": 0,
+          "simulated_age_ms": 12900.905,
+          "n": 28,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                560,
+                386,
+                860,
+                506
+              ],
+              "id": 1,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                53,
+                117,
+                168,
+                160
+              ],
+              "id": 2,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                836,
+                218,
+                1138,
+                338
+              ],
+              "id": 3,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                592,
+                554,
+                892,
+                674
+              ],
+              "id": 4,
+              "age_frames": 2,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                619,
+                483,
+                800,
+                504
+              ],
+              "id": 5,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                886,
+                266,
+                1088,
+                314
+              ],
+              "id": 8,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                824,
+                389,
+                867,
+                504
+              ],
+              "id": 121,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                642,
+                600,
+                844,
+                648
+              ],
+              "id": 6,
+              "age_frames": 2,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                840,
+                419,
+                864,
+                475
+              ],
+              "id": 122,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                608,
+                432,
+                812,
+                482
+              ],
+              "id": 10,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                509,
+                125,
+                608,
+                149
+              ],
+              "id": 7,
+              "age_frames": 2,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                637,
+                445,
+                784,
+                467
+              ],
+              "id": 12,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                592,
+                386,
+                828,
+                444
+              ],
+              "id": 13,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                669,
+                125,
+                771,
+                149
+              ],
+              "id": 9,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                592,
+                470,
+                828,
+                506
+              ],
+              "id": 15,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                491,
+                736,
+                635,
+                755
+              ],
+              "id": 11,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1024,
+                226,
+                1126,
+                332
+              ],
+              "id": 18,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                555,
+                389,
+                595,
+                504
+              ],
+              "id": 117,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                848,
+                226,
+                952,
+                332
+              ],
+              "id": 20,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                685,
+                736,
+                789,
+                755
+              ],
+              "id": 14,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                826,
+                386,
+                850,
+                506
+              ],
+              "id": 105,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                570,
+                386,
+                594,
+                506
+              ],
+              "id": 77,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                622,
+                554,
+                742,
+                612
+              ],
+              "id": 16,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                642,
+                600,
+                700,
+                648
+              ],
+              "id": 23,
+              "age_frames": 2,
+              "proposed": "moon"
+            },
+            {
+              "box": [
+                784,
+                600,
+                844,
+                648
+              ],
+              "id": 96,
+              "age_frames": 2,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                770,
+                554,
+                892,
+                674
+              ],
+              "id": 26,
+              "age_frames": 2,
+              "proposed": "lighthouse"
+            },
+            {
+              "box": [
+                624,
+                554,
+                714,
+                604
+              ],
+              "id": 123,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                592,
+                386,
+                672,
+                436
+              ],
+              "id": 28,
+              "age_frames": 2,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                746,
+                386,
+                828,
+                436
+              ],
+              "id": 27,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                636,
+                442,
+                712,
+                470
+              ],
+              "id": 124,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                886,
+                266,
+                932,
+                314
+              ],
+              "id": 116,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                1044,
+                266,
+                1088,
+                314
+              ],
+              "id": 111,
+              "age_frames": 2,
+              "proposed": "banner"
+            }
+          ]
+        }
+      ],
+      "all_ms": {
+        "n": 73,
+        "p50_p95_p99": [
+          112.3215,
+          636.3999,
+          1023.8579
+        ]
+      },
+      "key_ms": {
+        "n": 8,
+        "p50_p95_p99": [
+          648.7527,
+          1303.4698,
+          1515.068
+        ]
+      },
+      "other_ms": {
+        "n": 65,
+        "p50_p95_p99": [
+          107.0609,
+          327.3964,
+          455.5913
+        ]
+      },
+      "total_compute_ms": 14106.452,
+      "source_span_ms": 1205.5469999999996,
+      "age_over_150": 73,
+      "targets": 15,
+      "hit": 15,
+      "correct": 4,
+      "fresh": 3,
+      "available": 15,
+      "stable": 12,
+      "changed": 0,
+      "miss": 0
+    },
+    "A2": {
+      "rows": [
+        {
+          "seq": 385,
+          "ms": 570.0853,
+          "arrival": 6823.391,
+          "key": 1,
+          "simulated_age_ms": 570.085,
+          "n": 32,
+          "reset": "initial",
+          "tracks": [
+            {
+              "box": [
+                28,
+                586,
+                476,
+                716
+              ],
+              "id": 1,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                381,
+                131,
+                464,
+                152
+              ],
+              "id": 2,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                638,
+                580,
+                984,
+                712
+              ],
+              "id": 3,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                197,
+                133,
+                339,
+                149
+              ],
+              "id": 4,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                28,
+                206,
+                1252,
+                482
+              ],
+              "id": 5,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                979,
+                131,
+                1125,
+                149
+              ],
+              "id": 6,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                150,
+                712,
+                736,
+                784
+              ],
+              "id": 7,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                677,
+                213,
+                821,
+                235
+              ],
+              "id": 8,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                428,
+                200,
+                850,
+                252
+              ],
+              "id": 9,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1008,
+                480,
+                1104,
+                507
+              ],
+              "id": 10,
+              "age_frames": 0,
+              "proposed": "moon"
+            },
+            {
+              "box": [
+                732,
+                232,
+                1252,
+                436
+              ],
+              "id": 11,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                456,
+                211,
+                659,
+                235
+              ],
+              "id": 12,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                558,
+                96,
+                1252,
+                196
+              ],
+              "id": 13,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                67,
+                69,
+                147,
+                83
+              ],
+              "id": 14,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                28,
+                208,
+                426,
+                476
+              ],
+              "id": 15,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                1168,
+                709,
+                1197,
+                733
+              ],
+              "id": 16,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                262,
+                338,
+                434,
+                572
+              ],
+              "id": 17,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                515,
+                469,
+                603,
+                517
+              ],
+              "id": 18,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                584,
+                332,
+                724,
+                558
+              ],
+              "id": 19,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                677,
+                205,
+                821,
+                243
+              ],
+              "id": 20,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                808,
+                712,
+                958,
+                784
+              ],
+              "id": 21,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1072,
+                757,
+                1117,
+                773
+              ],
+              "id": 22,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                1192,
+                428,
+                1252,
+                614
+              ],
+              "id": 23,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                216,
+                547,
+                269,
+                579
+              ],
+              "id": 24,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                1028,
+                418,
+                1200,
+                614
+              ],
+              "id": 25,
+              "age_frames": 0,
+              "proposed": "moon"
+            },
+            {
+              "box": [
+                976,
+                586,
+                1084,
+                710
+              ],
+              "id": 26,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                510,
+                506,
+                674,
+                660
+              ],
+              "id": 27,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                28,
+                458,
+                192,
+                572
+              ],
+              "id": 28,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                430,
+                256,
+                714,
+                432
+              ],
+              "id": 29,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1132,
+                610,
+                1252,
+                784
+              ],
+              "id": 30,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                880,
+                372,
+                1054,
+                542
+              ],
+              "id": 31,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                426,
+                332,
+                592,
+                508
+              ],
+              "id": 32,
+              "age_frames": 0,
+              "proposed": "mountain"
+            }
+          ]
+        },
+        {
+          "seq": 386,
+          "ms": 52.4507,
+          "arrival": 6836.799,
+          "key": 0,
+          "simulated_age_ms": 609.128,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 387,
+          "ms": 54.6259,
+          "arrival": 6855.928,
+          "key": 0,
+          "simulated_age_ms": 644.625,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 388,
+          "ms": 129.9925,
+          "arrival": 6868.515,
+          "key": 0,
+          "simulated_age_ms": 762.03,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 389,
+          "ms": 61.8968,
+          "arrival": 6887.137,
+          "key": 0,
+          "simulated_age_ms": 805.305,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 390,
+          "ms": 63.3703,
+          "arrival": 6902.034,
+          "key": 0,
+          "simulated_age_ms": 853.779,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 391,
+          "ms": 101.4276,
+          "arrival": 6915.675,
+          "key": 0,
+          "simulated_age_ms": 941.565,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 392,
+          "ms": 48.5087,
+          "arrival": 6932.889,
+          "key": 0,
+          "simulated_age_ms": 972.86,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 393,
+          "ms": 52.9972,
+          "arrival": 6951.443,
+          "key": 0,
+          "simulated_age_ms": 1007.303,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 394,
+          "ms": 109.4606,
+          "arrival": 6965.182,
+          "key": 0,
+          "simulated_age_ms": 1103.025,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 395,
+          "ms": 363.8632,
+          "arrival": 6980.755,
+          "key": 1,
+          "simulated_age_ms": 1451.315,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 396,
+          "ms": 141.4285,
+          "arrival": 6996.562,
+          "key": 0,
+          "simulated_age_ms": 1576.936,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 397,
+          "ms": 103.9761,
+          "arrival": 7017.397,
+          "key": 0,
+          "simulated_age_ms": 1660.077,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 398,
+          "ms": 79.271,
+          "arrival": 7038.203,
+          "key": 0,
+          "simulated_age_ms": 1718.542,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 399,
+          "ms": 38.561,
+          "arrival": 7056.333,
+          "key": 0,
+          "simulated_age_ms": 1738.973,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 400,
+          "ms": 89.0739,
+          "arrival": 7074.652,
+          "key": 0,
+          "simulated_age_ms": 1809.728,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 401,
+          "ms": 65.2039,
+          "arrival": 7097.225,
+          "key": 0,
+          "simulated_age_ms": 1852.359,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 402,
+          "ms": 79.483,
+          "arrival": 7115.733,
+          "key": 0,
+          "simulated_age_ms": 1913.334,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 403,
+          "ms": 100.945,
+          "arrival": 7131.968,
+          "key": 0,
+          "simulated_age_ms": 1998.044,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 404,
+          "ms": 59.2972,
+          "arrival": 7151.905,
+          "key": 0,
+          "simulated_age_ms": 2037.404,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 405,
+          "ms": 430.0289,
+          "arrival": 7167.224,
+          "key": 1,
+          "simulated_age_ms": 2452.114,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 406,
+          "ms": 141.1407,
+          "arrival": 7186.969,
+          "key": 0,
+          "simulated_age_ms": 2573.51,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 407,
+          "ms": 63.2778,
+          "arrival": 7220.954,
+          "key": 0,
+          "simulated_age_ms": 2602.803,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 408,
+          "ms": 44.0718,
+          "arrival": 7248.043,
+          "key": 0,
+          "simulated_age_ms": 2619.786,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 409,
+          "ms": 110.8395,
+          "arrival": 7259.843,
+          "key": 0,
+          "simulated_age_ms": 2718.825,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 410,
+          "ms": 55.4892,
+          "arrival": 7281.579,
+          "key": 0,
+          "simulated_age_ms": 2752.578,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 411,
+          "ms": 62.0764,
+          "arrival": 7303.896,
+          "key": 0,
+          "simulated_age_ms": 2792.338,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 412,
+          "ms": 152.8386,
+          "arrival": 7322.501,
+          "key": 0,
+          "simulated_age_ms": 2926.571,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 413,
+          "ms": 119.9887,
+          "arrival": 7340.34,
+          "key": 0,
+          "simulated_age_ms": 3028.721,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 414,
+          "ms": 58.3997,
+          "arrival": 7359.54,
+          "key": 0,
+          "simulated_age_ms": 3067.921,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 415,
+          "ms": 320.0143,
+          "arrival": 7376.599,
+          "key": 1,
+          "simulated_age_ms": 3370.876,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 416,
+          "ms": 37.9343,
+          "arrival": 7399.512,
+          "key": 0,
+          "simulated_age_ms": 3385.897,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 417,
+          "ms": 39.157,
+          "arrival": 7414.665,
+          "key": 0,
+          "simulated_age_ms": 3409.901,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 418,
+          "ms": 88.2741,
+          "arrival": 7430.09,
+          "key": 0,
+          "simulated_age_ms": 3482.75,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 419,
+          "ms": 37.1552,
+          "arrival": 7448.561,
+          "key": 0,
+          "simulated_age_ms": 3501.435,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 420,
+          "ms": 69.1217,
+          "arrival": 7464.641,
+          "key": 0,
+          "simulated_age_ms": 3554.476,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 421,
+          "ms": 108.8403,
+          "arrival": 7480.966,
+          "key": 0,
+          "simulated_age_ms": 3646.992,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 422,
+          "ms": 40.8386,
+          "arrival": 7500.649,
+          "key": 0,
+          "simulated_age_ms": 3668.147,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 423,
+          "ms": 46.7918,
+          "arrival": 7515.571,
+          "key": 0,
+          "simulated_age_ms": 3700.017,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 424,
+          "ms": 105.9117,
+          "arrival": 7532.859,
+          "key": 0,
+          "simulated_age_ms": 3788.641,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 425,
+          "ms": 421.158,
+          "arrival": 7558.988,
+          "key": 1,
+          "simulated_age_ms": 4183.67,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 426,
+          "ms": 44.7511,
+          "arrival": 7580.754,
+          "key": 0,
+          "simulated_age_ms": 4206.655,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 427,
+          "ms": 102.6664,
+          "arrival": 7603.626,
+          "key": 0,
+          "simulated_age_ms": 4286.449,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 428,
+          "ms": 40.7767,
+          "arrival": 7623.375,
+          "key": 0,
+          "simulated_age_ms": 4307.477,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 429,
+          "ms": 43.2232,
+          "arrival": 7640.459,
+          "key": 0,
+          "simulated_age_ms": 4333.616,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 430,
+          "ms": 150.8634,
+          "arrival": 7659.998,
+          "key": 0,
+          "simulated_age_ms": 4464.941,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 431,
+          "ms": 45.1163,
+          "arrival": 7712.51,
+          "key": 0,
+          "simulated_age_ms": 4457.545,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 432,
+          "ms": 43.6461,
+          "arrival": 7715.01,
+          "key": 0,
+          "simulated_age_ms": 4498.691,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 433,
+          "ms": 109.9006,
+          "arrival": 7717.413,
+          "key": 0,
+          "simulated_age_ms": 4606.189,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 434,
+          "ms": 61.5506,
+          "arrival": 7752.49,
+          "key": 0,
+          "simulated_age_ms": 4632.662,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 435,
+          "ms": 352.6291,
+          "arrival": 7769.264,
+          "key": 1,
+          "simulated_age_ms": 4968.517,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 436,
+          "ms": 142.4374,
+          "arrival": 7785.148,
+          "key": 0,
+          "simulated_age_ms": 5095.071,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 437,
+          "ms": 52.8735,
+          "arrival": 7800.101,
+          "key": 0,
+          "simulated_age_ms": 5132.991,
+          "n": 29,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                28,
+                586,
+                476,
+                712
+              ],
+              "id": 1,
+              "age_frames": 2,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                1008,
+                488,
+                1104,
+                509
+              ],
+              "id": 10,
+              "age_frames": 2,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                638,
+                580,
+                984,
+                716
+              ],
+              "id": 3,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                381,
+                131,
+                464,
+                152
+              ],
+              "id": 2,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                28,
+                210,
+                1252,
+                482
+              ],
+              "id": 5,
+              "age_frames": 2,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                197,
+                133,
+                339,
+                149
+              ],
+              "id": 4,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                428,
+                200,
+                850,
+                252
+              ],
+              "id": 59,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                979,
+                131,
+                1125,
+                149
+              ],
+              "id": 53,
+              "age_frames": 2,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                150,
+                712,
+                474,
+                784
+              ],
+              "id": 56,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                677,
+                213,
+                821,
+                235
+              ],
+              "id": 8,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                558,
+                96,
+                1200,
+                188
+              ],
+              "id": 75,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                509,
+                469,
+                611,
+                517
+              ],
+              "id": 51,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                126,
+                128,
+                1178,
+                284
+              ],
+              "id": 76,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                69,
+                69,
+                147,
+                83
+              ],
+              "id": 14,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                52,
+                118,
+                356,
+                166
+              ],
+              "id": 63,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                1168,
+                709,
+                1197,
+                733
+              ],
+              "id": 16,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                728,
+                230,
+                1252,
+                436
+              ],
+              "id": 11,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                677,
+                205,
+                821,
+                245
+              ],
+              "id": 20,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                472,
+                712,
+                736,
+                784
+              ],
+              "id": 67,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                456,
+                211,
+                659,
+                243
+              ],
+              "id": 12,
+              "age_frames": 2,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                726,
+                710,
+                978,
+                784
+              ],
+              "id": 21,
+              "age_frames": 2,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                1072,
+                757,
+                1117,
+                773
+              ],
+              "id": 66,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                28,
+                212,
+                422,
+                476
+              ],
+              "id": 15,
+              "age_frames": 2,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                29,
+                19,
+                56,
+                45
+              ],
+              "id": 74,
+              "age_frames": 2,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                262,
+                338,
+                434,
+                572
+              ],
+              "id": 17,
+              "age_frames": 2,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                872,
+                362,
+                1150,
+                546
+              ],
+              "id": 62,
+              "age_frames": 2,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                584,
+                332,
+                724,
+                558
+              ],
+              "id": 19,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1192,
+                428,
+                1252,
+                614
+              ],
+              "id": 23,
+              "age_frames": 2,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                510,
+                504,
+                674,
+                660
+              ],
+              "id": 27,
+              "age_frames": 2,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                976,
+                586,
+                1084,
+                710
+              ],
+              "id": 71,
+              "age_frames": 2,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                1028,
+                418,
+                1200,
+                614
+              ],
+              "id": 25,
+              "age_frames": 2,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                28,
+                458,
+                192,
+                572
+              ],
+              "id": 77,
+              "age_frames": null,
+              "proposed": null
+            }
+          ]
+        },
+        {
+          "seq": 438,
+          "ms": 45.8191,
+          "arrival": 7817.747,
+          "key": 0,
+          "simulated_age_ms": 5161.164,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 439,
+          "ms": 114.3047,
+          "arrival": 7833.543,
+          "key": 0,
+          "simulated_age_ms": 5259.673,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 440,
+          "ms": 49.4691,
+          "arrival": 7849.505,
+          "key": 0,
+          "simulated_age_ms": 5293.18,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 441,
+          "ms": 51.0851,
+          "arrival": 7863.593,
+          "key": 0,
+          "simulated_age_ms": 5330.177,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 442,
+          "ms": 100.1488,
+          "arrival": 7879.559,
+          "key": 0,
+          "simulated_age_ms": 5414.36,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 443,
+          "ms": 50.2188,
+          "arrival": 7896.614,
+          "key": 0,
+          "simulated_age_ms": 5447.524,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 444,
+          "ms": 58.4789,
+          "arrival": 7916.2,
+          "key": 0,
+          "simulated_age_ms": 5486.417,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 445,
+          "ms": 333.7591,
+          "arrival": 7931.578,
+          "key": 1,
+          "simulated_age_ms": 5804.798,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 446,
+          "ms": 43.7179,
+          "arrival": 7945.769,
+          "key": 0,
+          "simulated_age_ms": 5834.325,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 447,
+          "ms": 72.2537,
+          "arrival": 7963.93,
+          "key": 0,
+          "simulated_age_ms": 5888.417,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 448,
+          "ms": 109.201,
+          "arrival": 7979.69,
+          "key": 0,
+          "simulated_age_ms": 5981.858,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 449,
+          "ms": 39.4096,
+          "arrival": 7999.599,
+          "key": 0,
+          "simulated_age_ms": 6001.359,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 450,
+          "ms": 48.922,
+          "arrival": 8021.363,
+          "key": 0,
+          "simulated_age_ms": 6028.517,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 451,
+          "ms": 114.0196,
+          "arrival": 8037.634,
+          "key": 0,
+          "simulated_age_ms": 6126.266,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 452,
+          "ms": 44.4994,
+          "arrival": 8045.896,
+          "key": 0,
+          "simulated_age_ms": 6162.503,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 453,
+          "ms": 40.8755,
+          "arrival": 8066.709,
+          "key": 0,
+          "simulated_age_ms": 6182.565,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 454,
+          "ms": 92.4437,
+          "arrival": 8083.021,
+          "key": 0,
+          "simulated_age_ms": 6258.697,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 455,
+          "ms": 358.554,
+          "arrival": 8100.72,
+          "key": 1,
+          "simulated_age_ms": 6599.552,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 456,
+          "ms": 39.9566,
+          "arrival": 8116.285,
+          "key": 0,
+          "simulated_age_ms": 6623.944,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 457,
+          "ms": 93.5611,
+          "arrival": 8133.815,
+          "key": 0,
+          "simulated_age_ms": 6699.975,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 458,
+          "ms": 38.3627,
+          "arrival": 8150.877,
+          "key": 0,
+          "simulated_age_ms": 6721.276,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 459,
+          "ms": 46.5797,
+          "arrival": 8166.153,
+          "key": 0,
+          "simulated_age_ms": 6752.579,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 460,
+          "ms": 120.518,
+          "arrival": 8180.162,
+          "key": 0,
+          "simulated_age_ms": 6859.088,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 461,
+          "ms": 42.2041,
+          "arrival": 8193.737,
+          "key": 0,
+          "simulated_age_ms": 6887.717,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 462,
+          "ms": 39.5539,
+          "arrival": 8210.826,
+          "key": 0,
+          "simulated_age_ms": 6910.182,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 463,
+          "ms": 90.8005,
+          "arrival": 8225.494,
+          "key": 0,
+          "simulated_age_ms": 6986.315,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 464,
+          "ms": 44.9078,
+          "arrival": 8242.296,
+          "key": 0,
+          "simulated_age_ms": 7014.421,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 465,
+          "ms": 412.2921,
+          "arrival": 8258.971,
+          "key": 1,
+          "simulated_age_ms": 7410.038,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 466,
+          "ms": 107.467,
+          "arrival": 8277.204,
+          "key": 0,
+          "simulated_age_ms": 7499.272,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 467,
+          "ms": 45.6515,
+          "arrival": 8296.647,
+          "key": 0,
+          "simulated_age_ms": 7525.48,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 468,
+          "ms": 41.3233,
+          "arrival": 8311.007,
+          "key": 0,
+          "simulated_age_ms": 7552.443,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 469,
+          "ms": 88.742,
+          "arrival": 8328.741,
+          "key": 0,
+          "simulated_age_ms": 7623.451,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 470,
+          "ms": 38.5092,
+          "arrival": 8346.84,
+          "key": 0,
+          "simulated_age_ms": 7643.862,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 471,
+          "ms": 45.5068,
+          "arrival": 8365.577,
+          "key": 0,
+          "simulated_age_ms": 7670.631,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 472,
+          "ms": 93.1396,
+          "arrival": 8378.872,
+          "key": 0,
+          "simulated_age_ms": 7750.476,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 473,
+          "ms": 46.5206,
+          "arrival": 8392.707,
+          "key": 0,
+          "simulated_age_ms": 7783.162,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 474,
+          "ms": 54.4691,
+          "arrival": 8407.563,
+          "key": 0,
+          "simulated_age_ms": 7822.775,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 475,
+          "ms": 348.5607,
+          "arrival": 8424.335,
+          "key": 1,
+          "simulated_age_ms": 8154.563,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 476,
+          "ms": 49.7363,
+          "arrival": 8447.815,
+          "key": 0,
+          "simulated_age_ms": 8180.82,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 477,
+          "ms": 67.36,
+          "arrival": 8461.754,
+          "key": 0,
+          "simulated_age_ms": 8234.241,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 478,
+          "ms": 97.4392,
+          "arrival": 8476.367,
+          "key": 0,
+          "simulated_age_ms": 8317.067,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 479,
+          "ms": 45.6079,
+          "arrival": 8495.653,
+          "key": 0,
+          "simulated_age_ms": 8343.389,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 480,
+          "ms": 40.417,
+          "arrival": 8514.659,
+          "key": 0,
+          "simulated_age_ms": 8364.8,
+          "n": 30,
+          "reset": null
+        },
+        {
+          "seq": 481,
+          "ms": 95.3639,
+          "arrival": 8531.596,
+          "key": 0,
+          "simulated_age_ms": 8443.227,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 482,
+          "ms": 42.1327,
+          "arrival": 8544.415,
+          "key": 0,
+          "simulated_age_ms": 8472.54,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 483,
+          "ms": 45.3079,
+          "arrival": 8556.815,
+          "key": 0,
+          "simulated_age_ms": 8505.448,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 484,
+          "ms": 83.2024,
+          "arrival": 8574.858,
+          "key": 0,
+          "simulated_age_ms": 8570.608,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 485,
+          "ms": 296.0281,
+          "arrival": 8592.912,
+          "key": 1,
+          "simulated_age_ms": 8848.582,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 486,
+          "ms": 54.1897,
+          "arrival": 8607.609,
+          "key": 0,
+          "simulated_age_ms": 8888.075,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 487,
+          "ms": 107.6975,
+          "arrival": 8628.266,
+          "key": 0,
+          "simulated_age_ms": 8975.115,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 488,
+          "ms": 52.7325,
+          "arrival": 8646.616,
+          "key": 0,
+          "simulated_age_ms": 9009.497,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 489,
+          "ms": 42.2906,
+          "arrival": 8661.584,
+          "key": 0,
+          "simulated_age_ms": 9036.82,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 490,
+          "ms": 90.3693,
+          "arrival": 8679.848,
+          "key": 0,
+          "simulated_age_ms": 9108.925,
+          "n": 26,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                28,
+                586,
+                476,
+                710
+              ],
+              "id": 1,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                1008,
+                483,
+                1104,
+                501
+              ],
+              "id": 10,
+              "age_frames": 5,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                638,
+                580,
+                984,
+                710
+              ],
+              "id": 3,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                381,
+                131,
+                464,
+                152
+              ],
+              "id": 2,
+              "age_frames": 5,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                438,
+                226,
+                1252,
+                438
+              ],
+              "id": 5,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                197,
+                133,
+                339,
+                149
+              ],
+              "id": 4,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                428,
+                200,
+                850,
+                252
+              ],
+              "id": 104,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                512,
+                475,
+                608,
+                517
+              ],
+              "id": 51,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                28,
+                216,
+                426,
+                482
+              ],
+              "id": 15,
+              "age_frames": 5,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                677,
+                213,
+                821,
+                235
+              ],
+              "id": 8,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                148,
+                712,
+                482,
+                784
+              ],
+              "id": 56,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                979,
+                131,
+                1125,
+                149
+              ],
+              "id": 53,
+              "age_frames": 5,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                454,
+                96,
+                1200,
+                194
+              ],
+              "id": 75,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                67,
+                69,
+                147,
+                83
+              ],
+              "id": 14,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                720,
+                226,
+                1252,
+                436
+              ],
+              "id": 11,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1168,
+                709,
+                1197,
+                733
+              ],
+              "id": 16,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                52,
+                118,
+                356,
+                166
+              ],
+              "id": 63,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                456,
+                211,
+                659,
+                245
+              ],
+              "id": 12,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                726,
+                710,
+                978,
+                784
+              ],
+              "id": 21,
+              "age_frames": 5,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                1005,
+                483,
+                1104,
+                528
+              ],
+              "id": 112,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                478,
+                712,
+                736,
+                784
+              ],
+              "id": 67,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                677,
+                205,
+                821,
+                243
+              ],
+              "id": 20,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                262,
+                338,
+                434,
+                572
+              ],
+              "id": 17,
+              "age_frames": 5,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                477,
+                475,
+                624,
+                533
+              ],
+              "id": 109,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                738,
+                598,
+                958,
+                710
+              ],
+              "id": 113,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                584,
+                332,
+                724,
+                558
+              ],
+              "id": 19,
+              "age_frames": 5,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                1192,
+                428,
+                1252,
+                614
+              ],
+              "id": 23,
+              "age_frames": 5,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                426,
+                330,
+                598,
+                514
+              ],
+              "id": 78,
+              "age_frames": null,
+              "proposed": null
+            },
+            {
+              "box": [
+                1028,
+                418,
+                1200,
+                614
+              ],
+              "id": 108,
+              "age_frames": 5,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                976,
+                586,
+                1084,
+                710
+              ],
+              "id": 71,
+              "age_frames": 5,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                510,
+                504,
+                674,
+                660
+              ],
+              "id": 27,
+              "age_frames": 5,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                28,
+                458,
+                192,
+                572
+              ],
+              "id": 111,
+              "age_frames": null,
+              "proposed": null
+            }
+          ]
+        },
+        {
+          "seq": 491,
+          "ms": 50.9849,
+          "arrival": 8701.184,
+          "key": 0,
+          "simulated_age_ms": 9138.574,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 492,
+          "ms": 39.8372,
+          "arrival": 8719.453,
+          "key": 0,
+          "simulated_age_ms": 9160.142,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 493,
+          "ms": 91.5481,
+          "arrival": 8734.738,
+          "key": 0,
+          "simulated_age_ms": 9236.406,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 494,
+          "ms": 44.5196,
+          "arrival": 8752.619,
+          "key": 0,
+          "simulated_age_ms": 9263.044,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 495,
+          "ms": 358.9379,
+          "arrival": 8767.531,
+          "key": 1,
+          "simulated_age_ms": 9607.07,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 496,
+          "ms": 122.0416,
+          "arrival": 8783.518,
+          "key": 0,
+          "simulated_age_ms": 9713.125,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 497,
+          "ms": 44.4124,
+          "arrival": 8799.038,
+          "key": 0,
+          "simulated_age_ms": 9742.017,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 498,
+          "ms": 44.6745,
+          "arrival": 8815.092,
+          "key": 0,
+          "simulated_age_ms": 9770.638,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 499,
+          "ms": 115.874,
+          "arrival": 8831.677,
+          "key": 0,
+          "simulated_age_ms": 9869.927,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 500,
+          "ms": 38.144,
+          "arrival": 8845.659,
+          "key": 0,
+          "simulated_age_ms": 9894.089,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 501,
+          "ms": 39.0866,
+          "arrival": 8859.661,
+          "key": 0,
+          "simulated_age_ms": 9919.173,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 502,
+          "ms": 91.6199,
+          "arrival": 8874.749,
+          "key": 0,
+          "simulated_age_ms": 9995.705,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 503,
+          "ms": 36.5616,
+          "arrival": 8893.592,
+          "key": 0,
+          "simulated_age_ms": 10013.424,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 504,
+          "ms": 39.6202,
+          "arrival": 8912.332,
+          "key": 0,
+          "simulated_age_ms": 10034.304,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 505,
+          "ms": 311.2123,
+          "arrival": 8926.532,
+          "key": 1,
+          "simulated_age_ms": 10331.316,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 506,
+          "ms": 41.2276,
+          "arrival": 8942.594,
+          "key": 0,
+          "simulated_age_ms": 10356.482,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 507,
+          "ms": 50.3656,
+          "arrival": 8960.242,
+          "key": 0,
+          "simulated_age_ms": 10389.199,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 508,
+          "ms": 109.1384,
+          "arrival": 8976.555,
+          "key": 0,
+          "simulated_age_ms": 10482.025,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 509,
+          "ms": 46.5019,
+          "arrival": 8996.355,
+          "key": 0,
+          "simulated_age_ms": 10508.727,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 510,
+          "ms": 57.1507,
+          "arrival": 9010.718,
+          "key": 0,
+          "simulated_age_ms": 10551.514,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 511,
+          "ms": 105.1931,
+          "arrival": 9027.673,
+          "key": 0,
+          "simulated_age_ms": 10639.753,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 512,
+          "ms": 83.9395,
+          "arrival": 9044.119,
+          "key": 0,
+          "simulated_age_ms": 10707.246,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 513,
+          "ms": 61.4881,
+          "arrival": 9063.326,
+          "key": 0,
+          "simulated_age_ms": 10749.527,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 514,
+          "ms": 140.9099,
+          "arrival": 9080.545,
+          "key": 0,
+          "simulated_age_ms": 10873.218,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 515,
+          "ms": 360.2751,
+          "arrival": 9096.821,
+          "key": 1,
+          "simulated_age_ms": 11217.217,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 516,
+          "ms": 53.2388,
+          "arrival": 9111.662,
+          "key": 0,
+          "simulated_age_ms": 11255.615,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 517,
+          "ms": 135.117,
+          "arrival": 9124.984,
+          "key": 0,
+          "simulated_age_ms": 11377.41,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 518,
+          "ms": 79.14,
+          "arrival": 9148.148,
+          "key": 0,
+          "simulated_age_ms": 11433.386,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 519,
+          "ms": 67.6797,
+          "arrival": 9163.797,
+          "key": 0,
+          "simulated_age_ms": 11485.417,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 520,
+          "ms": 173.3746,
+          "arrival": 9178.621,
+          "key": 0,
+          "simulated_age_ms": 11643.967,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 521,
+          "ms": 62.9998,
+          "arrival": 9193.973,
+          "key": 0,
+          "simulated_age_ms": 11691.615,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 522,
+          "ms": 63.7883,
+          "arrival": 9210.645,
+          "key": 0,
+          "simulated_age_ms": 11738.731,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 523,
+          "ms": 125.2983,
+          "arrival": 9226.762,
+          "key": 0,
+          "simulated_age_ms": 11847.913,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 524,
+          "ms": 56.48,
+          "arrival": 9240.946,
+          "key": 0,
+          "simulated_age_ms": 11890.209,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 525,
+          "ms": 388.9787,
+          "arrival": 9261.161,
+          "key": 1,
+          "simulated_age_ms": 12258.972,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 526,
+          "ms": 100.6297,
+          "arrival": 9276.703,
+          "key": 0,
+          "simulated_age_ms": 12344.06,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 527,
+          "ms": 75.5546,
+          "arrival": 9298.925,
+          "key": 0,
+          "simulated_age_ms": 12397.393,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 528,
+          "ms": 59.0609,
+          "arrival": 9313.824,
+          "key": 0,
+          "simulated_age_ms": 12441.554,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 529,
+          "ms": 140.1005,
+          "arrival": 9332.497,
+          "key": 0,
+          "simulated_age_ms": 12562.982,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 530,
+          "ms": 45.4898,
+          "arrival": 9347.314,
+          "key": 0,
+          "simulated_age_ms": 12593.655,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 531,
+          "ms": 50.8929,
+          "arrival": 9364.595,
+          "key": 0,
+          "simulated_age_ms": 12627.267,
+          "n": 28,
+          "reset": null
+        },
+        {
+          "seq": 532,
+          "ms": 98.3426,
+          "arrival": 9379.401,
+          "key": 0,
+          "simulated_age_ms": 12710.803,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 533,
+          "ms": 57.9515,
+          "arrival": 9400.238,
+          "key": 0,
+          "simulated_age_ms": 12747.918,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 534,
+          "ms": 50.79,
+          "arrival": 9417.834,
+          "key": 0,
+          "simulated_age_ms": 12781.112,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 535,
+          "ms": 441.3632,
+          "arrival": 9439.556,
+          "key": 1,
+          "simulated_age_ms": 13200.753,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 536,
+          "ms": 53.4327,
+          "arrival": 9460.717,
+          "key": 0,
+          "simulated_age_ms": 13233.025,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 537,
+          "ms": 42.9388,
+          "arrival": 9483.43,
+          "key": 0,
+          "simulated_age_ms": 13253.25,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 538,
+          "ms": 88.3222,
+          "arrival": 9500.345,
+          "key": 0,
+          "simulated_age_ms": 13324.658,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 539,
+          "ms": 44.4658,
+          "arrival": 9511.07,
+          "key": 0,
+          "simulated_age_ms": 13358.398,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 540,
+          "ms": 44.0629,
+          "arrival": 9535.928,
+          "key": 0,
+          "simulated_age_ms": 13377.603,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 541,
+          "ms": 119.596,
+          "arrival": 9553.167,
+          "key": 0,
+          "simulated_age_ms": 13479.96,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 542,
+          "ms": 68.9971,
+          "arrival": 9567.292,
+          "key": 0,
+          "simulated_age_ms": 13534.832,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 543,
+          "ms": 51.0675,
+          "arrival": 9581.094,
+          "key": 0,
+          "simulated_age_ms": 13572.098,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 544,
+          "ms": 100.9399,
+          "arrival": 9597.923,
+          "key": 0,
+          "simulated_age_ms": 13656.209,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 545,
+          "ms": 504.9092,
+          "arrival": 9614.014,
+          "key": 1,
+          "simulated_age_ms": 14145.027,
+          "n": 32,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                28,
+                552,
+                444,
+                710
+              ],
+              "id": 1,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                381,
+                131,
+                464,
+                152
+              ],
+              "id": 2,
+              "age_frames": 0,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                606,
+                598,
+                926,
+                710
+              ],
+              "id": 3,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                200,
+                133,
+                339,
+                149
+              ],
+              "id": 4,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                432,
+                218,
+                1252,
+                438
+              ],
+              "id": 5,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                979,
+                131,
+                1125,
+                149
+              ],
+              "id": 53,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                256,
+                328,
+                724,
+                572
+              ],
+              "id": 173,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                677,
+                213,
+                821,
+                235
+              ],
+              "id": 8,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                428,
+                200,
+                850,
+                252
+              ],
+              "id": 104,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                483,
+                469,
+                568,
+                509
+              ],
+              "id": 164,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                28,
+                610,
+                1252,
+                784
+              ],
+              "id": 148,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                456,
+                213,
+                659,
+                243
+              ],
+              "id": 12,
+              "age_frames": 0,
+              "proposed": "card"
+            },
+            {
+              "box": [
+                116,
+                712,
+                450,
+                784
+              ],
+              "id": 56,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                67,
+                69,
+                147,
+                83
+              ],
+              "id": 14,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                28,
+                226,
+                420,
+                484
+              ],
+              "id": 15,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                973,
+                480,
+                1072,
+                507
+              ],
+              "id": 10,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                414,
+                370,
+                1058,
+                660
+              ],
+              "id": 168,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                1168,
+                709,
+                1197,
+                733
+              ],
+              "id": 16,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                454,
+                96,
+                1200,
+                200
+              ],
+              "id": 75,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                459,
+                467,
+                576,
+                523
+              ],
+              "id": 174,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                52,
+                118,
+                356,
+                166
+              ],
+              "id": 63,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                677,
+                205,
+                821,
+                243
+              ],
+              "id": 20,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                448,
+                712,
+                704,
+                784
+              ],
+              "id": 170,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                581,
+                515,
+                621,
+                549
+              ],
+              "id": 175,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                942,
+                580,
+                1128,
+                710
+              ],
+              "id": 127,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                258,
+                344,
+                428,
+                572
+              ],
+              "id": 17,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                34,
+                102,
+                850,
+                252
+              ],
+              "id": 176,
+              "age_frames": 0,
+              "proposed": "cup"
+            },
+            {
+              "box": [
+                580,
+                330,
+                722,
+                556
+              ],
+              "id": 19,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                774,
+                712,
+                932,
+                784
+              ],
+              "id": 21,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                1186,
+                428,
+                1252,
+                614
+              ],
+              "id": 23,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                942,
+                588,
+                1072,
+                710
+              ],
+              "id": 144,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                1020,
+                418,
+                1192,
+                614
+              ],
+              "id": 145,
+              "age_frames": 0,
+              "proposed": "mountain"
+            }
+          ]
+        },
+        {
+          "seq": 546,
+          "ms": 45.8397,
+          "arrival": 9630.159,
+          "key": 0,
+          "simulated_age_ms": 14174.722,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 547,
+          "ms": 101.1194,
+          "arrival": 9644.836,
+          "key": 0,
+          "simulated_age_ms": 14261.164,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 548,
+          "ms": 60.8052,
+          "arrival": 9665.192,
+          "key": 0,
+          "simulated_age_ms": 14301.613,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 549,
+          "ms": 83.4974,
+          "arrival": 9683.512,
+          "key": 0,
+          "simulated_age_ms": 14366.791,
+          "n": 27,
+          "reset": null
+        },
+        {
+          "seq": 550,
+          "ms": 172.4106,
+          "arrival": 9699.808,
+          "key": 0,
+          "simulated_age_ms": 14522.905,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 551,
+          "ms": 87.0706,
+          "arrival": 9720.652,
+          "key": 0,
+          "simulated_age_ms": 14589.132,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 552,
+          "ms": 64.4984,
+          "arrival": 9739.174,
+          "key": 0,
+          "simulated_age_ms": 14635.108,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 553,
+          "ms": 203.9898,
+          "arrival": 9754.85,
+          "key": 0,
+          "simulated_age_ms": 14823.422,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 554,
+          "ms": 76.0143,
+          "arrival": 9773.467,
+          "key": 0,
+          "simulated_age_ms": 14880.819,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 555,
+          "ms": 533.1243,
+          "arrival": 9788.055,
+          "key": 1,
+          "simulated_age_ms": 15399.356,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 556,
+          "ms": 281.0695,
+          "arrival": 9805.103,
+          "key": 0,
+          "simulated_age_ms": 15663.377,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 557,
+          "ms": 57.0153,
+          "arrival": 9819.841,
+          "key": 0,
+          "simulated_age_ms": 15705.655,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 558,
+          "ms": 91.8566,
+          "arrival": 9839.148,
+          "key": 0,
+          "simulated_age_ms": 15778.204,
+          "n": 29,
+          "reset": null
+        },
+        {
+          "seq": 559,
+          "ms": 123.6839,
+          "arrival": 9853.881,
+          "key": 0,
+          "simulated_age_ms": 15887.155,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 560,
+          "ms": 78.453,
+          "arrival": 9872.904,
+          "key": 0,
+          "simulated_age_ms": 15946.585,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 561,
+          "ms": 61.4052,
+          "arrival": 9890.916,
+          "key": 0,
+          "simulated_age_ms": 15989.978,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 562,
+          "ms": 111.6844,
+          "arrival": 9905.217,
+          "key": 0,
+          "simulated_age_ms": 16087.362,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 563,
+          "ms": 82.8065,
+          "arrival": 9919.576,
+          "key": 0,
+          "simulated_age_ms": 16155.809,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 564,
+          "ms": 120.5817,
+          "arrival": 9935.456,
+          "key": 0,
+          "simulated_age_ms": 16260.511,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 565,
+          "ms": 396.3844,
+          "arrival": 9949.785,
+          "key": 1,
+          "simulated_age_ms": 16642.566,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 566,
+          "ms": 68.3198,
+          "arrival": 9964.11,
+          "key": 0,
+          "simulated_age_ms": 16696.561,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 567,
+          "ms": 87.7295,
+          "arrival": 9981.416,
+          "key": 0,
+          "simulated_age_ms": 16766.985,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 568,
+          "ms": 151.376,
+          "arrival": 10000.004,
+          "key": 0,
+          "simulated_age_ms": 16899.773,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 569,
+          "ms": 121.1769,
+          "arrival": 10014.984,
+          "key": 0,
+          "simulated_age_ms": 17005.969,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 570,
+          "ms": 132.0951,
+          "arrival": 10030.542,
+          "key": 0,
+          "simulated_age_ms": 17122.507,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 571,
+          "ms": 128.8592,
+          "arrival": 10045.85,
+          "key": 0,
+          "simulated_age_ms": 17236.058,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 572,
+          "ms": 88.011,
+          "arrival": 10061.858,
+          "key": 0,
+          "simulated_age_ms": 17308.061,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 573,
+          "ms": 97.2612,
+          "arrival": 10077.296,
+          "key": 0,
+          "simulated_age_ms": 17389.884,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 574,
+          "ms": 103.1808,
+          "arrival": 10092.769,
+          "key": 0,
+          "simulated_age_ms": 17477.592,
+          "n": 22,
+          "reset": null
+        },
+        {
+          "seq": 575,
+          "ms": 366.1127,
+          "arrival": 10112.3,
+          "key": 1,
+          "simulated_age_ms": 17824.173,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 576,
+          "ms": 60.6806,
+          "arrival": 10127.774,
+          "key": 0,
+          "simulated_age_ms": 17869.38,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 577,
+          "ms": 156.1605,
+          "arrival": 10143.256,
+          "key": 0,
+          "simulated_age_ms": 18010.059,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 578,
+          "ms": 55.1042,
+          "arrival": 10163.251,
+          "key": 0,
+          "simulated_age_ms": 18045.168,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 579,
+          "ms": 52.1237,
+          "arrival": 10178.503,
+          "key": 0,
+          "simulated_age_ms": 18082.039,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 580,
+          "ms": 115.5778,
+          "arrival": 10195.348,
+          "key": 0,
+          "simulated_age_ms": 18180.772,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 581,
+          "ms": 51.0119,
+          "arrival": 10210.664,
+          "key": 0,
+          "simulated_age_ms": 18216.468,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 582,
+          "ms": 78.2559,
+          "arrival": 10231.921,
+          "key": 0,
+          "simulated_age_ms": 18273.467,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 583,
+          "ms": 145.7628,
+          "arrival": 10251.257,
+          "key": 0,
+          "simulated_age_ms": 18399.894,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 584,
+          "ms": 61.7138,
+          "arrival": 10265.421,
+          "key": 0,
+          "simulated_age_ms": 18447.444,
+          "n": 24,
+          "reset": null
+        },
+        {
+          "seq": 585,
+          "ms": 406.6717,
+          "arrival": 10284.218,
+          "key": 1,
+          "simulated_age_ms": 18835.318,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 586,
+          "ms": 152.0044,
+          "arrival": 10301.062,
+          "key": 0,
+          "simulated_age_ms": 18970.479,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 587,
+          "ms": 98.1463,
+          "arrival": 10320.901,
+          "key": 0,
+          "simulated_age_ms": 19048.786,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 588,
+          "ms": 61.9814,
+          "arrival": 10337.625,
+          "key": 0,
+          "simulated_age_ms": 19094.043,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 589,
+          "ms": 506.391,
+          "arrival": 10353.688,
+          "key": 0,
+          "simulated_age_ms": 19584.371,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 590,
+          "ms": 57.0793,
+          "arrival": 10369.759,
+          "key": 0,
+          "simulated_age_ms": 19625.38,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 591,
+          "ms": 65.5312,
+          "arrival": 10386.049,
+          "key": 0,
+          "simulated_age_ms": 19674.621,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 592,
+          "ms": 127.5215,
+          "arrival": 10406.389,
+          "key": 0,
+          "simulated_age_ms": 19781.802,
+          "n": 21,
+          "reset": null
+        },
+        {
+          "seq": 593,
+          "ms": 85.1176,
+          "arrival": 10421.241,
+          "key": 0,
+          "simulated_age_ms": 19852.068,
+          "n": 21,
+          "reset": null
+        },
+        {
+          "seq": 594,
+          "ms": 70.3436,
+          "arrival": 10429.405,
+          "key": 0,
+          "simulated_age_ms": 19914.248,
+          "n": 21,
+          "reset": null
+        },
+        {
+          "seq": 595,
+          "ms": 472.8033,
+          "arrival": 10444.003,
+          "key": 1,
+          "simulated_age_ms": 20372.453,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 596,
+          "ms": 92.5358,
+          "arrival": 10461.337,
+          "key": 0,
+          "simulated_age_ms": 20447.655,
+          "n": 32,
+          "reset": null
+        },
+        {
+          "seq": 597,
+          "ms": 87.5503,
+          "arrival": 10481.116,
+          "key": 0,
+          "simulated_age_ms": 20515.426,
+          "n": 31,
+          "reset": null
+        },
+        {
+          "seq": 598,
+          "ms": 383.7674,
+          "arrival": 10497.024,
+          "key": 0,
+          "simulated_age_ms": 20883.285,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 599,
+          "ms": 51.9255,
+          "arrival": 10510.068,
+          "key": 0,
+          "simulated_age_ms": 20922.167,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 600,
+          "ms": 83.694,
+          "arrival": 10524.933,
+          "key": 0,
+          "simulated_age_ms": 20990.996,
+          "n": 26,
+          "reset": null
+        },
+        {
+          "seq": 601,
+          "ms": 145.435,
+          "arrival": 10540.396,
+          "key": 0,
+          "simulated_age_ms": 21120.968,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 602,
+          "ms": 44.0926,
+          "arrival": 10562.387,
+          "key": 0,
+          "simulated_age_ms": 21143.07,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 603,
+          "ms": 50.5738,
+          "arrival": 10578.644,
+          "key": 0,
+          "simulated_age_ms": 21177.386,
+          "n": 25,
+          "reset": null
+        },
+        {
+          "seq": 604,
+          "ms": 102.349,
+          "arrival": 10594.115,
+          "key": 0,
+          "simulated_age_ms": 21264.264,
+          "n": 23,
+          "reset": null
+        },
+        {
+          "seq": 605,
+          "ms": 471.509,
+          "arrival": 10610.112,
+          "key": 1,
+          "simulated_age_ms": 21719.776,
+          "n": 32,
+          "reset": null,
+          "tracks": [
+            {
+              "box": [
+                534,
+                598,
+                856,
+                712
+              ],
+              "id": 3,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                413,
+                472,
+                499,
+                493
+              ],
+              "id": 164,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                28,
+                586,
+                372,
+                710
+              ],
+              "id": 1,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                904,
+                488,
+                1000,
+                509
+              ],
+              "id": 10,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                428,
+                208,
+                1252,
+                440
+              ],
+              "id": 5,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                381,
+                131,
+                464,
+                152
+              ],
+              "id": 2,
+              "age_frames": 0,
+              "proposed": "photo"
+            },
+            {
+              "box": [
+                28,
+                522,
+                398,
+                716
+              ],
+              "id": 239,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                979,
+                131,
+                1125,
+                149
+              ],
+              "id": 53,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                28,
+                202,
+                910,
+                572
+              ],
+              "id": 249,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                200,
+                133,
+                339,
+                149
+              ],
+              "id": 4,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                806,
+                370,
+                1048,
+                660
+              ],
+              "id": 252,
+              "age_frames": 0,
+              "proposed": "bank"
+            },
+            {
+              "box": [
+                411,
+                469,
+                501,
+                515
+              ],
+              "id": 222,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                46,
+                712,
+                378,
+                784
+              ],
+              "id": 56,
+              "age_frames": 0,
+              "proposed": "fish"
+            },
+            {
+              "box": [
+                67,
+                69,
+                147,
+                83
+              ],
+              "id": 14,
+              "age_frames": 0,
+              "proposed": "moon"
+            },
+            {
+              "box": [
+                454,
+                96,
+                1200,
+                202
+              ],
+              "id": 75,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                1168,
+                709,
+                1197,
+                733
+              ],
+              "id": 16,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                28,
+                230,
+                414,
+                486
+              ],
+              "id": 15,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                901,
+                488,
+                1000,
+                531
+              ],
+              "id": 230,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                376,
+                712,
+                632,
+                784
+              ],
+              "id": 208,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                400,
+                581,
+                437,
+                613
+              ],
+              "id": 250,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                1028,
+                608,
+                1252,
+                784
+              ],
+              "id": 253,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                808,
+                136,
+                853,
+                149
+              ],
+              "id": 241,
+              "age_frames": 0,
+              "proposed": "arrow"
+            },
+            {
+              "box": [
+                244,
+                330,
+                612,
+                572
+              ],
+              "id": 245,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                29,
+                19,
+                56,
+                45
+              ],
+              "id": 205,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                52,
+                114,
+                356,
+                166
+              ],
+              "id": 63,
+              "age_frames": 0,
+              "proposed": "cup"
+            },
+            {
+              "box": [
+                376,
+                446,
+                816,
+                712
+              ],
+              "id": 254,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                1002,
+                418,
+                1176,
+                614
+              ],
+              "id": 145,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                574,
+                328,
+                718,
+                558
+              ],
+              "id": 19,
+              "age_frames": 0,
+              "proposed": "mountain"
+            },
+            {
+              "box": [
+                1170,
+                428,
+                1252,
+                614
+              ],
+              "id": 23,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                704,
+                712,
+                854,
+                784
+              ],
+              "id": 21,
+              "age_frames": 0,
+              "proposed": "button"
+            },
+            {
+              "box": [
+                248,
+                344,
+                422,
+                566
+              ],
+              "id": 17,
+              "age_frames": 0,
+              "proposed": "penguin"
+            },
+            {
+              "box": [
+                122,
+                166,
+                780,
+                258
+              ],
+              "id": 255,
+              "age_frames": 0,
+              "proposed": "moon"
+            }
+          ]
+        }
+      ],
+      "all_ms": {
+        "n": 221,
+        "p50_p95_p99": [
+          78.453,
+          396.3844,
+          506.0946
+        ]
+      },
+      "key_ms": {
+        "n": 23,
+        "p50_p95_p99": [
+          388.9787,
+          530.3028,
+          561.9539
+        ]
+      },
+      "other_ms": {
+        "n": 198,
+        "p50_p95_p99": [
+          65.3676,
+          150.9403,
+          284.1504
+        ]
+      },
+      "total_compute_ms": 25506.497,
+      "source_span_ms": 3786.7209999999995,
+      "age_over_150": 221,
+      "targets": 40,
+      "hit": 19,
+      "correct": 8,
+      "fresh": 13,
+      "available": 19,
+      "stable": 10,
+      "changed": 1,
+      "miss": 21
+    }
+  }
+}

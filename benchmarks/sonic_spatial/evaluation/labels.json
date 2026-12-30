@@ -1,0 +1,329 @@
+{
+  "A1": [
+    {
+      "file": "00335.jpg",
+      "sha256": "7e6fb86808104082d76bc93219bf03e0860b140c0201b5dab66a82a2aafdebfd",
+      "arrival_ms": 8253.708,
+      "objects": [
+        {"id":"c1","label":"cup","box":[270,359,361,467]},
+        {"id":"c2","label":"cup","box":[566,374,674,500]},
+        {"id":"c3","label":"cup","box":[935,370,1035,488]}
+      ]
+    },
+    {
+      "file": "00343.jpg",
+      "sha256": "03cf9af168949aa0b01f4f6cb9a177278aeb4505c3bb81eefee7697ec0d299d8",
+      "arrival_ms": 8380.268,
+      "objects": [
+        {"id":"c1","label":"cup","box":[325,355,414,459]},
+        {"id":"c2","label":"cup","box":[511,375,621,504]},
+        {"id":"c3","label":"cup","box":[935,370,1035,488]}
+      ]
+    },
+    {
+      "file": "00350.jpg",
+      "sha256": "63593748471eef418aa129f73c74abf36586dd6bdebdf28e31568125d38b3b4e",
+      "arrival_ms": 8496.289,
+      "objects": [
+        {"id":"c1","label":"cup","box":[418,354,505,457],"ambiguous":true,"occluded":true},
+        {"id":"c2","label":"cup","box":[419,375,529,505],"ambiguous":true},
+        {"id":"c3","label":"cup","box":[935,370,1035,488]}
+      ]
+    },
+    {
+      "file": "00358.jpg",
+      "sha256": "99fd85cdd527f0f418e011d605e80f70b4938a6f69d060b8ac826af9d268691e",
+      "arrival_ms": 8627.139,
+      "objects": [
+        {"id":"c1","label":"cup","box":[525,355,613,460]},
+        {"id":"c2","label":"cup","box":[312,375,422,504]},
+        {"id":"c3","label":"cup","box":[935,370,1035,488]}
+      ]
+    },
+    {
+      "file": "00365.jpg",
+      "sha256": "1e100f86caba399eb4a17e35dde66169b15888a6635a9192b0df19314c3da7b1",
+      "arrival_ms": 8748.119,
+      "objects": [
+        {"id":"c1","label":"cup","box":[572,358,662,466]},
+        {"id":"c2","label":"cup","box":[265,374,372,500]},
+        {"id":"c3","label":"cup","box":[935,370,1035,488]}
+      ]
+    }
+  ],
+  "A2": [
+    {
+      "file": "00385.jpg",
+      "sha256": "952a2b2fa26646cb58576783b4c6254306c5fa0e946a039e49ae443839f66ced",
+      "arrival_ms": 6823.391,
+      "objects": [
+        {"id":"p1","label":"penguin","box":[215,528,271,578]},
+        {"id":"f1","label":"fish","box":[515,469,602,497],"group":true},
+        {"id":"f2","label":"fish","box":[1006,479,1105,506],"group":true},
+        {"id":"b1","label":"bank","box":[29,568,501,782]},
+        {"id":"b2","label":"bank","box":[613,582,985,782]},
+        {"id":"b3","label":"bank","box":[1114,611,1251,782]},
+        {"id":"u1","label":"button","box":[1061,688,1127,755]},
+        {"id":"u2","label":"button","box":[1152,688,1218,755]}
+      ]
+    },
+    {
+      "file": "00437.jpg",
+      "sha256": "e1af91600d6adb4ffbd4fa18658c79b37ec42bf9e86eeb0d6a44648605e6d7f0",
+      "arrival_ms": 7800.101,
+      "objects": [
+        {"id":"p1","label":"penguin","box":[285,528,341,578]},
+        {"id":"f1","label":"fish","box":[515,468,602,493],"group":true},
+        {"id":"f2","label":"fish","box":[1006,487,1105,510],"group":true},
+        {"id":"b1","label":"bank","box":[29,568,501,782]},
+        {"id":"b2","label":"bank","box":[613,582,985,782]},
+        {"id":"b3","label":"bank","box":[1114,611,1251,782]},
+        {"id":"u1","label":"button","box":[1061,688,1127,755]},
+        {"id":"u2","label":"button","box":[1152,688,1218,755]}
+      ]
+    },
+    {
+      "file": "00490.jpg",
+      "sha256": "e94a70a4e11b50cc545d60d7f84f7b99625e1eb32e36679a5728b3d87b289d5d",
+      "arrival_ms": 8679.848,
+      "objects": [
+        {"id":"p1","label":"penguin","box":[347,526,403,577]},
+        {"id":"f1","label":"fish","box":[515,476,602,497],"group":true},
+        {"id":"f2","label":"fish","box":[1006,483,1105,503],"group":true},
+        {"id":"b1","label":"bank","box":[29,568,501,782]},
+        {"id":"b2","label":"bank","box":[613,582,985,782]},
+        {"id":"b3","label":"bank","box":[1114,611,1251,782]},
+        {"id":"u1","label":"button","box":[1061,688,1127,755]},
+        {"id":"u2","label":"button","box":[1152,688,1218,755]}
+      ]
+    },
+    {
+      "file": "00545.jpg",
+      "sha256": "8123ea54292d09bd841d218c738f3082e740c0c94f7929a92e5e0f588d63bcad",
+      "arrival_ms": 9614.014,
+      "objects": [
+        {"id":"p1","label":"penguin","box":[381,526,437,577],"occluded":true},
+        {"id":"f1","label":"fish","box":[482,467,570,493],"group":true},
+        {"id":"f2","label":"fish","box":[974,479,1072,508],"group":true},
+        {"id":"b1","label":"bank","box":[29,568,469,782]},
+        {"id":"b2","label":"bank","box":[578,582,952,782]},
+        {"id":"b3","label":"bank","box":[1081,611,1251,782]},
+        {"id":"u1","label":"button","box":[1061,688,1127,755]},
+        {"id":"u2","label":"button","box":[1152,688,1218,755]}
+      ]
+    },
+    {
+      "file": "00605.jpg",
+      "sha256": "903e47b6f59cc639fb799c39b53fe7eb88c0d90a78102c24b7a7ea4cc6303b1b",
+      "arrival_ms": 10610.112,
+      "objects": [
+        {"id":"p1","label":"penguin","box":[385,562,441,613]},
+        {"id":"f1","label":"fish","box":[412,470,499,494],"group":true},
+        {"id":"f2","label":"fish","box":[903,488,1001,509],"group":true},
+        {"id":"b1","label":"bank","box":[29,568,398,782]},
+        {"id":"b2","label":"bank","box":[507,582,881,782]},
+        {"id":"b3","label":"bank","box":[1010,611,1251,782]},
+        {"id":"u1","label":"button","box":[1061,688,1127,755]},
+        {"id":"u2","label":"button","box":[1152,688,1218,755]}
+      ]
+    }
+  ],
+  "B3": [
+    {
+      "file": "00308.jpg",
+      "sha256": "e7a418f76ce9cc1e106ec7daea6cc588ea954aa866b18d766df28ea78cfd5239",
+      "arrival_ms": 5301.482,
+      "objects": [
+        {"id":"c1","label":"cat","box":[328,512,523,580]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"准备"},
+        {"id":"a1","label":"arrow","box":[409,420,455,461]},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    },
+    {
+      "file": "00320.jpg",
+      "sha256": "85d19bea6df0fc0edb911b3acfbefd0248da91947f8d7f22f95847c28a907716",
+      "arrival_ms": 5503.071,
+      "objects": [
+        {"id":"c1","label":"cat","box":[328,512,523,580]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"准备"},
+        {"id":"a1","label":"arrow","box":[409,416,455,457]},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    },
+    {
+      "file": "00332.jpg",
+      "sha256": "d9d277e627d27c01ac08b4cfd13b161328fd17990be0081245199d9d62bf58f0",
+      "arrival_ms": 5703.066,
+      "objects": [
+        {"id":"c1","label":"cat","box":[343,416,511,530]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"现在配音"},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    },
+    {
+      "file": "00345.jpg",
+      "sha256": "985712135ed5ac77d396e2bdda5b7ba2071f77d26d11744361f0f55b1d1a35be",
+      "arrival_ms": 5923.214,
+      "objects": [
+        {"id":"c1","label":"cat","box":[343,325,511,441]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"现在配音"},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    },
+    {
+      "file": "00356.jpg",
+      "sha256": "b86e67c160b065f1ef1411ffee4837370fd5e9abcd90f72d4c7bd44ef375b162",
+      "arrival_ms": 6107.94,
+      "objects": [
+        {"id":"c1","label":"cat","box":[343,285,511,400]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"现在配音"},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    },
+    {
+      "file": "00385.jpg",
+      "sha256": "8c9c2214cf54c4b5ba9f001967dfd50e18df065f0bed924974d7ba95e527697c",
+      "arrival_ms": 6591.986,
+      "objects": [
+        {"id":"c1","label":"cat","box":[343,387,511,501]},
+        {"id":"m1","label":"moon","box":[979,144,1083,247]},
+        {"id":"s1","label":"banner","box":[489,153,790,224],"state":"现在配音"},
+        {"id":"u1","label":"button","box":[376,652,538,766]},
+        {"id":"u2","label":"button","box":[559,652,721,766]},
+        {"id":"u3","label":"button","box":[742,652,904,766]}
+      ]
+    }
+  ],
+  "E3": [
+    {
+      "file": "00180.jpg",
+      "sha256": "ab8422afa4ab54868aef6a706ff06686d19e7809ae73a7d34bc94ccc7958b87e",
+      "arrival_ms": 3118.255,
+      "objects": [
+        {"id":"k1","label":"card","box":[787,220,1087,338]},
+        {"id":"k2","label":"card","box":[724,387,1023,505]},
+        {"id":"k3","label":"card","box":[397,554,697,673]}
+      ]
+    },
+    {
+      "file": "00198.jpg",
+      "sha256": "9f4b14b3e6f9e73eaf4771e663ebe9e30f6e563e1d17c38f116dcf95aac3fc94",
+      "arrival_ms": 3422.549,
+      "objects": [
+        {"id":"k1","label":"card","box":[807,220,1107,338]},
+        {"id":"k2","label":"card","box":[687,387,986,505]},
+        {"id":"k3","label":"card","box":[446,554,745,673]}
+      ]
+    },
+    {
+      "file": "00216.jpg",
+      "sha256": "6389d7115cc6fd2035d180d411aafd1e851585091ff6bf22ae960f598e15a9f8",
+      "arrival_ms": 3720.078,
+      "objects": [
+        {"id":"k1","label":"card","box":[822,220,1122,338]},
+        {"id":"k2","label":"card","box":[647,387,947,505]},
+        {"id":"k3","label":"card","box":[495,554,795,673]}
+      ]
+    },
+    {
+      "file": "00234.jpg",
+      "sha256": "8aa0ba435661676be3a51fbc616083826bd76e33f9109f7b7ffa66bfd916311e",
+      "arrival_ms": 4018.992,
+      "objects": [
+        {"id":"k1","label":"card","box":[832,220,1132,338]},
+        {"id":"k2","label":"card","box":[605,387,904,505]},
+        {"id":"k3","label":"card","box":[545,554,844,673]}
+      ]
+    },
+    {
+      "file": "00252.jpg",
+      "sha256": "17da35dc89ffffde7df1790d51f8bbb92b275ad20a2ef16a8c83fba31b1efff2",
+      "arrival_ms": 4323.802,
+      "objects": [
+        {"id":"k1","label":"card","box":[837,220,1137,338]},
+        {"id":"k2","label":"card","box":[560,387,859,505]},
+        {"id":"k3","label":"card","box":[593,554,893,673]}
+      ]
+    }
+  ],
+  "B1": [
+    {
+      "file": "00001.jpg",
+      "sha256": "08a2ba7eea48037968a00c9e8680ae38aad9614ef8c8a50bab1c0ea8f1ad735d",
+      "arrival_ms": 131.818,
+      "objects": [
+        {"id":"p1","label":"photo","box":[322,228,958,684]},
+        {"id":"m1","label":"mountain","box":[339,338,941,647]}
+      ]
+    },
+    {
+      "file": "00002.jpg",
+      "sha256": "04178568ee46804d5b5caf091633cf251de251c7a88a35ebc5ee4e3bc99cd6b1",
+      "arrival_ms": 1988.57,
+      "objects": [
+        {"id":"p2","label":"photo","box":[322,228,958,684]},
+        {"id":"m2","label":"mountain","box":[339,338,941,647]}
+      ]
+    },
+    {
+      "file": "00003.jpg",
+      "sha256": "0a718f602538906f22774c6742ec9cfb08c08cf8c636ab9cba8eb9e73e976d40",
+      "arrival_ms": 3885.375,
+      "objects": [
+        {"id":"p3","label":"photo","box":[322,228,958,684]},
+        {"id":"m3","label":"building","box":[431,290,863,543],"group":true}
+      ]
+    },
+    {
+      "file": "00004.jpg",
+      "sha256": "d4580cf3637134764e16f410ff1d475f24323453743f3521b7c5caf242200d42",
+      "arrival_ms": 5795.621,
+      "objects": [
+        {"id":"p4","label":"photo","box":[322,228,958,684]},
+        {"id":"m4","label":"lighthouse","box":[515,306,618,500]}
+      ]
+    },
+    {
+      "file": "00005.jpg",
+      "sha256": "a60accce5c396accbee9c016c8b6698d7c53d9e69bf12688dc409c78d0027911",
+      "arrival_ms": 7701.152,
+      "objects": [
+        {"id":"p5","label":"photo","box":[322,228,958,684]},
+        {"id":"m5","label":"sailboat","box":[508,316,792,569]}
+      ]
+    },
+    {
+      "file": "00006.jpg",
+      "sha256": "c54bc84c40118c988ccf0061b007ecd766066a86406a8bea86838a2ff38772c8",
+      "arrival_ms": 9621.611,
+      "objects": [
+        {"id":"p1","label":"photo","box":[336,465,630,677]},
+        {"id":"m1","label":"mountain","box":[345,516,622,659]},
+        {"id":"p2","label":"photo","box":[649,465,943,677]},
+        {"id":"m2","label":"mountain","box":[658,516,935,659]},
+        {"id":"p3","label":"photo","box":[805,234,1099,446]},
+        {"id":"m3","label":"building","box":[856,263,1055,380],"group":true},
+        {"id":"p4","label":"photo","box":[180,234,474,446]},
+        {"id":"m4","label":"lighthouse","box":[270,271,318,361]},
+        {"id":"p5","label":"photo","box":[493,234,787,446]},
+        {"id":"m5","label":"sailboat","box":[579,275,710,391]}
+      ]
+    }
+  ]
+}

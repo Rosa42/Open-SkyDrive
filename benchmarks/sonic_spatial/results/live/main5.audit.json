@@ -1,0 +1,1574 @@
+{
+  "continuous": {
+    "labeled_frames": 21,
+    "available_frames": 11,
+    "targets": 108,
+    "located": 30,
+    "represented": 11,
+    "named": 11,
+    "correct": 1,
+    "wrong": 10,
+    "non_deferred": 3,
+    "non_deferred_correct": 0,
+    "stable": 12,
+    "miss": 71
+  },
+  "coverage": {
+    "samples": 3179,
+    "current_position_packet": 2052,
+    "with_any_feature": 1649
+  },
+  "read_age_ms": {
+    "n": 1649,
+    "p50_p95_p99": [
+      257.475,
+      379.9272,
+      438.4768
+    ]
+  },
+  "scenes": {
+    "A1": {
+      "counts": {
+        "labeled_frames": 5,
+        "available_frames": 5,
+        "targets": 15,
+        "located": 9,
+        "represented": 8,
+        "named": 8,
+        "correct": 1,
+        "wrong": 7,
+        "non_deferred": 3,
+        "non_deferred_correct": 0,
+        "stable": 6,
+        "miss": 2
+      },
+      "rows": [
+        {
+          "seq": 335,
+          "observed_ms": 8253.708,
+          "source": 331,
+          "age_ms": 57.842,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cup",
+              "track": [
+                5,
+                243
+              ],
+              "iou": 0.6729,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c2",
+              "label": "cup",
+              "track": [
+                5,
+                292
+              ],
+              "iou": 0.7697,
+              "feature_age_ms": 210.464,
+              "candidate": {
+                "top": "button",
+                "gap": 0.0119,
+                "defer": true
+              }
+            },
+            {
+              "target": "c3",
+              "label": "cup",
+              "track": [
+                5,
+                291
+              ],
+              "iou": 0.7982,
+              "feature_age_ms": 210.464,
+              "candidate": {
+                "top": "button",
+                "gap": 0.0102,
+                "defer": true
+              }
+            }
+          ]
+        },
+        {
+          "seq": 343,
+          "observed_ms": 8380.268,
+          "source": 341,
+          "age_ms": 33.108,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cup",
+              "track": [
+                5,
+                243
+              ],
+              "iou": 0.5833,
+              "feature_age_ms": 156.068,
+              "candidate": {
+                "top": "lighthouse",
+                "gap": 0.0511,
+                "defer": false
+              }
+            },
+            {
+              "target": "c2",
+              "label": "cup",
+              "track": [
+                5,
+                292
+              ],
+              "iou": 0.683,
+              "feature_age_ms": 156.068,
+              "candidate": {
+                "top": "cup",
+                "gap": 0.0054,
+                "defer": true
+              }
+            },
+            {
+              "target": "c3",
+              "label": "cup",
+              "track": [
+                5,
+                291
+              ],
+              "iou": 0.9804,
+              "feature_age_ms": 156.068,
+              "candidate": {
+                "top": "button",
+                "gap": 0.0084,
+                "defer": true
+              }
+            }
+          ]
+        },
+        {
+          "seq": 350,
+          "observed_ms": 8496.289,
+          "source": 347,
+          "age_ms": 45.068,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c2",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c3",
+              "label": "cup",
+              "track": [
+                5,
+                291
+              ],
+              "iou": 0.7982,
+              "feature_age_ms": 272.089,
+              "candidate": {
+                "top": "button",
+                "gap": 0.0084,
+                "defer": true
+              }
+            }
+          ]
+        },
+        {
+          "seq": 358,
+          "observed_ms": 8627.139,
+          "source": 354,
+          "age_ms": 64.544,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c2",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c3",
+              "label": "cup",
+              "track": [
+                5,
+                291
+              ],
+              "iou": 0.7982,
+              "feature_age_ms": 175.918,
+              "candidate": {
+                "top": "lighthouse",
+                "gap": 0.0377,
+                "defer": false
+              }
+            }
+          ]
+        },
+        {
+          "seq": 365,
+          "observed_ms": 8748.119,
+          "source": 359,
+          "age_ms": 99.454,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c2",
+              "label": "cup",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "c3",
+              "label": "cup",
+              "track": [
+                5,
+                291
+              ],
+              "iou": 0.7982,
+              "feature_age_ms": 296.898,
+              "candidate": {
+                "top": "lighthouse",
+                "gap": 0.0377,
+                "defer": false
+              }
+            }
+          ]
+        }
+      ],
+      "occlusion": {
+        "c1": "miss",
+        "c2": "miss"
+      }
+    },
+    "A2": {
+      "counts": {
+        "labeled_frames": 5,
+        "available_frames": 0,
+        "targets": 40,
+        "located": 0,
+        "miss": 32
+      },
+      "rows": [
+        {
+          "seq": 385,
+          "observed_ms": 6823.391,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "penguin",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f1",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f2",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b1",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b2",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b3",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 437,
+          "observed_ms": 7800.101,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "penguin",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f1",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f2",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b1",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b2",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b3",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 490,
+          "observed_ms": 8679.848,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "penguin",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f1",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f2",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b1",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b2",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b3",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 545,
+          "observed_ms": 9614.014,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "penguin",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f1",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f2",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b1",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b2",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b3",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 605,
+          "observed_ms": 10610.112,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "penguin",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f1",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "f2",
+              "label": "fish",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b1",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b2",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "b3",
+              "label": "bank",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        }
+      ]
+    },
+    "B3": {
+      "counts": {
+        "labeled_frames": 6,
+        "available_frames": 2,
+        "targets": 38,
+        "located": 9,
+        "miss": 31
+      },
+      "rows": [
+        {
+          "seq": 308,
+          "observed_ms": 5301.482,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "a1",
+              "label": "arrow",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 320,
+          "observed_ms": 5503.071,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "a1",
+              "label": "arrow",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 332,
+          "observed_ms": 5703.066,
+          "source": 325,
+          "age_ms": 114.793,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": [
+                8,
+                486
+              ],
+              "iou": 0.9828,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": [
+                8,
+                492
+              ],
+              "iou": 0.9591,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": [
+                8,
+                490
+              ],
+              "iou": 0.9708,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": [
+                8,
+                488
+              ],
+              "iou": 0.9591,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 345,
+          "observed_ms": 5923.214,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 356,
+          "observed_ms": 6107.94,
+          "source": 351,
+          "age_ms": 87.983,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": [
+                10,
+                584
+              ],
+              "iou": 0.9716,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": [
+                10,
+                572
+              ],
+              "iou": 0.9828,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": [
+                10,
+                580
+              ],
+              "iou": 0.9591,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": [
+                10,
+                578
+              ],
+              "iou": 0.9708,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": [
+                10,
+                576
+              ],
+              "iou": 0.9591,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 385,
+          "observed_ms": 6591.986,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "c1",
+              "label": "cat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "moon",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "s1",
+              "label": "banner",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u1",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u2",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "u3",
+              "label": "button",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        }
+      ],
+      "transient": {
+        "adjacent": true,
+        "drained": true,
+        "overlap": [
+          [
+            560,
+            160,
+            720,
+            200
+          ]
+        ],
+        "age_ms": 38.749,
+        "hit": true
+      }
+    },
+    "E3": {
+      "counts": {
+        "labeled_frames": 5,
+        "available_frames": 4,
+        "targets": 15,
+        "located": 12,
+        "represented": 3,
+        "named": 3,
+        "correct": 0,
+        "wrong": 3,
+        "stable": 6,
+        "miss": 6
+      },
+      "rows": [
+        {
+          "seq": 180,
+          "observed_ms": 3118.255,
+          "source": 176,
+          "age_ms": 65.995,
+          "objects": [
+            {
+              "target": "k1",
+              "label": "card",
+              "track": [
+                2,
+                34
+              ],
+              "iou": 0.9514,
+              "feature_age_ms": 231.421,
+              "candidate": {
+                "top": "arrow",
+                "gap": 0.0006,
+                "defer": true
+              }
+            },
+            {
+              "target": "k2",
+              "label": "card",
+              "track": [
+                2,
+                33
+              ],
+              "iou": 0.9419,
+              "feature_age_ms": 231.421,
+              "candidate": {
+                "top": "button",
+                "gap": 0.0173,
+                "defer": true
+              }
+            },
+            {
+              "target": "k3",
+              "label": "card",
+              "track": [
+                2,
+                36
+              ],
+              "iou": 0.9218,
+              "feature_age_ms": 231.421,
+              "candidate": {
+                "top": "photo",
+                "gap": 0.0066,
+                "defer": true
+              }
+            }
+          ]
+        },
+        {
+          "seq": 198,
+          "observed_ms": 3422.549,
+          "source": 191,
+          "age_ms": 121.527,
+          "objects": [
+            {
+              "target": "k1",
+              "label": "card",
+              "track": [
+                2,
+                34
+              ],
+              "iou": 0.9388,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k2",
+              "label": "card",
+              "track": [
+                2,
+                33
+              ],
+              "iou": 0.8873,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k3",
+              "label": "card",
+              "track": [
+                2,
+                36
+              ],
+              "iou": 0.8709,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 216,
+          "observed_ms": 3720.078,
+          "source": 212,
+          "age_ms": 66.846,
+          "objects": [
+            {
+              "target": "k1",
+              "label": "card",
+              "track": [
+                2,
+                34
+              ],
+              "iou": 0.9704,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k2",
+              "label": "card",
+              "track": [
+                2,
+                33
+              ],
+              "iou": 0.9143,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k3",
+              "label": "card",
+              "track": [
+                2,
+                36
+              ],
+              "iou": 0.9096,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 234,
+          "observed_ms": 4018.992,
+          "source": null,
+          "age_ms": null,
+          "objects": [
+            {
+              "target": "k1",
+              "label": "card",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k2",
+              "label": "card",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k3",
+              "label": "card",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 252,
+          "observed_ms": 4323.802,
+          "source": 244,
+          "age_ms": 138.796,
+          "objects": [
+            {
+              "target": "k1",
+              "label": "card",
+              "track": [
+                3,
+                148
+              ],
+              "iou": 0.9769,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k2",
+              "label": "card",
+              "track": [
+                3,
+                146
+              ],
+              "iou": 0.8582,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "k3",
+              "label": "card",
+              "track": [
+                3,
+                149
+              ],
+              "iou": 0.8624,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        }
+      ]
+    },
+    "B1": {
+      "counts": {
+        "labeled_frames": 6,
+        "available_frames": 6,
+        "targets": 20,
+        "located": 13,
+        "represented": 10,
+        "named": 10,
+        "correct": 3,
+        "wrong": 7,
+        "non_deferred": 10,
+        "non_deferred_correct": 3
+      },
+      "rows": [
+        {
+          "seq": 1,
+          "observed_ms": 281.818,
+          "source": 1,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "photo",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m1",
+              "label": "mountain",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 2,
+          "observed_ms": 2138.5699999999997,
+          "source": 2,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p2",
+              "label": "photo",
+              "track": [
+                2,
+                33
+              ],
+              "iou": 1.0,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m2",
+              "label": "mountain",
+              "track": [
+                2,
+                35
+              ],
+              "iou": 0.8588,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 3,
+          "observed_ms": 4035.375,
+          "source": 3,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p3",
+              "label": "photo",
+              "track": [
+                3,
+                57
+              ],
+              "iou": 1.0,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "building",
+                "gap": 0.115,
+                "defer": false
+              }
+            },
+            {
+              "target": "m3",
+              "label": "building",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 4,
+          "observed_ms": 5945.621,
+          "source": 4,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p4",
+              "label": "photo",
+              "track": [
+                4,
+                89
+              ],
+              "iou": 1.0,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "m4",
+              "label": "lighthouse",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 5,
+          "observed_ms": 7851.152,
+          "source": 5,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p5",
+              "label": "photo",
+              "track": [
+                5,
+                121
+              ],
+              "iou": 1.0,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "sailboat",
+                "gap": 0.0405,
+                "defer": false
+              }
+            },
+            {
+              "target": "m5",
+              "label": "sailboat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        },
+        {
+          "seq": 6,
+          "observed_ms": 9771.611,
+          "source": 6,
+          "age_ms": 150.0,
+          "objects": [
+            {
+              "target": "p1",
+              "label": "photo",
+              "track": [
+                6,
+                157
+              ],
+              "iou": 0.9907,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "mountain",
+                "gap": 0.3028,
+                "defer": false
+              }
+            },
+            {
+              "target": "m1",
+              "label": "mountain",
+              "track": [
+                6,
+                165
+              ],
+              "iou": 0.8515,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "mountain",
+                "gap": 0.4427,
+                "defer": false
+              }
+            },
+            {
+              "target": "p2",
+              "label": "photo",
+              "track": [
+                6,
+                155
+              ],
+              "iou": 0.984,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "mountain",
+                "gap": 0.2332,
+                "defer": false
+              }
+            },
+            {
+              "target": "m2",
+              "label": "mountain",
+              "track": [
+                6,
+                167
+              ],
+              "iou": 0.8515,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "mountain",
+                "gap": 0.3455,
+                "defer": false
+              }
+            },
+            {
+              "target": "p3",
+              "label": "photo",
+              "track": [
+                6,
+                160
+              ],
+              "iou": 0.984,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "building",
+                "gap": 0.2097,
+                "defer": false
+              }
+            },
+            {
+              "target": "m3",
+              "label": "building",
+              "track": [
+                6,
+                164
+              ],
+              "iou": 0.5432,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "building",
+                "gap": 0.3302,
+                "defer": false
+              }
+            },
+            {
+              "target": "p4",
+              "label": "photo",
+              "track": [
+                6,
+                156
+              ],
+              "iou": 0.8176,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "lighthouse",
+                "gap": 0.29,
+                "defer": false
+              }
+            },
+            {
+              "target": "m4",
+              "label": "lighthouse",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            },
+            {
+              "target": "p5",
+              "label": "photo",
+              "track": [
+                6,
+                159
+              ],
+              "iou": 0.9932,
+              "feature_age_ms": 150.0,
+              "candidate": {
+                "top": "sailboat",
+                "gap": 0.2191,
+                "defer": false
+              }
+            },
+            {
+              "target": "m5",
+              "label": "sailboat",
+              "track": null,
+              "iou": null,
+              "feature_age_ms": null,
+              "candidate": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

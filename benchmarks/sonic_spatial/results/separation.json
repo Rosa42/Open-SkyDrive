@@ -1,0 +1,1062 @@
+{
+  "main_RGB": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 58,
+      "neg": 87,
+      "fp": 66,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 19,
+      "pos": 12,
+      "tp": 10,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 47,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_P": {
+    "A1": {
+      "pos": 15,
+      "tp": 5
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 26,
+      "neg": 87,
+      "queries": 36,
+      "win": 35,
+      "ties": 0,
+      "fp": 20
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "tp": 3
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 20,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 17,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 2,
+      "pos": 11,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_L1": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 57,
+      "neg": 87,
+      "fp": 76,
+      "queries": 36,
+      "win": 34,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 18,
+      "pos": 12,
+      "tp": 9,
+      "queries": 18,
+      "win": 16,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 58,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "main_L2": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 34,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 16,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "main_L4": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 34,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 16,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "main_L8": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "main_L12": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "main_L16": {
+    "A1": {
+      "pos": 15,
+      "tp": 13
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 13,
+      "neg": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 6,
+      "pos": 11,
+      "tp": 2,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_Pool": {
+    "A1": {
+      "pos": 15,
+      "tp": 11
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 11,
+      "neg": 87,
+      "fp": 1,
+      "queries": 36,
+      "win": 33,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 1,
+      "pos": 12,
+      "queries": 18,
+      "win": 15,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 7,
+      "pos": 11,
+      "tp": 2,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_Slots": {
+    "A1": {
+      "pos": 15,
+      "tp": 11
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 11,
+      "neg": 87,
+      "fp": 1,
+      "queries": 36,
+      "win": 33,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 1,
+      "pos": 12,
+      "queries": 18,
+      "win": 15,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 4,
+      "pos": 11,
+      "tp": 1,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_LM": {
+    "A1": {
+      "pos": 15,
+      "tp": 2
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 2,
+      "neg": 87,
+      "fp": 1,
+      "queries": 36,
+      "win": 30,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 1,
+      "pos": 12,
+      "queries": 18,
+      "win": 12,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 4,
+      "pos": 11,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "main_Global": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 0,
+      "ties": 36
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 0,
+      "ties": 18
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 0,
+      "ties": 18
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 0,
+      "ties": 7
+    }
+  },
+  "native_RGB": {
+    "A1": {
+      "pos": 15,
+      "tp": 5
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 47,
+      "neg": 87,
+      "fp": 83,
+      "queries": 36,
+      "win": 33,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 21,
+      "pos": 12,
+      "tp": 9,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 15,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 4,
+      "ties": 0
+    }
+  },
+  "native_P": {
+    "A1": {
+      "pos": 15,
+      "tp": 5
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 40,
+      "neg": 87,
+      "queries": 36,
+      "win": 32,
+      "ties": 0,
+      "fp": 34
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 34,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 14,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 5
+    },
+    "B1": {
+      "neg": 19,
+      "pos": 11,
+      "tp": 2,
+      "queries": 7,
+      "win": 4,
+      "ties": 0
+    }
+  },
+  "native_L1": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 49,
+      "neg": 87,
+      "fp": 31,
+      "queries": 36,
+      "win": 35,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 4,
+      "pos": 12,
+      "tp": 11,
+      "queries": 18,
+      "win": 17,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "fp": 27
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 5
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 13,
+      "pos": 11,
+      "tp": 10,
+      "queries": 7,
+      "win": 4,
+      "ties": 0
+    }
+  },
+  "native_L2": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 5,
+      "ties": 0
+    }
+  },
+  "native_L4": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 5,
+      "ties": 0
+    }
+  },
+  "native_L8": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "native_L12": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 3,
+      "ties": 0
+    }
+  },
+  "native_L16": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 18,
+      "neg": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "tp": 3
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 6,
+      "pos": 11,
+      "tp": 2,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "native_Pool": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 18,
+      "neg": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "tp": 3
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 6,
+      "pos": 11,
+      "tp": 2,
+      "queries": 7,
+      "win": 2,
+      "ties": 0
+    }
+  },
+  "native_Slots": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 19,
+      "neg": 87,
+      "queries": 36,
+      "win": 36,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "tp": 4
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 18,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 4,
+      "pos": 11,
+      "queries": 7,
+      "win": 2,
+      "ties": 0,
+      "tp": 1
+    }
+  },
+  "native_LM": {
+    "A1": {
+      "pos": 15,
+      "tp": 11
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 12,
+      "neg": 87,
+      "queries": 36,
+      "win": 35,
+      "ties": 0
+    },
+    "A2": {
+      "neg": 25,
+      "pos": 12,
+      "queries": 18,
+      "win": 18,
+      "ties": 0,
+      "tp": 1
+    },
+    "B3": {
+      "neg": 62,
+      "pos": 18,
+      "queries": 18,
+      "win": 17,
+      "ties": 0
+    },
+    "E3": {
+      "pos": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 5,
+      "pos": 11,
+      "tp": 1,
+      "queries": 7,
+      "win": 5,
+      "ties": 0
+    }
+  },
+  "native_Global": {
+    "A1": {
+      "pos": 15,
+      "tp": 15
+    },
+    "dev": {
+      "pos": 60,
+      "tp": 60,
+      "neg": 87,
+      "fp": 87,
+      "queries": 36,
+      "win": 0,
+      "ties": 36
+    },
+    "A2": {
+      "neg": 25,
+      "fp": 25,
+      "pos": 12,
+      "tp": 12,
+      "queries": 18,
+      "win": 0,
+      "ties": 18
+    },
+    "B3": {
+      "neg": 62,
+      "fp": 62,
+      "pos": 18,
+      "tp": 18,
+      "queries": 18,
+      "win": 0,
+      "ties": 18
+    },
+    "E3": {
+      "pos": 15,
+      "tp": 15
+    },
+    "B1": {
+      "neg": 19,
+      "fp": 19,
+      "pos": 11,
+      "tp": 11,
+      "queries": 7,
+      "win": 0,
+      "ties": 7
+    }
+  }
+}
