@@ -9,6 +9,18 @@ import pytest
 from run_local import snapshots
 
 
+def test_lossless_diagnostic_retains_exact_redacted_pixels_once(tmp_path):
+    frame = np.random.default_rng(176).integers(0, 256, (64, 79, 3), dtype=np.uint8)
+    frame[:14] = 0
+    frozen = frame.copy()
+    with snapshots(tmp_path, 81, lossless=True) as save:
+        save(23, frame)
+        frame[:] = 0
+    path = tmp_path / "capture-00023.png"
+    assert list(tmp_path.iterdir()) == [path]
+    assert np.array_equal(cv.imdecode(np.frombuffer(path.read_bytes(), np.uint8), cv.IMREAD_COLOR), frozen)
+
+
 def test_snapshots_keep_only_requested_redacted_pixels_in_original_order(tmp_path):
     frame = np.arange(21 * 36 * 3, dtype=np.uint8).reshape(21, 36, 3)
     with snapshots(tmp_path, 81) as save:

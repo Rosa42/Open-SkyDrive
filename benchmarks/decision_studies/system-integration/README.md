@@ -1,5 +1,7 @@
 # develop 端侧复测与系统接入结论
 
+[第三次完整复测 full-19](FULL19.md) 在 `48026c3` 上得到 **5,902 分**，13 项均核验，C2 交还后一直暂停，D1 在匹配阶段同时失去语音和连续画面。单窗产品接入进度见[原生临时窗口记录](../../../specs/13-adaptive/research/desktop-observation-shadow.md)。
+
 [第二次完整复测 full-18](LIVE.md) 在 `61ec5fd` 上得到 **6,223 分**，13 项核验通过，距离 6,300 分还差 77 分。[主机负载与断流](HOST.md)单列。下文保留首次复测 full-17 的结果和当时的判断。
 
 2026-12-31 · [合并方案](../../../specs/13-adaptive/research/stage-one-integration.md) · [系统接入方案](../../../specs/13-adaptive/research/system-integration.md) · [分项与 trace 摘要](../08-visible-copy/full-17.json) · [断流恢复实验](RECOVERY.md)

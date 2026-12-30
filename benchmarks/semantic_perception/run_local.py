@@ -24,14 +24,17 @@ from arena_host import ArenaHost, TASKS  # noqa: E402
 
 
 @contextmanager
-def snapshots(folder, quality):
+def snapshots(folder, quality, *, lossless=False):
     """Overlap one redacted snapshot with capture. Never queue or drop evidence."""
+    suffix, options = (".png", [cv.IMWRITE_PNG_COMPRESSION, 1]) if lossless else (
+        ".jpg", [cv.IMWRITE_JPEG_QUALITY, quality]
+    )
 
     def write(seq, image):
-        ok, data = cv.imencode(".jpg", image, [cv.IMWRITE_JPEG_QUALITY, quality])
+        ok, data = cv.imencode(suffix, image, options)
         if not ok:
             raise RuntimeError("snapshot encoding failed")
-        (folder / f"capture-{seq:05d}.jpg").write_bytes(data.tobytes())
+        (folder / f"capture-{seq:05d}{suffix}").write_bytes(data.tobytes())
 
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="snapshot") as worker:
         pending = None
@@ -265,7 +268,7 @@ def run(args, task, folder, models):
                     )
                 )
                 try:
-                    with context as audio, snapshots(folder, host.quality) as save:
+                    with context as audio, snapshots(folder, host.quality, lossless=getattr(args, "lossless", False)) as save:
                         host.start()
                         gate = DispatchGuard(audio, enabled=args.prepare_decisions,
                                              visible_copy=getattr(args, "prepare_visible_copy", False))
@@ -429,6 +432,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--silent", action="store_true", help="Diagnostic only")
     parser.add_argument("--snapshots", action="store_true")
+    parser.add_argument("--lossless", action="store_true", help="Diagnostic PNG copies of redacted observations")
     parser.add_argument("--prepare-decisions", action="store_true", help="Prepare likely Pro inputs in task memory")
     parser.add_argument("--recover-observations", action="store_true",
                         help="Require fresh observations before resuming interrupted work")
@@ -438,6 +442,8 @@ def main():
     parser.add_argument("--interval", type=int, default=60)
     parser.add_argument("--florence", type=Path)
     args = parser.parse_args()
+    if args.lossless and not args.snapshots:
+        parser.error("--lossless requires --snapshots")
     if args.prepare_visible_copy and not args.prepare_decisions:
         parser.error("--prepare-visible-copy requires --prepare-decisions")
     if len(set(args.tasks)) != len(args.tasks) or args.seconds <= 0 or args.interval < 1:
@@ -527,6 +533,8 @@ def main():
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,
     )
+    if args.lossless:
+        manifest["snapshot_format"] = "png"
     start = perf_counter()
     try:
         models = dict(
