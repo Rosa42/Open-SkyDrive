@@ -1,0 +1,564 @@
+{
+  "frames": 1703,
+  "references": 576,
+  "aligned": true,
+  "differences": {},
+  "first_differences": [],
+  "stationary_reobserved": 0,
+  "losses": {
+    "cue_end": 10,
+    "interrupted": 3
+  },
+  "windows": [
+    {
+      "kind": "cue_end",
+      "seq": 116,
+      "before": [
+        {
+          "seq": 111,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 112,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 113,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 114,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 115,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        }
+      ],
+      "at": {
+        "seq": 116,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": false,
+      "witness_closed": false,
+      "after": {
+        "seq": 117,
+        "reason": "unmarked",
+        "movers": 1,
+        "isolated": false,
+        "still": "none"
+      }
+    },
+    {
+      "kind": "cue_end",
+      "seq": 215,
+      "before": [
+        {
+          "seq": 210,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 211,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 212,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 213,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 214,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        }
+      ],
+      "at": {
+        "seq": 215,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": false,
+      "witness_closed": false,
+      "after": {
+        "seq": 216,
+        "reason": "unmarked",
+        "movers": 1,
+        "isolated": false,
+        "still": "none"
+      }
+    },
+    {
+      "kind": "cue_end",
+      "seq": 356,
+      "before": [
+        {
+          "seq": 351,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 352,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 353,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 354,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        },
+        {
+          "seq": 355,
+          "reason": "observed",
+          "movers": 0,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": false
+        }
+      ],
+      "at": {
+        "seq": 356,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": false,
+      "witness_closed": false,
+      "after": {
+        "seq": 357,
+        "reason": "unmarked",
+        "movers": 1,
+        "isolated": false,
+        "still": "none"
+      }
+    },
+    {
+      "kind": "interrupted",
+      "seq": 947,
+      "before": [
+        {
+          "seq": 942,
+          "reason": "observed",
+          "movers": 2,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": true,
+          "witness_closed": true
+        },
+        {
+          "seq": 943,
+          "reason": "observed",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "sides": {
+            "samples": 1,
+            "near": false,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 0.0,
+            "in_pair": false
+          },
+          "witness_closed": true
+        },
+        {
+          "seq": 944,
+          "reason": "overlap",
+          "movers": 2,
+          "isolated": true,
+          "still": "none",
+          "merged_ms": 0.0,
+          "sides": {
+            "samples": 2,
+            "near": true,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 0.0,
+            "in_pair": false
+          }
+        },
+        {
+          "seq": 945,
+          "reason": "overlap",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 116.8,
+          "sides": {
+            "samples": 2,
+            "near": true,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 116.8,
+            "in_pair": false
+          }
+        },
+        {
+          "seq": 946,
+          "reason": "overlap",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 217.0,
+          "sides": {
+            "samples": 2,
+            "near": true,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 217.0,
+            "in_pair": false
+          }
+        }
+      ],
+      "at": {
+        "seq": 947,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": true,
+      "witness_closed": false,
+      "after": {
+        "seq": 948,
+        "reason": "unmarked",
+        "movers": 2,
+        "isolated": false,
+        "still": "none"
+      }
+    },
+    {
+      "kind": "interrupted",
+      "seq": 1234,
+      "before": [
+        {
+          "seq": 1229,
+          "reason": "observed",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "sides": {
+            "samples": 1,
+            "near": false,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 127.9,
+            "in_pair": false
+          }
+        },
+        {
+          "seq": 1230,
+          "reason": "observed",
+          "movers": 2,
+          "isolated": false,
+          "still": "anchor",
+          "sides": {
+            "samples": 0,
+            "near": false,
+            "crossed": false,
+            "invalid": false
+          },
+          "settling": true
+        },
+        {
+          "seq": 1231,
+          "reason": "observed",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "sides": {
+            "samples": 1,
+            "near": false,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 0.0,
+            "in_pair": true
+          },
+          "witness_closed": true
+        },
+        {
+          "seq": 1232,
+          "reason": "overlap",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 0.0,
+          "sides": {
+            "samples": 2,
+            "near": true,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 0.0,
+            "in_pair": true
+          }
+        },
+        {
+          "seq": 1233,
+          "reason": "overlap",
+          "movers": 2,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 110.7,
+          "sides": {
+            "samples": 2,
+            "near": true,
+            "crossed": false,
+            "invalid": false,
+            "age_ms": 110.7,
+            "in_pair": true
+          }
+        }
+      ],
+      "at": {
+        "seq": 1234,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": true,
+      "witness_closed": false,
+      "after": {
+        "seq": 1235,
+        "reason": "unmarked",
+        "movers": 1,
+        "isolated": false,
+        "still": "none"
+      }
+    },
+    {
+      "kind": "interrupted",
+      "seq": 1507,
+      "before": [
+        {
+          "seq": 1502,
+          "reason": "overlap",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 0.0
+        },
+        {
+          "seq": 1503,
+          "reason": "overlap",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 80.7
+        },
+        {
+          "seq": 1504,
+          "reason": "overlap",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 160.0
+        },
+        {
+          "seq": 1505,
+          "reason": "overlap",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 268.4
+        },
+        {
+          "seq": 1506,
+          "reason": "overlap",
+          "movers": 3,
+          "isolated": false,
+          "still": "none",
+          "merged_ms": 358.4
+        }
+      ],
+      "at": {
+        "seq": 1507,
+        "reason": "unmarked",
+        "movers": 0,
+        "isolated": false,
+        "still": "none"
+      },
+      "expired": false,
+      "empty": false,
+      "side_invalid": false,
+      "witness_closed": false,
+      "after": {
+        "seq": 1508,
+        "reason": "unmarked",
+        "movers": 2,
+        "isolated": false,
+        "still": "none"
+      }
+    }
+  ]
+}
