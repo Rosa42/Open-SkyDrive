@@ -53,7 +53,7 @@ def _unique(controls, label):
 
 
 def _projected_duplicate(obj, groups, now):
-    """One OCR line may also be projected on its moving parent surface."""
+    """A set of OCR lines may also be projected on its moving parent surface."""
     from freefall.perception.controls import _area, _intersection, _iou
 
     rows = obj.get("text_rows") or ()
@@ -62,26 +62,31 @@ def _projected_duplicate(obj, groups, now):
     text = obj.get("text")
     if (
         not text
-        or len(rows) != 1
-        or rows[0].get("text") != text
+        or not 1 <= len(rows) <= 8
+        or not all(isinstance(row.get("text"), str) and placement._box(row.get("box")) for row in rows)
+        or " ".join(row["text"] for row in rows) != text
         or not stamp
         or stamp != evidence.get("text")
         or not placement._box(obj.get("box"))
-        or not placement._box(rows[0].get("box"))
     ):
         return False
-    box = rows[0]["box"]
-    if _intersection(box, obj["box"]) < 0.9 * _area(box):
-        return False
-    matches = [
-        peer
-        for _, ms, peer in groups.get(text.strip().casefold(), ())
-        if peer["evidence"]["text"] == stamp
-        and peer["text"] == text
-        and now - ms <= placement._PANEL_TTL_MS
-        and _iou(box, peer["box"]) >= 0.86
-    ]
-    return len(matches) == 1
+    matched = set()
+    for row in rows:
+        box = row["box"]
+        if _intersection(box, obj["box"]) < 0.9 * _area(box):
+            return False
+        matches = [
+            peer["id"]
+            for _, ms, peer in groups.get(row["text"].strip().casefold(), ())
+            if peer["evidence"]["text"] == stamp
+            and peer["text"] == row["text"]
+            and now - ms <= placement._PANEL_TTL_MS
+            and _iou(box, peer["box"]) >= 0.86
+        ]
+        if len(matches) != 1 or matches[0] in matched:
+            return False
+        matched.add(matches[0])
+    return True
 
 
 def edit_view(state):

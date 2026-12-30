@@ -91,6 +91,33 @@ def test_line_and_parent_do_not_join_a_heading_to_the_body(fault):
         assert observed == state["objects"]
 
 
+@pytest.mark.parametrize("fault", ["none", "missing", "order", "reused", "older"])
+def test_projected_paragraph_requires_every_direct_line_once(fault):
+    stamp = dict(seq=7, ms=730)
+    rows = [dict(text="Click the", box=[10, 12, 130, 42]), dict(text="wide option", box=[9, 47, 149, 76])]
+    lines = [dict(**row, id=i, status="observed", evidence=dict(text=stamp)) for i, row in enumerate(rows)]
+    parent = dict(
+        id=19,
+        box=[6, 8, 152, 80],
+        status="tracked",
+        text="Click the wide option",
+        text_rows=rows,
+        evidence=dict(text=stamp, moving_text=stamp),
+    )
+    if fault == "missing":
+        lines.pop()
+    if fault == "order":
+        rows.reverse()
+    if fault == "reused":
+        lines[1]["id"] = lines[0]["id"]
+    if fault == "older":
+        lines[1]["evidence"] = dict(text=dict(seq=6, ms=620))
+    state = dict(seq=9, ms=950, objects=[parent, *lines])
+    copy = steps.edit_view(state)
+    assert bool(copy["objects"][0]["text"]) == (fault != "none")
+    assert parent["text"] and copy["objects"][1:] == lines
+
+
 def test_scope_extraction():
     assert not steps.extract("Do not click Apply after each change.")
     assert not steps.extract("Click Apply after the talk.")

@@ -77,3 +77,48 @@ def test_solid_object_requires_vacated_origin_and_new_matching_boundary(fault):
     proof = DragProof(before, state(9, 12, 700), binding(9, 90, 77), [253, 138])
     result = proof.reacquired(after, state(10, 17, 1120), binding(10, 253, 138))
     assert bool(result) == (fault == "none")
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "none",
+        "jitter",
+        "drift",
+        "only_once",
+        "different",
+        "pixels",
+        "missing",
+        "gap",
+        "stale",
+        "replaced",
+        "late_first",
+    ],
+)
+def test_verified_placement_can_be_rechecked_while_waiting_for_a_fresh_request(fault):
+    old, new = binding(9, 90, 77), binding(10, 253, 138)
+    proof = DragProof(token(90, 77), state(9, 12, 700), old, [253, 138])
+    after = token(253, 138)
+    verdict = False
+    for index in range(6 if fault != "stale" else 23):
+        seq = 34 + index + int(fault == "gap" and index >= 2)
+        current = state(10, seq, 3560 + index * 180 + 360 * (fault == "late_first"))
+        current["objects"][0]["since"] = 15
+        image = after.copy()
+        if fault == "jitter":
+            image[57, 163] += 2 * (index % 2)
+        if fault == "drift":
+            image[57, 163] += index
+        if index == 2:
+            if fault == "pixels":
+                image[21:30, 42:58] = 216
+            if fault == "replaced":
+                current["objects"][0]["since"] = 27
+            if fault == "missing":
+                current["objects"].clear()
+        if fault == "different" and index >= 2:
+            new["inspector"] = "triangle 4/5"
+        if index == 1 and fault == "only_once":
+            continue
+        verdict = proof.reacquired(image, current, new)
+    assert bool(verdict) == (fault in ("none", "jitter"))

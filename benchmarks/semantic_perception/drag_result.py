@@ -30,8 +30,42 @@ class DragProof:
         x, y, r, b = binding["region"]
         u, v = self.end[0] - (r - x) // 2, self.end[1] - (b - y) // 2
         self.prior = _sample(image, (u, v, u + r - x, v + b - y))
+        self.stationary = None
 
     def reacquired(self, image, state, new):
+        prior, self.stationary = self.stationary, None
+        if not self._matches(image, state, new):
+            return False
+        seq, ms = state["seq"], state["ms"]
+        since = next(o["since"] for o in state["objects"] if o.get("id") == new["id"])
+        x, y, r, b = new["box"]
+        surface = image[y:b, x:r]
+        if not surface.size:
+            return False
+        # A second observation within the original deadline can establish
+        # a stationary result. Check every pixel against the first sample
+        # (allowing slight compression noise), with the very same new track
+        # and a fresh proposal at every subsequent frame.
+        initial = 0 < ms - self.stamp[3] <= 3200
+        if prior:
+            first_ms, last_seq, last_ms, proof, birth, sample, count = prior
+            if (
+                seq == last_seq + 1
+                and 0 < ms - last_ms <= 250
+                and 0 < ms - first_ms <= 3200
+                and (initial or count >= 2)
+                and new == proof
+                and since == birth
+                and surface.shape == sample.shape
+                and cv.norm(surface, sample, cv.NORM_INF) <= 2
+            ):
+                self.stationary = first_ms, seq, ms, proof, birth, sample, count + 1
+                return True
+        if initial:
+            self.stationary = ms, seq, ms, new.copy(), since, surface.copy(), 1
+        return initial
+
+    def _matches(self, image, state, new):
         stream, epoch, seq, ms = self.stamp
         old = self.binding
         if (
@@ -39,7 +73,7 @@ class DragProof:
             or self.patch is None
             or (state["stream"], state["epoch"]) != (stream, epoch)
             or state.get("reset")
-            or not 0 < state["ms"] - ms <= 3200
+            or not 0 < state["ms"] - ms <= 6400
             or old["box"] != new["box"]
             or not old.get("inspector")
             or new.get("inspector") != old["inspector"]
