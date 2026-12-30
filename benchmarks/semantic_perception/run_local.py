@@ -1,7 +1,8 @@
 """Isolated local Arena driver. Logs all attempts, without exposing evaluation data to the controller."""
 
 import argparse
-from contextlib import nullcontext
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 import hashlib
 import importlib
@@ -20,6 +21,35 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "packaging/ppocr")]
 from agent import Controller, key_name, now  # noqa: E402
 from action_trace import Transport  # noqa: E402
 from arena_host import ArenaHost, TASKS  # noqa: E402
+
+
+@contextmanager
+def snapshots(folder, quality):
+    """Overlap one redacted snapshot with capture. Never queue or drop evidence."""
+    def write(seq, image):
+        ok, data = cv.imencode(".jpg", image, [cv.IMWRITE_JPEG_QUALITY, quality])
+        if not ok:
+            raise RuntimeError("snapshot encoding failed")
+        (folder / f"capture-{seq:05d}.jpg").write_bytes(data.tobytes())
+
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="snapshot") as worker:
+        pending = None
+
+        def finish():
+            nonlocal pending
+            job, pending = pending, None
+            if job is not None:
+                job.result()
+
+        def save(seq, image):
+            nonlocal pending
+            finish()
+            pending = worker.submit(write, seq, image.copy())
+
+        try:
+            yield save
+        finally:
+            finish()
 
 
 def dispatch(host, command):
@@ -125,7 +155,7 @@ def run(args, task, folder, models):
                     )
                 )
                 try:
-                    with context as audio:
+                    with context as audio, snapshots(folder, host.quality) as save:
                         host.start()
                         begin = now()
                         capture_until = -1
@@ -218,10 +248,7 @@ def run(args, task, folder, models):
                                 if args.snapshots and (
                                     state["seq"] % args.interval == 0 or state["seq"] <= capture_until
                                 ):
-                                    ok, data = cv.imencode(".jpg", image, [cv.IMWRITE_JPEG_QUALITY, host.quality])
-                                    if not ok:
-                                        raise RuntimeError("snapshot encoding failed")
-                                    (folder / f"capture-{state['seq']:05d}.jpg").write_bytes(data.tobytes())
+                                    save(state["seq"], image)
                             summary["elapsed_s"] = round((now() - begin) / 1000, 3)
                         finally:
                             if transport.held or controller.follow:
@@ -362,6 +389,7 @@ def main():
         limit_s=args.seconds,
         speech=not args.silent,
         render_requested=args.render,
+        snapshot_interval=args.interval if args.snapshots else None,
         florence=bool(args.florence),
         action_trace_version=3,
         arena=arena,
