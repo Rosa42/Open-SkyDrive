@@ -59,7 +59,8 @@ def _step(kind, slot):
 
 
 class Effects:
-    def __init__(self, path: Path, *, create=True):
+    def __init__(self, path: Path, *, create=True, identity=None):
+        self.identity = None if identity is None else assert_id(identity)
         self.path = Path(path).resolve()
         if create:
             with closing(sqlite3.connect(self.path)) as db:
@@ -92,6 +93,7 @@ class Effects:
                 with journal._db(False) as effects:
                     if effects.execute("SELECT identity FROM library").fetchall() != rows:
                         raise ValueError("unrelated journal")
+            journal.identity = assert_id(rows[0][0] if rows else identity)
             return journal
 
     @contextmanager
@@ -102,6 +104,10 @@ class Effects:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("PRAGMA trusted_schema=OFF")
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            if self.identity is not None:
+                found = [r[0] for r in db.execute("SELECT identity FROM library")]
+                if found != [self.identity]:
+                    raise ValueError("dispatch journal changed")
             yield db
 
     def begin(self, task, obj, profile, program, *, now):

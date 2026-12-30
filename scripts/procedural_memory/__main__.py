@@ -200,17 +200,30 @@ def _dispatch(args):
 
     from .release import Proof, Release
 
+    if cmd in ("disable", "revoke", "memories", "stats") and (root / "catalog.sqlite").exists():
+        # Emergency stops must remain possible after losing the raw log.
+        from .catalog import Catalog
+
+        catalog = Catalog(root / "catalog.sqlite", create=False)
+        if cmd == "memories":
+            return [asdict(e) for e in catalog.entries()]
+        if cmd == "stats":
+            return catalog.stats(args.mid, now=_now())
+        if cmd == "disable":
+            catalog.pause(args.mid, now=_now())
+        else:
+            catalog.revoke(args.mid, now=_now())
+        return {"memory_id": args.mid, "status": catalog.get(args.mid).status}
+
     release = Release(root)
     if cmd == "learn":
         return _learn(release)
     if cmd == "daemon":
         return _daemon(release, learner, args.interval, identity)
     if cmd == "sessions":
-        return [asdict(s) for s in release.store.sessions()]
+        return [asdict(s) for s in release.store.visible(now=_now())]
     if cmd == "events":
-        if not release.store.related(args.session):
-            raise ValueError("unknown session")
-        return [asdict(event) for event in release.store.events(args.session)]
+        return [asdict(event) for event in release.store.visible(session=args.session, now=_now())]
     now = _now()
     if cmd == "delete":
         release.delete(args.session, now=now)
@@ -236,8 +249,6 @@ def _dispatch(args):
         return release.review(args.validation).as_dict()
     if cmd == "memories":
         return [asdict(e) for e in catalog.entries()]
-    if cmd == "stats":
-        return catalog.stats(args.mid, now=now)
     if cmd == "feedback":
         return {"changed": catalog.feedback(args.mid, args.run, args.vote == "up", now=now)}
     if cmd == "preview":
@@ -245,13 +256,7 @@ def _dispatch(args):
         return asdict(entry) if entry else None
     if cmd == "rollback":
         return {"memory_id": release.rollback(args.mid, approved=args.approve, now=now)}
-    if cmd == "disable":
-        catalog.pause(args.mid, now=now)
-    elif cmd == "revoke":
-        catalog.revoke(args.mid, now=now)
-    else:
-        raise ValueError("unknown operation")
-    return {"memory_id": args.mid, "status": catalog.get(args.mid).status}
+    raise ValueError("unknown operation")
 
 
 def main(argv=None):

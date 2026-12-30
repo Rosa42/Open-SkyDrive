@@ -151,6 +151,7 @@ class Fence:
     slot: int
     wait: bool
     versions: tuple[str, ...]
+    journal_id: str
 
 
 @dataclass(frozen=True)
@@ -163,7 +164,7 @@ def guarded_prepare(req, frame, prepare, check=None, *, stopped=lambda: False):
     _require(type(req) is MemoryRequest)
     f = req.memory_fence
     profile = Profile(**f.profile)
-    effects = Effects(f.root / "effects.sqlite", create=False)
+    effects = Effects(f.root / "effects.sqlite", create=False, identity=f.journal_id)
     catalog = Catalog(f.root / "catalog.sqlite", create=False)
     _require(f.kind in ("edit", "invoke") and f.state in profile.states)
     edit = f.kind == "edit"
@@ -321,6 +322,7 @@ class _Run:
             slot,
             wait,
             d.used_versions,
+            self.effects.identity,
         )
         return MemoryRequest(**vars(req), memory_fence=fence)
 

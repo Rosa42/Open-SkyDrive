@@ -283,3 +283,29 @@ def test_daemon_control_is_cooperative_and_does_not_publish(root, run, monkeypat
     assert Miner(store).evidence(store.sessions()[0].session)
     assert run("worker", "status")["state"] == "stopped" and run("memories") == []
     run("worker", "resume", error=True)
+
+
+@pytest.mark.parametrize("lost", ["traces.sqlite", "reviews.sqlite"])
+def test_emergency_revoke_does_not_require_learner(root, run, candidate, lost):
+    mid = run("publish", candidate["pattern_id"], *_review(root, candidate), "--retain")["memory_id"]
+    (root / lost).unlink()
+    assert run("memories")[0]["mid"] == mid
+    assert run("disable", mid)["status"] == "sleeping"
+    assert run("revoke", mid, "--confirmed")["status"] == "revoked"
+    assert not (root / lost).exists()
+
+
+@pytest.mark.parametrize("expired", [False, True])
+def test_no_events_visible_after_retention_or_pending_erasure(root, run, candidate, monkeypatch, expired):
+    sid = candidate["sources"][0]
+    if expired:
+        monkeypatch.setattr(cli, "_now", lambda: START + RETENTION_MS)
+    else:
+
+        def lost(*args):
+            raise OSError
+
+        monkeypatch.setattr(TraceStore, "delete", lost)
+        run("delete", sid, "--confirmed", error=True)
+    run("events", sid, error=True)
+    assert not run("sessions")

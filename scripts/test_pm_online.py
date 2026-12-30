@@ -411,3 +411,22 @@ def test_recording_stop_failure_cannot_change_verified_business_effect(setup):
         result = run(planner, planner.plan(APP, 0), world, journal, approved=True, task=uid(), obj=uid(), record=True)
     assert result.status == "verified"
     assert "recording_gap" in {n["reason"] for n in planner.effects.recent()[0]["notes"]}
+
+
+def test_approved_plan_cannot_change_journals_while_waiting(setup, tmp_path):
+    from shutil import copyfile
+
+    world, c, planner, journal = setup
+    plan = planner.plan(APP, 0)
+    task, obj = uid(), uid()
+    planner.effects.begin(task, obj, APP.key, None, now=now())
+    planner.effects.reserve(task, "invoke", 0)
+    planner.effects.finish(task, "unknown", reason="unknown")
+    other = tmp_path / "other"
+    other.mkdir()
+    Release(other)
+    Planner(other)
+    copyfile(other / "effects.sqlite", tmp_path / "effects.sqlite")
+    with pytest.raises((ValueError, Refused)):
+        run(planner, plan, world, journal, approved=True, task=task, obj=obj)
+    assert not world.edits and not world.calls

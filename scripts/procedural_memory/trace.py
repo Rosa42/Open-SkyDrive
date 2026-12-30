@@ -264,6 +264,19 @@ class TraceStore:
         self._writers.discard(session)
         self._lost.discard(session)
 
+    def visible(self, *, now: int, session=None):
+        """Apply the same group deadline and withdrawal filter in a single snapshot."""
+        cutoff = _time(now) - RETENTION_MS
+        with self.transaction() as db:
+            query = """SELECT * FROM pm_session s WHERE s.status NOT IN ('withdrawn','expired')
+                 AND NOT EXISTS (SELECT 1 FROM pm_session g WHERE g.origin=s.origin AND g.started_at<=?)"""
+            if session is None:
+                return tuple(Session.read(r) for r in db.execute(query + " ORDER BY started_at,rowid", (cutoff,)))
+            if not db.execute(query + " AND session=?", (cutoff, assert_id(session))).fetchone():
+                raise ValueError("unavailable trace")
+            rows = db.execute("SELECT * FROM pm_event WHERE session=? ORDER BY seq", (session,))
+            return tuple(Event(*row) for row in rows)
+
     def sessions(self) -> tuple[Session, ...]:
         with self.transaction() as db:
             return tuple(Session.read(r) for r in db.execute("SELECT * FROM pm_session ORDER BY started_at,rowid"))
