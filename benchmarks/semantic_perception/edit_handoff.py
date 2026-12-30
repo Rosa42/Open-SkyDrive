@@ -72,12 +72,12 @@ class Handoff:
                 match = self._observe(state, packet, layout_fn())
                 if match:
                     if self.prev and self.prev[0] == match and 0 < stamp - self.prev[2] <= 1200:
-                        self.confirmed = match[0], self.prev[2], stamp
+                        self.confirmed = match, self.prev[2], stamp
                     self.prev = match, seq, stamp
         current = getattr(speech, "current", None)
         if current is None or current != sentence or not self.confirmed or current.onset_ms is None:
             return False
-        message, start, finish = self.confirmed
+        (message, _, _), start, finish = self.confirmed
         return bool(
             self.since < current.onset_ms <= start < finish <= current.end_ms
             and 0 <= state["ms"] - current.end_ms <= 1200

@@ -11,13 +11,14 @@ from freefall.perception.controls import analyze_controls
 from freefall.perception.workarea import analyze_workarea
 
 if __package__:
-    from . import edit_intent, placement, stepper
+    from . import edit_intent, edit_return, placement, stepper
     from .drag_result import DragProof
     from .edit_handoff import Handoff
     from .edit_successor import Successor
     from .text_drag import TextDragProof
 else:
     import edit_intent
+    import edit_return
     import placement
     import stepper
     from drag_result import DragProof
@@ -54,6 +55,8 @@ def extract(text):
         ):
             finish = match[1].strip()
     plan = dict(confirm=commits[0], finish=finish)
+    if toggle := edit_return.permission(clauses):
+        plan["toggle"] = toggle
     adjust = stepper.extract(text)
     if adjust:
         plan["stepper"] = adjust
@@ -106,11 +109,11 @@ def _projected_duplicate(obj, groups, now):
 
 def edit_view(state):
     """Retire superseded OCR-only rectangles, leaving the source and all tracks intact."""
-    groups = {}
+    groups, tracked = {}, {}
     for obj in state["objects"]:
         proof = obj.get("evidence") or {}
         if (
-            obj.get("status") != "observed"
+            obj.get("status") not in ("observed", "tracked")
             or not obj.get("text")
             or not placement._box(obj.get("box"))
             or set(proof) != {"text"}
@@ -123,12 +126,16 @@ def edit_view(state):
             continue
         if not obj.get("since", 0) <= seq <= state["seq"] or not 0 <= ms <= state["ms"]:
             continue
-        groups.setdefault(obj["text"].strip().casefold(), []).append((seq, ms, obj))
+        target = tracked if obj["status"] == "tracked" else groups
+        target.setdefault(obj["text"].strip().casefold(), []).append((seq, ms, obj))
     superseded = set()
-    for readings in groups.values():
+    for name, readings in groups.items():
+        # An independent track with a newer direct reading can supersede
+        # stale OCR-only text. It can never delete another tracked object.
+        later_readings = [*readings, *tracked.get(name, ())]
         for seq, ms, obj in readings:
             a = obj["box"]
-            for later, stamp, new in readings:
+            for later, stamp, new in later_readings:
                 if later <= seq or not ms < stamp or state["ms"] - stamp > placement._PANEL_TTL_MS:
                     continue
                 b = new["box"]
@@ -272,7 +279,10 @@ def _sent_key(proposal):
     return (*key, proposal["stepper"]["current"]) if proposal["action"] == "adjust" else key
 
 
-def decide(decider, proposal):
+def decide(decider, proposal, panel=None):
+    check = proposal.get("language_check")
+    if check and not (panel.supports(proposal) if panel else edit_return.supported(check)):
+        return dict(review=True, reason="unresolved_speech")
     menu = {
         "click": "Click "
         + proposal["label"]
@@ -288,6 +298,8 @@ def decide(decider, proposal):
     if proposal["action"] == "adjust":
         menu["click"] = "Use " + proposal["label"] + " once to move toward the requested value and recheck the reading"
     evidence = "Request: " + proposal["request"] + "\n" + proposal["reason"] + "\nCurrent control: " + proposal["label"]
+    if check:
+        evidence += "\nIndependent spoken reading: " + check["transcript"]
     answer = decider.choose(evidence, menu)
     return dict(
         menu=menu,
@@ -313,6 +325,7 @@ class Edits:
         self.source = None
         self.handbacks = set()
         self.handoff = None
+        self.returned = None
         self.pending = None
         self.confirmed = False
         self.successor = self.commit_preview = None
@@ -339,6 +352,7 @@ class Edits:
             self.wait_reason = reason
 
     def _invalidate(self):
+        self.returned = None
         self.pending = None
         self.drag_proof = self.preview = None
         self.confirmed = False
@@ -379,9 +393,11 @@ class Edits:
             )
         ):
             self.handbacks = visible
-            self.handoff = None
             self.paused = False
             self._invalidate()
+            if self.plan.get("toggle") and not released and command != "return":
+                self.returned = edit_return.ReturnedPanel.open(self.handoff, state, speech, sentence)
+            self.handoff = None
             if sentence:
                 self.done.add(sentence.id)
             return True
@@ -408,6 +424,8 @@ class Edits:
         old, new = sent["binding"], proposal["binding"]
         if old["kind"] != new["kind"]:
             return False
+        if old["kind"] == "toggle":
+            return proposal.get("icon") is not None and sent.get("icon") is not None
         if old["kind"] == "placement":
             if old.get("caption") or new.get("caption"):
                 return bool(
@@ -542,7 +560,28 @@ class Edits:
         if not 0 <= state["ms"] - sentence.end_ms <= 25000:
             return self._wait(state, "expired_request")
         proposal = terminal
-        if not terminal:
+        if self.returned and self.returned.sentence != sentence:
+            self.returned = None
+        if not terminal and self.returned:
+            if self.returned.blocked:
+                return self._wait(state, "await_new_panel_evidence")
+            state = edit_view(state)
+            layout = analyze_controls(image, state["objects"])
+            commit = _unique(layout["controls"], self.plan["confirm"])
+            proposal = self.returned.observe(
+                image, state, speech, layout, self.readings, commit, self.pending
+            )
+            used = self.readings
+            if not proposal and edit_intent.same_readings(prior, self.readings):
+                # A delivered packet is published on the next visual tick.
+                # Use the old evidence only if the new readings are identical.
+                proposal = self.returned.observe(image, state, speech, layout, prior, commit, self.pending)
+                used = prior
+            if not proposal:
+                return self._wait(state, "await_new_panel_evidence")
+            if blank and (proposal["action"] != "confirm" or used[2] <= self.blank[1] or used[3] <= self.blank[2]):
+                return self._wait(state, "await_fresh_readback")
+        elif not terminal:
             if sentence.id in self.done:
                 return self._wait(state, "await_next_request")
             if layout is None:
@@ -580,7 +619,10 @@ class Edits:
             return self._wait(state, "unresolved_target_or_state")
         if not self._readback(proposal, image, state):
             return self._wait(state, "await_readback")
-        if not terminal and blank and not self._after_blank(proposal, layout, state, sentence, self.readings):
+        if (
+            not terminal and not self.returned and blank
+            and not self._after_blank(proposal, layout, state, sentence, self.readings)
+        ):
             # annotate() runs after feed(). Its packet first appears in the
             # next state. Never bridge a partial or conflicting new reading.
             if not (
@@ -608,7 +650,7 @@ class Edits:
             self.log(
                 event="edit_evidence",
                 seq=state["seq"],
-                proposal=proposal,
+                proposal={k: v for k, v in proposal.items() if k != "icon"},
                 controls=[(o["id"], o["text"], o["selected"]) for o in layout["controls"]],
                 text=[o["text"] for o in layout["paragraphs"]],
             )
@@ -635,6 +677,7 @@ class Edits:
             self.pending = proposal
             self.drag_proof = self.preview if proposal["action"] == "place" else None
         if proposal["action"] == "confirm":
+            self.returned = None
             self.pending = None
             self.drag_proof = None
             preview = self.commit_preview

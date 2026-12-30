@@ -50,6 +50,17 @@ def test_edit_view_removes_only_old_ocr_duplicates_of_current_readings():
         assert steps.edit_view(current)["objects"] == [new, other]
     ancient = dict(frame, ms=9200)
     assert steps.edit_view(ancient)["objects"] == frame["objects"]
+    fresh_track = row(12, seq=15, status="tracked")
+    observed = [frame["objects"][0], fresh_track]
+    assert steps.edit_view(dict(frame, objects=observed))["objects"] == [fresh_track]
+    for old in (
+        row(2, status="tracked"),
+        row(2, seq=15),
+        row(2, x=76),
+        row(2, text="3/8"),
+    ):
+        pair = [old, fresh_track]
+        assert steps.edit_view(dict(frame, objects=pair))["objects"] == pair
 
 
 @pytest.mark.parametrize("fault", ["none", "stale", "multiple", "displaced", "extra", "different", "other_box"])

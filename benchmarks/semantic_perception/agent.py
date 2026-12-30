@@ -745,7 +745,12 @@ class Controller:
             )
             key = (*key[:5], scope, candidate["target"])
         if key not in self.edit_choices:
-            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, candidate), key
+            args = ()
+            if candidate.get("language_check"):
+                if not self.edits.returned:
+                    return None
+                args = (self.edits.returned,)
+            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, candidate, *args), key
             return None
         if not offer:
             return None
