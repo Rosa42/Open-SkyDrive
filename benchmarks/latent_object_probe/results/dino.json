@@ -1,0 +1,142 @@
+{
+  "arm": "dino",
+  "seed": null,
+  "weights": {
+    "backbone": 1193,
+    "bridge": 98,
+    "matched": 1291
+  },
+  "graph_hashes": {
+    "desktop-text-native34.onnx": "093a258ff4a50a127f0a5410a7913c6b567c26efe3e005f093ac4ee0aa87062a",
+    "desktop-text-native34.weights": "c3e02958c57a461b83938b13fdd97bb3586f68e634b25134c571d327e9b91a69",
+    "desktop-vision-native34-960x672.onnx": "25a07b5f8677e5c1e25b664ec17107bb8a2eaee965ec04e386ca73f90bd5495a",
+    "native-embedding.bin": "2fe1b446c5d947b1783f74a76d278177554d551f43c3ccb509c76450efd7a7d1",
+    "tokenizer.json.xz": "69d3f57f064ada637e7269fbd8cbe6ec6dca93f61bf4c2ed95770dddb571d355",
+    "embed.py": "72a3912591844e7866b7ed1d599a7ada87796f49d75465044ca7176b4222b2ce"
+  },
+  "control_sha": "dfce54a839b491f395c516350ebb4a78f947e9170a6beac0f2bc5638e0f09d61",
+  "versions": [
+    "3.13.13",
+    "2.6.0",
+    "5.1.0",
+    "1.24.0",
+    "1.24.4"
+  ],
+  "size": [
+    960,
+    672
+  ],
+  "threads": 5,
+  "provider": [
+    "CPUExecutionProvider"
+  ],
+  "init_ms": 1284.8613,
+  "rows": {
+    "R-0": {
+      "vision_ms": 1515.5762,
+      "end_ms": 1551.2059,
+      "sha256": "39f4e5094ce5b444d1463147f9fd85bcbd31b4de6ce389a8a441701472760005",
+      "peak_mib": 358.2
+    },
+    "R-523": {
+      "vision_ms": 1501.2088,
+      "end_ms": 1527.8338,
+      "sha256": "48a3241b1b3d806154abe2d14166c86de2974be7598e9ef96aee3cd12644f9ca",
+      "peak_mib": 418.3
+    },
+    "A2-385": {
+      "vision_ms": 1612.6246,
+      "end_ms": 1645.3564,
+      "sha256": "26c219318a5d8b0685eded7e7170f6a2c9f75ad2f55a78b109e0e2b3e0846058",
+      "peak_mib": 418.3
+    },
+    "A1-235": {
+      "vision_ms": 1499.0337,
+      "end_ms": 1534.9129,
+      "sha256": "5f243221a829af56539762068d8c8b489f026b5bff91c50bff7ad8c77aba746f",
+      "peak_mib": 418.3
+    },
+    "E3-180": {
+      "vision_ms": 1618.1533,
+      "end_ms": 1644.4231,
+      "sha256": "d4c19560d6050e2cc84ca9a51ce1824e8a7a147752b63cd47e6d3893ec74525d",
+      "peak_mib": 418.3
+    },
+    "B3-308": {
+      "vision_ms": 1760.4638,
+      "end_ms": 1807.4634,
+      "sha256": "e041dd63f2dac8293de803aa7d36e0f6d2ae344463ba3591d3e9369c4c8f6029",
+      "peak_mib": 418.3
+    },
+    "A1-0": {
+      "vision_ms": 2005.7372,
+      "end_ms": 2040.7583,
+      "sha256": "5ee2c1e881a1bfa990488d58971d5e25a86744b4c240df7216a5994591612039",
+      "peak_mib": 418.3
+    },
+    "R-477": {
+      "vision_ms": 1929.4256,
+      "end_ms": 1960.9315,
+      "sha256": "d9d2658b0cfd9291de7824ecc52a7350a44fa7f1185650964092071642891be7",
+      "peak_mib": 418.3
+    },
+    "A1-350": {
+      "vision_ms": 1607.823,
+      "end_ms": 1638.9977,
+      "sha256": "ef8a50f652ba36c403359fcbf2bd7663b865410ea52230124a04e053825917af",
+      "peak_mib": 418.3
+    },
+    "E3-252": {
+      "vision_ms": 1662.1492,
+      "end_ms": 1692.8943,
+      "sha256": "5b0d884b2746bd933488f3a2b421f48ba3cbaae52e002f660153718f1e8ba160",
+      "peak_mib": 418.3
+    },
+    "A2-605": {
+      "vision_ms": 1648.7238,
+      "end_ms": 1679.8282,
+      "sha256": "28a9f7b38a55e67ee2c3be215aaf4ba1559431094484274e229becb57e8aca34",
+      "peak_mib": 418.3
+    },
+    "B3-345": {
+      "vision_ms": 1676.4397,
+      "end_ms": 1704.3803,
+      "sha256": "c8fcec66eefa7bb4e679de87c1275a2b666180bb8702f70b9b5fcd463c9e32e6",
+      "peak_mib": 418.3
+    },
+    "B1-6": {
+      "vision_ms": 1867.4091,
+      "end_ms": 1895.1118,
+      "sha256": "75be2300e716ae4186449c8b357ce6d6efb0891ed6f4640eccc42a4e731f3c0c",
+      "peak_mib": 418.3
+    },
+    "R-0x": {
+      "vision_ms": 1663.5352,
+      "end_ms": 1690.1615,
+      "sha256": "a553c682ef7f786f1aa5fdf46d610b5a9925eb9d17e05d68a85b424a7c0dd90d",
+      "peak_mib": 418.3
+    },
+    "blank": {
+      "vision_ms": 1803.7337,
+      "end_ms": 1847.0391,
+      "sha256": "449989e46d772b7b03ba580fad2131a26c25475cb4e05a797d53cc5e87df794a",
+      "peak_mib": 418.3
+    },
+    "shift": {
+      "vision_ms": 1658.3503,
+      "end_ms": 1688.0473,
+      "sha256": "7870bdc00e189320ea7df2907ee27698112b6a65f3d74a57ca065a6058047379",
+      "peak_mib": 418.5
+    }
+  },
+  "shapes": {
+    "DINO": [
+      42,
+      60,
+      384
+    ],
+    "xy": [
+      4
+    ]
+  }
+}

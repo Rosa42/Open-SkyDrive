@@ -1,0 +1,265 @@
+{
+  "run_id": "ad916437a2074f0ea168a7857f998925",
+  "trace_sha256": "2f508b74a0bc4bc258b19ba836894bd651fc1568ca5068bfc23bce35882a6164",
+  "windows": [
+    {
+      "dispatch": 67.758,
+      "receipt_low": 322.598,
+      "receipt_high": 351.449,
+      "next": 403.35,
+      "gap": true
+    },
+    {
+      "dispatch": 110.808,
+      "receipt_low": 388.107,
+      "receipt_high": 416.958,
+      "next": 469.22,
+      "gap": true
+    },
+    {
+      "dispatch": 120.721,
+      "receipt_low": 381.627,
+      "receipt_high": 410.478,
+      "next": 463.867,
+      "gap": true
+    },
+    {
+      "dispatch": 129.303,
+      "receipt_low": 371.758,
+      "receipt_high": 400.609,
+      "next": 451.474,
+      "gap": true
+    },
+    {
+      "dispatch": 95.616,
+      "receipt_low": 314.168,
+      "receipt_high": 343.019,
+      "next": 389.738,
+      "gap": true
+    },
+    {
+      "dispatch": 118.562,
+      "receipt_low": 254.997,
+      "receipt_high": 283.848,
+      "next": 327.021,
+      "gap": true
+    },
+    {
+      "dispatch": 62.671,
+      "receipt_low": 168.15,
+      "receipt_high": 197.0,
+      "next": 235.525,
+      "gap": false
+    },
+    {
+      "dispatch": 55.84,
+      "receipt_low": 189.99,
+      "receipt_high": 218.841,
+      "next": 259.997,
+      "gap": true
+    },
+    {
+      "dispatch": 97.084,
+      "receipt_low": 263.956,
+      "receipt_high": 292.807,
+      "next": 339.199,
+      "gap": true
+    },
+    {
+      "dispatch": 118.988,
+      "receipt_low": 274.248,
+      "receipt_high": 303.098,
+      "next": 350.227,
+      "gap": true
+    },
+    {
+      "dispatch": 75.727,
+      "receipt_low": 184.527,
+      "receipt_high": 213.377,
+      "next": 249.486,
+      "gap": false
+    },
+    {
+      "dispatch": 114.231,
+      "receipt_low": 479.389,
+      "receipt_high": 508.24,
+      "next": 567.326,
+      "gap": true
+    },
+    {
+      "dispatch": 118.957,
+      "receipt_low": 455.01,
+      "receipt_high": 483.861,
+      "next": 550.947,
+      "gap": true
+    },
+    {
+      "dispatch": 124.157,
+      "receipt_low": 407.27,
+      "receipt_high": 436.121,
+      "next": 489.941,
+      "gap": true
+    },
+    {
+      "dispatch": 122.691,
+      "receipt_low": 375.845,
+      "receipt_high": 404.696,
+      "next": 476.452,
+      "gap": true
+    },
+    {
+      "dispatch": 135.105,
+      "receipt_low": 363.983,
+      "receipt_high": 392.834,
+      "next": 450.731,
+      "gap": true
+    },
+    {
+      "dispatch": 119.144,
+      "receipt_low": 350.863,
+      "receipt_high": 379.714,
+      "next": 434.063,
+      "gap": true
+    },
+    {
+      "dispatch": 87.398,
+      "receipt_low": 323.989,
+      "receipt_high": 352.84,
+      "next": 400.92,
+      "gap": true
+    },
+    {
+      "dispatch": 97.697,
+      "receipt_low": 221.543,
+      "receipt_high": 250.394,
+      "next": 285.84,
+      "gap": true
+    },
+    {
+      "dispatch": 120.08,
+      "receipt_low": 414.0,
+      "receipt_high": 442.851,
+      "next": 491.816,
+      "gap": true
+    },
+    {
+      "dispatch": 100.687,
+      "receipt_low": 318.847,
+      "receipt_high": 347.698,
+      "next": 388.631,
+      "gap": true
+    },
+    {
+      "dispatch": 122.735,
+      "receipt_low": 368.706,
+      "receipt_high": 397.557,
+      "next": 446.613,
+      "gap": true
+    },
+    {
+      "dispatch": 126.683,
+      "receipt_low": 423.593,
+      "receipt_high": 452.444,
+      "next": 508.172,
+      "gap": true
+    },
+    {
+      "dispatch": 131.422,
+      "receipt_low": 320.175,
+      "receipt_high": 349.025,
+      "next": 400.001,
+      "gap": true
+    },
+    {
+      "dispatch": 117.812,
+      "receipt_low": 299.032,
+      "receipt_high": 327.883,
+      "next": 388.202,
+      "gap": true
+    },
+    {
+      "dispatch": 95.692,
+      "receipt_low": 224.652,
+      "receipt_high": 253.503,
+      "next": 298.634,
+      "gap": true
+    },
+    {
+      "dispatch": 128.922,
+      "receipt_low": 328.083,
+      "receipt_high": 356.933,
+      "next": 407.912,
+      "gap": true
+    },
+    {
+      "dispatch": 142.191,
+      "receipt_low": 401.63,
+      "receipt_high": 430.481,
+      "next": 483.151,
+      "gap": true
+    },
+    {
+      "dispatch": 127.849,
+      "receipt_low": 438.711,
+      "receipt_high": 467.562,
+      "next": 528.405,
+      "gap": true
+    },
+    {
+      "dispatch": 135.031,
+      "receipt_low": 459.321,
+      "receipt_high": 488.171,
+      "next": 554.731,
+      "gap": true
+    },
+    {
+      "dispatch": 99.547,
+      "receipt_low": 314.145,
+      "receipt_high": 342.996,
+      "next": 390.565,
+      "gap": true
+    },
+    {
+      "dispatch": 145.663,
+      "receipt_low": 404.153,
+      "receipt_high": 433.004,
+      "next": 493.406,
+      "gap": true
+    },
+    {
+      "dispatch": 127.57,
+      "receipt_low": 369.805,
+      "receipt_high": 398.656,
+      "next": 458.864,
+      "gap": true
+    },
+    {
+      "dispatch": 138.697,
+      "receipt_low": 359.958,
+      "receipt_high": 388.809,
+      "next": 445.793,
+      "gap": true
+    },
+    {
+      "dispatch": 133.417,
+      "receipt_low": 371.324,
+      "receipt_high": 400.175,
+      "next": 455.47,
+      "gap": true
+    },
+    {
+      "dispatch": 140.337,
+      "receipt_low": 357.617,
+      "receipt_high": 386.468,
+      "next": 436.861,
+      "gap": true
+    },
+    {
+      "dispatch": 149.067,
+      "receipt_low": 373.531,
+      "receipt_high": 402.382,
+      "next": 451.617,
+      "gap": true
+    }
+  ]
+}

@@ -1,0 +1,984 @@
+{
+  "ort": "1.24.4",
+  "mode": "native",
+  "ep": "CUDAExecutionProvider",
+  "before": [
+    1,
+    3705.2
+  ],
+  "samples": [
+    {
+      "ms": 363.4787,
+      "model_ms": {
+        "vision": 229.1946,
+        "lm": 62.7656,
+        "total": 318.8821
+      },
+      "gpu": [
+        28,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 250.0,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "photo",
+        "bank",
+        "penguin",
+        "mountain",
+        "arrow",
+        "button",
+        "bank",
+        "penguin",
+        "button",
+        "arrow",
+        "fish",
+        "mountain",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "button",
+        "penguin",
+        "button",
+        "mountain",
+        "fish",
+        "button",
+        "cup",
+        "penguin",
+        "arrow",
+        "fish",
+        "fish",
+        "moon",
+        "button",
+        "bank",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 290.3272,
+      "model_ms": {
+        "vision": 191.1567,
+        "lm": 52.6252,
+        "total": 265.3264
+      },
+      "gpu": [
+        33,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 203.125,
+      "count": 32,
+      "predictions": [
+        "card",
+        "banner",
+        "card",
+        "button",
+        "moon",
+        "lighthouse",
+        "button",
+        "card",
+        "card",
+        "photo",
+        "button",
+        "photo",
+        "photo",
+        "building",
+        "moon",
+        "button",
+        "banner",
+        "button",
+        "card",
+        "card",
+        "bank",
+        "card",
+        "card",
+        "photo",
+        "cup",
+        "button",
+        "card",
+        "moon",
+        "moon",
+        "banner",
+        "arrow",
+        "banner"
+      ]
+    },
+    {
+      "ms": 298.401,
+      "model_ms": {
+        "vision": 193.8629,
+        "lm": 51.0009,
+        "total": 266.8048
+      },
+      "gpu": [
+        98,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 234.375,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "fish",
+        "bank",
+        "fish",
+        "mountain",
+        "photo",
+        "bank",
+        "arrow",
+        "penguin",
+        "bank",
+        "penguin",
+        "fish",
+        "mountain",
+        "bank",
+        "arrow",
+        "button",
+        "mountain",
+        "cup",
+        "fish",
+        "fish",
+        "cup",
+        "moon",
+        "penguin",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "penguin",
+        "button",
+        "fish",
+        "button",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 295.6098,
+      "model_ms": {
+        "vision": 195.3128,
+        "lm": 54.1024,
+        "total": 270.7462
+      },
+      "gpu": [
+        100,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 218.75,
+      "count": 32,
+      "predictions": [
+        "moon",
+        "button",
+        "button",
+        "card",
+        "moon",
+        "arrow",
+        "card",
+        "lighthouse",
+        "button",
+        "moon",
+        "moon",
+        "button",
+        "card",
+        "button",
+        "moon",
+        "card",
+        "bank",
+        "button",
+        "button",
+        "arrow",
+        "lighthouse",
+        "card",
+        "button",
+        "photo",
+        "cup",
+        "card",
+        "moon",
+        "building",
+        "moon",
+        "banner",
+        "arrow",
+        "card"
+      ]
+    },
+    {
+      "ms": 318.7821,
+      "model_ms": {
+        "vision": 197.2431,
+        "lm": 60.1167,
+        "total": 281.5573
+      },
+      "gpu": [
+        91,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 265.625,
+      "count": 32,
+      "predictions": [
+        "mountain",
+        "fish",
+        "bank",
+        "bank",
+        "mountain",
+        "arrow",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "fish",
+        "cup",
+        "bank",
+        "bank",
+        "fish",
+        "penguin",
+        "fish",
+        "mountain",
+        "mountain",
+        "penguin",
+        "mountain",
+        "bank",
+        "mountain",
+        "penguin",
+        "button"
+      ]
+    },
+    {
+      "ms": 308.1358,
+      "model_ms": {
+        "vision": 192.834,
+        "lm": 57.728,
+        "total": 272.8792
+      },
+      "gpu": [
+        33,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 234.375,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "photo",
+        "bank",
+        "penguin",
+        "mountain",
+        "arrow",
+        "button",
+        "bank",
+        "penguin",
+        "button",
+        "arrow",
+        "fish",
+        "mountain",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "button",
+        "penguin",
+        "button",
+        "mountain",
+        "fish",
+        "button",
+        "cup",
+        "penguin",
+        "arrow",
+        "fish",
+        "fish",
+        "moon",
+        "button",
+        "bank",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 296.0121,
+      "model_ms": {
+        "vision": 192.4719,
+        "lm": 50.6294,
+        "total": 268.5399
+      },
+      "gpu": [
+        44,
+        6139.3
+      ],
+      "rss": 1107.7,
+      "cpu_ms": 203.125,
+      "count": 32,
+      "predictions": [
+        "card",
+        "banner",
+        "card",
+        "button",
+        "moon",
+        "lighthouse",
+        "button",
+        "card",
+        "card",
+        "photo",
+        "button",
+        "photo",
+        "photo",
+        "building",
+        "moon",
+        "button",
+        "banner",
+        "button",
+        "card",
+        "card",
+        "bank",
+        "card",
+        "card",
+        "photo",
+        "cup",
+        "button",
+        "card",
+        "moon",
+        "moon",
+        "banner",
+        "arrow",
+        "banner"
+      ]
+    },
+    {
+      "ms": 303.7784,
+      "model_ms": {
+        "vision": 197.3626,
+        "lm": 46.8632,
+        "total": 267.1325
+      },
+      "gpu": [
+        100,
+        6139.3
+      ],
+      "rss": 1107.6,
+      "cpu_ms": 250.0,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "fish",
+        "bank",
+        "fish",
+        "mountain",
+        "photo",
+        "bank",
+        "arrow",
+        "penguin",
+        "bank",
+        "penguin",
+        "fish",
+        "mountain",
+        "bank",
+        "arrow",
+        "button",
+        "mountain",
+        "cup",
+        "fish",
+        "fish",
+        "cup",
+        "moon",
+        "penguin",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "penguin",
+        "button",
+        "fish",
+        "button",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 282.851,
+      "model_ms": {
+        "vision": 193.7755,
+        "lm": 43.5273,
+        "total": 257.3891
+      },
+      "gpu": [
+        79,
+        6139.3
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 218.75,
+      "count": 32,
+      "predictions": [
+        "moon",
+        "button",
+        "button",
+        "card",
+        "moon",
+        "arrow",
+        "card",
+        "lighthouse",
+        "button",
+        "moon",
+        "moon",
+        "button",
+        "card",
+        "button",
+        "moon",
+        "card",
+        "bank",
+        "button",
+        "button",
+        "arrow",
+        "lighthouse",
+        "card",
+        "button",
+        "photo",
+        "cup",
+        "card",
+        "moon",
+        "building",
+        "moon",
+        "banner",
+        "arrow",
+        "card"
+      ]
+    },
+    {
+      "ms": 286.1972,
+      "model_ms": {
+        "vision": 192.679,
+        "lm": 44.0929,
+        "total": 258.0755
+      },
+      "gpu": [
+        92,
+        6139.3
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 203.125,
+      "count": 32,
+      "predictions": [
+        "mountain",
+        "fish",
+        "bank",
+        "bank",
+        "mountain",
+        "arrow",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "fish",
+        "cup",
+        "bank",
+        "bank",
+        "fish",
+        "penguin",
+        "fish",
+        "mountain",
+        "mountain",
+        "penguin",
+        "mountain",
+        "bank",
+        "mountain",
+        "penguin",
+        "button"
+      ]
+    },
+    {
+      "ms": 295.9148,
+      "model_ms": {
+        "vision": 197.1471,
+        "lm": 50.4731,
+        "total": 267.0826
+      },
+      "gpu": [
+        36,
+        6139.3
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 218.75,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "photo",
+        "bank",
+        "penguin",
+        "mountain",
+        "arrow",
+        "button",
+        "bank",
+        "penguin",
+        "button",
+        "arrow",
+        "fish",
+        "mountain",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "button",
+        "penguin",
+        "button",
+        "mountain",
+        "fish",
+        "button",
+        "cup",
+        "penguin",
+        "arrow",
+        "fish",
+        "fish",
+        "moon",
+        "button",
+        "bank",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 293.029,
+      "model_ms": {
+        "vision": 197.4785,
+        "lm": 51.8719,
+        "total": 269.1809
+      },
+      "gpu": [
+        45,
+        6139.3
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 234.375,
+      "count": 32,
+      "predictions": [
+        "card",
+        "banner",
+        "card",
+        "button",
+        "moon",
+        "lighthouse",
+        "button",
+        "card",
+        "card",
+        "photo",
+        "button",
+        "photo",
+        "photo",
+        "building",
+        "moon",
+        "button",
+        "banner",
+        "button",
+        "card",
+        "card",
+        "bank",
+        "card",
+        "card",
+        "photo",
+        "cup",
+        "button",
+        "card",
+        "moon",
+        "moon",
+        "banner",
+        "arrow",
+        "banner"
+      ]
+    },
+    {
+      "ms": 304.8374,
+      "model_ms": {
+        "vision": 195.712,
+        "lm": 47.5774,
+        "total": 268.2126
+      },
+      "gpu": [
+        94,
+        6130.6
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 250.0,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "fish",
+        "bank",
+        "fish",
+        "mountain",
+        "photo",
+        "bank",
+        "arrow",
+        "penguin",
+        "bank",
+        "penguin",
+        "fish",
+        "mountain",
+        "bank",
+        "arrow",
+        "button",
+        "mountain",
+        "cup",
+        "fish",
+        "fish",
+        "cup",
+        "moon",
+        "penguin",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "penguin",
+        "button",
+        "fish",
+        "button",
+        "penguin"
+      ]
+    },
+    {
+      "ms": 285.6191,
+      "model_ms": {
+        "vision": 194.794,
+        "lm": 48.5271,
+        "total": 263.5605
+      },
+      "gpu": [
+        100,
+        6130.6
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 218.75,
+      "count": 32,
+      "predictions": [
+        "moon",
+        "button",
+        "button",
+        "card",
+        "moon",
+        "arrow",
+        "card",
+        "lighthouse",
+        "button",
+        "moon",
+        "moon",
+        "button",
+        "card",
+        "button",
+        "moon",
+        "card",
+        "bank",
+        "button",
+        "button",
+        "arrow",
+        "lighthouse",
+        "card",
+        "button",
+        "photo",
+        "cup",
+        "card",
+        "moon",
+        "building",
+        "moon",
+        "banner",
+        "arrow",
+        "card"
+      ]
+    },
+    {
+      "ms": 295.1154,
+      "model_ms": {
+        "vision": 195.5019,
+        "lm": 45.2348,
+        "total": 262.9142
+      },
+      "gpu": [
+        100,
+        6130.6
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 250.0,
+      "count": 32,
+      "predictions": [
+        "mountain",
+        "fish",
+        "bank",
+        "bank",
+        "mountain",
+        "arrow",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "bank",
+        "button",
+        "bank",
+        "fish",
+        "cup",
+        "bank",
+        "bank",
+        "fish",
+        "penguin",
+        "fish",
+        "mountain",
+        "mountain",
+        "penguin",
+        "mountain",
+        "bank",
+        "mountain",
+        "penguin",
+        "button"
+      ]
+    },
+    {
+      "ms": 292.5924,
+      "model_ms": {
+        "vision": 193.7334,
+        "lm": 43.1059,
+        "total": 257.0032
+      },
+      "gpu": [
+        36,
+        6130.6
+      ],
+      "rss": 1108.8,
+      "cpu_ms": 218.75,
+      "count": 32,
+      "predictions": [
+        "bank",
+        "photo",
+        "bank",
+        "penguin",
+        "mountain",
+        "arrow",
+        "button",
+        "bank",
+        "penguin",
+        "button",
+        "arrow",
+        "fish",
+        "mountain",
+        "fish",
+        "fish",
+        "bank",
+        "penguin",
+        "button",
+        "penguin",
+        "button",
+        "mountain",
+        "fish",
+        "button",
+        "cup",
+        "penguin",
+        "arrow",
+        "fish",
+        "fish",
+        "moon",
+        "button",
+        "bank",
+        "penguin"
+      ]
+    }
+  ],
+  "load_ms": 7825.7697,
+  "verified": {
+    "backbone": 1193,
+    "bridge": 98,
+    "matched": 1291
+  },
+  "verify_ms": 844.1806,
+  "loaded": [
+    2,
+    4071.3
+  ],
+  "first_profiled_ms": {
+    "vision": 339.5507,
+    "lm": 201.4883,
+    "total": 565.3938
+  },
+  "first_gpu": [
+    21,
+    5115.3
+  ],
+  "vision": {
+    "counts": {
+      "CUDAExecutionProvider.Sub": 1,
+      "CUDAExecutionProvider.FusedMatMul": 2,
+      "CUDAExecutionProvider.Add": 242,
+      "CUDAExecutionProvider.Pow": 226,
+      "CUDAExecutionProvider.ReduceMean": 113,
+      "CUDAExecutionProvider.Mul": 450,
+      "CUDAExecutionProvider.MatMulNBits": 112,
+      "CUDAExecutionProvider.Reshape": 64,
+      "CUDAExecutionProvider.Transpose": 64,
+      "CUDAExecutionProvider.Split": 96,
+      "CUDAExecutionProvider.Neg": 64,
+      "CUDAExecutionProvider.Concat": 96,
+      "CUDAExecutionProvider.MatMul": 33,
+      "CUDAExecutionProvider.Softmax": 16,
+      "CUDAExecutionProvider.Tanh": 16,
+      "CUDAExecutionProvider.Where": 1
+    },
+    "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "language": {
+    "counts": {
+      "CUDAExecutionProvider.Mul": 827,
+      "CUDAExecutionProvider.MatMulNBits": 217,
+      "CUDAExecutionProvider.Shape": 123,
+      "CPUExecutionProvider.Gather": 291,
+      "CPUExecutionProvider.Unsqueeze": 338,
+      "CPUExecutionProvider.Concat": 145,
+      "CUDAExecutionProvider.Reshape": 145,
+      "CUDAExecutionProvider.Pow": 388,
+      "CUDAExecutionProvider.ReduceMean": 194,
+      "CUDAExecutionProvider.Add": 434,
+      "CUDAExecutionProvider.Gather": 24,
+      "CUDAExecutionProvider.Transpose": 96,
+      "CUDAExecutionProvider.Unsqueeze": 58,
+      "CPUExecutionProvider.Reshape": 48,
+      "CPUExecutionProvider.Equal": 48,
+      "CPUExecutionProvider.Where": 48,
+      "CUDAExecutionProvider.Expand": 49,
+      "CPUExecutionProvider.Mul": 48,
+      "CUDAExecutionProvider.Range": 1,
+      "CUDAExecutionProvider.Cast": 5,
+      "CUDAExecutionProvider.Concat": 50,
+      "CUDAExecutionProvider.Cos": 2,
+      "CPUExecutionProvider.Div": 48,
+      "CUDAExecutionProvider.Slice": 96,
+      "CUDAExecutionProvider.Neg": 48,
+      "CUDAExecutionProvider.Sin": 2,
+      "CUDAExecutionProvider.FusedMatMul": 24,
+      "CUDAExecutionProvider.Sub": 1,
+      "CUDAExecutionProvider.Abs": 1,
+      "CUDAExecutionProvider.LessOrEqual": 1,
+      "CUDAExecutionProvider.And": 1,
+      "CUDAExecutionProvider.Not": 2,
+      "CUDAExecutionProvider.Softmax": 24,
+      "CUDAExecutionProvider.MatMul": 25,
+      "CUDAExecutionProvider.Tanh": 48,
+      "CUDAExecutionProvider.ReduceSum": 2,
+      "CUDAExecutionProvider.Div": 2,
+      "CUDAExecutionProvider.ReduceL2": 1,
+      "CUDAExecutionProvider.Clip": 1
+    },
+    "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "comparison": {
+    "RGB": {
+      "cos_min": 0.9999997019767761,
+      "cos_mean": 1.0,
+      "max_abs": 0.0
+    },
+    "P": {
+      "cos_min": 0.9999997019767761,
+      "cos_mean": 1.0,
+      "max_abs": 0.0059986114501953125
+    },
+    "L1": {
+      "cos_min": 0.9999997615814209,
+      "cos_mean": 1.0,
+      "max_abs": 0.013828277587890625
+    },
+    "L2": {
+      "cos_min": 0.9999995231628418,
+      "cos_mean": 1.0,
+      "max_abs": 0.0313873291015625
+    },
+    "L4": {
+      "cos_min": 0.9999971389770508,
+      "cos_mean": 1.0,
+      "max_abs": 0.1860201358795166
+    },
+    "L8": {
+      "cos_min": 0.9999956488609314,
+      "cos_mean": 1.0,
+      "max_abs": 0.6419677734375
+    },
+    "L12": {
+      "cos_min": 0.9998091459274292,
+      "cos_mean": 0.9999995827674866,
+      "max_abs": 3.07965087890625
+    },
+    "L16": {
+      "cos_min": 0.992779552936554,
+      "cos_mean": 0.9999778866767883,
+      "max_abs": 51.99810791015625
+    },
+    "Pool": {
+      "cos_min": 0.9982229471206665,
+      "cos_mean": 0.9999873638153076,
+      "max_abs": 6.9429931640625
+    },
+    "Slots": {
+      "cos_min": 0.9982312321662903,
+      "cos_mean": 0.9999884366989136,
+      "max_abs": 0.008982375264167786
+    },
+    "LM": {
+      "cos_min": 0.9900823831558228,
+      "cos_mean": 0.9998178482055664,
+      "max_abs": 6.565700531005859
+    },
+    "Global": {
+      "cos_min": 0.9999988079071045,
+      "cos_mean": 0.9999988079071045,
+      "max_abs": 0.00022348202764987946
+    }
+  },
+  "peak_mib": 1438.40234375,
+  "cores": 0.7694443520642763,
+  "warm_ms": {
+    "n": 15,
+    "p50_p95_p99": [
+      295.6098,
+      311.3297,
+      317.2916
+    ]
+  },
+  "stages_ms": {
+    "vision": {
+      "n": 15,
+      "p50_p95_p99": [
+        194.794,
+        197.3974,
+        197.4623
+      ]
+    },
+    "lm": {
+      "n": 15,
+      "p50_p95_p99": [
+        50.4731,
+        58.4446,
+        59.7823
+      ]
+    },
+    "total": {
+      "n": 15,
+      "p50_p95_p99": [
+        267.0826,
+        275.4826,
+        280.3424
+      ]
+    }
+  }
+}

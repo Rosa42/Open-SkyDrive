@@ -50,6 +50,14 @@ class Frame:
 
 
 @dataclass(frozen=True)
+class Grounding:
+    """Extra evidence required by an approved adaptive desktop step."""
+
+    box: tuple[int, int, int, int]
+    child: int
+
+
+@dataclass(frozen=True)
 class Request:
     target: Window
     kind: str
@@ -58,6 +66,7 @@ class Request:
     label: str = field(default="", repr=False)
     action_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     runtime: tuple = ()
+    grounding: Grounding | None = None
 
 
 @dataclass(frozen=True)
@@ -93,7 +102,7 @@ def match_ocr(lines, label):
     return (int((l + r) / 2), int((t + b) / 2))
 
 
-def check_patch(frame, current, point):
+def check_patch(frame, current, point, *, bounds=None):
     if frame.target != current.target or frame.rect != current.rect or frame.desktop != current.desktop:
         raise Refused("窗口位置或大小已变化，请重选")
     x, y = point
@@ -103,6 +112,8 @@ def check_patch(frame, current, point):
     box = (max(0, x - 32), max(0, y - 24), min(w, x + 33), min(h, y + 25))
     if frame.image.crop(box).tobytes() != current.image.crop(box).tobytes():
         raise Refused("目标区域已变化，请在实时画面重新选点")
+    if bounds is not None and frame.image.crop(bounds).tobytes() != current.image.crop(bounds).tobytes():
+        raise Refused("已确认控件的画面已改变")
 
 
 class Journal:
@@ -201,7 +212,10 @@ def execute(req, journal, prepare, stopped):
         if verify is None:
             result = Result("sent", route, "已派发，请核对实际结果")
         elif verify():
-            result = Result("verified", route, "目标状态已读回")
+            # A grounded adaptive request still needs a separate reader. Keep
+            # the window reserved until Journal.confirm succeeds in that reader.
+            result = (Result("sent", route, "等候独立读回") if req.grounding
+                      else Result("verified", route, "目标状态已读回"))
         else:
             result = Result("unknown", route, "读回不一致，请核对，未重试")
     except Exception as e:

@@ -1,0 +1,103 @@
+{
+  "run": "24cfcf6e82744160af48f2de3b1a37a6",
+  "rows": [
+    {
+      "folder": "A1",
+      "digest": "95907bc2d8a6f0e33939ea9b3ca201e0562658b712d240c9287257b291068cd5",
+      "pairs": 298,
+      "changed": 274,
+      "has_box": 274,
+      "any_stable": 260,
+      "all_stable": 104,
+      "partial": 156,
+      "stable_boxes": 2517,
+      "prior_boxes": 3001,
+      "not_redetected_exactly": 396,
+      "different_box_set_despite_all": 87
+    },
+    {
+      "folder": "A2",
+      "digest": "f01968d48d81e06c54644e656ce0a3c11f956d8e0a9a94bd50235e3a9664bae7",
+      "pairs": 474,
+      "changed": 440,
+      "has_box": 436,
+      "any_stable": 54,
+      "all_stable": 0,
+      "partial": 54,
+      "stable_boxes": 57,
+      "prior_boxes": 1843,
+      "not_redetected_exactly": 4,
+      "different_box_set_despite_all": 0
+    },
+    {
+      "folder": "B1",
+      "digest": "d39f815aa9374bafa7b9f7c341108a310c91a6d1355f5aba93297cfe83d5cdc1",
+      "pairs": 406,
+      "changed": 140,
+      "has_box": 136,
+      "any_stable": 97,
+      "all_stable": 95,
+      "partial": 2,
+      "stable_boxes": 122,
+      "prior_boxes": 172,
+      "not_redetected_exactly": 79,
+      "different_box_set_despite_all": 60
+    },
+    {
+      "folder": "B3",
+      "digest": "e7819123b08565235e50ebd3fc1a3bf208618686f3c06eb9da9d874feb78aefe",
+      "pairs": 374,
+      "changed": 342,
+      "has_box": 338,
+      "any_stable": 334,
+      "all_stable": 29,
+      "partial": 305,
+      "stable_boxes": 2777,
+      "prior_boxes": 3537,
+      "not_redetected_exactly": 490,
+      "different_box_set_despite_all": 26
+    },
+    {
+      "folder": "C1",
+      "digest": "78f4d7bc06092541f79200439b0d84f58de5d891a9c0c611544fd6e0aa7d2508",
+      "pairs": 317,
+      "changed": 284,
+      "has_box": 280,
+      "any_stable": 176,
+      "all_stable": 109,
+      "partial": 67,
+      "stable_boxes": 900,
+      "prior_boxes": 1627,
+      "not_redetected_exactly": 99,
+      "different_box_set_despite_all": 10
+    },
+    {
+      "folder": "C2",
+      "digest": "19877432a28692d66eb06ff2813c2358b2c0193008970af09e75d461479c7977",
+      "pairs": 588,
+      "changed": 572,
+      "has_box": 570,
+      "any_stable": 568,
+      "all_stable": 378,
+      "partial": 190,
+      "stable_boxes": 8773,
+      "prior_boxes": 9106,
+      "not_redetected_exactly": 188,
+      "different_box_set_despite_all": 32
+    },
+    {
+      "folder": "E3",
+      "digest": "fac801a7d27b6f1d9b1d0c4a12ec5d8f2b8668438d9e19954d42d68d4a8c3904",
+      "pairs": 439,
+      "changed": 407,
+      "has_box": 403,
+      "any_stable": 399,
+      "all_stable": 0,
+      "partial": 399,
+      "stable_boxes": 1746,
+      "prior_boxes": 5303,
+      "not_redetected_exactly": 844,
+      "different_box_set_despite_all": 0
+    }
+  ]
+}

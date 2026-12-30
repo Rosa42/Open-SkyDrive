@@ -1,6 +1,6 @@
 """In-memory app with an explicit receipt channel and independent state readback."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from time import monotonic
 
 from .contracts import ActionReceipt, TOOLS
@@ -58,6 +58,23 @@ class FixtureAdapter:
     capabilities = CAPABILITIES
     deterministic = frozenset(DETERMINISTIC)
     outcomes = OUTCOMES
+    block_on_refusal = False
+
+    def accepts_goal(self, goal):
+        return True
+
+    def accepts_plan(self, names):
+        return True
+
+    def final_readback(self, goal):
+        """Optional terminal check on receipt. Simulated outcomes remain dynamic."""
+        return None
+
+    def model_observation(self, snapshot):
+        return asdict(snapshot)
+
+    def cancel(self):
+        """Signal an asynchronous worker, if any. May be called from any thread."""
 
     def __init__(self):
         self.snapshot = Observation()

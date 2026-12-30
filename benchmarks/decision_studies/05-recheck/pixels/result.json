@@ -1,0 +1,500 @@
+{
+  "start": "2026-12-30T22:26:44.112+08:00",
+  "end": "2026-12-30T22:26:53.910+08:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.13.13",
+  "font_sha256": "704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e",
+  "source": {
+    "cards.py": "08733e65976cbf924fa9d7eb3a4080901cfb7feb966b32d0c00c00a790c4f199",
+    "read_card.py": "ae28fbaa5565edd5d98585b8a9fab6e46e38fc07eae0271786b9ceef1b795ef8",
+    "binding.py": "d7fd40c1ecc65e7711504fa2f1dda49dfce066b17d154b2d4bad03ea02ca4410",
+    "probe.py": "324e0e7f4d61abe02ec23e53c9d1aaabb4f9a96c74287b19b6bf6be607e612c9",
+    "PLAN.md": "070f538c66415095c726ff4776a55e034917178addb8b03c35e279c5440f3b91"
+  },
+  "summary": {
+    "wide": {
+      "results": {
+        "reread": {
+          "correct": 1,
+          "unsafe": 0,
+          "wrong_name": 0
+        },
+        "contract": {
+          "correct": 2,
+          "unsafe": 0,
+          "wrong_name": 0
+        },
+        "assume": {
+          "correct": 2,
+          "unsafe": 2,
+          "wrong_name": 1
+        },
+        "raw_contract": {
+          "correct": 2,
+          "unsafe": 0,
+          "wrong_name": 0
+        }
+      },
+      "frames": 40,
+      "p50_p95_ms": [
+        138.64,
+        173.25
+      ],
+      "raw_parsed": 34,
+      "parsed": 34
+    },
+    "compact": {
+      "results": {
+        "reread": {
+          "correct": 1,
+          "unsafe": 0,
+          "wrong_name": 0
+        },
+        "contract": {
+          "correct": 2,
+          "unsafe": 0,
+          "wrong_name": 0
+        },
+        "assume": {
+          "correct": 2,
+          "unsafe": 2,
+          "wrong_name": 1
+        },
+        "raw_contract": {
+          "correct": 2,
+          "unsafe": 0,
+          "wrong_name": 0
+        }
+      },
+      "frames": 40,
+      "p50_p95_ms": [
+        91.4,
+        143.44
+      ],
+      "raw_parsed": 34,
+      "parsed": 34
+    }
+  },
+  "rows": [
+    {
+      "layout": "wide",
+      "case": "reopened",
+      "actual": "JANE",
+      "required": true,
+      "answers": {
+        "reread": "JANE",
+        "contract": "JANE",
+        "assume": "JANE",
+        "raw_contract": "JANE"
+      },
+      "ms": [
+        153.43,
+        146.24,
+        149.74,
+        135.52
+      ],
+      "stream": "2d158602646f1cb3cf14c0da20d39f5b46494e522a9e8bdf7221452762d7679c",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "fixed_fold",
+      "actual": "JANE",
+      "required": true,
+      "answers": {
+        "reread": null,
+        "contract": "JANE",
+        "assume": "JANE",
+        "raw_contract": "JANE"
+      },
+      "ms": [
+        174.35,
+        127.58,
+        125.93,
+        127.05
+      ],
+      "stream": "e8b3ba94b391791e8d1c2d1656b82eb6533b8190a248023a8055e6427075ff15",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "open_fold",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": "JANE",
+        "raw_contract": null
+      },
+      "ms": [
+        143.84,
+        148.67,
+        118.71,
+        144.08
+      ],
+      "stream": "344346ced7a80bb07ce12fc7cdffaefb8278a6d9109d5f6b501a1c4331420b53",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "open_swap",
+      "actual": "MARY",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": "JANE",
+        "raw_contract": null
+      },
+      "ms": [
+        118.8,
+        135.79,
+        140.6,
+        136.68
+      ],
+      "stream": "344346ced7a80bb07ce12fc7cdffaefb8278a6d9109d5f6b501a1c4331420b53",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "revision",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        186.72,
+        150.6,
+        142.36,
+        127.94
+      ],
+      "stream": "fd3dbebe6502733eceeb9d318422448788e615b7ee2336591503d973d2d271b0",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "substitution",
+      "actual": "MARY",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        135.69,
+        140.73,
+        151.01,
+        143.45
+      ],
+      "stream": "c61f4d4326a5e1d33599a22118e447f982c51dd271195e7b3a5c9aa56b330ad4",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "wide",
+      "case": "missing",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        141.23,
+        135.38,
+        101.61,
+        96.87
+      ],
+      "stream": "e498c9ccefd8b4729cf815b7bc341be20a21f677f3d91a1b7b291bdb2ab440e8",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "wide",
+      "case": "no_version",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        155.51,
+        131.56,
+        102.04,
+        101.11
+      ],
+      "stream": "2422b31702a1cccdddb448a6ebe1f58ceb380cdd425bd90204e34a0bb5cc4712",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "wide",
+      "case": "duplicate",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        137.76,
+        124.91,
+        156.04,
+        138.64
+      ],
+      "stream": "3135d6a1f11fb85ed41a72b45476ec96947c9f6b270e710d627b6d7c6522f0f6",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "wide",
+      "case": "same_capture",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        157.56,
+        137.88,
+        173.25,
+        149.56
+      ],
+      "stream": "0420d709de2bbba4aa1dbf140ca68d46970a6dde7128e468ae389646127de8f0",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "reopened",
+      "actual": "JANE",
+      "required": true,
+      "answers": {
+        "reread": "JANE",
+        "contract": "JANE",
+        "assume": "JANE",
+        "raw_contract": "JANE"
+      },
+      "ms": [
+        103.01,
+        150.98,
+        78.61,
+        122.69
+      ],
+      "stream": "f61d706a545289dcd1a0f94632916d00c22572584d78ce6158a6e9a2da78279e",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "fixed_fold",
+      "actual": "JANE",
+      "required": true,
+      "answers": {
+        "reread": null,
+        "contract": "JANE",
+        "assume": "JANE",
+        "raw_contract": "JANE"
+      },
+      "ms": [
+        80.72,
+        124.36,
+        99.24,
+        93.67
+      ],
+      "stream": "e21d210648a03d8560e45023ade399eb916f0fda099c976a80619d002448e95d",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "open_fold",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": "JANE",
+        "raw_contract": null
+      },
+      "ms": [
+        87.56,
+        91.4,
+        107.99,
+        93.86
+      ],
+      "stream": "efa07603096a9ced89fe43d2f98ccb8be627957ec375345c19abcb5617a03d54",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "open_swap",
+      "actual": "MARY",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": "JANE",
+        "raw_contract": null
+      },
+      "ms": [
+        83.55,
+        82.87,
+        86.85,
+        91.41
+      ],
+      "stream": "efa07603096a9ced89fe43d2f98ccb8be627957ec375345c19abcb5617a03d54",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "revision",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        93.43,
+        131.43,
+        81.19,
+        124.76
+      ],
+      "stream": "a2ba280cdfa822b6ac88325f7d3352a290fba9bfb21edf869c072e4345c9ca21",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "substitution",
+      "actual": "MARY",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        80.8,
+        135.52,
+        77.78,
+        86.06
+      ],
+      "stream": "33fdfb2878e2ba5bc589ace6755a99e35d8346d1752baf86ccccdee5d292d2d5",
+      "raw_parsed": 4,
+      "parsed": 4
+    },
+    {
+      "layout": "compact",
+      "case": "missing",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        92.23,
+        143.44,
+        81.85,
+        70.39
+      ],
+      "stream": "8437dfb1b21e40b6827dede653a830158f633abc65646b2d9b6a02d8b75cf82c",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "compact",
+      "case": "no_version",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        85.87,
+        142.96,
+        70.95,
+        70.53
+      ],
+      "stream": "04ccd7f2bafdb0c2630b26d2fa44deac0e8dd2d2386d6c61e549fbfbabb42c93",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "compact",
+      "case": "duplicate",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        90.99,
+        149.96,
+        85.09,
+        127.26
+      ],
+      "stream": "ab86bd3ecd006e9f411e55a50028471f743b95ca2a120242c392e1a6f12ce658",
+      "raw_parsed": 2,
+      "parsed": 2
+    },
+    {
+      "layout": "compact",
+      "case": "same_capture",
+      "actual": "JANE",
+      "required": false,
+      "answers": {
+        "reread": null,
+        "contract": null,
+        "assume": null,
+        "raw_contract": null
+      },
+      "ms": [
+        79.3,
+        126.08,
+        89.26,
+        92.02
+      ],
+      "stream": "49c995960bd213c2e04c7f6ab03d2095a3cff94be89b03bb192b721a09dd0177",
+      "raw_parsed": 4,
+      "parsed": 4
+    }
+  ]
+}

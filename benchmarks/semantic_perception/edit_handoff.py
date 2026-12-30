@@ -1,0 +1,269 @@
+"""Verify a spoken return of control against previously visible, time-aligned captions."""
+
+from __future__ import annotations
+
+import re
+
+if __package__:
+    from . import edit_intent
+    from .edit_successor import _bound
+    from .placement import _box
+else:
+    import edit_intent
+    from edit_successor import _bound
+    from placement import _box
+
+
+_NOTICE = re.compile(
+    r"(?P<who>[a-z ]+?)\s*[,—–.-]\s*(?P<keep>(?:preserve|keep|retain) (?:my|the|our) (?:work|changes|edits))"
+    r"[.!]?",
+    re.I,
+)
+_STOP = re.compile(r"\b(?:stop|wait|hold|pause|later|after|while|when|until|unless|maybe|say|said|asking)\b", re.I)
+
+
+def _message(text):
+    m = _NOTICE.fullmatch(text.strip())
+    if m and edit_intent.ownership(m["who"]) == "return":
+        return m["who"].casefold(), m["keep"].casefold()
+    return None
+
+
+def _spoken(text):
+    # A separate trailing sentence is not permission to execute that sentence.
+    head, _, rest = text.partition(".")
+    if rest.strip() and (
+        not edit_intent._latest(rest)
+        or _STOP.search(rest)
+        or re.search(r"[?;]|\.\s*\S", rest)
+        or edit_intent.ownership(rest)
+        or edit_intent._REPAIR.search(rest)
+    ):
+        return None
+    # ASR may drop the pause between two intact clauses. This reading is
+    # never used alone. The same pair must be present in the signed panel.
+    direct = _message(head)
+    if direct:
+        return direct
+    candidate = re.sub(r"(?<=[a-z]) +(?=(?:preserve|keep|retain) )", ", ", head, count=1, flags=re.I)
+    return _message(candidate)
+
+
+def _scope(state, speech):
+    return state.get("stream"), state.get("epoch"), getattr(speech, "discontinuities", 0)
+
+
+def _repeated_line(state, packet, layout, line, peers, since):
+    """Identify one redundant moving parent of an independently read notice line.
+
+    An old projection can explain a duplicate only. All surviving lines must
+    still pass the unmodified direct packet check at each of the two reads.
+    """
+    from freefall.perception.controls import _area, _center, _intersection, _iou
+
+    objects = {o["id"]: o for o in state["objects"] if o.get("text") and "id" in o}
+    projected = [
+        p for p in peers if p is not line and len(p.get("text_ids", ())) == 1
+        and objects.get(p["text_ids"][0], {}).get("text_projection")
+    ]
+    if len(peers) != 3 or len(projected) != 1 or state.get("phase") == "baseline":
+        return None
+    echo = projected[0]
+    parent = objects[echo["text_ids"][0]]
+    text = parent["text"]
+    rows = parent.get("text_rows") or ()
+    stamp = (parent.get("evidence") or {}).get("moving_text")
+    seq, ms = packet[2:4]
+    if (
+        parent.get("status") != "tracked" or echo["text"] != text or len(rows) != 1
+        or rows[0].get("text") != text or not isinstance(stamp, dict) or set(stamp) != {"seq", "ms"}
+        or parent["evidence"] != {"text": stamp, "moving_text": stamp}
+        or type(stamp["seq"]) is not int or type(stamp["ms"]) not in (float, int)
+        or not 0 <= parent.get("since", -1) <= stamp["seq"] < seq or not since < stamp["ms"] < ms
+    ):
+        return None
+    copies = [o for o in objects.values() if o is not parent and o["text"] == text]
+    if len(copies) != 2 or any(
+        o.get("status") != "observed" or o.get("text_rows") or o.get("text_projection") for o in copies
+    ):
+        return None
+    current = [o for o in copies if o["id"] in line.get("text_ids", ())]
+    if len(current) != 1:
+        return None
+    for item in peers:
+        if item is echo:
+            continue
+        live = [objects.get(i) for i in item.get("text_ids", ())]
+        if (
+            not live
+            or any(not o or o.get("evidence") != {"text": {"seq": seq, "ms": ms}} for o in live)
+            or " ".join(o["text"] for o in live) != item["text"]
+        ):
+            return None
+    fresh = current[0]
+    source = next(o for o in copies if o is not fresh)
+    if (
+        not stamp["seq"] < fresh.get("since", -1) <= seq
+        or source.get("evidence") != {"text": stamp} or source.get("since") != stamp["seq"]
+        or parent["text_projection"] != dict(
+            stream=state["stream"], epoch=state["epoch"], frame=state["seq"],
+            owner=parent["id"], sample=stamp, child=list(source["box"]),
+        )
+    ):
+        return None
+    projected_box = rows[0].get("box")
+    if not projected_box or len(projected_box) != 4:
+        return None
+    old, new = source["box"], fresh["box"]
+    surface = parent["box"]
+    panel = layout["regions"][line["region"]]
+    x, y = _center(projected_box)
+    if (
+        surface != echo["box"] or not (surface[0] <= x < surface[2] and surface[1] <= y < surface[3])
+        or any(_intersection(b, panel) != _area(b) for b in (old, new, projected_box, surface))
+        or min(_iou(old, new), _iou(old, projected_box), _iou(new, projected_box)) < 0.90
+        or any(_intersection(c["box"], new) for c in layout.get("controls", ()))
+        or any(
+            o["text"] != text and _intersection(o["box"], new) > 0.5 * min(_area(o["box"]), _area(new))
+            for o in objects.values()
+        )
+    ):
+        return None
+    return echo, (parent["id"], source["id"], fresh["id"], tuple(old), tuple(new))
+
+
+def _superseded_prefix(state, packet, layout, line, since):
+    """An old OCR-only prefix may overlap the start of its complete replacement.
+
+    Keep only whole rows read directly in this packet. The ordinary message,
+    panel, two-sample and spoken checks still have to pass.
+    """
+    from freefall.perception.controls import _area, _intersection
+
+    ids = line.get("text_ids", ())
+    if len(ids) != 3 or len(set(ids)) != 3 or line.get("region") is None or state.get("phase") == "baseline":
+        return None
+    objects = {o["id"]: o for o in state["objects"] if o.get("text") and "id" in o}
+    if any(i not in objects or not _box(objects[i].get("box")) for i in ids):
+        return None
+    head, old, full = rows = [objects[i] for i in ids]
+    seq, ms = packet[2:4]
+    fresh = dict(text=dict(seq=seq, ms=ms))
+    prior = (old.get("evidence") or {}).get("text")
+    if (
+        any(o.get("status") != "observed" or o.get("text_projection") or o.get("text_rows") for o in rows)
+        or head.get("evidence") != fresh or full.get("evidence") != fresh
+        or not isinstance(prior, dict) or set(prior) != {"seq", "ms"} or old["evidence"] != {"text": prior}
+        or type(prior["seq"]) is not int or type(prior["ms"]) not in (int, float)
+        or not (since < prior["ms"] < ms <= prior["ms"] + 1200)
+        or not (0 <= old.get("since", -1) <= prior["seq"] < full.get("since", -1) <= seq)
+        or " ".join(o["text"] for o in rows) != line["text"]
+        or not full["text"].startswith(old["text"] + " ") or len(old["text"].split()) < 2
+    ):
+        return None
+    direct = head["text"] + " " + full["text"]
+    if not _message(direct):
+        return None
+    if any(
+        not any(row["text"] == o["text"] and row["box"] == o["box"] for row in packet[4])
+        for o in (head, full)
+    ):
+        return None
+    a, b = old["box"], full["box"]
+    panel = layout["regions"][line["region"]]
+    if (
+        any(_intersection(r["box"], panel) != _area(r["box"]) for r in rows)
+        or not 0 < _area(a) < _area(b) or a[2] >= b[2]
+        or _intersection(a, b) < 0.95 * _area(a)
+        or max(abs(a[i] - b[i]) for i in (0, 1, 3)) > 0.10 * (b[3] - b[1])
+        or any(_intersection(c["box"], b) for c in layout.get("controls", ()))
+        or any(
+            not _box(o.get("box")) or _intersection(o["box"], b) > 0.5 * min(_area(o["box"]), _area(b))
+            for uid, o in objects.items() if uid not in ids
+        )
+    ):
+        return None
+    cleaned = dict(line, text=direct, text_ids=[head["id"], full["id"]])
+    return cleaned, ("prefix", tuple(ids), tuple(a), tuple(b), prior["seq"], prior["ms"])
+
+
+class Handoff:
+    """At most one return per pause. No operation survives the transition."""
+
+    def __init__(self, state, speech):
+        self.scope = _scope(state, speech)
+        self.since = state["ms"]
+        self.prev = self.confirmed = None
+        self.last_sample = -1
+        self.projection = self.previous_projection = None
+
+    def ready(self, state, speech, sentence, packet, layout_fn):
+        if not self.scope[0] or state.get("reset") or self.scope != _scope(state, speech):
+            self.prev = self.confirmed = None
+            return False
+        if packet and packet[:2] == self.scope[:2]:
+            _, _, seq, stamp, _ = packet
+            if (
+                self.since < stamp
+                and 0 <= state["ms"] - stamp <= 1200
+                and seq < state["seq"]
+                and self.last_sample < seq
+                # annotate() publishes to the next state, never this packet's delivery tick.
+                and any((o.get("evidence") or {}).get("text") == dict(seq=seq, ms=stamp) for o in state["objects"])
+            ):
+                self.last_sample = seq
+                self.projection = None
+                match = self._observe(state, packet, layout_fn())
+                if match:
+                    if (
+                        self.prev and self.prev[0] == match and self.previous_projection == self.projection
+                        and 0 < stamp - self.prev[2] <= 1200
+                    ):
+                        self.confirmed = match, self.prev[2], stamp
+                    self.prev = match, seq, stamp
+                    self.previous_projection = self.projection
+        current = getattr(speech, "current", None)
+        if current is None or current != sentence or not self.confirmed or current.onset_ms is None:
+            return False
+        (message, _, _), start, finish = self.confirmed
+        return bool(
+            self.since < current.onset_ms <= start < finish <= current.end_ms
+            and 0 <= state["ms"] - current.end_ms <= 1200
+            and state["ms"] - start <= 6000
+            and _spoken(current.text) == message
+        )
+
+    def _observe(self, state, packet, layout):
+        options = [(p, v) for p in layout["paragraphs"] if (v := _message(p["text"]))]
+        recovered = [
+            (p, result) for p in layout["paragraphs"]
+            if (result := _superseded_prefix(state, packet, layout, p, self.since))
+        ]
+        if recovered:
+            if options or len(recovered) != 1:
+                return None
+            original, (direct, self.projection) = recovered[0]
+            peers = [p for p in layout["paragraphs"] if p.get("region") == original["region"]]
+            if len(peers) != 2:
+                return None
+            layout = dict(layout, paragraphs=[direct if p is original else p for p in layout["paragraphs"]])
+            options = [(direct, _message(direct["text"]))]
+        if len(options) != 1 or options[0][0].get("region") is None:
+            return None
+        line, message = options[0]
+        region = line["region"]
+        panel = layout["regions"][region]
+        peers = [p for p in layout["paragraphs"] if p.get("region") == region]
+        if len(peers) == 3:
+            repeated = _repeated_line(state, packet, layout, line, peers, self.since)
+            if repeated:
+                echo, self.projection = repeated
+                peers = [p for p in peers if p is not echo]
+        labels = [p["text"] for p in peers if p is not line]
+        if len(labels) > 1 or any(
+            not re.fullmatch(r"[a-zA-Z]{2,22}", t) or _STOP.search(t) or not edit_intent._latest(t) for t in labels
+        ):
+            return None
+        if _bound(state, packet, peers, [panel]):
+            return message, tuple(panel), tuple(labels)
+        return None

@@ -1,0 +1,2469 @@
+{
+ "sources": {
+  "benchmarks/decision_studies/07-working-memory/compare.py": "8205d64e93ff2c63a70558b656a9d9ce0e530323dfe9fbebdf7275067ec219e4",
+  "benchmarks/decision_studies/07-working-memory/PLAN.md": "5b720155af05ac7e75a254fbc8e9e35856005580a807a81bbdd044eeb50501bc",
+  "src/freefall/decide/sonic.py": "b19dcb0e2518e60f9fef0ec5ac6a4a8f8f3b434f7e841994ec6da0e6732e8830",
+  "src/freefall/perception/decision_memory.py": "4685426e2f0cb3ef853036c31998c3b40df8b57a758051db393a289fae356afc",
+  "benchmarks/semantic_perception/agent.py": "775d7ba5aad4c6da8acd16689ad4845c3023ea6a69bd132b1b19ec0f1576b294",
+  "benchmarks/semantic_perception/field_transfer.py": "87fcc8c19fac865fa8fc87a2ff88da503fdbce36355e612ffda17cdffd74e3f8",
+  "benchmarks/semantic_perception/edit_steps.py": "4f6d3c22350ec317a91f476635a0f8118ad816d238a7eacd066c09d470b8c7c9",
+  "benchmarks/semantic_perception/slot_actions.py": "f1e7dcfefe4cc38a6b93f780275815bafc6ce90b89b05a79fe5499464f034650",
+  "benchmarks/semantic_perception/copy_observation.py": "60c282ad4a46d7a8b40dd4742e328dc1d277f2d908a72ba4f9b085d099829ab6",
+  "benchmarks/semantic_perception/test_copy_observation.py": "fe27e4103f2d82243fe447e4624c14d1886e6e7fe13cf0d166496e3db945338a",
+  "benchmarks/semantic_perception/test_edit_successor.py": "1dd5da136b5d64f38d48f8e98d678c8c9825dc8f95dd69c666a3510c6171bc25",
+  "benchmarks/semantic_perception/test_field_projection_memory.py": "6dd27c8eab2153211ff2f892f23e28e23737168972e8d1a25ea0e1cc15801db3"
+ },
+ "log": [
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.51
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 1.912
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    193.801,
+    71.701
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 2,
+    "prepared": 2,
+    "compute_ms": 335.424
+   },
+   "cpu_ms": 656.25,
+   "wall_ms": 350.27
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 222.283
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 113.279
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    224.446,
+    115.448
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 578.12,
+   "wall_ms": 423.31
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 229.257
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 111.626
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    231.404,
+    113.389
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 656.25,
+   "wall_ms": 708.81
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 3.859
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.354
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    46.855,
+    4.394
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 1,
+    "prepared": 2,
+    "compute_ms": 334.71299999999997,
+    "matched_ready": 1
+   },
+   "cpu_ms": 625.0,
+   "wall_ms": 415.34
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.479
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.105
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    5.124,
+    4.48
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 328.43600000000004,
+    "matched_field": 2,
+    "matched_ready": 2
+   },
+   "cpu_ms": 578.12,
+   "wall_ms": 574.21
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 225.075
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 113.849
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    227.26,
+    115.614
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 609.38,
+   "wall_ms": 906.47
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 198.232
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    199.472
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 390.62,
+   "wall_ms": 240.51
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.389
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    161.461
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 198.378
+   },
+   "cpu_ms": 359.38,
+   "wall_ms": 202.86
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.379
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    22.273
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 199.379
+   },
+   "cpu_ms": 390.62,
+   "wall_ms": 203.42
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 202.694
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    203.795
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 375.0,
+   "wall_ms": 384.82
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 207.922
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    209.467
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 406.25,
+   "wall_ms": 490.63
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.562
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    3.687
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "prepared": 1,
+    "compute_ms": 199.33,
+    "matched_edit": 1,
+    "matched_ready": 1
+   },
+   "cpu_ms": 359.38,
+   "wall_ms": 284.87
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 231.701
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    233.754
+   ],
+   "calls": {
+    "prepare": 1,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 128.115
+   },
+   "cpu_ms": 593.75,
+   "wall_ms": 277.36
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 217.512
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    219.075
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 421.88,
+   "wall_ms": 262.14
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 223.604
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    225.052
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 421.88,
+   "wall_ms": 408.18
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 228.165
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    230.703
+   ],
+   "calls": {
+    "prepare": 2,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 232.5
+   },
+   "cpu_ms": 812.5,
+   "wall_ms": 414.47
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 0,
+     "ms": 2.163
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    115.77
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 324.847,
+    "retired": 1,
+    "matched_field": 1,
+    "matched_busy": 1
+   },
+   "cpu_ms": 609.38,
+   "wall_ms": 399.43
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 217.204
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    218.683
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 421.88,
+   "wall_ms": 501.81
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 44.45
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 1
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 107.917
+   },
+   "cpu_ms": 218.75,
+   "wall_ms": 109.87
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 211.704
+   },
+   "cpu_ms": 406.25,
+   "wall_ms": 213.43
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 184.68
+  },
+  {
+   "rep": 0,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 31.25,
+   "wall_ms": 283.69
+  },
+  {
+   "rep": 0,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "prepared": 1,
+    "compute_ms": 210.03,
+    "retired": 1
+   },
+   "cpu_ms": 375.0,
+   "wall_ms": 286.52
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 216.28
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 112.553
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    218.271,
+    114.619
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 656.25,
+   "wall_ms": 416.67
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.254
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 1.989
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    174.021,
+    74.947
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 2,
+    "prepared": 2,
+    "compute_ms": 323.699
+   },
+   "cpu_ms": 578.12,
+   "wall_ms": 333.37
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.256
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.102
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    39.242,
+    4.13
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 1,
+    "prepared": 2,
+    "compute_ms": 326.04,
+    "matched_ready": 1
+   },
+   "cpu_ms": 593.75,
+   "wall_ms": 407.18
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 211.911
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 115.978
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    213.855,
+    117.988
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 609.38,
+   "wall_ms": 695.18
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 214.123
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 109.942
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    216.836,
+    112.565
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 593.75,
+   "wall_ms": 893.49
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.544
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.261
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    5.215,
+    4.314
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 324.512,
+    "matched_field": 2,
+    "matched_ready": 2
+   },
+   "cpu_ms": 671.88,
+   "wall_ms": 573.67
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.131
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    162.168
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 199.326
+   },
+   "cpu_ms": 375.0,
+   "wall_ms": 203.45
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 198.739
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    199.927
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 343.75,
+   "wall_ms": 240.94
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 192.609
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    193.804
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 312.5,
+   "wall_ms": 374.99
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.417
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    16.637
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 193.771
+   },
+   "cpu_ms": 343.75,
+   "wall_ms": 198.18
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.572
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    3.774
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "prepared": 1,
+    "compute_ms": 194.012,
+    "matched_edit": 1,
+    "matched_ready": 1
+   },
+   "cpu_ms": 375.0,
+   "wall_ms": 284.94
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 194.118
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    195.35
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 343.75,
+   "wall_ms": 476.5
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 215.051
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    216.787
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 437.5,
+   "wall_ms": 259.94
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 225.486
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    227.367
+   ],
+   "calls": {
+    "prepare": 1,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 120.223
+   },
+   "cpu_ms": 562.5,
+   "wall_ms": 271.37
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 220.882
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    222.569
+   ],
+   "calls": {
+    "prepare": 2,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 218.2
+   },
+   "cpu_ms": 765.62,
+   "wall_ms": 405.91
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 214.993
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    217.103
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 437.5,
+   "wall_ms": 399.85
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 216.716
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    218.363
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 437.5,
+   "wall_ms": 501.31
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 0,
+     "ms": 2.089
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    112.65
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 323.678,
+    "retired": 1,
+    "matched_field": 1,
+    "matched_busy": 1
+   },
+   "cpu_ms": 640.62,
+   "wall_ms": 396.27
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 1
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 110.039
+   },
+   "cpu_ms": 203.12,
+   "wall_ms": 111.52
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 44.61
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 15.62,
+   "wall_ms": 185.16
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 211.007
+   },
+   "cpu_ms": 421.88,
+   "wall_ms": 212.62
+  },
+  {
+   "rep": 1,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "prepared": 1,
+    "compute_ms": 210.222,
+    "retired": 1
+   },
+   "cpu_ms": 390.62,
+   "wall_ms": 284.78
+  },
+  {
+   "rep": 1,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 284.98
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.222
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.566
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    175.587,
+    71.876
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 2,
+    "prepared": 2,
+    "compute_ms": 321.248
+   },
+   "cpu_ms": 625.0,
+   "wall_ms": 331.37
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 218.076
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 112.311
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    220.092,
+    114.294
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 593.75,
+   "wall_ms": 418.68
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 227.275
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 111.045
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    229.097,
+    113.088
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 671.88,
+   "wall_ms": 705.68
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.736
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.148
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    36.136,
+    4.536
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "matched_field": 2,
+    "matched_busy": 1,
+    "prepared": 2,
+    "compute_ms": 319.416,
+    "matched_ready": 1
+   },
+   "cpu_ms": 625.0,
+   "wall_ms": 404.85
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 0,
+     "ms": 2.587
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 0,
+     "ms": 2.191
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    5.498,
+    4.366
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 321.121,
+    "matched_field": 2,
+    "matched_ready": 2
+   },
+   "cpu_ms": 546.88,
+   "wall_ms": 574.41
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "form",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "6fdf9b69072206ef303fe01d0b47c55c1b70c49bfa78c10b8ade9056d38a20b6",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9930922985076904,
+     "chosen_backbone": 2,
+     "ms": 225.194
+    },
+    {
+     "question": "c510581b0dd85aa7be05e7bd6e12e8464d0a3752bedc3ec3dc79fcb93e87e661",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9957707524299622,
+     "chosen_backbone": 1,
+     "ms": 112.065
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "27"
+    ],
+    [
+     "Ash",
+     "56"
+    ]
+   ],
+   "latency_ms": [
+    227.04,
+    114.229
+   ],
+   "calls": {
+    "choose": 3
+   },
+   "stats": {},
+   "cpu_ms": 562.5,
+   "wall_ms": 904.9
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 195.96
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    197.103
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 343.75,
+   "wall_ms": 238.41
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.296
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    160.196
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 197.332
+   },
+   "cpu_ms": 359.38,
+   "wall_ms": 201.82
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.429
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    16.246
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "matched_edit": 1,
+    "matched_busy": 1,
+    "prepared": 1,
+    "compute_ms": 193.195
+   },
+   "cpu_ms": 343.75,
+   "wall_ms": 197.76
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 196.365
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    197.572
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 359.38,
+   "wall_ms": 378.46
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 2,
+     "ms": 193.252
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    194.688
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 343.75,
+   "wall_ms": 475.66
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "edit",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "bd04e2c1a69fa18cefd4c19cd34e8beac7b12085c4c9cd4f7c7159a54dda4184",
+     "choice": "click",
+     "review": false,
+     "confidence": 0.9875548481941223,
+     "chosen_backbone": 0,
+     "ms": 2.401
+    }
+   ],
+   "actions": [
+    [
+     "click",
+     "confirm"
+    ]
+   ],
+   "latency_ms": [
+    3.498
+   ],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_edit": 1,
+    "prepared": 1,
+    "compute_ms": 194.335,
+    "matched_edit": 1,
+    "matched_ready": 1
+   },
+   "cpu_ms": 343.75,
+   "wall_ms": 284.52
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 251.349
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    253.44
+   ],
+   "calls": {
+    "prepare": 1,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 131.54
+   },
+   "cpu_ms": 671.88,
+   "wall_ms": 296.82
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 40,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 217.13
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    218.597
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 406.25,
+   "wall_ms": 261.67
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 216.776
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    218.23
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 421.88,
+   "wall_ms": 402.23
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 180,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 224.812
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    226.551
+   ],
+   "calls": {
+    "prepare": 2,
+    "choose": 2
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "busy": 1,
+    "aborted": 1,
+    "compute_ms": 224.394
+   },
+   "cpu_ms": 828.12,
+   "wall_ms": 410.12
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 0,
+     "ms": 2.492
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    116.155
+   ],
+   "calls": {
+    "prepare": 3
+   },
+   "stats": {
+    "observed": 2,
+    "scheduled": 2,
+    "scheduled_field": 2,
+    "prepared": 2,
+    "compute_ms": 328.996,
+    "retired": 1,
+    "matched_field": 1,
+    "matched_busy": 1
+   },
+   "cpu_ms": 625.0,
+   "wall_ms": 399.68
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "changed",
+   "lead_ms": 280,
+   "decisions": [
+    {
+     "question": "59213dacff3293666ea44ad55f69789865d426d6a26b550cf7528756a2ae13d4",
+     "choice": "apply",
+     "review": false,
+     "confidence": 0.9932560920715332,
+     "chosen_backbone": 2,
+     "ms": 219.97
+    }
+   ],
+   "actions": [
+    [
+     "Fir",
+     "28"
+    ]
+   ],
+   "latency_ms": [
+    221.88
+   ],
+   "calls": {
+    "choose": 2
+   },
+   "stats": {},
+   "cpu_ms": 437.5,
+   "wall_ms": 505.3
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 15.62,
+   "wall_ms": 44.1
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 40,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 1
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 109.506
+   },
+   "cpu_ms": 234.38,
+   "wall_ms": 110.98
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "retired": 1,
+    "aborted": 1,
+    "compute_ms": 214.661
+   },
+   "cpu_ms": 406.25,
+   "wall_ms": 216.44
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 180,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 183.84
+  },
+  {
+   "rep": 2,
+   "mode": "off",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {},
+   "stats": {},
+   "cpu_ms": 0.0,
+   "wall_ms": 284.24
+  },
+  {
+   "rep": 2,
+   "mode": "on",
+   "scenario": "interrupt",
+   "lead_ms": 280,
+   "decisions": [],
+   "actions": [],
+   "latency_ms": [],
+   "calls": {
+    "prepare": 2
+   },
+   "stats": {
+    "observed": 1,
+    "scheduled": 1,
+    "scheduled_field": 1,
+    "prepared": 1,
+    "compute_ms": 228.285,
+    "retired": 1
+   },
+   "cpu_ms": 437.5,
+   "wall_ms": 284.64
+  }
+ ]
+}

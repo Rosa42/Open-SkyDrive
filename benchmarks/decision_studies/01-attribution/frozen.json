@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-30T14:01:40.429664+00:00",
+  "lf_sha256": {
+    "PLAN.md": "9f15a255f675739c76488872597ccf7600012a5dec0a2bb005417400c6b262db",
+    "observer.py": "f943ec9fb695d632beef60d4c9bc6cf38213e8a5cfd829b2b5ed7df2b44f931b",
+    "scenes.py": "97ca7507a7d8b252297b6a0d8ededf76ed9ae6b0f86be92b19be15878d2d1327",
+    "study.py": "c9ac234bb0e14452498c3bbe47881193f5661b5ede0531fd8385dfbe4af893b5",
+    "run.py": "2281047a1992cdce085fc356ecd8ce183af879ef206504d85d594556016d8e1d",
+    "test_study.py": "41b8dc42c8e2757a15fbe00149ccc89c29abfcfcbcde41d8140e421872c78beb"
+  }
+}

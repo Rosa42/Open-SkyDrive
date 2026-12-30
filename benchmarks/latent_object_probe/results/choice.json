@@ -1,0 +1,4 @@
+{
+  "layer": "L11",
+  "criterion": "maximum synthetic dev foreground macro IoU L1..L16"
+}

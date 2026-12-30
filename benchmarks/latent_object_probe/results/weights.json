@@ -1,0 +1,67 @@
+{
+  "pro_vs_worldseek": {
+    "backbone": 1193,
+    "bridge": 98,
+    "matched": 1291
+  },
+  "visual_payload_bytes": {
+    "backbone": 77617152,
+    "bridge": 2068480
+  },
+  "vision_linears_by_source_bits": {
+    "4": 82,
+    "3": 30
+  },
+  "text_linears_by_source_bits": {
+    "4": 163,
+    "3": 54
+  },
+  "matched_full_tensors": 1285,
+  "position_tensors_checked_at_exported_grid_only": [
+    "q330.codes",
+    "q330.scales",
+    "q330.zeros_packed",
+    "q331.codes",
+    "q331.scales",
+    "q331.zeros_packed"
+  ],
+  "matched_position_and_pool_cells": [
+    2520,
+    280
+  ],
+  "heads": {
+    "safetensors": {
+      "tensors": 108,
+      "names": [
+        "ag_news",
+        "dair",
+        "banking77",
+        "massive",
+        "ragtruth",
+        "fin"
+      ]
+    },
+    "onnx": {
+      "inputs": [
+        "zx",
+        "z_menu"
+      ],
+      "outputs": [
+        "z_pred",
+        "route",
+        "sims"
+      ],
+      "prototypes": 5,
+      "matched_names_after_fp16": [
+        "ag_news",
+        "dair",
+        "banking77",
+        "massive",
+        "ragtruth"
+      ],
+      "missing_names": [
+        "fin"
+      ]
+    }
+  }
+}

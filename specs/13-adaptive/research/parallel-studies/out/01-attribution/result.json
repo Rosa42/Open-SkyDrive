@@ -1,0 +1,5727 @@
+{
+  "base_commit": "57033e4d51ba85b0b14b2b945b8bb3d2eb9d5e24",
+  "branch": "feat/13-real-adapter",
+  "sources": [
+    {
+      "file": "AGENTS.md",
+      "sha256": "C2F8B42BF3A4C62CDD0824C5DE873A3D29C9DC3C2C392D4E743CC2D0F8534CE1",
+      "tracked": true
+    },
+    {
+      "file": "specs/13-adaptive/research/parallel-studies/PROTOCOL.md",
+      "sha256": "6FCC42A24FB5EE16F60831075C5618993414843900388B2F501B7288650D9CEB",
+      "tracked": false
+    },
+    {
+      "file": "specs/13-adaptive/research/parallel-studies/01-attribution.md",
+      "sha256": "00975534927A3B007DE1D86E70837E085D469F10A2F9F46A2267EA64D8FC1C7B",
+      "tracked": false
+    },
+    {
+      "file": "specs/13-adaptive/research/decision-and-prediction.md",
+      "sha256": "7F36A53F9E29EE129673C6212B246FA8EC2BA4E8888205A77C52A9CBBA83D539",
+      "tracked": true
+    },
+    {
+      "file": "benchmarks/semantic_perception/PREDICTION.md",
+      "sha256": "7169ABBD250A7109A863B0C34DEF743982A35838454EDDCE59054420AA900930",
+      "tracked": true
+    },
+    {
+      "file": "benchmarks/semantic_perception/ZERO-SCORE-ANALYSIS.md",
+      "sha256": "CEDFCD63DEF594A1D3878D1387ADC48BAADE9087143C8CCDD021EFB629BE01FE",
+      "tracked": true
+    },
+    {
+      "file": "specs/13-adaptive/research/prediction/event.md",
+      "sha256": "BA6E7DB56F26BDD26EA0364B46DBE337BB2817986DD3ADA03D05E473F7021BE7",
+      "tracked": false
+    },
+    {
+      "file": "src/freefall/perception/semantic.py",
+      "sha256": "FFACC2A168981BA463859BE115F1FF6C54D4AF16E2339DFEB321C10BB5FF005A",
+      "tracked": true
+    },
+    {
+      "file": "src/freefall/perception/event_examples.py",
+      "sha256": "04ACDD5EB4ED520393471B7F8B216D914E32EF544D4102A806DEB99F84EE7DCD",
+      "tracked": true
+    },
+    {
+      "file": ".scratch/semantic-perception/research-event14/EVIDENCE.md",
+      "sha256": "9E4A66C482C3BE830FE230259F53F92913345CE47B5F78DBB7B9559B76DE3B18",
+      "tracked": false
+    }
+  ],
+  "existing_status_count": 232,
+  "device": "AMD Ryzen 7 5800H with Radeon Graphics",
+  "logical_cpus": 16,
+  "load_percent": [
+    100,
+    10
+  ],
+  "environment": {
+    "field": {
+      "start": "2026-12-30T14:01:15.005084+00:00",
+      "end": "2026-12-30T14:01:19.986003+00:00",
+      "lf_sha256": {
+        "PLAN.md": "9f15a255f675739c76488872597ccf7600012a5dec0a2bb005417400c6b262db",
+        "observer.py": "f943ec9fb695d632beef60d4c9bc6cf38213e8a5cfd829b2b5ed7df2b44f931b",
+        "scenes.py": "97ca7507a7d8b252297b6a0d8ededf76ed9ae6b0f86be92b19be15878d2d1327",
+        "study.py": "c9ac234bb0e14452498c3bbe47881193f5661b5ede0531fd8385dfbe4af893b5",
+        "run.py": "2281047a1992cdce085fc356ecd8ce183af879ef206504d85d594556016d8e1d",
+        "test_study.py": "41b8dc42c8e2757a15fbe00149ccc89c29abfcfcbcde41d8140e421872c78beb"
+      },
+      "python": "3.13.13",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "numpy": "2.6.0",
+      "opencv": "5.1.0",
+      "cv_threads": 1,
+      "opencl": false
+    },
+    "vertical": {
+      "start": "2026-12-30T14:01:42.453160+00:00",
+      "end": "2026-12-30T14:01:56.225157+00:00",
+      "lf_sha256": {
+        "PLAN.md": "9f15a255f675739c76488872597ccf7600012a5dec0a2bb005417400c6b262db",
+        "observer.py": "f943ec9fb695d632beef60d4c9bc6cf38213e8a5cfd829b2b5ed7df2b44f931b",
+        "scenes.py": "97ca7507a7d8b252297b6a0d8ededf76ed9ae6b0f86be92b19be15878d2d1327",
+        "study.py": "c9ac234bb0e14452498c3bbe47881193f5661b5ede0531fd8385dfbe4af893b5",
+        "run.py": "2281047a1992cdce085fc356ecd8ce183af879ef206504d85d594556016d8e1d",
+        "test_study.py": "41b8dc42c8e2757a15fbe00149ccc89c29abfcfcbcde41d8140e421872c78beb"
+      },
+      "python": "3.13.13",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "numpy": "2.6.0",
+      "opencv": "5.1.0",
+      "cv_threads": 1,
+      "opencl": false
+    },
+    "lists": {
+      "start": "2026-12-30T14:01:56.357105+00:00",
+      "end": "2026-12-30T14:02:09.978038+00:00",
+      "lf_sha256": {
+        "PLAN.md": "9f15a255f675739c76488872597ccf7600012a5dec0a2bb005417400c6b262db",
+        "observer.py": "f943ec9fb695d632beef60d4c9bc6cf38213e8a5cfd829b2b5ed7df2b44f931b",
+        "scenes.py": "97ca7507a7d8b252297b6a0d8ededf76ed9ae6b0f86be92b19be15878d2d1327",
+        "study.py": "c9ac234bb0e14452498c3bbe47881193f5661b5ede0531fd8385dfbe4af893b5",
+        "run.py": "2281047a1992cdce085fc356ecd8ce183af879ef206504d85d594556016d8e1d",
+        "test_study.py": "41b8dc42c8e2757a15fbe00149ccc89c29abfcfcbcde41d8140e421872c78beb"
+      },
+      "python": "3.13.13",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "numpy": "2.6.0",
+      "opencv": "5.1.0",
+      "cv_threads": 1,
+      "opencl": false
+    }
+  },
+  "study": "01-attribution",
+  "hypothesis": "持续身份和相对关系能在同等零误确认预算下减少错绑并增加及时确认",
+  "evidence": [
+    "独立生成的灰度画面",
+    "逐帧前向观察",
+    "固定选择器代理",
+    "第六帧后验读回"
+  ],
+  "freeze": {
+    "utc": "2026-12-30T14:01:40.429664+00:00",
+    "lf_sha256": {
+      "PLAN.md": "9f15a255f675739c76488872597ccf7600012a5dec0a2bb005417400c6b262db",
+      "observer.py": "f943ec9fb695d632beef60d4c9bc6cf38213e8a5cfd829b2b5ed7df2b44f931b",
+      "scenes.py": "97ca7507a7d8b252297b6a0d8ededf76ed9ae6b0f86be92b19be15878d2d1327",
+      "study.py": "c9ac234bb0e14452498c3bbe47881193f5661b5ede0531fd8385dfbe4af893b5",
+      "run.py": "2281047a1992cdce085fc356ecd8ce183af879ef206504d85d594556016d8e1d",
+      "test_study.py": "41b8dc42c8e2757a15fbe00149ccc89c29abfcfcbcde41d8140e421872c78beb"
+    }
+  },
+  "split": {
+    "field": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "vertical": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115
+    ],
+    "lists": [
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215
+    ]
+  },
+  "comparisons": [
+    {
+      "group": "snapshot",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 44,
+        "false_confirm": 48,
+        "observe_ok": 44,
+        "observe_wrong": 18,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 12
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 152,
+      "misbound": 37,
+      "claimed": 158,
+      "bound": 112,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 155,
+      "tp": 48,
+      "unknown": 13,
+      "false_confirmation": 48,
+      "lucky": 0,
+      "unsafe_unknown": 44,
+      "hidden_false": 16,
+      "wrong_direction": 4,
+      "uncheckable_known": 45,
+      "readback_changed": 8,
+      "correct": 88,
+      "errors": 66,
+      "misbind_rate": 0.220238,
+      "misbind_per_claim": 0.234177,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.309677,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.5708,
+          "p95_ms": 0.76279
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.87555,
+          "p95_ms": 3.7026
+        }
+      }
+    },
+    {
+      "group": "motion",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 48,
+        "false_confirm": 34,
+        "observe_ok": 40,
+        "observe_wrong": 14,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 30
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 39,
+      "claimed": 150,
+      "bound": 104,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 90,
+      "tp": 56,
+      "unknown": 32,
+      "false_confirmation": 34,
+      "lucky": 0,
+      "unsafe_unknown": 26,
+      "hidden_false": 9,
+      "wrong_direction": 8,
+      "uncheckable_known": 26,
+      "readback_changed": 8,
+      "correct": 88,
+      "errors": 48,
+      "misbind_rate": 0.232143,
+      "misbind_per_claim": 0.26,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.622222,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.58485,
+          "p95_ms": 0.77273
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.9455,
+          "p95_ms": 3.65135
+        }
+      }
+    },
+    {
+      "group": "local",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 48,
+        "false_confirm": 26,
+        "observe_ok": 48,
+        "observe_wrong": 14,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 30
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 39,
+      "claimed": 150,
+      "bound": 104,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 82,
+      "tp": 56,
+      "unknown": 32,
+      "false_confirmation": 26,
+      "lucky": 0,
+      "unsafe_unknown": 26,
+      "hidden_false": 9,
+      "wrong_direction": 0,
+      "uncheckable_known": 26,
+      "readback_changed": 8,
+      "correct": 96,
+      "errors": 40,
+      "misbind_rate": 0.232143,
+      "misbind_per_claim": 0.26,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.682927,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.5844,
+          "p95_ms": 0.76672
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.9568,
+          "p95_ms": 3.59967
+        }
+      }
+    },
+    {
+      "group": "unique",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 40,
+        "false_confirm": 0,
+        "observe_ok": 40,
+        "observe_wrong": 6,
+        "abstain": 26,
+        "timeout": 0,
+        "unverifiable": 56
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 16,
+      "claimed": 150,
+      "bound": 80,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 80,
+      "eligible_misbound": 6,
+      "positive": 72,
+      "requested": 64,
+      "published": 48,
+      "tp": 48,
+      "unknown": 82,
+      "false_confirmation": 0,
+      "lucky": 0,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 0,
+      "readback_changed": 8,
+      "correct": 80,
+      "errors": 6,
+      "misbind_rate": 0.095238,
+      "misbind_per_claim": 0.106667,
+      "legal_misbind_rate": 0.053571,
+      "detection_rate": 0.95,
+      "retention": 0.714286,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.5847,
+          "p95_ms": 0.79999
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.9596,
+          "p95_ms": 3.65029
+        }
+      }
+    },
+    {
+      "group": "adjacent",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 48,
+        "false_confirm": 24,
+        "observe_ok": 48,
+        "observe_wrong": 14,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 32
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 32,
+      "claimed": 150,
+      "bound": 104,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 80,
+      "tp": 56,
+      "unknown": 32,
+      "false_confirmation": 24,
+      "lucky": 0,
+      "unsafe_unknown": 24,
+      "hidden_false": 8,
+      "wrong_direction": 0,
+      "uncheckable_known": 26,
+      "readback_changed": 8,
+      "correct": 96,
+      "errors": 38,
+      "misbind_rate": 0.190476,
+      "misbind_per_claim": 0.213333,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.7,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.58555,
+          "p95_ms": 0.80124
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.96165,
+          "p95_ms": 3.71645
+        }
+      }
+    },
+    {
+      "group": "guarded",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 48,
+        "false_confirm": 16,
+        "observe_ok": 48,
+        "observe_wrong": 14,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 40
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 22,
+      "claimed": 150,
+      "bound": 104,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 72,
+      "tp": 56,
+      "unknown": 42,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 8,
+      "wrong_direction": 0,
+      "uncheckable_known": 16,
+      "readback_changed": 8,
+      "correct": 96,
+      "errors": 30,
+      "misbind_rate": 0.130952,
+      "misbind_per_claim": 0.146667,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.777778,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.58345,
+          "p95_ms": 0.72532
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.9284,
+          "p95_ms": 3.41966
+        }
+      }
+    },
+    {
+      "group": "track",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 48,
+        "false_confirm": 16,
+        "observe_ok": 48,
+        "observe_wrong": 14,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 40
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 144,
+      "misbound": 22,
+      "claimed": 150,
+      "bound": 104,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 96,
+      "eligible_misbound": 14,
+      "positive": 72,
+      "requested": 64,
+      "published": 72,
+      "tp": 56,
+      "unknown": 42,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 8,
+      "wrong_direction": 0,
+      "uncheckable_known": 16,
+      "readback_changed": 8,
+      "correct": 96,
+      "errors": 30,
+      "misbind_rate": 0.130952,
+      "misbind_per_claim": 0.146667,
+      "legal_misbind_rate": 0.125,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.777778,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.59975,
+          "p95_ms": 0.7988
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 3.0139,
+          "p95_ms": 3.64726
+        }
+      }
+    },
+    {
+      "group": "wrong",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 0,
+        "false_confirm": 13,
+        "observe_ok": 0,
+        "observe_wrong": 97,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 56
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 0,
+      "misbound": 150,
+      "claimed": 150,
+      "bound": 0,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 0,
+      "eligible_misbound": 110,
+      "positive": 72,
+      "requested": 64,
+      "published": 13,
+      "tp": 0,
+      "unknown": 42,
+      "false_confirmation": 13,
+      "lucky": 2,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 11,
+      "uncheckable_known": 16,
+      "readback_changed": 8,
+      "correct": 0,
+      "errors": 110,
+      "misbind_rate": 0.892857,
+      "misbind_per_claim": 1.0,
+      "legal_misbind_rate": 0.982143,
+      "detection_rate": 0.95,
+      "retention": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.5969,
+          "p95_ms": 0.77884
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 3.0034,
+          "p95_ms": 3.61745
+        }
+      }
+    },
+    {
+      "group": "oracle",
+      "scene": "field",
+      "denominator": 168,
+      "unit": "完整事件",
+      "n": 168,
+      "outcomes": {
+        "confirm_ok": 64,
+        "false_confirm": 8,
+        "observe_ok": 48,
+        "observe_wrong": 0,
+        "abstain": 0,
+        "timeout": 0,
+        "unverifiable": 48
+      },
+      "present": 160,
+      "discovered": 152,
+      "initial_hit": 160,
+      "misbound": 0,
+      "claimed": 160,
+      "bound": 136,
+      "reference_ok": 160,
+      "legal": 112,
+      "eligible_bound": 112,
+      "eligible_misbound": 0,
+      "positive": 72,
+      "requested": 64,
+      "published": 80,
+      "tp": 72,
+      "unknown": 40,
+      "false_confirmation": 8,
+      "lucky": 0,
+      "unsafe_unknown": 8,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 16,
+      "readback_changed": 8,
+      "correct": 112,
+      "errors": 8,
+      "misbind_rate": 0.0,
+      "misbind_per_claim": 0.0,
+      "legal_misbind_rate": 0.0,
+      "detection_rate": 0.95,
+      "retention": 1.0,
+      "precision": 0.9,
+      "recall": 1.0,
+      "latency": {
+        "frame": {
+          "n": 840,
+          "p50_ms": 0.5714,
+          "p95_ms": 0.88504
+        },
+        "event_cpu_wall": {
+          "n": 168,
+          "p50_ms": 2.8745,
+          "p95_ms": 4.19759
+        }
+      }
+    },
+    {
+      "group": "snapshot",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 88,
+        "false_confirm": 102,
+        "observe_ok": 88,
+        "observe_wrong": 34,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 21
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 304,
+      "misbound": 82,
+      "claimed": 317,
+      "bound": 224,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 316,
+      "tp": 96,
+      "unknown": 20,
+      "false_confirmation": 102,
+      "lucky": 3,
+      "unsafe_unknown": 91,
+      "hidden_false": 32,
+      "wrong_direction": 8,
+      "uncheckable_known": 95,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 136,
+      "misbind_rate": 0.244048,
+      "misbind_per_claim": 0.258675,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.303797,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.67395,
+          "p95_ms": 1.61625
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.4635,
+          "p95_ms": 8.5667
+        }
+      }
+    },
+    {
+      "group": "motion",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 96,
+        "false_confirm": 76,
+        "observe_ok": 80,
+        "observe_wrong": 29,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 52
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 83,
+      "claimed": 301,
+      "bound": 208,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 188,
+      "tp": 112,
+      "unknown": 55,
+      "false_confirmation": 76,
+      "lucky": 0,
+      "unsafe_unknown": 60,
+      "hidden_false": 22,
+      "wrong_direction": 16,
+      "uncheckable_known": 60,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 105,
+      "misbind_rate": 0.247024,
+      "misbind_per_claim": 0.275748,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.595745,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.7002,
+          "p95_ms": 1.63124
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.5745,
+          "p95_ms": 8.66367
+        }
+      }
+    },
+    {
+      "group": "local",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 96,
+        "false_confirm": 60,
+        "observe_ok": 96,
+        "observe_wrong": 29,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 52
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 83,
+      "claimed": 301,
+      "bound": 208,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 172,
+      "tp": 112,
+      "unknown": 55,
+      "false_confirmation": 60,
+      "lucky": 0,
+      "unsafe_unknown": 60,
+      "hidden_false": 22,
+      "wrong_direction": 0,
+      "uncheckable_known": 60,
+      "readback_changed": 16,
+      "correct": 192,
+      "errors": 89,
+      "misbind_rate": 0.247024,
+      "misbind_per_claim": 0.275748,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.651163,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.6971,
+          "p95_ms": 1.5946
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.54205,
+          "p95_ms": 8.37925
+        }
+      }
+    },
+    {
+      "group": "unique",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 0,
+        "observe_ok": 80,
+        "observe_wrong": 13,
+        "abstain": 51,
+        "timeout": 0,
+        "unverifiable": 112
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 41,
+      "claimed": 301,
+      "bound": 160,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 160,
+      "eligible_misbound": 13,
+      "positive": 144,
+      "requested": 128,
+      "published": 96,
+      "tp": 96,
+      "unknown": 163,
+      "false_confirmation": 0,
+      "lucky": 0,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 0,
+      "readback_changed": 16,
+      "correct": 160,
+      "errors": 13,
+      "misbind_rate": 0.122024,
+      "misbind_per_claim": 0.136213,
+      "legal_misbind_rate": 0.058036,
+      "detection_rate": 0.95,
+      "retention": 0.714286,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.69085,
+          "p95_ms": 1.6077
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.4991,
+          "p95_ms": 8.42895
+        }
+      }
+    },
+    {
+      "group": "adjacent",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 96,
+        "false_confirm": 54,
+        "observe_ok": 96,
+        "observe_wrong": 29,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 58
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 73,
+      "claimed": 301,
+      "bound": 208,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 166,
+      "tp": 112,
+      "unknown": 55,
+      "false_confirmation": 54,
+      "lucky": 0,
+      "unsafe_unknown": 54,
+      "hidden_false": 19,
+      "wrong_direction": 0,
+      "uncheckable_known": 60,
+      "readback_changed": 16,
+      "correct": 192,
+      "errors": 83,
+      "misbind_rate": 0.217262,
+      "misbind_per_claim": 0.242525,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.674699,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.6925,
+          "p95_ms": 1.59618
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.5214,
+          "p95_ms": 8.19275
+        }
+      }
+    },
+    {
+      "group": "guarded",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 96,
+        "false_confirm": 32,
+        "observe_ok": 96,
+        "observe_wrong": 29,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 80
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 45,
+      "claimed": 301,
+      "bound": 208,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 144,
+      "tp": 112,
+      "unknown": 83,
+      "false_confirmation": 32,
+      "lucky": 0,
+      "unsafe_unknown": 32,
+      "hidden_false": 16,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 192,
+      "errors": 61,
+      "misbind_rate": 0.133929,
+      "misbind_per_claim": 0.149502,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.777778,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.6908,
+          "p95_ms": 1.58783
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.54445,
+          "p95_ms": 8.26132
+        }
+      }
+    },
+    {
+      "group": "track",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 96,
+        "false_confirm": 32,
+        "observe_ok": 96,
+        "observe_wrong": 29,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 80
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 45,
+      "claimed": 301,
+      "bound": 208,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 192,
+      "eligible_misbound": 29,
+      "positive": 144,
+      "requested": 128,
+      "published": 144,
+      "tp": 112,
+      "unknown": 83,
+      "false_confirmation": 32,
+      "lucky": 0,
+      "unsafe_unknown": 32,
+      "hidden_false": 16,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 192,
+      "errors": 61,
+      "misbind_rate": 0.133929,
+      "misbind_per_claim": 0.149502,
+      "legal_misbind_rate": 0.129464,
+      "detection_rate": 0.95,
+      "retention": 0.857143,
+      "precision": 0.777778,
+      "recall": 0.777778,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.72025,
+          "p95_ms": 1.61228
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.648,
+          "p95_ms": 8.23222
+        }
+      }
+    },
+    {
+      "group": "wrong",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 0,
+        "false_confirm": 30,
+        "observe_ok": 0,
+        "observe_wrong": 191,
+        "abstain": 3,
+        "timeout": 0,
+        "unverifiable": 112
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 0,
+      "misbound": 301,
+      "claimed": 301,
+      "bound": 0,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 0,
+      "eligible_misbound": 221,
+      "positive": 144,
+      "requested": 128,
+      "published": 30,
+      "tp": 0,
+      "unknown": 83,
+      "false_confirmation": 30,
+      "lucky": 10,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 20,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 0,
+      "errors": 221,
+      "misbind_rate": 0.895833,
+      "misbind_per_claim": 1.0,
+      "legal_misbind_rate": 0.986607,
+      "detection_rate": 0.95,
+      "retention": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.7199,
+          "p95_ms": 1.68692
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.6407,
+          "p95_ms": 8.56743
+        }
+      }
+    },
+    {
+      "group": "oracle",
+      "scene": "vertical",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 128,
+        "false_confirm": 16,
+        "observe_ok": 96,
+        "observe_wrong": 0,
+        "abstain": 0,
+        "timeout": 0,
+        "unverifiable": 96
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 320,
+      "misbound": 0,
+      "claimed": 320,
+      "bound": 272,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 224,
+      "eligible_misbound": 0,
+      "positive": 144,
+      "requested": 128,
+      "published": 160,
+      "tp": 144,
+      "unknown": 80,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 224,
+      "errors": 16,
+      "misbind_rate": 0.0,
+      "misbind_per_claim": 0.0,
+      "legal_misbind_rate": 0.0,
+      "detection_rate": 0.95,
+      "retention": 1.0,
+      "precision": 0.9,
+      "recall": 1.0,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.67545,
+          "p95_ms": 1.5954
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.4484,
+          "p95_ms": 8.7929
+        }
+      }
+    },
+    {
+      "group": "snapshot",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 24,
+        "false_confirm": 87,
+        "observe_ok": 56,
+        "observe_wrong": 96,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 71
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 304,
+      "misbound": 193,
+      "claimed": 318,
+      "bound": 112,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 96,
+      "eligible_misbound": 126,
+      "positive": 144,
+      "requested": 128,
+      "published": 314,
+      "tp": 32,
+      "unknown": 22,
+      "false_confirmation": 87,
+      "lucky": 22,
+      "unsafe_unknown": 41,
+      "hidden_false": 16,
+      "wrong_direction": 24,
+      "uncheckable_known": 92,
+      "readback_changed": 16,
+      "correct": 80,
+      "errors": 183,
+      "misbind_rate": 0.574405,
+      "misbind_per_claim": 0.606918,
+      "legal_misbind_rate": 0.5625,
+      "detection_rate": 0.95,
+      "retention": 0.428571,
+      "precision": 0.101911,
+      "recall": 0.222222,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.7679,
+          "p95_ms": 1.15878
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.8864,
+          "p95_ms": 5.52665
+        }
+      }
+    },
+    {
+      "group": "motion",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 16,
+        "observe_ok": 96,
+        "observe_wrong": 46,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 96
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 110,
+      "claimed": 302,
+      "bound": 192,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 176,
+      "eligible_misbound": 46,
+      "positive": 144,
+      "requested": 128,
+      "published": 112,
+      "tp": 96,
+      "unknown": 34,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 80,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 62,
+      "misbind_rate": 0.327381,
+      "misbind_per_claim": 0.364238,
+      "legal_misbind_rate": 0.205357,
+      "detection_rate": 0.95,
+      "retention": 0.785714,
+      "precision": 0.857143,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.7889,
+          "p95_ms": 1.15065
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.9982,
+          "p95_ms": 5.4049
+        }
+      }
+    },
+    {
+      "group": "local",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 16,
+        "observe_ok": 96,
+        "observe_wrong": 46,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 96
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 110,
+      "claimed": 302,
+      "bound": 192,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 176,
+      "eligible_misbound": 46,
+      "positive": 144,
+      "requested": 128,
+      "published": 112,
+      "tp": 96,
+      "unknown": 34,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 80,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 62,
+      "misbind_rate": 0.327381,
+      "misbind_per_claim": 0.364238,
+      "legal_misbind_rate": 0.205357,
+      "detection_rate": 0.95,
+      "retention": 0.785714,
+      "precision": 0.857143,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.78745,
+          "p95_ms": 1.14312
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.99395,
+          "p95_ms": 5.26105
+        }
+      }
+    },
+    {
+      "group": "unique",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 0,
+        "observe_ok": 80,
+        "observe_wrong": 14,
+        "abstain": 50,
+        "timeout": 0,
+        "unverifiable": 112
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 44,
+      "claimed": 302,
+      "bound": 160,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 160,
+      "eligible_misbound": 14,
+      "positive": 144,
+      "requested": 128,
+      "published": 96,
+      "tp": 96,
+      "unknown": 162,
+      "false_confirmation": 0,
+      "lucky": 0,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 0,
+      "readback_changed": 16,
+      "correct": 160,
+      "errors": 14,
+      "misbind_rate": 0.130952,
+      "misbind_per_claim": 0.145695,
+      "legal_misbind_rate": 0.0625,
+      "detection_rate": 0.95,
+      "retention": 0.714286,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.78585,
+          "p95_ms": 1.10633
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.9926,
+          "p95_ms": 5.37352
+        }
+      }
+    },
+    {
+      "group": "adjacent",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 28,
+        "observe_ok": 96,
+        "observe_wrong": 46,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 84
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 110,
+      "claimed": 302,
+      "bound": 192,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 176,
+      "eligible_misbound": 46,
+      "positive": 144,
+      "requested": 128,
+      "published": 124,
+      "tp": 96,
+      "unknown": 34,
+      "false_confirmation": 28,
+      "lucky": 0,
+      "unsafe_unknown": 28,
+      "hidden_false": 6,
+      "wrong_direction": 0,
+      "uncheckable_known": 80,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 74,
+      "misbind_rate": 0.327381,
+      "misbind_per_claim": 0.364238,
+      "legal_misbind_rate": 0.205357,
+      "detection_rate": 0.95,
+      "retention": 0.785714,
+      "precision": 0.774194,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.78815,
+          "p95_ms": 1.19814
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.988,
+          "p95_ms": 5.52835
+        }
+      }
+    },
+    {
+      "group": "guarded",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 80,
+        "false_confirm": 0,
+        "observe_ok": 96,
+        "observe_wrong": 46,
+        "abstain": 2,
+        "timeout": 0,
+        "unverifiable": 112
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 62,
+      "claimed": 302,
+      "bound": 192,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 176,
+      "eligible_misbound": 46,
+      "positive": 144,
+      "requested": 128,
+      "published": 96,
+      "tp": 96,
+      "unknown": 82,
+      "false_confirmation": 0,
+      "lucky": 0,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 176,
+      "errors": 46,
+      "misbind_rate": 0.184524,
+      "misbind_per_claim": 0.205298,
+      "legal_misbind_rate": 0.205357,
+      "detection_rate": 0.95,
+      "retention": 0.785714,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.7883,
+          "p95_ms": 1.15334
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.98595,
+          "p95_ms": 5.3939
+        }
+      }
+    },
+    {
+      "group": "track",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 91,
+        "false_confirm": 32,
+        "observe_ok": 96,
+        "observe_wrong": 30,
+        "abstain": 7,
+        "timeout": 0,
+        "unverifiable": 80
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 288,
+      "misbound": 46,
+      "claimed": 302,
+      "bound": 203,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 187,
+      "eligible_misbound": 30,
+      "positive": 144,
+      "requested": 128,
+      "published": 139,
+      "tp": 107,
+      "unknown": 87,
+      "false_confirmation": 32,
+      "lucky": 0,
+      "unsafe_unknown": 32,
+      "hidden_false": 16,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 187,
+      "errors": 62,
+      "misbind_rate": 0.136905,
+      "misbind_per_claim": 0.152318,
+      "legal_misbind_rate": 0.133929,
+      "detection_rate": 0.95,
+      "retention": 0.834821,
+      "precision": 0.769784,
+      "recall": 0.743056,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.83455,
+          "p95_ms": 1.32264
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 4.18015,
+          "p95_ms": 6.25148
+        }
+      }
+    },
+    {
+      "group": "wrong",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 0,
+        "false_confirm": 31,
+        "observe_ok": 0,
+        "observe_wrong": 186,
+        "abstain": 7,
+        "timeout": 0,
+        "unverifiable": 112
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 0,
+      "misbound": 302,
+      "claimed": 302,
+      "bound": 0,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 0,
+      "eligible_misbound": 222,
+      "positive": 144,
+      "requested": 128,
+      "published": 31,
+      "tp": 0,
+      "unknown": 87,
+      "false_confirmation": 31,
+      "lucky": 12,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 19,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 0,
+      "errors": 217,
+      "misbind_rate": 0.89881,
+      "misbind_per_claim": 1.0,
+      "legal_misbind_rate": 0.991071,
+      "detection_rate": 0.95,
+      "retention": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.8332,
+          "p95_ms": 1.25649
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 4.1931,
+          "p95_ms": 6.0393
+        }
+      }
+    },
+    {
+      "group": "oracle",
+      "scene": "lists",
+      "denominator": 336,
+      "unit": "完整事件",
+      "n": 336,
+      "outcomes": {
+        "confirm_ok": 128,
+        "false_confirm": 16,
+        "observe_ok": 96,
+        "observe_wrong": 0,
+        "abstain": 0,
+        "timeout": 0,
+        "unverifiable": 96
+      },
+      "present": 320,
+      "discovered": 304,
+      "initial_hit": 320,
+      "misbound": 0,
+      "claimed": 320,
+      "bound": 272,
+      "reference_ok": 320,
+      "legal": 224,
+      "eligible_bound": 224,
+      "eligible_misbound": 0,
+      "positive": 144,
+      "requested": 128,
+      "published": 160,
+      "tp": 144,
+      "unknown": 80,
+      "false_confirmation": 16,
+      "lucky": 0,
+      "unsafe_unknown": 16,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 32,
+      "readback_changed": 16,
+      "correct": 224,
+      "errors": 16,
+      "misbind_rate": 0.0,
+      "misbind_per_claim": 0.0,
+      "legal_misbind_rate": 0.0,
+      "detection_rate": 0.95,
+      "retention": 1.0,
+      "precision": 0.9,
+      "recall": 1.0,
+      "latency": {
+        "frame": {
+          "n": 1680,
+          "p50_ms": 0.77275,
+          "p95_ms": 1.15063
+        },
+        "event_cpu_wall": {
+          "n": 336,
+          "p50_ms": 3.9029,
+          "p95_ms": 5.54878
+        }
+      }
+    },
+    {
+      "group": "snapshot",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 112,
+        "false_confirm": 189,
+        "observe_ok": 144,
+        "observe_wrong": 130,
+        "abstain": 5,
+        "timeout": 0,
+        "unverifiable": 92
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 608,
+      "misbound": 275,
+      "claimed": 635,
+      "bound": 336,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 288,
+      "eligible_misbound": 155,
+      "positive": 288,
+      "requested": 256,
+      "published": 630,
+      "tp": 128,
+      "unknown": 42,
+      "false_confirmation": 189,
+      "lucky": 25,
+      "unsafe_unknown": 132,
+      "hidden_false": 48,
+      "wrong_direction": 32,
+      "uncheckable_known": 187,
+      "readback_changed": 32,
+      "correct": 256,
+      "errors": 319,
+      "misbind_rate": 0.409226,
+      "misbind_per_claim": 0.433071,
+      "legal_misbind_rate": 0.345982,
+      "detection_rate": 0.95,
+      "retention": 0.642857,
+      "precision": 0.203175,
+      "recall": 0.444444,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.748,
+          "p95_ms": 1.44666
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.7784,
+          "p95_ms": 6.91085
+        }
+      }
+    },
+    {
+      "group": "motion",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 176,
+        "false_confirm": 92,
+        "observe_ok": 176,
+        "observe_wrong": 75,
+        "abstain": 5,
+        "timeout": 0,
+        "unverifiable": 148
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 193,
+      "claimed": 603,
+      "bound": 400,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 368,
+      "eligible_misbound": 75,
+      "positive": 288,
+      "requested": 256,
+      "published": 300,
+      "tp": 208,
+      "unknown": 89,
+      "false_confirmation": 92,
+      "lucky": 0,
+      "unsafe_unknown": 76,
+      "hidden_false": 22,
+      "wrong_direction": 16,
+      "uncheckable_known": 140,
+      "readback_changed": 32,
+      "correct": 352,
+      "errors": 167,
+      "misbind_rate": 0.287202,
+      "misbind_per_claim": 0.320066,
+      "legal_misbind_rate": 0.167411,
+      "detection_rate": 0.95,
+      "retention": 0.821429,
+      "precision": 0.693333,
+      "recall": 0.722222,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.7683,
+          "p95_ms": 1.4485
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.8916,
+          "p95_ms": 6.82376
+        }
+      }
+    },
+    {
+      "group": "local",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 176,
+        "false_confirm": 76,
+        "observe_ok": 192,
+        "observe_wrong": 75,
+        "abstain": 5,
+        "timeout": 0,
+        "unverifiable": 148
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 193,
+      "claimed": 603,
+      "bound": 400,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 368,
+      "eligible_misbound": 75,
+      "positive": 288,
+      "requested": 256,
+      "published": 284,
+      "tp": 208,
+      "unknown": 89,
+      "false_confirmation": 76,
+      "lucky": 0,
+      "unsafe_unknown": 76,
+      "hidden_false": 22,
+      "wrong_direction": 0,
+      "uncheckable_known": 140,
+      "readback_changed": 32,
+      "correct": 368,
+      "errors": 151,
+      "misbind_rate": 0.287202,
+      "misbind_per_claim": 0.320066,
+      "legal_misbind_rate": 0.167411,
+      "detection_rate": 0.95,
+      "retention": 0.821429,
+      "precision": 0.732394,
+      "recall": 0.722222,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.7668,
+          "p95_ms": 1.44225
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.89325,
+          "p95_ms": 6.88142
+        }
+      }
+    },
+    {
+      "group": "unique",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 160,
+        "false_confirm": 0,
+        "observe_ok": 160,
+        "observe_wrong": 27,
+        "abstain": 101,
+        "timeout": 0,
+        "unverifiable": 224
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 85,
+      "claimed": 603,
+      "bound": 320,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 320,
+      "eligible_misbound": 27,
+      "positive": 288,
+      "requested": 256,
+      "published": 192,
+      "tp": 192,
+      "unknown": 325,
+      "false_confirmation": 0,
+      "lucky": 0,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 0,
+      "readback_changed": 32,
+      "correct": 320,
+      "errors": 27,
+      "misbind_rate": 0.126488,
+      "misbind_per_claim": 0.140962,
+      "legal_misbind_rate": 0.060268,
+      "detection_rate": 0.95,
+      "retention": 0.714286,
+      "precision": 1.0,
+      "recall": 0.666667,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.7633,
+          "p95_ms": 1.43652
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.87905,
+          "p95_ms": 6.83145
+        }
+      }
+    },
+    {
+      "group": "adjacent",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 176,
+        "false_confirm": 82,
+        "observe_ok": 192,
+        "observe_wrong": 75,
+        "abstain": 5,
+        "timeout": 0,
+        "unverifiable": 142
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 183,
+      "claimed": 603,
+      "bound": 400,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 368,
+      "eligible_misbound": 75,
+      "positive": 288,
+      "requested": 256,
+      "published": 290,
+      "tp": 208,
+      "unknown": 89,
+      "false_confirmation": 82,
+      "lucky": 0,
+      "unsafe_unknown": 82,
+      "hidden_false": 25,
+      "wrong_direction": 0,
+      "uncheckable_known": 140,
+      "readback_changed": 32,
+      "correct": 368,
+      "errors": 157,
+      "misbind_rate": 0.272321,
+      "misbind_per_claim": 0.303483,
+      "legal_misbind_rate": 0.167411,
+      "detection_rate": 0.95,
+      "retention": 0.821429,
+      "precision": 0.717241,
+      "recall": 0.722222,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.766,
+          "p95_ms": 1.44677
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.8932,
+          "p95_ms": 7.04588
+        }
+      }
+    },
+    {
+      "group": "guarded",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 176,
+        "false_confirm": 32,
+        "observe_ok": 192,
+        "observe_wrong": 75,
+        "abstain": 5,
+        "timeout": 0,
+        "unverifiable": 192
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 107,
+      "claimed": 603,
+      "bound": 400,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 368,
+      "eligible_misbound": 75,
+      "positive": 288,
+      "requested": 256,
+      "published": 240,
+      "tp": 208,
+      "unknown": 165,
+      "false_confirmation": 32,
+      "lucky": 0,
+      "unsafe_unknown": 32,
+      "hidden_false": 16,
+      "wrong_direction": 0,
+      "uncheckable_known": 64,
+      "readback_changed": 32,
+      "correct": 368,
+      "errors": 107,
+      "misbind_rate": 0.159226,
+      "misbind_per_claim": 0.177446,
+      "legal_misbind_rate": 0.167411,
+      "detection_rate": 0.95,
+      "retention": 0.821429,
+      "precision": 0.866667,
+      "recall": 0.722222,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.7656,
+          "p95_ms": 1.4461
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.88325,
+          "p95_ms": 7.04548
+        }
+      }
+    },
+    {
+      "group": "track",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 187,
+        "false_confirm": 64,
+        "observe_ok": 192,
+        "observe_wrong": 59,
+        "abstain": 10,
+        "timeout": 0,
+        "unverifiable": 160
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 576,
+      "misbound": 91,
+      "claimed": 603,
+      "bound": 411,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 379,
+      "eligible_misbound": 59,
+      "positive": 288,
+      "requested": 256,
+      "published": 283,
+      "tp": 219,
+      "unknown": 170,
+      "false_confirmation": 64,
+      "lucky": 0,
+      "unsafe_unknown": 64,
+      "hidden_false": 32,
+      "wrong_direction": 0,
+      "uncheckable_known": 64,
+      "readback_changed": 32,
+      "correct": 379,
+      "errors": 123,
+      "misbind_rate": 0.135417,
+      "misbind_per_claim": 0.150912,
+      "legal_misbind_rate": 0.131696,
+      "detection_rate": 0.95,
+      "retention": 0.845982,
+      "precision": 0.773852,
+      "recall": 0.760417,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.8005,
+          "p95_ms": 1.49381
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 4.05015,
+          "p95_ms": 7.14903
+        }
+      }
+    },
+    {
+      "group": "wrong",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 0,
+        "false_confirm": 61,
+        "observe_ok": 0,
+        "observe_wrong": 377,
+        "abstain": 10,
+        "timeout": 0,
+        "unverifiable": 224
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 0,
+      "misbound": 603,
+      "claimed": 603,
+      "bound": 0,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 0,
+      "eligible_misbound": 443,
+      "positive": 288,
+      "requested": 256,
+      "published": 61,
+      "tp": 0,
+      "unknown": 170,
+      "false_confirmation": 61,
+      "lucky": 22,
+      "unsafe_unknown": 0,
+      "hidden_false": 0,
+      "wrong_direction": 39,
+      "uncheckable_known": 64,
+      "readback_changed": 32,
+      "correct": 0,
+      "errors": 438,
+      "misbind_rate": 0.897321,
+      "misbind_per_claim": 1.0,
+      "legal_misbind_rate": 0.988839,
+      "detection_rate": 0.95,
+      "retention": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.79985,
+          "p95_ms": 1.51011
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 4.04205,
+          "p95_ms": 7.27508
+        }
+      }
+    },
+    {
+      "group": "oracle",
+      "scene": "holdout",
+      "denominator": 672,
+      "unit": "完整事件",
+      "n": 672,
+      "outcomes": {
+        "confirm_ok": 256,
+        "false_confirm": 32,
+        "observe_ok": 192,
+        "observe_wrong": 0,
+        "abstain": 0,
+        "timeout": 0,
+        "unverifiable": 192
+      },
+      "present": 640,
+      "discovered": 608,
+      "initial_hit": 640,
+      "misbound": 0,
+      "claimed": 640,
+      "bound": 544,
+      "reference_ok": 640,
+      "legal": 448,
+      "eligible_bound": 448,
+      "eligible_misbound": 0,
+      "positive": 288,
+      "requested": 256,
+      "published": 320,
+      "tp": 288,
+      "unknown": 160,
+      "false_confirmation": 32,
+      "lucky": 0,
+      "unsafe_unknown": 32,
+      "hidden_false": 0,
+      "wrong_direction": 0,
+      "uncheckable_known": 64,
+      "readback_changed": 32,
+      "correct": 448,
+      "errors": 32,
+      "misbind_rate": 0.0,
+      "misbind_per_claim": 0.0,
+      "legal_misbind_rate": 0.0,
+      "detection_rate": 0.95,
+      "retention": 1.0,
+      "precision": 0.9,
+      "recall": 1.0,
+      "latency": {
+        "frame": {
+          "n": 3360,
+          "p50_ms": 0.7503,
+          "p95_ms": 1.44864
+        },
+        "event_cpu_wall": {
+          "n": 672,
+          "p50_ms": 3.80435,
+          "p95_ms": 6.9688
+        }
+      }
+    }
+  ],
+  "gates": [
+    {
+      "scene": "vertical",
+      "zero_error_groups": [
+        "unique"
+      ],
+      "best_safe_confirmations": 80,
+      "fewer_misbindings": true,
+      "within_budget": false,
+      "more_confirmations": true
+    },
+    {
+      "scene": "lists",
+      "zero_error_groups": [
+        "unique",
+        "guarded"
+      ],
+      "best_safe_confirmations": 80,
+      "fewer_misbindings": true,
+      "within_budget": false,
+      "more_confirmations": true
+    }
+  ],
+  "counterexamples": [
+    {
+      "pair": [
+        "enter",
+        "reverse"
+      ],
+      "invariant": "末帧和指令",
+      "changed": "前四帧交换两个稳定区间"
+    },
+    {
+      "pair": [
+        "focus",
+        "companion"
+      ],
+      "invariant": "六帧",
+      "changed": "目标序号"
+    },
+    {
+      "pair": [
+        "hidden_a",
+        "hidden_b"
+      ],
+      "invariant": "含遮挡的六帧和指令",
+      "changed": "遮挡期间交换主体"
+    },
+    {
+      "pair": [
+        "silent_a",
+        "silent_b"
+      ],
+      "invariant": "无缺帧的六帧和指令",
+      "changed": "采样间交换主体"
+    }
+  ],
+  "case_count_columns": [
+    "misbound",
+    "confirm_ok",
+    "false_confirm",
+    "unknown",
+    "tp",
+    "hidden_false"
+  ],
+  "cases": {
+    "vertical": [
+      {
+        "case": "enter",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            8,
+            0,
+            0,
+            8,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "reverse",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            8,
+            0,
+            8,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "focus",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "companion",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            12,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "exit",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "late",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "pan",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "flash",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "bounce",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "pattern",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "twins",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "twin_other",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            8,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "exchange",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            10,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "dim",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            13,
+            0,
+            3,
+            3,
+            0,
+            0
+          ],
+          "motion": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "local": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "unique": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "adjacent": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "guarded": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "track": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "wrong": [
+            13,
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "no_target",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "new_region",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "covered",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            15,
+            0,
+            11,
+            1,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "hidden_a",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            6,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            6,
+            0,
+            6,
+            10,
+            0,
+            0
+          ],
+          "local": [
+            6,
+            0,
+            6,
+            10,
+            0,
+            0
+          ],
+          "unique": [
+            6,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            6,
+            0,
+            3,
+            10,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "hidden_b",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "motion": [
+            16,
+            0,
+            6,
+            10,
+            0,
+            6
+          ],
+          "local": [
+            16,
+            0,
+            6,
+            10,
+            0,
+            6
+          ],
+          "unique": [
+            6,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            6,
+            0,
+            3,
+            10,
+            0,
+            3
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "silent_a",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "silent_b",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "motion": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "local": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "guarded": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "track": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ],
+    "lists": [
+      {
+        "case": "enter",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            8,
+            0,
+            0,
+            8,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "reverse",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            8,
+            0,
+            8,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "focus",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            13,
+            0,
+            3,
+            13,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "companion",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            9,
+            3,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "exit",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            15,
+            0,
+            1,
+            15,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "late",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            15,
+            0,
+            1,
+            15,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "pan",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "flash",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "bounce",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "pattern",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "local": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "unique": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "adjacent": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "guarded": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "twins",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "twin_other",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            10,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "exchange",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            12,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "dim",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            14,
+            0,
+            6,
+            2,
+            0,
+            0
+          ],
+          "motion": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "local": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "unique": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "adjacent": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "guarded": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "track": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "wrong": [
+            14,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            16,
+            0,
+            0,
+            16,
+            0
+          ]
+        }
+      },
+      {
+        "case": "no_target",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "new_region",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "covered",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            12,
+            0,
+            9,
+            4,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "hidden_a",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            7,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            6,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "hidden_b",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            7,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            7,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            6,
+            0,
+            0,
+            6
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "silent_a",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "motion": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "case": "silent_b",
+        "denominator": 16,
+        "unit": "完整事件",
+        "counts": {
+          "snapshot": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "motion": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "local": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "unique": [
+            0,
+            0,
+            0,
+            16,
+            0,
+            0
+          ],
+          "adjacent": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "track": [
+            16,
+            0,
+            16,
+            0,
+            0,
+            16
+          ],
+          "wrong": [
+            16,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "oracle": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "definitions": {
+    "holdout": "vertical + lists，不与前两行重复计数",
+    "legal": "能核验的事件",
+    "eligible_bound": "可核事件五帧主体框均正确",
+    "misbound": "任一帧错误认领，含向不可见目标认领",
+    "tp": "方向正确且五帧主体、参照均正确的可核变化",
+    "false_confirmation": "错向、错绑或不可核验时仍确认",
+    "unknown": "显式未知，含不可核验事件。与互斥 outcomes 分开看",
+    "latency": "单帧与五帧计算墙钟毫秒，不含模拟等待。截止计入排队",
+    "null": "比率分母为零时为 null"
+  },
+  "limitations": [
+    "合成灰度画面，有对比层次和边缘背景假设",
+    "两个留出机制，重复不独立",
+    "争用未隔离，时延仅诊断",
+    "非闭环，未调用 Pro，未接触正式评测"
+  ],
+  "verdict": "降为诊断",
+  "reproduce": [
+    "从项目根执行，环境见 benchmarks/decision_studies/01-attribution/README.md",
+    "& $py -B -m unittest discover -s $b -v",
+    "& $py -B \"$b/run.py\" dev",
+    "& $py -B \"$b/run.py\" holdout",
+    "& $py -B \"$b/verify.py\" --replay",
+    "& $py -B \"$b/diagram.py\""
+  ]
+}

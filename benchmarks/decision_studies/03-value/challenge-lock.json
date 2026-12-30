@@ -1,0 +1,63 @@
+{
+  "sha256": {
+    "frozen.json": "334cc33fc9e58aaffe6411afb42fcf7b4f848d0c28a928559c6f30c5f9cee5f8",
+    "CHALLENGE.md": "654ddb651d82edd69b7c72f20adba66dd994db576de5dab986a76d2660879b16",
+    "challenge.py": "b7dd22884c3dfd345570868c73a0e18665688c35bfd64d42cc012ec043147ab9"
+  },
+  "first": 256,
+  "count_each": 128,
+  "high_change_px": 32,
+  "radius_px": 64,
+  "development": {
+    "group": "current",
+    "scene": "first_as_development",
+    "denominator": {
+      "all": 1024,
+      "events": 776,
+      "no_event": 248
+    },
+    "unit": "scenes, checks, %, ms",
+    "outcomes": {
+      "correct": 420,
+      "wrong": 0,
+      "abstain": 525,
+      "timeout": 15,
+      "unknown": 64
+    },
+    "event_outcomes": {
+      "correct": 420,
+      "wrong": 0,
+      "abstain": 316,
+      "timeout": 15,
+      "unknown": 25
+    },
+    "hit_pct": 54.1237,
+    "false_triggers": 0,
+    "false_pct": 0.0,
+    "missed_deadline": 356,
+    "untracked_events": 63,
+    "zero_windows_events": null,
+    "no_usable_review_events": 29,
+    "no_grid_events": 148,
+    "late_positive_events": 22,
+    "active_polls": 19131,
+    "fallback_polls": null,
+    "frames": 24810,
+    "orders": 2060,
+    "forced": 763,
+    "checks": 3072,
+    "post_send_checks": 512,
+    "stale_checks": 169,
+    "unknown_checks": 335,
+    "latency_ms": {
+      "n": 420,
+      "p50": 54,
+      "p95": 113
+    },
+    "check_delivery_ms": {
+      "n": 3072,
+      "p50": 26,
+      "p95": 95
+    }
+  }
+}

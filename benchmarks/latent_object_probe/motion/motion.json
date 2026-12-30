@@ -1,0 +1,4696 @@
+{
+  "extract": {
+    "verified": {
+      "backbone": 1193,
+      "bridge": 98,
+      "matched": 1291
+    },
+    "vision_sha": "25a07b5f8677e5c1e25b664ec17107bb8a2eaee965ec04e386ca73f90bd5495a",
+    "size": [
+      192,
+      96
+    ],
+    "layers": [
+      1,
+      4,
+      8
+    ],
+    "python": "3.13.13 (main, Apr 14 2026, 14:30:19) [MSC v.1944 64 bit (AMD64)]",
+    "ort": "1.24.4",
+    "numpy": "2.6.0",
+    "cv2": "5.1.0",
+    "onnx": "1.24.0",
+    "threads": 2,
+    "graph_sha": "7a60af323855ea36a692284a64a559d0a2e6c7b6a24b9c0dade1df117ef7bb93",
+    "unique_images": 615,
+    "references": 1181,
+    "image_set_sha": "08d5c2e6827d4649359439d8d4317957db391eba1dc09146419334ee898a3f9b",
+    "peak_build_included_mib": 375.75,
+    "post_mib": 109.54296875,
+    "p50_p95_p99_ms": [
+      161.47740004817024,
+      225.80148000270128,
+      255.850284016924
+    ]
+  },
+  "A1": {
+    "sparse_labels": {
+      "all": {
+        "geometry": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8
+        },
+        "velocity": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8
+        },
+        "LK": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8
+        },
+        "RGB": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8,
+          "same": 0.99719,
+          "hardest_other": 0.93752
+        },
+        "RGB_grid": {
+          "hits": 4,
+          "abstain": 0,
+          "n": 8,
+          "same": 0.90542,
+          "hardest_other": 0.87903
+        },
+        "L1": {
+          "hits": 5,
+          "abstain": 0,
+          "n": 8,
+          "same": 0.97882,
+          "hardest_other": 0.9718
+        },
+        "L4": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8,
+          "same": 0.99722,
+          "hardest_other": 0.99561
+        },
+        "L8": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8,
+          "same": 0.99916,
+          "hardest_other": 0.99848
+        },
+        "joint": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8
+        },
+        "joint_norm": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 8
+        }
+      },
+      "pairs": [
+        {
+          "indices": [
+            335,
+            343
+          ],
+          "skip": [],
+          "ms": 126.56,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9956715703010559,
+              "hardest_other": 0.9521434903144836
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.8757433891296387,
+              "hardest_other": 0.9050187468528748
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9722394347190857,
+              "hardest_other": 0.9780260920524597
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9962701201438904,
+              "hardest_other": 0.9961819648742676
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9988266825675964,
+              "hardest_other": 0.9985203742980957
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        },
+        {
+          "indices": [
+            343,
+            350
+          ],
+          "skip": [
+            "c1",
+            "c2"
+          ],
+          "ms": 116.021,
+          "scores": {
+            "geometry": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "velocity": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "LK": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "RGB": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999998807907104,
+              "hardest_other": 0.8836074471473694
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999997019767761,
+              "hardest_other": 0.8384284377098083
+            },
+            "L1": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999994039535522,
+              "hardest_other": 0.9646167755126953
+            },
+            "L4": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999200105667114,
+              "hardest_other": 0.9950286149978638
+            },
+            "L8": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9998825788497925,
+              "hardest_other": 0.9984537363052368
+            },
+            "joint": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "joint_norm": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            }
+          }
+        },
+        {
+          "indices": [
+            350,
+            358
+          ],
+          "skip": [
+            "c1",
+            "c2"
+          ],
+          "ms": 130.85,
+          "scores": {
+            "geometry": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "velocity": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "LK": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "RGB": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999998807907104,
+              "hardest_other": 0.9446853399276733
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999997019767761,
+              "hardest_other": 0.8385065197944641
+            },
+            "L1": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9999988079071045,
+              "hardest_other": 0.9608335494995117
+            },
+            "L4": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9998677372932434,
+              "hardest_other": 0.9946699142456055
+            },
+            "L8": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1,
+              "same": 0.9998894929885864,
+              "hardest_other": 0.9982069730758667
+            },
+            "joint": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            },
+            "joint_norm": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 1
+            }
+          }
+        },
+        {
+          "indices": [
+            358,
+            365
+          ],
+          "skip": [],
+          "ms": 120.98,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9968442320823669,
+              "hardest_other": 0.9384921193122864
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.8720480799674988,
+              "hardest_other": 0.8800747990608215
+            },
+            "L1": {
+              "hits": 0,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9712913632392883,
+              "hardest_other": 0.9716296195983887
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9963812828063965,
+              "hardest_other": 0.9955405592918396
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9990053176879883,
+              "hardest_other": 0.9985422492027283
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        }
+      ],
+      "343_to_358": {
+        "geometry": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 2
+        },
+        "velocity": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2
+        },
+        "LK": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 2
+        },
+        "RGB": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2,
+          "same": 0.9983815550804138,
+          "hardest_other": 0.929038941860199
+        },
+        "RGB_grid": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2,
+          "same": 0.9829564690589905,
+          "hardest_other": 0.9646740555763245
+        },
+        "L1": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2,
+          "same": 0.9947588443756104,
+          "hardest_other": 0.9854339361190796
+        },
+        "L4": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2,
+          "same": 0.9989901781082153,
+          "hardest_other": 0.9967936277389526
+        },
+        "L8": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2,
+          "same": 0.9994710683822632,
+          "hardest_other": 0.9990211725234985
+        },
+        "joint": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2
+        },
+        "joint_norm": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 2
+        }
+      },
+      "dx": {
+        "geometry": [
+          -2.5,
+          3.0,
+          0.0
+        ],
+        "velocity": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "LK": [
+          -2.5,
+          3.0,
+          0.0
+        ],
+        "RGB": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "RGB_grid": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "L1": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "L4": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "L8": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "joint": [
+          199.5,
+          -199.0,
+          0.0
+        ],
+        "joint_norm": [
+          199.5,
+          -199.0,
+          0.0
+        ]
+      }
+    },
+    "continuous": {
+      "sha_of_jpeg_digests": "a57a7738e7fd4b62edf67b590e80a648fa72ba4a25b307ba0ef576a1991055e4",
+      "windows": [
+        {
+          "span": [
+            282,
+            296
+          ],
+          "merge_or_loss": [
+            287,
+            288,
+            289,
+            290,
+            291
+          ],
+          "arrival_gap_ms": [
+            14.071,
+            16.628,
+            18.616
+          ],
+          "peak_L4_diff_to_seq": 291,
+          "order_by_x_changed": []
+        },
+        {
+          "span": [
+            344,
+            358
+          ],
+          "merge_or_loss": [
+            349,
+            350,
+            351,
+            352
+          ],
+          "arrival_gap_ms": [
+            11.922,
+            15.719,
+            22.476
+          ],
+          "peak_L4_diff_to_seq": 349,
+          "order_by_x_changed": []
+        },
+        {
+          "span": [
+            405,
+            419
+          ],
+          "merge_or_loss": [
+            410,
+            411,
+            412,
+            413
+          ],
+          "arrival_gap_ms": [
+            13.577,
+            16.55,
+            18.334
+          ],
+          "peak_L4_diff_to_seq": 410,
+          "order_by_x_changed": []
+        }
+      ],
+      "local_proxy": {
+        "geometry": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78
+        },
+        "velocity": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78
+        },
+        "LK": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78
+        },
+        "RGB": {
+          "hits": 74,
+          "abstain": 0,
+          "n": 78,
+          "same": 0.96282,
+          "hardest_other": 0.89655
+        },
+        "RGB_grid": {
+          "hits": 72,
+          "abstain": 0,
+          "n": 78,
+          "same": 0.95097,
+          "hardest_other": 0.90811
+        },
+        "L1": {
+          "hits": 74,
+          "abstain": 0,
+          "n": 78,
+          "same": 0.98816,
+          "hardest_other": 0.97336
+        },
+        "L4": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78,
+          "same": 0.99838,
+          "hardest_other": 0.99573
+        },
+        "L8": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78,
+          "same": 0.99946,
+          "hardest_other": 0.99844
+        },
+        "joint": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78
+        },
+        "joint_norm": {
+          "hits": 78,
+          "abstain": 0,
+          "n": 78
+        }
+      },
+      "bridges": [
+        {
+          "indices": [
+            282,
+            286,
+            292
+          ],
+          "proxy": [
+            0,
+            2,
+            1
+          ],
+          "gap_ms": 100.409,
+          "scores": {
+            "geometry": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9641537070274353,
+              "hardest_other": 0.9046749472618103
+            },
+            "RGB_grid": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.986530601978302,
+              "hardest_other": 0.9509300589561462
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9963779449462891,
+              "hardest_other": 0.9865911602973938
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9992284774780273,
+              "hardest_other": 0.9974991679191589
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9994082450866699,
+              "hardest_other": 0.9989067912101746
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          },
+          "forced_dx": {
+            "geometry": [
+              0.0,
+              5.5,
+              -6.0
+            ],
+            "velocity": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "LK": [
+              0.0,
+              5.5,
+              -6.0
+            ],
+            "RGB": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "RGB_grid": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "L1": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "L4": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "L8": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "joint": [
+              0.0,
+              92.0,
+              -92.5
+            ],
+            "joint_norm": [
+              0.0,
+              92.0,
+              -92.5
+            ]
+          },
+          "identity_status": "uncertain"
+        },
+        {
+          "indices": [
+            344,
+            348,
+            353
+          ],
+          "proxy": [
+            1,
+            0,
+            2
+          ],
+          "gap_ms": 80.487,
+          "scores": {
+            "geometry": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9619852900505066,
+              "hardest_other": 0.9053564667701721
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9595348238945007,
+              "hardest_other": 0.9473872780799866
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9928464889526367,
+              "hardest_other": 0.9881425499916077
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9984536170959473,
+              "hardest_other": 0.9969289898872375
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9993181824684143,
+              "hardest_other": 0.9987484812736511
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          },
+          "forced_dx": {
+            "geometry": [
+              -3.0,
+              4.5,
+              0.0
+            ],
+            "velocity": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "LK": [
+              -3.0,
+              4.5,
+              0.0
+            ],
+            "RGB": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "RGB_grid": [
+              -3.0,
+              4.5,
+              0.0
+            ],
+            "L1": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "L4": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "L8": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "joint": [
+              78.0,
+              -76.5,
+              0.0
+            ],
+            "joint_norm": [
+              78.0,
+              -76.5,
+              0.0
+            ]
+          },
+          "identity_status": "uncertain"
+        },
+        {
+          "indices": [
+            405,
+            409,
+            414
+          ],
+          "proxy": [
+            2,
+            1,
+            0
+          ],
+          "gap_ms": 80.028,
+          "scores": {
+            "geometry": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.8648066520690918,
+              "hardest_other": 0.8346114754676819
+            },
+            "RGB_grid": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9129980206489563,
+              "hardest_other": 0.9312472343444824
+            },
+            "L1": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9791091084480286,
+              "hardest_other": 0.9828047752380371
+            },
+            "L4": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9967806935310364,
+              "hardest_other": 0.9971229434013367
+            },
+            "L8": {
+              "hits": 1,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9985179305076599,
+              "hardest_other": 0.9989020824432373
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          },
+          "forced_dx": {
+            "geometry": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "velocity": [
+              158.0,
+              -0.5,
+              -159.0
+            ],
+            "LK": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "RGB": [
+              158.0,
+              -80.0,
+              -79.5
+            ],
+            "RGB_grid": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "L1": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "L4": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "L8": [
+              2.0,
+              -0.5,
+              -3.0
+            ],
+            "joint": [
+              158.0,
+              -0.5,
+              -159.0
+            ],
+            "joint_norm": [
+              158.0,
+              -0.5,
+              -159.0
+            ]
+          },
+          "identity_status": "uncertain"
+        }
+      ]
+    }
+  },
+  "E3": {
+    "sparse_labels": {
+      "all": {
+        "geometry": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12
+        },
+        "velocity": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12
+        },
+        "LK": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12
+        },
+        "RGB": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12,
+          "same": 0.99988,
+          "hardest_other": 0.84127
+        },
+        "RGB_grid": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12,
+          "same": 0.93922,
+          "hardest_other": 0.60494
+        },
+        "L1": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12,
+          "same": 0.99154,
+          "hardest_other": 0.96005
+        },
+        "L4": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12,
+          "same": 0.99866,
+          "hardest_other": 0.99404
+        },
+        "L8": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12,
+          "same": 0.99934,
+          "hardest_other": 0.99776
+        },
+        "joint": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12
+        },
+        "joint_norm": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 12
+        }
+      },
+      "pairs": [
+        {
+          "indices": [
+            180,
+            198
+          ],
+          "skip": [],
+          "ms": 304.294,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9997549057006836,
+              "hardest_other": 0.841306209564209
+            },
+            "RGB_grid": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9404883980751038,
+              "hardest_other": 0.6065280437469482
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9914669394493103,
+              "hardest_other": 0.9628505110740662
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.99863201379776,
+              "hardest_other": 0.9944934844970703
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9991794228553772,
+              "hardest_other": 0.997588574886322
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        },
+        {
+          "indices": [
+            198,
+            216
+          ],
+          "skip": [],
+          "ms": 297.529,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9999383091926575,
+              "hardest_other": 0.841411292552948
+            },
+            "RGB_grid": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9369288086891174,
+              "hardest_other": 0.5992574095726013
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9897616505622864,
+              "hardest_other": 0.959761381149292
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9983964562416077,
+              "hardest_other": 0.9941795468330383
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9992906451225281,
+              "hardest_other": 0.9976983070373535
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        },
+        {
+          "indices": [
+            216,
+            234
+          ],
+          "skip": [],
+          "ms": 298.914,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9999525547027588,
+              "hardest_other": 0.8412186503410339
+            },
+            "RGB_grid": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9433181285858154,
+              "hardest_other": 0.6175925135612488
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9926133751869202,
+              "hardest_other": 0.9583119750022888
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9987693428993225,
+              "hardest_other": 0.9937074780464172
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9993743896484375,
+              "hardest_other": 0.9979233741760254
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        },
+        {
+          "indices": [
+            234,
+            252
+          ],
+          "skip": [],
+          "ms": 304.81,
+          "scores": {
+            "geometry": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "velocity": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "LK": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "RGB": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.999891459941864,
+              "hardest_other": 0.8411309123039246
+            },
+            "RGB_grid": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9361616969108582,
+              "hardest_other": 0.596377432346344
+            },
+            "L1": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9923183917999268,
+              "hardest_other": 0.9592857360839844
+            },
+            "L4": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9988314509391785,
+              "hardest_other": 0.9937691688537598
+            },
+            "L8": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3,
+              "same": 0.9995324015617371,
+              "hardest_other": 0.9978218078613281
+            },
+            "joint": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            },
+            "joint_norm": {
+              "hits": 3,
+              "abstain": 0,
+              "n": 3
+            }
+          }
+        }
+      ]
+    },
+    "continuous": {
+      "sha_of_jpeg_digests": "0ae074c26c4fff01cbfd29f53c9621fd887783334ffa7506ab9e074b1abe9d66",
+      "windows": [
+        {
+          "span": [
+            225,
+            265
+          ],
+          "merge_or_loss": [],
+          "arrival_gap_ms": [
+            10.462,
+            16.666,
+            27.435
+          ],
+          "peak_L4_diff_to_seq": 260,
+          "order_by_x_changed": [
+            {
+              "i": 246,
+              "from_rows": [
+                2,
+                1,
+                0
+              ],
+              "to_rows": [
+                1,
+                2,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "span": [
+            325,
+            365
+          ],
+          "merge_or_loss": [],
+          "arrival_gap_ms": [
+            13.372,
+            16.281,
+            20.089
+          ],
+          "peak_L4_diff_to_seq": 336,
+          "order_by_x_changed": [
+            {
+              "i": 342,
+              "from_rows": [
+                1,
+                2,
+                0
+              ],
+              "to_rows": [
+                1,
+                0,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "local_proxy": {
+        "geometry": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240
+        },
+        "velocity": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240
+        },
+        "LK": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240
+        },
+        "RGB": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240,
+          "same": 0.99988,
+          "hardest_other": 0.84105
+        },
+        "RGB_grid": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240,
+          "same": 0.99551,
+          "hardest_other": 0.59086
+        },
+        "L1": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240,
+          "same": 0.99954,
+          "hardest_other": 0.96085
+        },
+        "L4": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240,
+          "same": 0.99987,
+          "hardest_other": 0.99415
+        },
+        "L8": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240,
+          "same": 0.99991,
+          "hardest_other": 0.99775
+        },
+        "joint": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240
+        },
+        "joint_norm": {
+          "hits": 240,
+          "abstain": 0,
+          "n": 240
+        }
+      },
+      "bridges": []
+    }
+  },
+  "synthetic": {
+    "dev_seeds": [
+      10,
+      11,
+      12,
+      13
+    ],
+    "test_seeds": [
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117
+    ],
+    "test_n": 144,
+    "thresholds": {
+      "pixel": 0.19499386847019196,
+      "patch_L4": 1.6099921464920044,
+      "last_L4": 1.6099921464920044,
+      "compensated_L4": 1.4818308353424072,
+      "object_L4": 0.010309398174285889,
+      "state": 0.0,
+      "relation": 0.0
+    },
+    "alarm_confusion": {
+      "pixel": {
+        "tp": 32,
+        "fp": 1,
+        "fn": 40,
+        "tn": 71
+      },
+      "patch_L4": {
+        "tp": 32,
+        "fp": 0,
+        "fn": 40,
+        "tn": 72
+      },
+      "last_L4": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 64,
+        "tn": 72
+      },
+      "compensated_L4": {
+        "tp": 32,
+        "fp": 0,
+        "fn": 40,
+        "tn": 72
+      },
+      "object_L4": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 72,
+        "tn": 72
+      },
+      "state": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 64,
+        "tn": 72
+      },
+      "relation": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 64,
+        "tn": 72
+      },
+      "joint": {
+        "tp": 64,
+        "fp": 0,
+        "fn": 8,
+        "tn": 72
+      },
+      "joint_norm": {
+        "tp": 64,
+        "fp": 0,
+        "fn": 8,
+        "tn": 72
+      },
+      "RGB": {
+        "tp": 72,
+        "fp": 0,
+        "fn": 0,
+        "tn": 72
+      },
+      "L4": {
+        "tp": 63,
+        "fp": 6,
+        "fn": 9,
+        "tn": 66
+      }
+    },
+    "event_confusion": {
+      "joint": {
+        "appeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "disappeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "moved": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 8,
+          "tn": 120
+        },
+        "occluded": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 0,
+          "tn": 112
+        },
+        "relation": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 8,
+          "tn": 128
+        },
+        "revealed": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "tn": 120
+        },
+        "state": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "transient": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "uncertain": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 128
+        }
+      },
+      "joint_norm": {
+        "appeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "disappeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "moved": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 8,
+          "tn": 120
+        },
+        "occluded": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 0,
+          "tn": 112
+        },
+        "relation": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 8,
+          "tn": 128
+        },
+        "revealed": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "tn": 120
+        },
+        "state": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "transient": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "uncertain": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 128
+        }
+      },
+      "RGB": {
+        "appeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "disappeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "moved": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "tn": 120
+        },
+        "occluded": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 0,
+          "tn": 112
+        },
+        "relation": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 128
+        },
+        "revealed": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "tn": 120
+        },
+        "state": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "transient": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "uncertain": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 128
+        }
+      },
+      "L4": {
+        "appeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "disappeared": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "moved": {
+          "tp": 16,
+          "fp": 4,
+          "fn": 8,
+          "tn": 116
+        },
+        "occluded": {
+          "tp": 32,
+          "fp": 0,
+          "fn": 0,
+          "tn": 112
+        },
+        "relation": {
+          "tp": 7,
+          "fp": 6,
+          "fn": 9,
+          "tn": 122
+        },
+        "revealed": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "tn": 120
+        },
+        "state": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "transient": {
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 136
+        },
+        "uncertain": {
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 128
+        }
+      }
+    },
+    "association": {
+      "translate": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.9967,
+          "hardest_other": 0.66031
+        },
+        "RGB_grid": {
+          "hits": 14,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.5506,
+          "hardest_other": 0.52092
+        },
+        "L1": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.96213,
+          "hardest_other": 0.96057
+        },
+        "L4": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99495,
+          "hardest_other": 0.99462
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99897,
+          "hardest_other": 0.99861
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "scale": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.43244,
+          "hardest_other": 0.18849
+        },
+        "RGB_grid": {
+          "hits": 8,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.45039,
+          "hardest_other": 0.39175
+        },
+        "L1": {
+          "hits": 14,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.95991,
+          "hardest_other": 0.95269
+        },
+        "L4": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99488,
+          "hardest_other": 0.9939
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99894,
+          "hardest_other": 0.99845
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "rotate": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.47731,
+          "hardest_other": 0.41664
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.62444,
+          "hardest_other": 0.52832
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.95627,
+          "hardest_other": 0.95152
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99174,
+          "hardest_other": 0.9911
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99764,
+          "hardest_other": 0.99728
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "colour": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.41195,
+          "hardest_other": 0.24031
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.45547,
+          "hardest_other": 0.19506
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.9651,
+          "hardest_other": 0.94442
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99554,
+          "hardest_other": 0.99264
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99834,
+          "hardest_other": 0.99765
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "partial": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.86751,
+          "hardest_other": 0.61228
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.92208,
+          "hardest_other": 0.60901
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99126,
+          "hardest_other": 0.96584
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99833,
+          "hardest_other": 0.99509
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99939,
+          "hardest_other": 0.99867
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "covered": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.65999
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.61007
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.96757
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99574
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99888
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "background": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99631,
+          "hardest_other": 0.66041
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99623,
+          "hardest_other": 0.61104
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99972,
+          "hardest_other": 0.96753
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99983,
+          "hardest_other": 0.99568
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99989,
+          "hardest_other": 0.99884
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "pan": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.65999
+        },
+        "RGB_grid": {
+          "hits": 14,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.55014,
+          "hardest_other": 0.52146
+        },
+        "L1": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.96213,
+          "hardest_other": 0.96017
+        },
+        "L4": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99498,
+          "hardest_other": 0.99464
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.9989,
+          "hardest_other": 0.99856
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "cross": {
+        "geometry": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 2,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99669,
+          "hardest_other": 0.65971
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.66747,
+          "hardest_other": 0.46159
+        },
+        "L1": {
+          "hits": 12,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.97472,
+          "hardest_other": 0.96712
+        },
+        "L4": {
+          "hits": 14,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99686,
+          "hardest_other": 0.99601
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.9991,
+          "hardest_other": 0.99863
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "swap": {
+        "geometry": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99624,
+          "hardest_other": 0.66374
+        },
+        "RGB_grid": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.72053,
+          "hardest_other": 0.85208
+        },
+        "L1": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.97982,
+          "hardest_other": 0.98639
+        },
+        "L4": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99719,
+          "hardest_other": 0.99793
+        },
+        "L8": {
+          "hits": 4,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99926,
+          "hardest_other": 0.99935
+        },
+        "joint": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "toggle": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.92882,
+          "hardest_other": 0.59141
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.96047,
+          "hardest_other": 0.59135
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99709,
+          "hardest_other": 0.96685
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99962,
+          "hardest_other": 0.99556
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99982,
+          "hardest_other": 0.99882
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "blink": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.65999
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.61007
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.96757
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99574
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99888
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "animation": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.65999
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.61007
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.96769
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99998,
+          "hardest_other": 0.99572
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99998,
+          "hardest_other": 0.99886
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "still": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.65999
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.61007
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.96757
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99574
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99888
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      }
+    },
+    "forced_hidden_counterfactuals": {
+      "hidden_swap": {
+        "geometry": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99618,
+          "hardest_other": 1.0
+        },
+        "RGB_grid": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.69333,
+          "hardest_other": 1.0
+        },
+        "L1": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.97821,
+          "hardest_other": 1.0
+        },
+        "L4": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99704,
+          "hardest_other": 1.0
+        },
+        "L8": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16,
+          "same": 0.99923,
+          "hardest_other": 1.0
+        },
+        "joint": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 0,
+          "abstain": 0,
+          "n": 16
+        }
+      },
+      "hidden_stay": {
+        "geometry": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "velocity": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "LK": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "RGB": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99618
+        },
+        "RGB_grid": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.69333
+        },
+        "L1": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.97821
+        },
+        "L4": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99704
+        },
+        "L8": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16,
+          "same": 1.0,
+          "hardest_other": 0.99923
+        },
+        "joint": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        },
+        "joint_norm": {
+          "hits": 16,
+          "abstain": 0,
+          "n": 16
+        }
+      }
+    },
+    "observable": {
+      "geometry": {
+        "hits": 192,
+        "abstain": 0,
+        "n": 224
+      },
+      "velocity": {
+        "hits": 208,
+        "abstain": 0,
+        "n": 224
+      },
+      "LK": {
+        "hits": 194,
+        "abstain": 0,
+        "n": 224
+      },
+      "RGB": {
+        "hits": 224,
+        "abstain": 0,
+        "n": 224,
+        "same": 0.86457,
+        "hardest_other": 0.57095
+      },
+      "RGB_grid": {
+        "hits": 196,
+        "abstain": 0,
+        "n": 224,
+        "same": 0.77842,
+        "hardest_other": 0.55163
+      },
+      "L1": {
+        "hits": 194,
+        "abstain": 0,
+        "n": 224,
+        "same": 0.98201,
+        "hardest_other": 0.96382
+      },
+      "L4": {
+        "hits": 194,
+        "abstain": 0,
+        "n": 224,
+        "same": 0.99742,
+        "hardest_other": 0.99501
+      },
+      "L8": {
+        "hits": 212,
+        "abstain": 0,
+        "n": 224,
+        "same": 0.9993,
+        "hardest_other": 0.9986
+      },
+      "joint": {
+        "hits": 208,
+        "abstain": 0,
+        "n": 224
+      },
+      "joint_norm": {
+        "hits": 208,
+        "abstain": 0,
+        "n": 224
+      }
+    },
+    "examples": [
+      {
+        "seed": 110,
+        "case": "translate",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved"
+        ],
+        "alert": false,
+        "observed": {
+          "joint": [
+            "moved"
+          ],
+          "joint_norm": [
+            "moved"
+          ],
+          "RGB": [
+            "moved"
+          ],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "moved",
+            "start": 0,
+            "end": 2,
+            "screen_delta": [
+              [
+                16.0,
+                0.0
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ],
+            "camera_dx": 0.0
+          }
+        ],
+        "diff": {
+          "pixel": 0.1764257252216339,
+          "patch_L4": 1.359308123588562,
+          "last_L4": 1.359308123588562,
+          "compensated_L4": 1.359308123588562,
+          "object_L4": 0.0001423954963684082,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          16.0,
+          16.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "scale",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.1459009349346161,
+          "patch_L4": 0.9630013704299927,
+          "last_L4": 0.9630013704299927,
+          "compensated_L4": 0.9630013704299927,
+          "object_L4": 0.006965816020965576,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "rotate",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.12892059981822968,
+          "patch_L4": 1.0521596670150757,
+          "last_L4": 1.0521596670150757,
+          "compensated_L4": 1.0521596670150757,
+          "object_L4": 0.007318437099456787,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "colour",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.09497403353452682,
+          "patch_L4": 0.46971094608306885,
+          "last_L4": 0.46971094608306885,
+          "compensated_L4": 0.46971094608306885,
+          "object_L4": 0.004881680011749268,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "partial",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "occluded"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "occluded"
+          ],
+          "joint_norm": [
+            "occluded"
+          ],
+          "RGB": [
+            "occluded"
+          ],
+          "L4": [
+            "occluded"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "occluded",
+            "start": 1,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.059171777218580246,
+          "patch_L4": 0.6167331337928772,
+          "last_L4": 0.6167331337928772,
+          "compensated_L4": 0.6167331337928772,
+          "object_L4": 0.004937171936035156,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "covered",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            0
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "occluded",
+          "revealed"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "occluded",
+            "revealed"
+          ],
+          "joint_norm": [
+            "occluded",
+            "revealed"
+          ],
+          "RGB": [
+            "occluded",
+            "revealed"
+          ],
+          "L4": [
+            "occluded",
+            "revealed"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "occluded",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "kind": "revealed",
+            "start": 1,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.25108861923217773,
+          "patch_L4": 2.153658628463745,
+          "last_L4": 0.0,
+          "compensated_L4": 2.153658628463745,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "background",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07258854061365128,
+          "patch_L4": 0.7034698128700256,
+          "last_L4": 0.7034698128700256,
+          "compensated_L4": 0.7034698128700256,
+          "object_L4": 0.00013828277587890625,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "pan",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.19040445983409882,
+          "patch_L4": 1.4998732805252075,
+          "last_L4": 1.4998732805252075,
+          "compensated_L4": 1.0021815299987793,
+          "object_L4": 3.892183303833008e-05,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          16.0,
+          16.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "cross",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "moved",
+            "relation"
+          ],
+          "joint_norm": [
+            "moved",
+            "relation"
+          ],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "relation",
+            "start": 0,
+            "end": 2,
+            "first_object": "left_to_right"
+          },
+          {
+            "kind": "moved",
+            "start": 0,
+            "end": 2,
+            "screen_delta": [
+              [
+                72.0,
+                0.0
+              ],
+              [
+                -72.0,
+                0.0
+              ]
+            ],
+            "camera_dx": 0.0
+          }
+        ],
+        "diff": {
+          "pixel": 0.22221149504184723,
+          "patch_L4": 1.7141393423080444,
+          "last_L4": 1.7141393423080444,
+          "compensated_L4": 1.7141393423080444,
+          "object_L4": 0.008805394172668457,
+          "state": 0.0,
+          "relation": 1.0
+        },
+        "dx": [
+          72.0,
+          -72.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.47370779514312744,
+          "last_L4": 0.47370779514312744,
+          "compensated_L4": 0.47370779514312744,
+          "object_L4": 0.0023311376571655273,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "hidden_swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            0
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "occluded",
+          "revealed",
+          "uncertain"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "joint_norm": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "RGB": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "L4": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "occluded",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "kind": "revealed",
+            "start": 1,
+            "end": 2
+          },
+          {
+            "kind": "uncertain",
+            "start": 0,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.25089043378829956,
+          "patch_L4": 2.1436493396759033,
+          "last_L4": 0.0,
+          "compensated_L4": 2.1436493396759033,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": null
+      },
+      {
+        "seed": 110,
+        "case": "hidden_stay",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            0
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "occluded",
+          "revealed",
+          "uncertain"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "joint_norm": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "RGB": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ],
+          "L4": [
+            "occluded",
+            "revealed",
+            "uncertain"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "occluded",
+            "start": 0,
+            "end": 1
+          },
+          {
+            "kind": "revealed",
+            "start": 1,
+            "end": 2
+          },
+          {
+            "kind": "uncertain",
+            "start": 0,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.25089043378829956,
+          "patch_L4": 2.1436493396759033,
+          "last_L4": 0.0,
+          "compensated_L4": 2.1436493396759033,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": null
+      },
+      {
+        "seed": 110,
+        "case": "appear",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            3
+          ]
+        ],
+        "truth": [
+          "appeared"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "appeared"
+          ],
+          "joint_norm": [
+            "appeared"
+          ],
+          "RGB": [
+            "appeared"
+          ],
+          "L4": [
+            "appeared"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "appeared",
+            "start": 1,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.10198910534381866,
+          "patch_L4": 0.7897951006889343,
+          "last_L4": 0.7897951006889343,
+          "compensated_L4": 0.7897951006889343,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": null
+      },
+      {
+        "seed": 110,
+        "case": "disappear",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            1
+          ]
+        ],
+        "truth": [
+          "disappeared"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "disappeared"
+          ],
+          "joint_norm": [
+            "disappeared"
+          ],
+          "RGB": [
+            "disappeared"
+          ],
+          "L4": [
+            "disappeared"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "disappeared",
+            "start": 1,
+            "end": 2
+          }
+        ],
+        "diff": {
+          "pixel": 0.11189573258161545,
+          "patch_L4": 0.9417545795440674,
+          "last_L4": 0.9417545795440674,
+          "compensated_L4": 0.9417545795440674,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": null
+      },
+      {
+        "seed": 110,
+        "case": "toggle",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "state"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "state"
+          ],
+          "joint_norm": [
+            "state"
+          ],
+          "RGB": [
+            "state"
+          ],
+          "L4": [
+            "state"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "state",
+            "start": 0,
+            "end": 2,
+            "before": [
+              -204.0,
+              -204.0
+            ],
+            "after": [
+              204.0,
+              -204.0
+            ]
+          }
+        ],
+        "diff": {
+          "pixel": 0.03372001647949219,
+          "patch_L4": 0.18919426202774048,
+          "last_L4": 0.18919426202774048,
+          "compensated_L4": 0.18919426202774048,
+          "object_L4": 0.0010752081871032715,
+          "state": 408.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "blink",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            3
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "transient"
+        ],
+        "alert": false,
+        "observed": {
+          "joint": [
+            "transient"
+          ],
+          "joint_norm": [
+            "transient"
+          ],
+          "RGB": [
+            "transient"
+          ],
+          "L4": [
+            "transient"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "transient",
+            "start": 0,
+            "end": 2,
+            "middle": 1
+          }
+        ],
+        "diff": {
+          "pixel": 0.10198910534381866,
+          "patch_L4": 0.7897951006889343,
+          "last_L4": 0.0,
+          "compensated_L4": 0.7897951006889343,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "animation",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.047652505338191986,
+          "patch_L4": 0.2079496681690216,
+          "last_L4": 0.2079496681690216,
+          "compensated_L4": 0.20795154571533203,
+          "object_L4": 1.2695789337158203e-05,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "still",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.0,
+          "patch_L4": 0.0,
+          "last_L4": 0.0,
+          "compensated_L4": 0.0,
+          "object_L4": 0.0,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "event_failures": [
+      {
+        "seed": 110,
+        "case": "translate",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved"
+        ],
+        "alert": false,
+        "observed": {
+          "joint": [
+            "moved"
+          ],
+          "joint_norm": [
+            "moved"
+          ],
+          "RGB": [
+            "moved"
+          ],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "moved",
+            "start": 0,
+            "end": 2,
+            "screen_delta": [
+              [
+                16.0,
+                0.0
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ],
+            "camera_dx": 0.0
+          }
+        ],
+        "diff": {
+          "pixel": 0.1764257252216339,
+          "patch_L4": 1.359308123588562,
+          "last_L4": 1.359308123588562,
+          "compensated_L4": 1.359308123588562,
+          "object_L4": 0.0001423954963684082,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          16.0,
+          16.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "scale",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.1459009349346161,
+          "patch_L4": 0.9630013704299927,
+          "last_L4": 0.9630013704299927,
+          "compensated_L4": 0.9630013704299927,
+          "object_L4": 0.006965816020965576,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "pan",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.19040445983409882,
+          "patch_L4": 1.4998732805252075,
+          "last_L4": 1.4998732805252075,
+          "compensated_L4": 1.0021815299987793,
+          "object_L4": 3.892183303833008e-05,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          16.0,
+          16.0
+        ]
+      },
+      {
+        "seed": 110,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.47370779514312744,
+          "last_L4": 0.47370779514312744,
+          "compensated_L4": 0.47370779514312744,
+          "object_L4": 0.0023311376571655273,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 111,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.5830620527267456,
+          "last_L4": 0.5830620527267456,
+          "compensated_L4": 0.5830620527267456,
+          "object_L4": 0.0016546249389648438,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 112,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.5408378839492798,
+          "last_L4": 0.5408378839492798,
+          "compensated_L4": 0.5408378839492798,
+          "object_L4": 0.002068161964416504,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 113,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.6324202418327332,
+          "last_L4": 0.6324202418327332,
+          "compensated_L4": 0.6324202418327332,
+          "object_L4": 0.002382516860961914,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 114,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.41646769642829895,
+          "last_L4": 0.41646769642829895,
+          "compensated_L4": 0.41646769642829895,
+          "object_L4": 0.0024799704551696777,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 115,
+        "case": "scale",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.14673173427581787,
+          "patch_L4": 0.9151763916015625,
+          "last_L4": 0.9151763916015625,
+          "compensated_L4": 0.9151763916015625,
+          "object_L4": 0.005621612071990967,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 115,
+        "case": "cross",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [
+            "moved",
+            "relation"
+          ],
+          "joint_norm": [
+            "moved",
+            "relation"
+          ],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": [
+            "moved"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "relation",
+            "start": 0,
+            "end": 2,
+            "first_object": "left_to_right"
+          },
+          {
+            "kind": "moved",
+            "start": 0,
+            "end": 2,
+            "screen_delta": [
+              [
+                72.0,
+                0.0
+              ],
+              [
+                -72.0,
+                0.0
+              ]
+            ],
+            "camera_dx": -0.0
+          }
+        ],
+        "diff": {
+          "pixel": 0.22351466119289398,
+          "patch_L4": 1.7387884855270386,
+          "last_L4": 1.7176728248596191,
+          "compensated_L4": 1.7387884855270386,
+          "object_L4": 0.005600929260253906,
+          "state": 0.0,
+          "relation": 1.0
+        },
+        "dx": [
+          72.0,
+          -72.0
+        ]
+      },
+      {
+        "seed": 115,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.3866676688194275,
+          "last_L4": 0.3866676688194275,
+          "compensated_L4": 0.3866676688194275,
+          "object_L4": 0.002115190029144287,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 116,
+        "case": "translate",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved"
+        ],
+        "alert": false,
+        "observed": {
+          "joint": [
+            "moved"
+          ],
+          "joint_norm": [
+            "moved"
+          ],
+          "RGB": [
+            "moved"
+          ],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [
+          {
+            "kind": "moved",
+            "start": 0,
+            "end": 2,
+            "screen_delta": [
+              [
+                14.0,
+                0.0
+              ],
+              [
+                14.0,
+                0.0
+              ]
+            ],
+            "camera_dx": -0.0
+          }
+        ],
+        "diff": {
+          "pixel": 0.17155183851718903,
+          "patch_L4": 1.2312101125717163,
+          "last_L4": 1.2312101125717163,
+          "compensated_L4": 1.2312101125717163,
+          "object_L4": 0.002967238426208496,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          14.0,
+          14.0
+        ]
+      },
+      {
+        "seed": 116,
+        "case": "pan",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [],
+        "alert": false,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [],
+          "L4": [
+            "moved",
+            "relation"
+          ]
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.1858220249414444,
+          "patch_L4": 1.3873611688613892,
+          "last_L4": 1.3873611688613892,
+          "compensated_L4": 0.9899086952209473,
+          "object_L4": 0.0029160380363464355,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          14.0,
+          14.0
+        ]
+      },
+      {
+        "seed": 116,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.6457418203353882,
+          "last_L4": 0.6457418203353882,
+          "compensated_L4": 0.6457418203353882,
+          "object_L4": 0.0026906728744506836,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "seed": 117,
+        "case": "swap",
+        "seq_ms_counts": [
+          [
+            0,
+            0.0,
+            2
+          ],
+          [
+            1,
+            33.33,
+            2
+          ],
+          [
+            2,
+            66.66,
+            2
+          ]
+        ],
+        "truth": [
+          "moved",
+          "relation"
+        ],
+        "alert": true,
+        "observed": {
+          "joint": [],
+          "joint_norm": [],
+          "RGB": [
+            "moved",
+            "relation"
+          ],
+          "L4": []
+        },
+        "joint_timeline": [],
+        "diff": {
+          "pixel": 0.07235582917928696,
+          "patch_L4": 0.40909430384635925,
+          "last_L4": 0.40909430384635925,
+          "compensated_L4": 0.40909430384635925,
+          "object_L4": 0.002787947654724121,
+          "state": 0.0,
+          "relation": 0.0
+        },
+        "dx": [
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  }
+}

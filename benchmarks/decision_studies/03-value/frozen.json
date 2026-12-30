@@ -1,0 +1,134 @@
+{
+  "development": {
+    "n": 128,
+    "events": 104,
+    "candidates": [
+      {
+        "k": 1,
+        "timer": {
+          "arm": "timer",
+          "k": 1,
+          "phase": 18,
+          "radius": 0,
+          "fast": 0,
+          "pad": 0,
+          "cutoff": 24,
+          "correct": 36,
+          "wrong": 0
+        },
+        "current": {
+          "arm": "current",
+          "k": 1,
+          "phase": 18,
+          "radius": 4,
+          "fast": 20,
+          "pad": 0,
+          "cutoff": 12,
+          "correct": 92,
+          "wrong": 0
+        },
+        "winner": "current",
+        "correct": 92
+      },
+      {
+        "k": 2,
+        "timer": {
+          "arm": "timer",
+          "k": 2,
+          "phase": 7,
+          "radius": 0,
+          "fast": 0,
+          "pad": 0,
+          "cutoff": 24,
+          "correct": 44,
+          "wrong": 0
+        },
+        "current": {
+          "arm": "current",
+          "k": 2,
+          "phase": 7,
+          "radius": 0,
+          "fast": 24,
+          "pad": 0,
+          "cutoff": 12,
+          "correct": 101,
+          "wrong": 0
+        },
+        "winner": "current",
+        "correct": 101
+      },
+      {
+        "k": 3,
+        "timer": {
+          "arm": "timer",
+          "k": 3,
+          "phase": 5,
+          "radius": 0,
+          "fast": 0,
+          "pad": 0,
+          "cutoff": 24,
+          "correct": 52,
+          "wrong": 0
+        },
+        "current": {
+          "arm": "current",
+          "k": 3,
+          "phase": 5,
+          "radius": 0,
+          "fast": 24,
+          "pad": 0,
+          "cutoff": 12,
+          "correct": 101,
+          "wrong": 0
+        },
+        "winner": "current",
+        "correct": 101
+      }
+    ],
+    "forecast": {
+      "arm": "forecast",
+      "k": 2,
+      "phase": 7,
+      "radius": 0,
+      "fast": 24,
+      "pad": 12,
+      "cutoff": 12,
+      "correct": 99,
+      "wrong": 0
+    },
+    "trials": 510
+  },
+  "holdout": {
+    "mechanisms": [
+      "ramp",
+      "fast",
+      "turn",
+      "veil",
+      "crowd",
+      "switch",
+      "lag",
+      "empty"
+    ],
+    "first": 64,
+    "count_each": 128
+  },
+  "baseline": "current",
+  "config": {
+    "k": 2,
+    "phase": 7,
+    "radius": 0,
+    "fast": 24,
+    "pad": 12,
+    "cutoff": 12
+  },
+  "sha256": {
+    "PREREG.md": "40c435e270403464846acd489164e900198f30d079dae330b7f47ed9559df945",
+    "value.py": "a2651c11454633bee93648e3337cd542c5548301aa1dae1de1838aac4fd8658c",
+    "scenes.py": "aba8beab8a49548d9733afa27b8b5be342908f4b41475c4e27d40893f48c94d6",
+    "develop.py": "9efc35d9f76a6ca99cbe5f310ab3d8050f79aaf956d1451ea448307081877b64",
+    "study.py": "11fb7d4ffccbcfc8d3fd470cf88a481b225c06ad5d34605505d169758e386641"
+  },
+  "repeats": 3,
+  "cpu_ms": 41,
+  "bootstrap": 4000
+}
