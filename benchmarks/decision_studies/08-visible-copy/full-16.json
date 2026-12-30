@@ -1,0 +1,158 @@
+{
+  "run_id": "20c28b658ff34b86afdfbc497c46e092",
+  "manifest_sha256": "c1ddf73ae70221f05d1e181df88fe97bafac16a1112cf10ec68267de38ac3078",
+  "complete": true,
+  "total": 6344,
+  "tasks": {
+    "A1": {
+      "trace_sha256": "1d13c9dd5327b0f7023baf4b79e7433bfd46656c0055377c68e35124d58042bd",
+      "score": 740,
+      "preparation": {},
+      "channels": {}
+    },
+    "A2": {
+      "trace_sha256": "a48b302fc43a9bdc5d4ccc29dc0e13e8671177f7330c3987749bc67940dc851c",
+      "score": 890,
+      "preparation": {},
+      "channels": {}
+    },
+    "E3": {
+      "trace_sha256": "29c75111b674bf1f369b05fdc2c331a38916a8bb2c630e26eff752ba118ccf3a",
+      "score": 570,
+      "preparation": {},
+      "channels": {}
+    },
+    "C1": {
+      "trace_sha256": "3726b4e1467d784e3a70f93a1682e14edf428e5c8a9152598dca85e467c677f1",
+      "score": 851,
+      "preparation": {},
+      "channels": {}
+    },
+    "B1": {
+      "trace_sha256": "f17cff44dd7de2f001aff589417b01e2f3fcdfa7161595b1fca1275cfe2f6b69",
+      "score": 994,
+      "preparation": {},
+      "channels": {}
+    },
+    "B3": {
+      "trace_sha256": "686087024df137b143cb4094a22e7c74b412a9bf73005d0efa2f5850e88e80a5",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "C2": {
+      "trace_sha256": "0374919006b1e8dd1d34beaa190ca201f015b2c38c33cc487e73299afbd5ea2a",
+      "score": 400,
+      "preparation": {
+        "observed": 23,
+        "scheduled": 23,
+        "scheduled_edit": 23,
+        "matched_edit": 17,
+        "matched_busy": 8,
+        "prepared": 21,
+        "compute_ms": 2690.9600000000005,
+        "retired": 6,
+        "aborted": 2,
+        "matched_ready": 9
+      },
+      "channels": {
+        "edit": {
+          "calls": 33,
+          "fast": 31,
+          "latency_ms": [
+            3.12,
+            155.9
+          ],
+          "used": 33,
+          "sent": 33,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "D1": {
+      "trace_sha256": "b641761ef0abbd03b74e8c3623cd25eb547e4c85ccfb5f6ed024ff8cea78d0a0",
+      "score": 1000,
+      "preparation": {},
+      "channels": {}
+    },
+    "E2": {
+      "trace_sha256": "2bd907d14392e9a97960fb8aefebfeb0c0436c3f7503a551b31e70839382f6b3",
+      "score": 793,
+      "preparation": {
+        "observed": 8,
+        "scheduled": 8,
+        "scheduled_field": 8,
+        "matched_field": 6,
+        "matched_busy": 6,
+        "prepared": 7,
+        "compute_ms": 1722.955,
+        "reserved": 2,
+        "retired": 2
+      },
+      "channels": {
+        "field": {
+          "calls": 65,
+          "fast": 9,
+          "latency_ms": [
+            189.2,
+            337.59
+          ],
+          "used": 64,
+          "sent": 64,
+          "denied": {
+            "speech_changed": 1
+          },
+          "reviews": 0
+        }
+      }
+    },
+    "D2": {
+      "trace_sha256": "d6802bd44320cc1c5b4fb97901be042b083433844fb03914de57ad892f00cc11",
+      "score": 106,
+      "preparation": {
+        "observed": 4,
+        "scheduled": 4,
+        "scheduled_slot": 4,
+        "retired": 4,
+        "aborted": 3,
+        "compute_ms": 634.283,
+        "prepared": 1
+      },
+      "channels": {
+        "slot": {
+          "calls": 9,
+          "fast": 4,
+          "latency_ms": [
+            161.41,
+            243.69
+          ],
+          "used": 8,
+          "sent": 8,
+          "denied": {
+            "slot_expired": 1
+          },
+          "reviews": 0
+        }
+      }
+    },
+    "B2": {
+      "trace_sha256": "8e87bde9bc9c198e118a7a9af333e696e6bdf8c6ec232101648260b21f1f47f3",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E1": {
+      "trace_sha256": "9ddb5ff0f34102fb94a41e4694272399dd04d9ef6d4d6bc3e300ab7a2969066a",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E4": {
+      "trace_sha256": "95dc4d4e42da81b2162a2e4c7ee740f14c2fa240467665396a02791f99a05592",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    }
+  }
+}

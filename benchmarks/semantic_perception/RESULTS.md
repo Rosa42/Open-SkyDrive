@@ -405,6 +405,12 @@ full-13 使用 `5f169db` 和 `cef0bab`，隔离副本 4,216 项测试、134 项�
 * C2 的五关为 138、183、593、613、567。与 full-13 相比，编辑发送从 24 增至 43，得分从 229 增至 419。D2 的两次选择后约 153 和 228 ms 到达新起声，两个准备均撤销。E2 有 30 个复制选择、6 个直接赋值、1 个调整和 1 个结束。37 次输入中有 35 次下一帧换代。后继准备发生在输入返回后，可能错过了有效时间。[送达时序检查](../decision_studies/08-visible-copy/PLAN.md)保留独立分析。
 * E2 起与另一评测和本机推理服务负载重叠。E2 画面循环 P50 从 full-13 的 69.04 增至 120.26 ms，时间间隔重置从 18 增至 79。不同版本及并发负载不能确定净因果。B2 进入准备约 32.8 秒时记录 extract_error TimeoutError，随后多次 plan_error RuntimeError。E1、E4 在抽取公开指令时遇到 LocalQwen 的 previous local inference transport failed，零帧。连接异常后保护位跨任务生效。事后 health 恢复正常不能说明当时请求已结束，未清除保护位或绕开它。
 
+## full-16 端侧全量结果
+
+[逐项简报](../decision_studies/08-visible-copy/SCORES.md) · [核验摘要](../decision_studies/08-visible-copy/full-16.json) · [时序对照](../decision_studies/08-visible-copy/README.md)
+
+提交 f60200a，运行标识 20c28b658ff34b86afdfbc497c46e092。13 项独立核验通过，**6,344 分，均分 488**。距 6,500 差 156 分。三个开关同时启用。未从其他运行补分，不据单轮推断稳定性。
+
 ## 组件检验
 
 ### full-05 启动后的离线检查
