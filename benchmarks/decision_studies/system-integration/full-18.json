@@ -1,0 +1,156 @@
+{
+  "run_id": "b77dbde504154fcaa04fdf7d893d471f",
+  "manifest_sha256": "86c3a146fc72b0f42ee17f8dd9e5778ff689eb69a070557f6b98dd60ab27784e",
+  "complete": true,
+  "total": 6223,
+  "tasks": {
+    "A1": {
+      "trace_sha256": "db5fa01ebc95f548c30473019f94bc7aea6032e92cbf896126e8448cc1819cea",
+      "score": 609,
+      "preparation": {},
+      "channels": {}
+    },
+    "A2": {
+      "trace_sha256": "d593625e8292da2d741c736a1a169366af20f91cfee4ca5a47f92a7f59c7e816",
+      "score": 905,
+      "preparation": {},
+      "channels": {}
+    },
+    "E3": {
+      "trace_sha256": "168a024a12fbaf8967e193d652851e8121f970d734ef50c95af823cbd24c5e8e",
+      "score": 505,
+      "preparation": {},
+      "channels": {}
+    },
+    "C1": {
+      "trace_sha256": "df120e9fe5b71885f29ba66b47844ac8934af4de29707d4462d75b1f27f5cbf4",
+      "score": 839,
+      "preparation": {},
+      "channels": {}
+    },
+    "B1": {
+      "trace_sha256": "9f9c27054ddb15d486898435ad9d23ce8a4664e37866d5dadf086f44b67029c3",
+      "score": 992,
+      "preparation": {},
+      "channels": {}
+    },
+    "B3": {
+      "trace_sha256": "2cb5fc81a28f23b510b1ad6e6fe899ebfbc41c36f221c083535044de20c114a8",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "C2": {
+      "trace_sha256": "019350a61e0a569e4ce0d53a492fe654be6d1fd5dd41f1e9739eb56b3940543a",
+      "score": 449,
+      "preparation": {
+        "observed": 31,
+        "scheduled": 31,
+        "scheduled_edit": 31,
+        "matched_edit": 22,
+        "matched_busy": 17,
+        "prepared": 24,
+        "compute_ms": 9532.059000000001,
+        "retired": 9,
+        "aborted": 7,
+        "matched_ready": 5
+      },
+      "channels": {
+        "edit": {
+          "calls": 43,
+          "fast": 28,
+          "latency_ms": [
+            3.79,
+            298.93
+          ],
+          "used": 42,
+          "sent": 42,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "D1": {
+      "trace_sha256": "b22d9b6675f9f37ca007eaa63343b4f391b3d17a0b8b2fb3832cf47760416612",
+      "score": 1000,
+      "preparation": {},
+      "channels": {}
+    },
+    "E2": {
+      "trace_sha256": "593fe006743e9806e1a8dceb00c2cd8005c0dcbcf52bb18ecef60ce7be86ebbe",
+      "score": 822,
+      "preparation": {
+        "observed": 4,
+        "scheduled": 4,
+        "scheduled_field": 4,
+        "retired": 3,
+        "aborted": 1,
+        "compute_ms": 1306.333,
+        "reserved": 2,
+        "prepared": 3,
+        "matched_field": 1,
+        "matched_busy": 1
+      },
+      "channels": {
+        "field": {
+          "calls": 74,
+          "fast": 10,
+          "latency_ms": [
+            324.77,
+            586.76
+          ],
+          "used": 72,
+          "sent": 72,
+          "denied": {
+            "speech_changed": 1
+          },
+          "reviews": 0
+        }
+      }
+    },
+    "D2": {
+      "trace_sha256": "c1647056b9532e5503f6e93c49b010453961534801d65948f8f71cb778dc4879",
+      "score": 102,
+      "preparation": {
+        "observed": 3,
+        "scheduled": 3,
+        "scheduled_slot": 3,
+        "retired": 3,
+        "aborted": 3,
+        "compute_ms": 1097.49
+      },
+      "channels": {
+        "slot": {
+          "calls": 7,
+          "fast": 0,
+          "latency_ms": [
+            293.67,
+            479.01
+          ],
+          "used": 7,
+          "sent": 7,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "B2": {
+      "trace_sha256": "62688208a49ecf294fe68a20f9a215c20354d0b79b6db7eb12c2c6f255b8db2d",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E1": {
+      "trace_sha256": "0b0c5d4cf4dbaf07198b7b1d6df76d8c8c387b5789ffca48cdf6b6605f859f08",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E4": {
+      "trace_sha256": "94d134b5b97ed22aa250f2a60cf443fbf3da10c092d91462ece365e32deffe1c",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    }
+  }
+}

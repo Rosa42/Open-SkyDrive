@@ -1,5 +1,7 @@
 # develop 端侧复测与系统接入结论
 
+[第二次完整复测 full-18](LIVE.md) 在 `61ec5fd` 上得到 **6,223 分**，13 项核验通过，距离 6,300 分还差 77 分。[主机负载与断流](HOST.md)单列。下文保留首次复测 full-17 的结果和当时的判断。
+
 2026-12-31 · [合并方案](../../../specs/13-adaptive/research/stage-one-integration.md) · [系统接入方案](../../../specs/13-adaptive/research/system-integration.md) · [分项与 trace 摘要](../08-visible-copy/full-17.json) · [断流恢复实验](RECOVERY.md)
 
 **合入已完成。本次 develop 完整复测得到 5,840 分，平均 449.23，未复现 6,300 分门槛。** 13 项全部按同一清单核验成功，无遗留按住。此前[功能分支单轮](../08-visible-copy/SCORES.md)为 6,344 分。两次相差 504 分，本轮距门槛 460 分。MiniSkydive 的 Arena 项目参考均分为 453.0，按项目折算总分 5,889，本轮低 49 分。这里没有同机跑外部基线，也没有进行公开提交。
