@@ -11,6 +11,14 @@ def _sample(image, region):
     return cv.resize(image[y:b, x:r], (48, 48), interpolation=cv.INTER_AREA)
 
 
+def _edges(patch):
+    return np.max(cv.morphologyEx(patch, cv.MORPH_GRADIENT, None), axis=2) > 30
+
+
+def _coverage(edges, other):
+    return float(cv.dilate(other.astype(np.uint8), None)[edges].mean()) if edges.any() else 0.0
+
+
 class DragProof:
     """One motion, one active request. Never generate coordinates from an old patch."""
 
@@ -19,6 +27,9 @@ class DragProof:
         self.binding = binding.copy()
         self.end = tuple(destination)
         self.patch = _sample(image, binding["region"])
+        x, y, r, b = binding["region"]
+        u, v = self.end[0] - (r - x) // 2, self.end[1] - (b - y) // 2
+        self.prior = _sample(image, (u, v, u + r - x, v + b - y))
 
     def reacquired(self, image, state, new):
         stream, epoch, seq, ms = self.stamp
@@ -54,7 +65,7 @@ class DragProof:
             return False
         # Preserve the high-contrast part of the object even against a
         # changing canvas. A plain uniform patch cannot establish identity.
-        mask = np.max(cv.morphologyEx(self.patch, cv.MORPH_GRADIENT, None), axis=2) > 30
+        mask = _edges(self.patch)
         if mask.mean() < 0.035:
             return False
 
@@ -62,4 +73,26 @@ class DragProof:
             error = np.max(cv.absdiff(patch, self.patch), axis=2)
             return float((error[mask] < 32).mean())
 
-        return agreement(dst) >= 0.75 and agreement(src) < 0.35
+        if self.prior is None or agreement(dst) < 0.75:
+            return False
+        gone, arrived, before = _edges(src), _edges(dst), _edges(self.prior)
+        if _coverage(mask, gone) >= 0.6 or _coverage(mask, before) >= 0.6:
+            return False
+        if agreement(src) < 0.35:
+            return True
+        # A flat shape's contour straddles the background, which can
+        # stay unchanged on both sides of a translation. Require the
+        # rest of the patch to move too, with a new contour at the end.
+        if mask.mean() > 0.4 or gone.mean() > 0.01 or before.mean() > 0.01:
+            return False
+
+        def body(patch):
+            error = np.max(cv.absdiff(patch, self.patch), axis=2)
+            return float((error[~mask] < 32).mean())
+
+        return (
+            body(src) < 0.35
+            and body(self.prior) < 0.35
+            and body(dst) >= 0.85
+            and min(_coverage(mask, arrived), _coverage(arrived, mask)) >= 0.85
+        )

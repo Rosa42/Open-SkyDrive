@@ -54,3 +54,26 @@ def test_rebind_after_authorized_translation_only(variant):
     if variant == "reset":
         current["epoch"] = 2
     assert bool(proof.reacquired(image, current, new)) == (variant == "ok")
+
+
+@pytest.mark.parametrize("fault", ["none", "old_edge", "old_body", "already_there", "recolored", "missing_rim"])
+def test_solid_object_requires_vacated_origin_and_new_matching_boundary(fault):
+    def dot(x, y):
+        result = np.full((210, 360, 3), 122, np.uint8)
+        cv.circle(result, (x, y), 25, (169, 163, 125), -1, cv.LINE_AA)
+        return result
+
+    before, after = dot(90, 77), dot(253, 138)
+    if fault == "old_edge":
+        cv.circle(after, (90, 77), 25, (179, 178, 177), 2)
+    if fault == "old_body":
+        after[52:102, 65:115] = (169, 163, 125)
+    if fault == "already_there":
+        before[:, 180:] = after[:, 180:]
+    if fault == "recolored":
+        cv.circle(after, (253, 138), 19, (46, 74, 90), -1)
+    if fault == "missing_rim":
+        after[113:163, 228:278] = (145, 146, 122)
+    proof = DragProof(before, state(9, 12, 700), binding(9, 90, 77), [253, 138])
+    result = proof.reacquired(after, state(10, 17, 1120), binding(10, 253, 138))
+    assert bool(result) == (fault == "none")

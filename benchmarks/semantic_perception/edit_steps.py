@@ -52,6 +52,38 @@ def _unique(controls, label):
     return matches[0]
 
 
+def _projected_duplicate(obj, groups, now):
+    """One OCR line may also be projected on its moving parent surface."""
+    from freefall.perception.controls import _area, _intersection, _iou
+
+    rows = obj.get("text_rows") or ()
+    evidence = obj.get("evidence") or {}
+    stamp = evidence.get("moving_text")
+    text = obj.get("text")
+    if (
+        not text
+        or len(rows) != 1
+        or rows[0].get("text") != text
+        or not stamp
+        or stamp != evidence.get("text")
+        or not placement._box(obj.get("box"))
+        or not placement._box(rows[0].get("box"))
+    ):
+        return False
+    box = rows[0]["box"]
+    if _intersection(box, obj["box"]) < 0.9 * _area(box):
+        return False
+    matches = [
+        peer
+        for _, ms, peer in groups.get(text.strip().casefold(), ())
+        if peer["evidence"]["text"] == stamp
+        and peer["text"] == text
+        and now - ms <= placement._PANEL_TTL_MS
+        and _iou(box, peer["box"]) >= 0.86
+    ]
+    return len(matches) == 1
+
+
 def edit_view(state):
     """Retire superseded OCR-only rectangles, leaving the source and all tracks intact."""
     groups = {}
@@ -86,9 +118,16 @@ def edit_view(state):
                 ):
                     superseded.add(obj["id"])
                     break
-    if not superseded:
-        return state
-    return dict(state, objects=[o for o in state["objects"] if o["id"] not in superseded])
+    objects = []
+    for obj in state["objects"]:
+        if obj.get("id") in superseded:
+            continue
+        if _projected_duplicate(obj, groups, state["ms"]):
+            # Preserve the tracked container and its measured lines. Use
+            # the tighter direct crop only once for paragraph layout.
+            obj = dict(obj, text="", evidence={k: v for k, v in obj["evidence"].items() if k != "text"})
+        objects.append(obj)
+    return dict(state, objects=objects)
 
 
 def _request(layout, utterance):

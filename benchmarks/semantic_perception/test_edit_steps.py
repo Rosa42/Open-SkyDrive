@@ -52,6 +52,45 @@ def test_edit_view_removes_only_old_ocr_duplicates_of_current_readings():
     assert steps.edit_view(ancient)["objects"] == frame["objects"]
 
 
+@pytest.mark.parametrize("fault", ["none", "stale", "multiple", "displaced", "extra", "different", "other_box"])
+def test_line_and_parent_do_not_join_a_heading_to_the_body(fault):
+    from freefall.perception.controls import _captions, _paragraphs
+
+    def line(i, text, box):
+        return dict(id=i, text=text, box=box, since=1, status="observed", evidence={"text": dict(seq=11, ms=700)})
+
+    title = line(8, "Author", [87, 54, 163, 80])
+    outer = line(9, "Author", [22, 40, 160, 93])
+    outer.update(status="tracked", text_rows=[dict(text=title["text"], box=title["box"], confidence=0.95)])
+    outer["evidence"]["moving_text"] = dict(seq=11, ms=700)
+    body = [line(10, "Make the", [20, 114, 154, 150]), line(11, "layout wide", [20, 152, 181, 189])]
+    state = dict(seq=14, ms=913, objects=[outer, title, *body])
+    if fault == "stale":
+        outer["evidence"]["moving_text"]["seq"] = 6
+    if fault == "multiple":
+        state["objects"].append(dict(title, id=14))
+    if fault == "displaced":
+        outer["text_rows"][0]["box"] = [27, 55, 106, 81]
+    if fault == "extra":
+        outer["text_rows"].append(dict(text="No", box=[28, 56, 63, 78]))
+    if fault == "different":
+        outer["text"] = "Avoid"
+    if fault == "other_box":
+        outer["box"] = [212, 37, 372, 93]
+
+    def lines(objects):
+        return [p["text"] for p in _paragraphs(_captions(objects), [[2, 5, 402, 211]])]
+
+    observed = steps.edit_view(state)["objects"]
+    assert outer["text"] and len(observed) == len(state["objects"])
+    if fault == "none":
+        assert "Make the layout wide" not in lines(state["objects"])
+        assert sorted(lines(observed)) == ["Author", "Make the layout wide"]
+        assert observed[0]["id"] == outer["id"] and not observed[0]["text"]
+    else:
+        assert observed == state["objects"]
+
+
 def test_scope_extraction():
     assert not steps.extract("Do not click Apply after each change.")
     assert not steps.extract("Click Apply after the talk.")
