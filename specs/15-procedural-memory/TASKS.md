@@ -1,0 +1,102 @@
+# T015 非参数化程序记忆 V1
+
+## 执行原则
+
+[规格](spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 UTF-8 和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，不合并推送。
+
+## 任务拆解总览
+
+| 编号 | 模块 | 涉及文件 | 状态 |
+|---|---|---|---|
+| T015-A1 | 共享类型 | contract.py *、test_pm_contract.py | ☐ |
+| T015-A2 | 独立采集与学习 | trace.py、mining.py、test_pm_trace.py、test_pm_mining.py | ☐ |
+| T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☐ |
+| T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☐ |
+| T015-B1 | 发布与登记 | release.py、effects.py、test_pm_release.py | ☐ |
+| T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☐ |
+| T015-B3 | 真实接入与管理 | __main__.py、native.py、test_pm_cli.py、test_pm_native.py | ☐ |
+| T015-C1 | 配对留出 | paired.py、test_pm_paired.py、配对结果 | ☐ |
+| T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☐ |
+| T015-C3 | 审查与交付 | spec.md、TASKS.md、acceptance.md、specs/README.md *、使用说明 | ☐ |
+
+## 详细验收与执行记录
+
+### T015-A1 共享类型
+
+严格 Profile、Pattern、Draft 与指纹，拒绝越界、坏枚举和非公开配置。
+
+AC 落点为 AC-151，scripts/test_pm_contract.py。
+
+执行记录：待执行。
+
+### T015-A2 独立采集与学习
+
+记录与归并按 contract.md 实现。验证授权、隐私、重复、过期、缺口、日常自动切分、纠错拆解、恢复及来源去重。
+
+AC 落点为 AC-151、AC-152，scripts/test_pm_trace.py、scripts/test_pm_mining.py。
+
+执行记录：待执行。
+
+### T015-A3 经验库和动态评分
+
+按 contract.md 实现版本、撤销与回滚、解释、反馈和统计全字段。未知不记成功、无评价为 None，独立样本与使用分开。
+
+AC 落点为 AC-153，scripts/test_pm_catalog.py、scripts/test_pm_ranking.py。
+
+执行记录：待执行。
+
+### T015-A4 独立原生观察
+
+按 contract.md 实现独立命令行原生事件源，聚合编辑、调用与状态，过期、失焦、遮蔽、密码及暂停拒绝。原生与替身分列。
+
+AC 落点为 AC-151，scripts/test_pm_windows.py。
+
+执行记录：待执行。
+
+### T015-B1 发布与登记
+
+审查绑定、删除与重启、原子防重复和未决对账。
+
+AC 落点为 AC-152、AC-154，scripts/test_pm_release.py。
+
+执行记录：待执行。
+
+### T015-B2 计划与执行
+
+使用现有受保护链，逐步重验，效果登记，独立核验。未命中仍查规则。
+
+AC 落点为 AC-154，scripts/test_pm_online.py。
+
+执行记录：待执行。
+
+### T015-B3 真实接入与管理
+
+独立管理、后台任务、正式命令入口、可复核跨进程原生读回与无模型守卫。
+
+AC 落点为 AC-151、AC-153、AC-154，scripts/test_pm_cli.py、scripts/test_pm_native.py。
+
+执行记录：待执行。
+
+### T015-C1 配对留出
+
+固定初态，四组各≥24，00合规集合被11包含且新增两个不同未见变体，01单独报误拦。
+
+AC 落点为 AC-155，scripts/test_pm_paired.py。
+
+执行记录：待执行。
+
+### T015-C2 自演进和性能
+
+至少1000次，三策略同前缀，动态收益提升。记录100/1000/10000条的延迟和偏差。
+
+AC 落点为 AC-156，scripts/test_pm_evolution.py。
+
+执行记录：待执行。
+
+### T015-C3 审查与交付
+
+回归清单、独立复核、证据和边界。L0–L2 逐层审计。
+
+AC 落点为 AC-157，本专题 acceptance.md 的手工复核与命令。
+
+执行记录：待执行。

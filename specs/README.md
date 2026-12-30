@@ -19,3 +19,5 @@
 | [12 工单试点](12-pilot/spec.md) | 工单、编码工具、Git、CI、草稿与对账 | [CLI 试点与真实只读核验](12-pilot/acceptance.md) |
 
 阶段间的责任分配、实现与证据见[当前系统详细设计](../docs/system-engineering-design.md)和[需求追溯表](../docs/system-engineering-trace.csv)。设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。
+
+- [ ] [15 用户轨迹与程序记忆](15-procedural-memory/spec.md) · [T015 任务与验收](15-procedural-memory/TASKS.md) · FR-151 至 FR-156。依赖 01、04，与 11、13 兼容。
