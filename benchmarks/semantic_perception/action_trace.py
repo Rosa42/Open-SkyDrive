@@ -128,13 +128,16 @@ class Transport:
             self.held = controller.proposed["grant"]
 
 
-def verify(events):
+def verify(events, *, require_release=False):
     """Replay ID, decision, binding, deadline and receipt checks. Never infer success."""
     decisions, used, sent = {}, set(), Counter()
     serial, last_seq, held, pending = 0, -1, None, None
     active = False
+    safety_releases = 0
+    release_due = False
     for row in events:
         event = row["event"]
+        _check(not release_due or event == "safety_release", "missing_safety_release")
         if event == "start":
             active = True
         if event in _EVENTS and "selection" in row:
@@ -177,7 +180,28 @@ def verify(events):
                 sent[mode] += 1
             else:
                 _check(row["reason"], "missing_denial")
-                held = None
+                release_due = bool(held) and require_release
+                if not release_due:
+                    held = None
             pending = None
+        if event == "safety_release":
+            _check(
+                held
+                and pending is None
+                and held[0] == row["decision_id"]
+                and row["reason"] == ("denied" if release_due else "end"),
+                "invalid_safety_release",
+            )
+            safety_releases += 1
+            held = None
+            active = release_due
+            release_due = False
     _check(pending is None, "missing_receipt")
-    return dict(sent=sent, decisions=len(decisions), used=len(used))
+    _check(held is None or not require_release, "missing_safety_release")
+    return dict(
+        sent=sent,
+        decisions=len(decisions),
+        used=len(used),
+        safety_releases=safety_releases,
+        missing_release=held is not None,
+    )

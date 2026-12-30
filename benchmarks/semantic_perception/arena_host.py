@@ -209,6 +209,7 @@ class ArenaHost:
         self.intermission = False
         self._has_footer = False
         self._unconfirmed = 0
+        self._holding = False
         self._stack = ExitStack()
 
     def __enter__(self):
@@ -377,10 +378,20 @@ class ArenaHost:
         self._active()
         if not self.intermission:
             self.page.mouse.down()
+            self._holding = True
 
     def up(self):
         self._active()
         self.page.mouse.up()
+        self._holding = False
+
+    def release_held(self):
+        """Only release a known prior press, including at the settlement boundary."""
+        if not self._holding or self._phase not in ("playing", "settled"):
+            return False
+        self.page.mouse.up()
+        self._holding = False
+        return True
 
     def press(self, key):
         self._active()

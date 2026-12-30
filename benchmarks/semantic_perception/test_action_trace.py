@@ -128,3 +128,39 @@ def test_planner_must_preserve_actual_selection():
     validate(grant, dict(item, points=[[20, 30]]))
     with pytest.raises(ValueError):
         validate(grant, dict(item, target=6))
+
+
+def test_terminal_follow_requires_exactly_one_safety_release_in_new_runs():
+    rows = sample(
+        decision("tracking_choice", "follow", ("visible", "west", "cue")),
+        [dict(op="follow", source="matched_text", target=4, label="west", points=[[20, 20]])],
+    )
+    assert verify(rows)["missing_release"]
+    with pytest.raises(ValueError, match="missing_safety_release"):
+        verify(rows, require_release=True)
+    row = dict(event="safety_release", decision_id=1, reason="end")
+    assert verify(rows + [row], require_release=True)["safety_releases"] == 1
+    with pytest.raises(ValueError, match="invalid_safety_release"):
+        verify(rows + [row, row], require_release=True)
+
+
+@pytest.mark.parametrize("op", ["move", "release"])
+def test_denied_continuation_requires_safety_release_before_next_action(op):
+    hold = dict(op="follow", source="matched_text", target=4, label="west", points=[[20, 20]])
+    grant = decision("tracking_choice", "follow", ("visible", "west", "cue"))
+    rows = sample(
+        grant, [hold, dict(op=op)] + ([dict(op="release")] if op == "move" else []) + [hold, dict(op="release")]
+    )
+    rows[5].update(event="denied", reason="expired")
+    if op == "move":
+        rows = rows[:6] + rows[8:]
+        for e in rows[6:]:
+            e["proposal_id"] -= 1
+    assert not verify(rows)["missing_release"]  # v1 has no record of the fallback
+    with pytest.raises(ValueError, match="missing_safety_release"):
+        verify(rows, require_release=True)
+    rows.insert(6, dict(event="safety_release", decision_id=1, reason="denied"))
+    assert verify(rows, require_release=True)["safety_releases"] == 1
+    rows[6]["reason"] = "end"
+    with pytest.raises(ValueError, match="invalid_safety_release"):
+        verify(rows, require_release=True)

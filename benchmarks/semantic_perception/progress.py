@@ -35,7 +35,9 @@ def metrics(path):
             if event == "speech":
                 counters["final_text"] += sum(e["kind"] == "final" and bool(e.get("text")) for e in row["events"])
             if event == "proposed":
-                seen[row["command"].get("source", "planner")] += 1
+                cmd = row["command"]
+                kind = "held_pointer" if cmd["op"] in ("move", "release") and not cmd.get("id") else "planner"
+                seen[cmd.get("source", kind)] += 1
             if row.get("review"):
                 counters["review"] += 1
             if event == "readback":

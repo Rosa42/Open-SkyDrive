@@ -55,6 +55,59 @@ def _image_ok(image):
     )
 
 
+def _corners(image, box):
+    """Narrow patches spanning the silhouette; the center can be fully opaque."""
+    x, y, r, b = box
+    w, h = r - x, b - y
+    long, short = max(w, h), min(w, h)
+    half = min(16, long // 14)
+    inner, outer = min(10, short // 8), min(4, short // 24)
+    if half < 4 or outer < 2:
+        return []
+    corners = []
+    for right in (False, True):
+        for bottom in (False, True):
+            side = bottom if w >= h else right
+            a, c = (-inner, outer) if side else (-outer, inner)
+            dx, dy, u, v = (-half, a, half, c) if w >= h else (a, -half, c, half)
+            i, j = (r if right else x), (b if bottom else y)
+            if i + dx < 0 or j + dy < 0 or i + u > image.shape[1] or j + v > image.shape[0]:
+                continue
+            patch = image[j + dy : j + v, i + dx : i + u]
+            if max(cv.meanStdDev(patch)[1].ravel()) >= 12:
+                corners.append((i + dx - x, j + dy - y, patch.copy()))
+    return corners
+
+
+def _corner_shift(image, box, bounds, corners):
+    """Use absolute color errors to break flat-edge correlation ties across translations."""
+    if len(corners) < 3:
+        return None
+    x, y, _, _ = box
+    x0, y0, x1, y1 = bounds
+    h, w = image.shape[:2]
+    for dx, dy, patch in corners:
+        x0, y0 = max(x0, -x - dx), max(y0, -y - dy)
+        x1, y1 = min(x1, w - x - dx - patch.shape[1]), min(y1, h - y - dy - patch.shape[0])
+    if x1 - x0 < 6 or y1 - y0 < 6:
+        return None
+    errors = []
+    for dx, dy, patch in corners:
+        i, j = x + dx, y + dy
+        window = image[j + y0 : j + y1 + patch.shape[0], i + x0 : i + x1 + patch.shape[1]]
+        error = cv.matchTemplate(window, patch, cv.TM_SQDIFF)
+        errors.append(np.sqrt(np.maximum(error, 0) / patch.size))
+    stack = np.sort(np.stack(errors), axis=0)
+    cost = stack[:3].mean(axis=0)
+    best, _, (i, j), _ = cv.minMaxLoc(cost)
+    if best > 17 or stack[2, j, i] > 25:
+        return None
+    cost[max(0, j - 2) : j + 3, max(0, i - 2) : i + 3] = np.inf
+    if cv.minMaxLoc(cost)[0] - best < 4:
+        return None
+    return x0 + i, y0 + j
+
+
 class Tracker:
     """One reference per follow operation. All times are monotonic milliseconds."""
 
@@ -88,6 +141,7 @@ class Tracker:
         self.box = tuple(box)
         self.pad = min(3, l, t, W - r, H - b, max(1, min(r - l, b - t) // 24))
         self.parts = list(_parts(image, self.box, self.pad))
+        self.corners = _corners(image, self.box)
         self.reason = None if len(self.parts) >= 2 else "insufficient_texture"
 
     def _fail(self, reason):
@@ -131,6 +185,9 @@ class Tracker:
         x0, y0, x1, y1 = self._search(dt)
         if x1 < x0 or y1 < y0:
             return self._fail("motion")
+        shift = _corner_shift(image, self.box, (x0, y0, x1, y1), self.corners)
+        if shift:
+            return self._accept(*shift, dt, ms, seq, 3)
         l, t, r, b = self.box
         votes = np.zeros((y1 - y0 + 1, x1 - x0 + 1), np.float32)
         scores = []
@@ -164,7 +221,11 @@ class Tracker:
             and max(p.y for p in support) - min(p.y for p in support) < 0.36 * (b - t)
         ):
             return self._fail("insufficient_support")
-        self.support = len(support)
+        return self._accept(dx, dy, dt, ms, seq, len(support))
+
+    def _accept(self, dx, dy, dt, ms, seq, support):
+        l, t, r, b = self.box
+        self.support = support
         self.box = l + dx, t + dy, r + dx, b + dy
         self.velocity = dx / dt, dy / dt
         self.seq, self.ms = seq, ms

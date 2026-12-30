@@ -165,12 +165,15 @@ def run(args, task, folder, models):
                                             raise ValueError("expired")
                                         dispatch(host, command)
                                     except ValueError as exc:
+                                        held = transport.held
                                         transport.receipt(controller, command["op"], False)
                                         controller.receipt(command, sent=False)
                                         log(event="denied", reason=str(exc), **receipt)
-                                        if controller.follow:
+                                        if held:
+                                            if not host.release_held():
+                                                raise RuntimeError("missing follow release") from exc
+                                            log(event="safety_release", decision_id=held["decision_id"], reason="denied")
                                             controller.follow = None
-                                            host.up()
                                     else:
                                         transport.receipt(controller, command["op"], True)
                                         controller.receipt(command, sent=True)
@@ -197,8 +200,12 @@ def run(args, task, folder, models):
                                     (folder / f"capture-{state['seq']:05d}.jpg").write_bytes(data.tobytes())
                             summary["elapsed_s"] = round((now() - begin) / 1000, 3)
                         finally:
-                            if controller.follow and not getattr(host, "finished", False):
-                                host.up()
+                            if transport.held or controller.follow:
+                                if not host.release_held() or transport.held is None:
+                                    raise RuntimeError("missing follow release")
+                                log(event="safety_release", decision_id=transport.held["decision_id"], reason="end")
+                                controller.follow = None
+                                transport.held = None
                         if audio:
                             summary.update(audio_packets=audio.packets, active_packets=audio.active_packets)
                     if getattr(host, "finished", False):
@@ -329,7 +336,7 @@ def main():
         speech=not args.silent,
         render_requested=args.render,
         florence=bool(args.florence),
-        action_trace_version=1,
+        action_trace_version=2,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,

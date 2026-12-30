@@ -78,6 +78,28 @@ def test_no_perimeter_features():
     assert tr.reason == "insufficient_texture"
 
 
+@pytest.mark.parametrize("vertical", [True, False])
+@pytest.mark.parametrize("damaged", [True, False])
+def test_only_narrow_silhouette_remains(vertical, damaged):
+    w, h = (68, 212) if vertical else (212, 68)
+
+    def panel(x, y, cover=False):
+        image = np.full((380, 420, 3), 31, np.uint8)
+        tile = image[y : y + h, x : x + w]
+        tile[:] = (172, 212, 190)
+        if cover:
+            tile[10:-10, 10:-10] = 0
+            if damaged:
+                tile[:25, :25] = 0
+        return image, [x, y, x + w, y + h]
+
+    tr = Tracker(*panel(95, 90), 0, 0, 0)
+    assert len(tr.corners) == 4
+    view, box = panel(115, 77, True)
+    assert tr.update(view, 85, 0, 1) == box
+    assert tr.support == 3
+
+
 @pytest.mark.parametrize("ms,epoch,seq", [(0, 2, 1), (251, 2, 1), (42, 2, 2), (42, 3, 1), (float("nan"), 2, 1)])
 def test_discontinuity_invalidates_even_perfect_reference(ms, epoch, seq):
     ref = scene()

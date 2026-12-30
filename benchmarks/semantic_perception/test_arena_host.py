@@ -149,6 +149,17 @@ class ArenaHostTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.host.save_result(".")
 
+    def test_terminal_release_is_only_for_a_known_press_and_is_idempotent(self):
+        self.assertFalse(self.host.release_held())
+        self.host.down()
+        self.host._phase = "settled"
+        self.assertTrue(self.host.release_held())
+        self.assertFalse(self.host.release_held())
+        self.page.mouse.up.assert_called_once()
+        with self.assertRaises(RuntimeError):
+            self.host.down()
+        self.page.mouse.click.assert_not_called()
+
     def test_unknown_summary_heading_is_never_sent_to_policy(self):
         image = np.zeros((800, 1280, 3), np.uint8)
         image[143:163, 115:205] = 255
