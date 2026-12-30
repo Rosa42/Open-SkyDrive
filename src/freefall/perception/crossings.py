@@ -115,6 +115,57 @@ def _delta(now, old):
     return cv.bitwise_not(cv.inRange(cv.absdiff(now, old), (0, 0, 0), (20, 20, 20)))
 
 
+def _patch(image, box):
+    l, t, r, b = box
+    patch = image[t:b, l:r]
+    if max(r - l, b - t) > 96:
+        return cv.resize(patch, (min(96, r - l), min(96, b - t)), interpolation=cv.INTER_AREA)
+    return patch
+
+
+def _consistent(image, box, reference, moving, *, glyph):
+    """Ignore only the covered area of a measured, continuing trajectory."""
+    current = _patch(image, box)
+    # Recheck at the contrast sensitivity of the outline detector, not
+    # the stronger motion threshold. Otherwise faint erased rims persist.
+    if cv.norm(current, reference, cv.NORM_INF) <= 10:
+        return True
+    change = cv.bitwise_not(cv.inRange(cv.absdiff(current, reference), (0, 0, 0), (10, 10, 10)))
+    l, t, r, b = box
+    h, w = change.shape
+    visible = np.full_like(change, 255)
+    for x, y, u, v in moving:
+        if x >= r or y >= b or u <= l or v <= t:
+            continue
+        x0, y0 = max(0, (x - l) * w // (r - l)), max(0, (y - t) * h // (b - t))
+        x1, y1 = ceil((u - l) * w / (r - l)), ceil((v - t) * h / (b - t))
+        visible[y0:y1, x0:x1] = 0
+    remaining = cv.countNonZero(visible)
+    if glyph and (remaining < 0.35 * change.size or max(cv.meanStdDev(current, mask=visible)[1].ravel()) < 6):
+        return False
+    fraction = 0.015 if glyph else 0.08
+    return cv.countNonZero(cv.bitwise_and(change, visible)) <= fraction * remaining
+
+
+def _rims(image, boxes):
+    """Keep narrow bands around measured edges, including any inner inset."""
+    h, w = image.shape[:2]
+    pad = max(4, ceil(4 * max(w, h) / 896))
+    for l, t, r, b in boxes:
+        for x in (l, r):
+            yield (max(x - pad, 0), t, min(x + pad, w), b)
+        for y in (t, b):
+            yield (l, max(y - pad, 0), r, min(y + pad, h))
+
+
+def _edge_patches(image, boxes):
+    return {box: _patch(image, box).copy() for box in _rims(image, boxes)}
+
+
+def _edges_match(image, edges, moving):
+    return all(_consistent(image, box, patch, moving, glyph=False) for box, patch in edges.items())
+
+
 def _foreground(im, ref, recent, source_shape, objects):
     """Use an older reference for full silhouettes and adjacent change for recency.
 
@@ -348,27 +399,72 @@ class CrossingStream:
         self.ttl = label_ttl_ms
         self._last = None
         self._serial = 0
+        self._glyphs = {}
+        self._pending = {}
         self._clear()
 
     def _clear(self):
         self._sites = {}
         self._layout = None
         self._outlines = []
+        self._watched = {}
+        self._edges = {}
+        self._supplied = {}
         self._reference = None
         self._recent = None
         self._tracks = []
 
-    def _detect(self, image, state, objects, controls):
-        labels = _labels(image, objects, state, self.ttl)
+    def _current_labels(self, image, state, objects, labels, moving):
+        """An unchanged OCR packet is not a fresh reading of a changed mark."""
+        stamps = {o["id"]: o.get("evidence", {}).get("text", {}) for o in objects}
+        pending, current = {}, []
+        for label in labels:
+            key = label["text_ids"][0]
+            stamp = stamps[key]
+            box = tuple(label["box"])
+            old = self._glyphs.pop(key, None)
+            if old is not None:
+                self._glyphs[key] = old
+            if old and old[:2] == (label["text"], box) and _consistent(image, box, old[2], moving, glyph=True):
+                current.append(label)
+                continue
+            if old is not None:
+                # A delayed reading may confirm an edit only if the new
+                # appearance has been stable since its capture, without gaps.
+                prior = self._pending.get(key)
+                if not prior or prior[0] != box or not _consistent(image, box, prior[1], (), glyph=True):
+                    prior = (box, _patch(image, box).copy(), state["seq"], state["ms"])
+                if stamp.get("seq", -1) < prior[2] or stamp.get("ms", -1) < prior[3]:
+                    pending[key] = prior
+                    continue
+            self._glyphs[key] = (label["text"], box, _patch(image, box).copy())
+            current.append(label)
+        self._pending = pending
+        while len(self._glyphs) > 160:
+            self._glyphs.pop(next(iter(self._glyphs)))
+        return current
+
+    def _detect(self, image, labels, objects, controls, moving):
         if len(labels) < 2:
             self._layout = None
             return []
         if controls is None:
+            self._supplied.clear()
             signature = tuple((s["text"], tuple(s["box"])) for s in labels)
-            if signature != self._layout:
+            refresh = signature != self._layout or not _edges_match(image, self._edges, moving)
+            if refresh:
                 self._outlines = _surface_boxes(image)
+                if signature != self._layout:
+                    self._watched.clear()
                 self._layout = signature
             existing = _targets(labels, self._outlines)
+            if refresh:
+                # Continue watching a vanished rim for reappearance, but
+                # never use a watched extent as a measured target.
+                self._watched.update(
+                    (tuple(s["label_box"]), tuple(s["box"])) for s in existing if s["source"] == "outline"
+                )
+                self._edges = _edge_patches(image, self._watched.values())
             extra = _supplement(image, labels, objects, existing)
             if not extra:
                 return existing
@@ -379,6 +475,13 @@ class CrossingStream:
             h, w = image.shape[:2]
             valid = _objects([dict(row, id=i) for i, row in enumerate(rows[:128]) if isinstance(row, dict)], w, h)
             outlines = [row["box"] for row in valid]
+            sites = _targets(labels, outlines)
+            used = {tuple(s["box"]) for s in sites if s["source"] == "outline"}
+            # A repeated measurement may itself be stale. Do not replace
+            # a rejected box with an unverified enclosing control.
+            self._supplied = {box: self._supplied.get(box) or _edge_patches(image, [box]) for box in used}
+            kept = [box for box, edges in self._supplied.items() if _edges_match(image, edges, moving)]
+            return sites if len(kept) == len(used) else _targets(labels, kept)
         return _targets(labels, outlines)
 
     def feed(self, image, state, controls=None):
@@ -414,12 +517,37 @@ class CrossingStream:
                 reset = "time_gap"
         if reset:
             self._clear()
+            self._glyphs.clear()
+            self._pending.clear()
         out = dict(
             stream=stream, seq=seq, epoch=epoch, ms=ms, reset=reset, targets=[], tracks=[], predictions=[], events=[]
         )
         objects = list(_objects(state.get("objects", []), w, h))
-        sites = self._detect(image, state, objects, controls)
+        labels = _labels(image, objects, state, self.ttl)
         self._last = (stream, epoch, seq, ms, image.shape)
+        if len(labels) < 2:
+            self._pending.clear()
+            self._clear()
+            return out
+        scale = min(1, 640 / max(h, w))
+        im = cv.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv.INTER_LINEAR)
+        motions = []
+        if self._reference is not None:
+            recent = _delta(im, self._recent)
+            if cv.countNonZero(recent) > 0.25 * recent.size:
+                out["reset"] = "scene_change"
+            else:
+                proposals = _foreground(im, self._reference, recent, image.shape, objects)
+                matches = _matches(self._tracks, proposals, ms, max(w, h))
+                for prior, (box, tone) in zip(matches, proposals, strict=True):
+                    if prior is None:
+                        self._serial += 1
+                        prior = _Track(self._serial)
+                    track = prior.update(ms, box, tone)
+                    motions.append((track, _motion(track)))
+        moving = [track.box for track, motion in motions if motion is not None]
+        labels = self._current_labels(image, state, objects, labels, moving)
+        sites = self._detect(image, labels, objects, controls, moving)
         if not sites:
             self._clear()
             return out
@@ -435,36 +563,20 @@ class CrossingStream:
             else:
                 anchors[key] = tuple(site["box"])
         self._sites = anchors
-        scale = min(1, 640 / max(h, w))
-        im = cv.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv.INTER_LINEAR)
-        if self._reference is None or not stable:
+        if self._reference is None or not stable or out["reset"]:
             self._reference = self._recent = im
             self._tracks = []
             return out
-        recent = _delta(im, self._recent)
         self._recent = im
-        if cv.countNonZero(recent) > 0.25 * recent.size:
-            self._reference = im
-            self._tracks = []
-            out["reset"] = "scene_change"
-            return out
-        proposals = _foreground(im, self._reference, recent, image.shape, objects)
-        next_tracks = []
         stable_ids = {(s["id"], s["text"]) for s in stable}
-        for prior, (box, tone) in zip(_matches(self._tracks, proposals, ms, max(w, h)), proposals, strict=True):
-            if prior is None:
-                self._serial += 1
-                prior = _Track(self._serial)
-            track = prior.update(ms, box, tone)
+        for track, motion in motions:
             track.stages = {key: v for key, v in track.stages.items() if key[:2] in stable_ids}
-            next_tracks.append(track)
-            motion = _motion(track)
             if motion is None:
                 continue
             out["tracks"].append(
                 dict(
                     id=track.id,
-                    box=list(box),
+                    box=list(track.box),
                     samples=len(track.samples),
                     velocity=[round(v * 1000, 2) for v in motion[2]],
                 )
@@ -474,5 +586,5 @@ class CrossingStream:
                     out["events"].append(event)
                 if event["kind"] == "approaching":
                     out["predictions"].append(event)
-        self._tracks = next_tracks
+        self._tracks = [track for track, _ in motions]
         return out

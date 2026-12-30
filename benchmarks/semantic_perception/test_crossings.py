@@ -84,6 +84,9 @@ def test_distinct_simultaneous_trajectories_can_start_with_objects_already_visib
     arrivals = [e for e in events(rows) if e["kind"] == "arrived"]
     assert {e["text"] for e in arrivals} == {text for text, _ in chosen}
     assert len({e["track_id"] for e in arrivals}) == 2
+    for row in rows:
+        by_id = {track["id"]: track["box"] for track in row["tracks"]}
+        assert all(by_id[event["track_id"]] == event["box"] for event in row["events"])
 
 
 def test_no_crossing_from_flashes_reverse_or_between_sites():
@@ -228,3 +231,85 @@ def test_unresolved_shapes_fall_back_to_actual_text_geometry():
     assert all(site["source"] == "text" for site in rows[0]["targets"])
     assert [e["kind"] for e in events(rows)] == ["approaching", "arrived", "departed"]
     assert events(rows)[0]["target_box"] == rows[0]["targets"][1]["label_box"]
+
+
+def _stationary_edits(edit, *, supplied=False, restore=None, two=False, invert=False):
+    """The moving block overlaps the panel but never the printed letter."""
+    layout = (("H", 40), ("U", 98), ("G", 156))[: 2 if two else 3]
+    stream = CrossingStream()
+    rows = []
+    for i in range(15):
+        image, state = screen(i, layout=layout)
+        label = state["objects"][1]
+        label["status"] = "tracked" if i else "observed"
+        outlines = [dict(box=[x - 22, 152, x + 22, 186]) for _, x in layout]
+        if i >= 5:
+            if edit in ("outline", "stale_outline"):
+                cv.rectangle(image, (76, 152), (119, 185), (42, 42, 42), 2)
+                if edit == "outline":
+                    outlines.pop(1)
+            elif edit == "letter" and (restore != "visible" or i < 7):
+                image[160:179, 89:108] = 42
+                cv.putText(image, "E", (90, 176), cv.FONT_HERSHEY_SIMPLEX, 0.6, (202, 202, 227), 2)
+            elif edit == "marker":
+                image[160:179, 89:108] = 42
+                cv.line(image, (90, 161), (106, 177), (202, 202, 227), 2)
+            if restore == "new" and i >= 7:
+                label.update(text="E", status="observed", evidence={"text": {"ms": i * 20, "seq": i}})
+        if i:
+            y = 70 + i * 9
+            image[y - 6 : y + 6, 109:117] = (164, 72, 246)
+            state["objects"].append(dict(id=92, box=[109, y - 6, 117, y + 6]))
+        rows.append(stream.feed(255 - image if invert else image, state, outlines if supplied else None))
+    return rows
+
+
+@pytest.mark.parametrize("invert", [False, True])
+@pytest.mark.parametrize("supplied", [False, True])
+def test_removing_the_outline_with_the_same_visible_label_revokes_old_extent(invert, supplied):
+    baseline = _stationary_edits(None, invert=invert, supplied=supplied)
+    assert any(e["kind"] == "arrived" for e in events(baseline))
+    rows = _stationary_edits("stale_outline", invert=invert, supplied=supplied)
+    assert rows[4]["predictions"]
+    assert not events(rows[5:]) and not any(r["predictions"] for r in rows[5:])
+    assert all(t["source"] != "outline" for r in rows[5:] for t in r["targets"] if t["id"] == 16)
+
+
+@pytest.mark.parametrize("supplied", [False, True])
+@pytest.mark.parametrize("edit,two", [("letter", False), ("marker", False), ("letter", True)])
+def test_changed_letter_or_opaque_mark_cannot_reuse_an_older_reading(supplied, edit, two):
+    rows = _stationary_edits(edit, supplied=supplied, two=two)
+    assert rows[4]["predictions"]
+    assert not events(rows[5:]) and not any(r["predictions"] for r in rows[5:])
+    assert not any(t["id"] == 16 for r in rows[5:] for t in r["targets"])
+
+
+@pytest.mark.parametrize("restore,expected", [("new", "E"), ("visible", "U")])
+def test_restoring_the_prior_appearance_or_reading_a_new_label_can_reestablish_evidence(restore, expected):
+    rows = _stationary_edits("letter", restore=restore)
+    assert not any(t["id"] == 16 for r in rows[5:7] for t in r["targets"])
+    assert [e["text"] for e in events(rows) if e["kind"] == "arrived"] == [expected]
+
+
+def test_faint_outline_erasure_is_checked_below_the_motion_threshold():
+    stream = CrossingStream()
+    for i in range(5):
+        image, state = screen(i)
+        image[image[:, :, 0] == 121] = 58
+        if 1 <= i < 3:
+            cv.rectangle(image, (76, 152), (119, 185), (42, 42, 42), 2)
+        row = stream.feed(image, state)
+        assert any(t["source"] == "outline" and t["id"] == 16 for t in row["targets"]) == (i in (0, 3, 4))
+
+
+def test_later_ocr_can_confirm_a_new_stable_appearance_but_not_one_that_changed_again():
+    stream = CrossingStream()
+    for i in range(6):
+        image, state = screen(i)
+        if i >= 1:
+            image[160:179, 89:108] = 42
+            cv.putText(image, "C" if i < 4 else "M", (90, 176), cv.FONT_HERSHEY_SIMPLEX, 0.6, (202, 202, 227), 2)
+        if i >= 3:
+            state["objects"][1].update(text="C", evidence={"text": {"seq": 2, "ms": 40}})
+        row = stream.feed(image, state)
+        assert [t["text"] for t in row["targets"] if t["id"] == 16] == {0: ["7"], 3: ["C"]}.get(i, [])
