@@ -430,3 +430,12 @@ def test_approved_plan_cannot_change_journals_while_waiting(setup, tmp_path):
     with pytest.raises((ValueError, Refused)):
         run(planner, plan, world, journal, approved=True, task=task, obj=obj)
     assert not world.edits and not world.calls
+
+
+def test_planning_uses_one_consistent_catalog_snapshot(setup):
+    world, c, planner, journal = setup
+    winner = publish(c, "program")
+    publish(c, "guard")
+    with patch.object(planner.catalog, "_open", wraps=planner.catalog._open) as opened:
+        assert planner.plan(APP, 0).program == winner
+    assert opened.call_count == 1

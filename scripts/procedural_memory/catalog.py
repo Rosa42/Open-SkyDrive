@@ -263,13 +263,12 @@ class Catalog:
             )
             return [_entry(db, row) for row in rows]
 
-    def decision_inputs(self, profile, button, *, now):
+    @contextmanager
+    def planning(self, profile, button):
         """One consistent snapshot. Reject overloaded buckets without hiding candidates."""
         with self._open() as db:
             check_capacity(db, profile, button)
-            view = _DuringRead(db)
-            programs = view.rank(profile, now=now, button=button)
-            return self._stamp(db)[1], programs, view.guards(profile, button), view.related(profile, button)
+            yield _DuringRead(db)
 
     def uncertain(self, mid, *, now):
         with self._open() as db:

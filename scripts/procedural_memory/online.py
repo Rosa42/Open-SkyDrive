@@ -82,7 +82,14 @@ class Planner:
         expected = tuple(range(len(profile.fields)))
         fallback = Pattern("program", expected, button, "none", "any")
         fallback.check(profile)
-        epoch, programs, constraints, related = self.catalog.decision_inputs(profile.key, button, now=_now())
+        with self.catalog.planning(profile.key, button) as current:
+            return self._select(profile, button, expected, fallback, current)
+
+    def _select(self, profile, button, expected, fallback, current):
+        epoch = current.epoch()
+        programs = current.rank(profile.key, button=button, now=_now())
+        constraints = current.guards(profile.key, button)
+        related = current.related(profile.key, button)
         rows = []
         for entry in programs:
             p = entry.pattern
@@ -92,7 +99,7 @@ class Planner:
                 if len(rows) >= 20:
                     break
         winner = rows[0] if rows else None
-        if winner and self.catalog.uncertain(winner.mid, now=_now()):
+        if winner and current.uncertain(winner.mid, now=_now()):
             raise Refused("近期结果不明比例过高，须独立重验程序")
         for entry in constraints + related:
             entry.pattern.check(profile)
@@ -119,7 +126,6 @@ class Planner:
         inspected = tuple(e for e in rows[:1] + constraints + related if e.mid in result.used_versions)
         ensure_current(self.root, result.identity, result.used_versions, now=_now(), entries=inspected)
         result.workflow()
-        _require(self.catalog.check_epoch(result.identity, result.epoch))
         return result
 
     def run(self, plan, values, source, w, epoch, journal, stop, *, approved, task, obj, record=False):
