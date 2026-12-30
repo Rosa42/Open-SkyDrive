@@ -39,7 +39,17 @@ def _same_cell(a, b):
     return a.get("group") is not None and a["group"] == b.get("group")
 
 
-def _clock(image, piece, number, stroke):
+def _group_bounds(image, piece):
+    if image is None or piece.get("group") is None or not piece.get("group_box"):
+        return None
+    x, y, r, b = piece["box"]
+    l, t, u, v = piece["group_box"]
+    if 0 <= l <= x < r <= u <= image.shape[1] and 0 <= t <= y < b <= v <= image.shape[0]:
+        return l, t, u, v
+    return None
+
+
+def _clock(image, piece, number, stroke, *, bounded=False):
     """Verify a separate circular dial with thin, center-connected hands."""
     if image is None or not _near(piece, number):
         return False
@@ -47,6 +57,9 @@ def _clock(image, piece, number, stroke):
     l, t, u, v = number["box"]
     h = v - t
     if not (r <= l or b <= t) or max(r - x, b - y) > 2.5 * h:
+        return False
+    small, large = sorted((r - x, b - y))
+    if bounded and not (0.5 * h <= small <= large <= 1.25 * h and small >= 0.8 * large):
         return False
     margin = h // 3
     left, top = max(0, x - margin), max(0, y - margin)
@@ -58,14 +71,16 @@ def _clock(image, piece, number, stroke):
         h * 0.5,
         param1=75,
         param2=13,
-        minRadius=round(h * 0.35),
-        maxRadius=round(h * 0.9),
+        minRadius=round((small if bounded else h) * 0.35),
+        maxRadius=round(large * 0.55 if bounded else h * 0.9),
     )
     if circles is None:
         return False
     yy, xx = np.indices(patch.shape)
     for cx, cy, radius in circles[0]:
         if not (x <= cx + left < r and y <= cy + top < b):
+            continue
+        if bounded and max(abs(cx + left - (x + r) / 2), abs(cy + top - (y + b) / 2)) > 0.12 * small:
             continue
         distance = np.hypot(yy - cy, xx - cx) / radius
         disk = distance < 0.74
@@ -113,15 +128,73 @@ def _prefix(piece, number):
     return None
 
 
-def _time(number, match, pieces, image):
+def _panel_edge(image, number, stroke):
+    """Confirm that a padded line is the edge of the number's own panel."""
+    group = _group_bounds(image, number)
+    if group is None or not stroke.get("line"):
+        return False
+    x, y, r, b = number["box"]
+    l, t, u, v = group
+    if t == 0 or v == image.shape[0]:
+        return False
+    a, c, d, e = stroke["line"]
+    if stroke.get("coverage", 0) < 0.75 or min(r, d) - max(x, a) < 0.7 * (r - x):
+        return False
+    h = v - t
+    line = round((c + e) / 2)
+    top = line < (t + v) / 2
+    if abs(c - e) > 0.02 * h or abs(line - (t if top else v)) > 0.1 * h:
+        return False
+    if abs(line - (y if top else b)) > 0.09 * (b - y) or not t <= line < v:
+        return False
+    # Both outer margins must show the same background change. Check
+    # that the detected line itself sits on that transition, too.
+    inset, step = round(h * 0.12), max(1, round(h * 0.035))
+    if inset <= step or not 0 <= line - step < line + step < image.shape[0]:
+        return False
+    trim = (u - l) // 6
+    strip = image[:, l + trim : u - trim]
+    outside = strip[[t - 1, v]].astype(float)
+    inside = strip[[t + inset, v - 1 - inset]].astype(float)
+    direction = 1 if top else -1
+    local = strip[[line - direction * step, line + direction * step]].astype(float)
+    levels = np.median([outside, inside], axis=(1, 2))
+    strength = np.abs(levels[1] - levels[0]).max()
+    if strength < 12:
+        return False
+    samples = np.concatenate((outside, inside, local))
+    expected = levels[[0, 0, 1, 1, 0, 1]]
+    residual = np.abs(samples - expected[:, None]).max(axis=2)
+    return (residual <= max(8, 0.3 * strength)).mean(axis=1).min() >= 0.85
+
+
+def _joined_ink(image, number):
+    """A cancellation may join digits even if no single edge traces it."""
+    x, y, r, b = number["box"]
+    inset = round((b - y) * 0.1)
+    patch = image[y + inset : b - inset, x:r]
+    contrast = np.abs(patch.astype(float) - np.median(patch, axis=(0, 1))).max(axis=2)
+    ink = contrast > max(12, 0.15 * contrast.max())
+    _, _, stats, _ = cv.connectedComponentsWithStats(ink.astype(np.uint8))
+    return np.any(stats[1:, cv.CC_STAT_WIDTH] >= 0.7 * (r - x))
+
+
+def _time(number, match, pieces, image, *, closure=False):
     hour, separator, minutes = match.groups()
     value = f"{int(hour):02d}:{minutes}"
     stroke = number.get("stroke")
     x, y, r, b = number["box"]
+    group = _group_bounds(image, number) if closure and separator == ":" else None
+    if group is not None and _joined_ink(image, number):
+        return None
     if not stroke and image is not None:
         # Slight vertical padding can expose a line clipped by the OCR box.
         pad = (b - y) // 5
         stroke = spanning_stroke(image, (x, max(0, y - pad), r, min(image.shape[0], b + pad)))
+        if group is not None and stroke and not _crosses(stroke, number["box"]):
+            if not _panel_edge(image, number, stroke) or spanning_stroke(image, number["box"]) is not None:
+                return None
+            stroke = None
     if stroke and not _crosses(stroke, number["box"]):
         return None
     prefix = [
@@ -133,7 +206,16 @@ def _time(number, match, pieces, image):
         return None
     verified = False
     for item in prefix:
-        if _clock(image, _prefix(item, number), number, stroke):
+        # A separate, framed dial can be smaller than the OCR line height.
+        # Use its own radius only for an independently marked closure.
+        bounded = (
+            group is not None
+            and not stroke
+            and item["kind"] == "symbol"
+            and len(prefix) == 1
+            and group == _group_bounds(image, item)
+        )
+        if _clock(image, _prefix(item, number), number, stroke, bounded=bounded):
             verified = True
             pieces.remove(item)
         elif (
@@ -159,6 +241,32 @@ def _time(number, match, pieces, image):
     return value, bool(stroke)
 
 
+def _visible_split(word, symbol, image):
+    """Permit minor OCR padding only across a visible gap within one group."""
+    group = _group_bounds(image, word)
+    if group is None or group != _group_bounds(image, symbol) or not _same_cell(word, symbol):
+        return False
+    x, y, r, b = word["box"]
+    l, t, u, v = symbol["box"]
+    scale = min(b - y, v - t, u - l)
+    if not x < l < r < u:
+        return False
+    if not 0 < r - l <= scale / 4 or min(v, b) - max(t, y) < max(b - y, v - t) * 0.7:
+        return False
+    radius = scale // 2
+    if radius < 4 or l - x < radius:
+        return False
+    patch = image[max(t, y) : min(v, b), l - radius : l + radius]
+    contrast = cv.morphologyEx(patch, cv.MORPH_GRADIENT, None).max(axis=(0, 2))
+    side = radius * 2 // 3
+    peak = min(contrast[:side].max(), contrast[-side:].max())
+    if peak < 52:
+        return False
+    quiet = contrast[side:-side] <= min(32, 0.2 * peak)
+    width = max(2, round(scale * 0.05))
+    return np.convolve(quiet, np.ones(width, dtype=int), mode="valid").max() == width
+
+
 def _request(subject, parts, image):
     out = dict(kind="request", subject=subject)
     tags = [p for p in parts if p["kind"] == "tag"]
@@ -171,7 +279,7 @@ def _request(subject, parts, image):
         match = _TIME.fullmatch(_text(p))
         if not match:
             continue
-        parsed = _time(p, match, parts, image)
+        parsed = _time(p, match, parts, image, closure=subject is None)
         if not parsed:
             return None
         value, forbidden = parsed
@@ -192,7 +300,10 @@ def _request(subject, parts, image):
         if re.search(r"\b(?:not|no|never|unless|until|except|without|or|nor|and)\b", phrase):
             return None
         order = _ORDER.fullmatch(phrase)
-        if not order or not any(_near(w, other) and w["box"][2] <= other["box"][0] for w in words):
+        if not order or other.get("stroke"):
+            return None
+        separate = any(_near(w, other) and w["box"][2] <= other["box"][0] for w in words)
+        if not separate and not _visible_split(words[-1], other, image):
             return None
         amount, op = order.groups()
         out["relation"] = dict(op=op, other=other["box"], steps=int(amount) if amount else None)

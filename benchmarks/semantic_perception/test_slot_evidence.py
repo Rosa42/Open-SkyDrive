@@ -192,3 +192,134 @@ def test_read_retains_only_successful_clauses():
     with patch.object(se, "observe_clauses", return_value=dict(clauses=[clause(TAG), clause()])) as observe:
         assert se.read(image, [row, row]) == [se.parse(clause(TAG))]
         assert len(observe.call_args.args[1]) == 1
+
+
+def _framed_clock():
+    image = np.full((148, 356, 3), (73, 144, 136), np.uint8)
+    image[46:104, 90:241] = (116, 183, 160)
+    cv.putText(image, "05:25", (120, 86), 0, 0.94, (17, 36, 31), 2, cv.LINE_AA)
+    number = fragment("number", "05:25", (109, 43, 224, 99), group=2)
+    number["group_box"] = (87, 42, 244, 108)
+    label = fragment("tag", box=(23, 46, 70, 104))
+    closed = fragment("text", "Blocked", (250, 54, 331, 90))
+    return image, clause(label, number, closed, banner=True)
+
+
+@pytest.mark.parametrize("inverted", [True, False])
+def test_framed_number_needs_independent_closure_and_visibly_matching_margins(inverted):
+    image, src = _framed_clock()
+    if inverted:
+        image = 255 - image
+    # Only the expanded crop sees the surrounding horizontal edge.
+    border = dict(coverage=1, line=[97, 45, 236, 45])
+    with patch.object(se, "spanning_stroke", side_effect=lambda im, b: border if b[1] < 43 else None):
+        assert se.parse(src, image) == dict(kind="closed", time="05:25", subject=None, tag=(23, 46, 70, 104))
+        assert not se.parse(dict(src, fragments=src["fragments"][:-1]), image)
+        assert not se.parse(clause(src["fragments"][1]), image)
+
+
+@pytest.mark.parametrize("fault", ["other_cell", "no_box", "one_edge", "diagonal", "crossed", "false_rim", "internal"])
+def test_a_competing_stroke_or_unsupported_edge_never_supplies_closure(fault):
+    image, src = _framed_clock()
+    number = src["fragments"][1]
+    border = dict(coverage=1, line=[97, 45, 236, 45])
+    if fault == "other_cell":
+        number["group_box"] = (80, 40, 125, 98)
+    elif fault == "no_box":
+        number.pop("group_box")
+    elif fault == "one_edge":
+        image[104:, 90:241] = image[100, 150]
+    elif fault == "diagonal":
+        border["line"][-1] = 56
+    elif fault == "crossed":
+        number["stroke"] = dict(coverage=1, line=[97, 61, 236, 84])
+    elif fault == "false_rim":
+        image[42:50, 90:241] = image[50, 150]
+    interior = dict(coverage=1, line=[97, 72, 236, 72]) if fault == "internal" else None
+    with patch.object(se, "spanning_stroke", side_effect=lambda im, b: border if b[1] < 43 else interior):
+        assert not se.parse(src, image)
+
+
+def _small_dial(fault=None):
+    image, src = _framed_clock()
+    label, number, closed = src["fragments"]
+    number["box"] = (138, 43, 233, 99)
+    image[46:104, 90:241] = image[47, 100]
+    ink = (16, 31, 29)
+    cv.putText(image, number["text"], (142, 86), 0, 0.85, ink, 2, cv.LINE_AA)
+    cx = 103 if fault == "misaligned" else 114
+    cv.circle(image, (cx, 72), 14, ink, 2, cv.LINE_AA)
+    if fault != "empty":
+        cv.line(image, (cx, 64), (cx, 72), ink, 2, cv.LINE_AA)
+        cv.line(image, (cx, 72), (cx + 6, 75), ink, 2, cv.LINE_AA)
+    dial = fragment("symbol", box=(98, 56, 130, 88), group=number["group"])
+    dial["group_box"] = number["group_box"]
+    if fault == "other":
+        dial["group"] += 1
+    elif fault == "no_box":
+        dial.pop("group_box")
+    elif fault == "moved":
+        dial["group_box"] = number["group_box"] = (107, 42, 244, 108)
+    elif fault == "decimal":
+        number["text"] = "05.25"
+    if fault == "request":
+        return image, clause(dial, number)
+    return image, clause(label, dial, number, closed, banner=True)
+
+
+def test_independent_closure_can_measure_a_dial_from_its_own_bounds():
+    image, src = _small_dial()
+    assert se.parse(src, image) == dict(kind="closed", time="05:25", subject=None, tag=(23, 46, 70, 104))
+
+
+@pytest.mark.parametrize("outline", [_small_dial, _framed_clock])
+@pytest.mark.parametrize("incline", [-1, 0, 1])
+def test_a_real_connected_stroke_through_glyphs_vetoes_a_stronger_panel_edge(outline, incline):
+    image, src = outline()
+    assert se.parse(src, image)["kind"] == "closed"
+    x, y, r, b = src["fragments"][-2]["box"]
+    mid, incline = (y + b) // 2, incline * (b - y) // 3
+    cv.line(image, (x - 3, mid + incline), (r + 3, mid - incline), (5, 5, 5), 3, cv.LINE_AA)
+    assert not se.parse(src, image)
+
+
+@pytest.mark.parametrize("fault", ["decimal", "empty", "request", "other", "no_box", "moved", "misaligned"])
+def test_dial_rescaling_rejects_competing_or_nonlocal_evidence(fault):
+    image, src = _small_dial(fault)
+    assert not se.parse(src, image)
+
+
+def _edge_overlap():
+    image = np.full((88, 370, 3), 224, np.uint8)
+    cv.rectangle(image, (180, 30), (203, 57), (29, 24, 32), -1)
+    cv.circle(image, (227, 44), 17, (69, 91, 176), -1)
+    text = fragment("text", "Exactly 2 steps after", (28, 22, 213, 64), group=9)
+    other = fragment("symbol", box=(207, 22, 249, 64), group=9)
+    text["group_box"] = other["group_box"] = (20, 18, 270, 68)
+    return image, clause(text, other)
+
+
+def test_overlapping_ocr_padding_requires_a_visible_split_inside_the_same_group():
+    image, src = _edge_overlap()
+    assert se.parse(src, image)["relation"] == dict(op="after", other=src["fragments"][1]["box"], steps=2)
+    assert not se.parse(src)
+    assert not se.parse(src, np.zeros_like(image))
+
+
+@pytest.mark.parametrize("fault", ["touch", "other", "wide", "negated", "no_group", "crossed"])
+def test_overlapping_fragments_do_not_override_ambiguous_or_negative_evidence(fault):
+    image, src = _edge_overlap()
+    word, other = src["fragments"]
+    if fault == "touch":
+        cv.rectangle(image, (190, 40), (215, 46), (31, 52, 88), -1)
+    elif fault == "other":
+        other["group"] = 3
+    elif fault == "wide":
+        word["box"] = (28, 22, 231, 64)
+    elif fault == "negated":
+        word["text"] = "Never after"
+    elif fault == "no_group":
+        word.pop("group_box")
+    else:
+        word["stroke"] = STRIKE
+    assert not se.parse(src, image)
