@@ -39,7 +39,7 @@ if __package__:
     )
     from .acoustic_stream import AcousticStream
     from .background_speech import continuing_visual
-    from .continuous_target import locate, occluded_request
+    from .continuous_target import locate, occluded_request, request_veto
     from .visual_proof import reject_reason
     from .visual_bindings import VisualCycle, cue_state
     from .selection import prioritize
@@ -61,7 +61,7 @@ else:
     import slot_actions
     from acoustic_stream import AcousticStream
     from background_speech import continuing_visual
-    from continuous_target import locate, occluded_request
+    from continuous_target import locate, occluded_request, request_veto
     from visual_proof import reject_reason
     from visual_bindings import VisualCycle, cue_state
     from selection import prioritize
@@ -822,14 +822,24 @@ class Controller:
             return last.text
         return ""
 
+    def _hold_veto(self, final):
+        """An expired cancellation cannot turn a prior screen heading into a new order."""
+        plan = self.gesture
+        if final and final.text and not request_veto(
+            final.text, plan["targets"], excluded=plan["release"] + plan["avoid"]
+        ):
+            return False
+        self.cancelled = True
+        self.last_voice = final.id if final else None
+        self.released.clear()
+        return True
+
     def _locate(self, state):
         if not self.speech.ready or state["phase"] == "baseline":
             return None
         request = self._request(state)
         plan = self.gesture
-        if request and any(" " + normalized(x) + " " in " " + normalized(request) + " " for x in plan["release"]):
-            self.cancelled = True
-            self.last_voice = self.speech.sentences[-1].id
+        if request and self._hold_veto(self.speech.current):
             return None
         result = locate(state, plan["targets"], request, excluded=plan["release"] + plan["avoid"])
         if self.cancelled:
@@ -1189,6 +1199,10 @@ class Controller:
         if self.proposed is not None:
             raise RuntimeError("previous command requires an explicit transport receipt")
         self.speech.update(events)
+        if self.gesture and events:
+            # A revision can end an existing hold before _locate runs.
+            # Silence and an unfinished replacement also invalidate the old cue.
+            self._hold_veto(self.speech.latest_final)
         # The independent geometry pass consumes exactly this image and joins
         # before dispatch. No queue of prior screen states can build up.
         surface_job = self.workers.submit(measure_surfaces, image) if self.paths is not None else None
@@ -1275,6 +1289,7 @@ class Controller:
             self.cycles.clear()
             if self.gesture:
                 self.cancelled = True
+                self.released.clear()
             if self.associations:
                 for event in events:
                     if event["kind"] in ("gap", "error"):

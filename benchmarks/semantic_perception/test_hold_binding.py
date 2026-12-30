@@ -121,3 +121,32 @@ def test_rejected_options_do_not_reach_decider():
     response = agent.choose(SimpleNamespace(suggest=lambda *_: items), None, "Click New", sample(1, [row()]), [])
     assert response["skip"] == "no_candidate"
     assert response["rejected"] == [dict(id="a", reason="description_mismatch")]
+
+
+@pytest.mark.parametrize(
+    "message", ["Do not find Garden", "Garden or Desk", "If needed find Garden", "Please let go", "", "unclear"]
+)
+def test_veto_survives_revision_release_and_expiry_of_the_spoken_request(started, message):
+    if __package__:
+        from .speech_context import SpeechContext
+    else:
+        from speech_context import SpeechContext
+
+    c = started
+    c.speech = SpeechContext()
+    event = dict(kind="final", text=message, utterance_id=7, revision=1, t0_ms=65, end_ms=111)
+    command = c.tick(scene(), 120, [event])
+    assert command["op"] == "release"
+    c.receipt(command, sent=True)
+    cue = dict(id=2, text="Find Garden", box=[1, 2, 90, 15], status="tracked")
+    state = sample(110, [cue, row()])
+    assert c._locate(state) is None and c.cancelled
+    c.speech.update([dict(event, text="Find Garden", utterance_id=8, t0_ms=6400, end_ms=6590)])
+    match = c._locate(state)
+    assert match and match["source"] == "speech" and not c.cancelled
+
+
+def test_ambiguous_voice_blocks_a_still_visible_binding_without_a_new_revision(started):
+    started.speech.current.text = "Ignore Garden please"
+    assert isinstance(started._continue(sample(2, [row()]), scene()), str)
+    assert started.cancelled

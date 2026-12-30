@@ -1,8 +1,8 @@
 """Resolve one moving text-bearing region from current, caller-approved evidence.
 
 The caller supplies a finalized, active request or an empty string if there
-is no speech. Exclusions are literal phrases, never inferred here. Recompute
-on each observation and verify identity and freshness before using a result.
+is no speech. In addition to explicit exclusions, reject contradictory or
+qualified directions. Recheck identity and freshness on every observation.
 """
 
 from __future__ import annotations
@@ -30,6 +30,63 @@ def _phrases(values):
 def _hits(text, vocabulary):
     line = " " + _normalize(text) + " "
     return {name for name in vocabulary if f" {name} " in line}
+
+
+_RELEASE = re.compile(
+    r"\b(?:let (?:it )?go|release|cancel|abort|stop|discontinue|unhold|drop|hold off|"
+    r"hands off|never mind|nevermind|forget it|uncover|unhide)\b"
+)
+_QUALIFIED = re.compile(
+    r"\b(?:not|no|never|neither|nor|none|cannot|dont|cant|wont|avoid|ignore|exclude|except|excepting|"
+    r"without|unless|if|provided|when|whenever|until|before|after|but|wait|pause|later|"
+    r"actually|instead|rather|correction|sorry|wrong|i mean|scratch that|change|switch|"
+    r"and|or|either|both|plus|also|all|each|then|as well as)\b"
+)
+
+
+def _independent_stop(text):
+    """A standalone cancellation need not repeat the target's name."""
+    line = re.sub(r"^(?:please|kindly|now) ", "", _normalize(text))
+    return bool(_RELEASE.match(line) or re.match(
+        r"^(?:wait|pause|(?:do not|don t|dont|never) (?:continue|hold|follow|track|press))\b", line,
+    ))
+
+
+def _unsafe(text, name, *, directive=False):
+    # An approved multiword label can itself contain a conjunction. Check
+    # the language around that exact label, including any second mention.
+    line = _normalize(text)
+    before, found, after = (" " + line + " ").partition(" " + name + " ")
+    context = before + " " + after
+    raw = unicodedata.normalize("NFKC", text).casefold()
+    if not found or _RELEASE.search(line) or _QUALIFIED.search(context) or re.search(r"n['’]t\b", raw):
+        return True
+    if directive:
+        # An unrecognised second name is not removed by vocabulary filtering.
+        if re.search(r"[?;,&+/]|[.!]\s+\w", raw) or _hits(context, (name,)):
+            return True
+        if after.strip() not in ("", "please", "now", "right now"):
+            return True
+    return False
+
+
+def request_veto(request, labels, *, excluded=()):
+    """Latch a rejected speech final at the caller, even after its text expires.
+
+    Empty text represents screen-only operation. A missing or interrupted
+    speech final must be handled separately by the stream owner.
+    """
+    if not isinstance(request, str):
+        return True
+    if not request.strip():
+        return False
+    allowed, forbidden = _phrases(labels), _phrases(excluded)
+    hits = _hits(request, allowed.keys() | forbidden.keys())
+    return (
+        len(hits) != 1
+        or bool(hits & forbidden.keys())
+        or _unsafe(request, next(iter(hits)), directive=True)
+    )
 
 
 def _lines(obj):
@@ -163,8 +220,11 @@ def occluded_request(state, plan, original, box, request):
     if name not in labels or name in excluded:
         return False
     spoken = original["source"] == "speech"
+    evidence = original["evidence"]
+    if _hits(evidence, vocab) != {name} or _unsafe(evidence, name, directive=True):
+        return False
     if spoken:
-        if not request or request != original["evidence"] or _hits(request, vocab) != {name}:
+        if not request or request != evidence:
             return False
     elif request or original["source"] != "screen":
         return False
@@ -178,8 +238,15 @@ def occluded_request(state, plan, original, box, request):
         overlap = _inside(obj.get("box"), box) or _inside(box, obj.get("box"))
         for line in _lines(obj):
             names = _hits(line, vocab)
+            if (not moving or overlap) and _independent_stop(line):
+                return False
             if not names:
                 continue
+            if name in names and (
+                obj.get("status") in ("ambiguous", "reappeared")
+                or _unsafe(line, name, directive=not moving and not overlap)
+            ):
+                return False
             if overlap:
                 if names != {name}:
                     return False
@@ -208,17 +275,21 @@ def locate(state, labels, request="", *, excluded=()):
         return None
     vocabulary = allowed.keys() | forbidden.keys()
     speech = _hits(request, vocabulary)
-    if request.strip() and (len(speech) != 1 or not speech.issubset(allowed)):
+    if request_veto(request, allowed, excluded=forbidden):
         return None
 
     mobile = []
     static = []
     for obj in state["objects"]:
         status = obj.get("status")
-        if status in ("ambiguous", "missing", "reappeared", "disappeared", "lost"):
+        if status in ("missing", "disappeared", "lost"):
             continue
         lines = [(line, _hits(line, vocabulary)) for line in _lines(obj)]
         if not lines:
+            continue
+        if status in ("ambiguous", "reappeared"):
+            if any(hits or _independent_stop(line) for line, hits in lines):
+                return None
             continue
         # A tracked object can pause. MovingText only annotates it after
         # observing actual motion and revalidates its projected rows per frame.
@@ -227,15 +298,23 @@ def locate(state, labels, request="", *, excluded=()):
             if names:
                 mobile.append((obj, names))
         else:
+            if any(_independent_stop(line) for line, _ in lines):
+                return None
             static.extend((obj.get("box"), line, hits) for line, hits in lines if hits)
     if not mobile:
         return None
     visible = set().union(*(names for _, names in mobile))
     screen = {}
     for box, line, hits in static:
-        if any(hits & names and _inside(box, obj.get("box")) for obj, names in mobile):
+        if len(hits) != 1 or hits & forbidden.keys():
+            return None
+        name = next(iter(hits))
+        echo = any(name in names and _inside(box, obj.get("box")) for obj, names in mobile)
+        if _unsafe(line, name, directive=not echo):
+            return None
+        if echo:
             continue
-        if hits & forbidden.keys():
+        if name not in visible and _normalize(line) != name:
             return None
         for name in hits & visible:
             screen.setdefault(name, line)
@@ -249,6 +328,8 @@ def locate(state, labels, request="", *, excluded=()):
     obj, names = matches[0]
     target = obj.get("id")
     if names != {name} or type(target) is not int or target < 0:
+        return None
+    if any(_unsafe(line, name) for line in _lines(obj) if _hits(line, (name,))):
         return None
     if sum(o.get("id") == target for o in state["objects"]) != 1:
         return None

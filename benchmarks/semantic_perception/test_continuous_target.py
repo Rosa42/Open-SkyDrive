@@ -4,9 +4,11 @@ from copy import deepcopy
 import unittest
 
 if __package__:
-    from .continuous_target import locate
+    from . import continuous_target as targets
 else:
-    from continuous_target import locate
+    import continuous_target as targets
+
+locate = targets.locate
 
 
 def item(i, text, status="moved", **more):
@@ -18,6 +20,67 @@ def state(*objects, **extra):
 
 
 class TargetTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = dict(targets=("Aster", "Birch"), release=(), avoid=())
+        self.box = [50, 60, 220, 110]
+        self.moving = item(5, "Aster", box=self.box)
+        self.match = dict(target=5, label="Aster", evidence="Follow Aster", source="speech")
+
+    def test_nonaffirmative_text_never_starts_or_renews_a_hold(self):
+        for phrase in (
+            "Don't trace Aster", "Do NOT follow Aster", "Don’t trace Aster", "Never choose Aster",
+            "Trace everything except Aster", "Trace Aster if ready", "Unless instructed, trace Aster",
+            "Trace Aster but wait", "Trace Aster and the replacement", "Trace Aster or the replacement",
+            "Trace Birch instead of Aster", "Actually trace Aster", "Wait, I mean Aster",
+            "Follow Aster?", "No, Aster", "Release Aster", "Let go of Aster", "Cancel Aster",
+            "Trace Aster/Birch", "Follow Aster and Birch", "Aster, then Aster", "Follow Aster, Echo",
+            "Trace Echo. Trace Aster", "Try Echo! Trace Aster", "Trace Aster, not the other one",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIsNone(locate(state(self.moving), self.plan["targets"], phrase))
+                original = dict(self.match, evidence=phrase)
+                self.assertFalse(targets.occluded_request(state(), self.plan, original, self.box, phrase))
+
+    def test_fresh_speech_veto_works_even_if_the_plan_has_no_release_label(self):
+        for phrase in ("Release", "Let go", "Stop", "Hold off", "Cancel Aster", "Aster or Birch", "not Aster"):
+            self.assertTrue(targets.request_veto(phrase, self.plan["targets"]))
+        for phrase in ("", "Aster", "Trace the Aster", "Please trace Aster", "Find Aster now"):
+            self.assertFalse(targets.request_veto(phrase, self.plan["targets"]))
+        self.assertTrue(targets.request_veto("Aster on leave", self.plan["targets"], excluded=["on leave"]))
+
+    def test_static_or_projected_contradiction_survives_occlusion_and_cannot_trigger_a_restart(self):
+        for bad in (
+            "Do not trace Aster", "Trace Aster if needed", "Follow Aster but only later",
+            "Aster or Birch", "Select Birch", "Stop", "Let go", "Please release", "Do not continue.",
+        ):
+            with self.subTest(bad=bad):
+                cue = item(9, bad, "observed", box=[10, 3, 210, 28])
+                self.assertIsNone(locate(state(cue, self.moving), self.plan["targets"], "Follow Aster"))
+                self.assertIsNone(locate(state(cue, self.moving), self.plan["targets"]))
+                self.assertFalse(targets.occluded_request(state(cue), self.plan, self.match, self.box, "Follow Aster"))
+                stale = dict(self.match, evidence=bad, source="screen")
+                self.assertFalse(targets.occluded_request(state(cue), self.plan, stale, self.box, ""))
+
+    def test_duplicate_ocr_over_the_target_cannot_hide_negation_or_an_exclusion(self):
+        plan = dict(self.plan, avoid=("restricted",))
+        for line in ("Not Aster", "Aster restricted", "Trace Aster unless ready"):
+            with self.subTest(line=line):
+                echo = item(4, line, "observed", box=[65, 75, 190, 96])
+                self.assertIsNone(locate(state(echo, self.moving), plan["targets"], "Aster", excluded=plan["avoid"]))
+                self.assertFalse(targets.occluded_request(state(echo), plan, self.match, self.box, "Follow Aster"))
+                projected = dict(self.moving, text_rows=[dict(text=line)], evidence={"moving_text": {}})
+                self.assertIsNone(locate(state(projected), plan["targets"], "Aster", excluded=plan["avoid"]))
+                self.assertFalse(targets.occluded_request(state(projected), plan, self.match, self.box, "Follow Aster"))
+
+    def test_compound_label_is_one_request_and_other_moving_labels_do_not_veto_it(self):
+        plan = dict(self.plan, targets=("Sand and Stone", "Birch"))
+        active = dict(self.moving, text="Sand and Stone 24")
+        other = item(6, "Birch", box=[230, 60, 350, 110])
+        phrase = "Follow the Sand and Stone"
+        match = locate(state(active, other), plan["targets"], phrase)
+        self.assertEqual(match["target"], 5)
+        self.assertTrue(targets.occluded_request(state(other), plan, match, self.box, phrase))
+
     def test_speech_only_is_grounded_in_approved_full_tokens(self):
         packet = state(item(21, "ALPHA.2\n960"), item(22, "Alpha 20"))
         old = deepcopy(packet)
