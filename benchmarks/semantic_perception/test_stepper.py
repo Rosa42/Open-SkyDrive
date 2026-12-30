@@ -78,6 +78,47 @@ def test_absolute_changes_one_at_a_time_then_stops():
     assert stepper.propose(**panel(1, request=request))["satisfied"]
 
 
+def test_unquantified_size_comparison_binds_one_step_to_the_initial_reading():
+    request = "Would you please make the badge bigger?"
+    # A question mark remains outside the existing imperative grammar.
+    assert not stepper.propose(**panel(request=request))
+    action = stepper.propose(**panel(5, 9, request="Make the badge bigger."))
+    assert action and action["current"] == 5 and action["target"] == 4
+    assert action["initial"] == 5 and action["goal"] == action["next_value"] == 6
+    assert not advance(action, panel(6, 9, seq=9))  # Sampled before delivery.
+    assert not advance(action, panel(5, 9, seq=12))
+    assert not advance(action, panel(7, 9, seq=12))
+    result = advance(action, panel(6, 9, seq=12))
+    assert result and result["satisfied"] and result["target"] is None
+    assert not advance(result, panel(7, 9, seq=15))
+    assert not stepper.propose(**panel(9, 9, request="Make the badge bigger"))
+
+
+def test_relative_inference_cannot_be_presented_or_read_back_as_an_explicit_value():
+    relative = stepper.propose(**panel(request="Make the badge larger."))
+    explicit = stepper.propose(**panel(request="Set the badge size to 3."))
+    assert relative["relative"] and "one step" in relative["reason"].casefold()
+    assert "requested level" not in relative["reason"]
+    assert not explicit["relative"]
+    assert explicit["reason"] == "badge size reads 2/6. The requested level is 3."
+    assert not advance(dict(relative, request=explicit["request"]), panel(3, seq=12))
+    assert not advance(dict(explicit, request=relative["request"]), panel(3, seq=12))
+    confirmed = advance(relative, panel(3, seq=12))
+    assert confirmed["relative"] and confirmed["goal"] == 3 and confirmed["initial"] == 2
+    assert "one step" in confirmed["reason"].casefold()
+
+
+def test_size_comparison_needs_a_permitted_direction_and_matching_property():
+    case = panel(request="Make the badge bigger")
+    case["plan"] = stepper.extract("Press minus to decrease the badge size.")
+    assert not stepper.propose(**case)
+    case["plan"] = stepper.extract("Use + and - to adjust the badge opacity.")
+    case["state"]["objects"][0]["text"] = "Badge opacity"
+    assert not stepper.propose(**case)
+    case["request"] = "Make the badge opacity bigger"
+    assert not stepper.propose(**case)
+
+
 def test_separate_authorizations_and_json_round_trip():
     case = panel()
     case["plan"] = stepper.extract("Click + to increase the badge size. Click - to decrease the badge size.")
@@ -163,6 +204,12 @@ def test_permission_must_name_this_owner_property_and_direction(instructions):
         "Make the badge 2 steps larger",
         "Make the badge larger if needed",
         "Make the badge larger and the heading smaller",
+        "Make the badge bigger twice",
+        "Make the badge much bigger",
+        "Make the badge bigger than the heading",
+        "Do not make the badge bigger",
+        "Make the badge bigger, actually smaller",
+        "Make the heading and the badge bigger",
         "Set the badge to 7",
         "Set the badge to -1",
         "Set the badge to 2.5",

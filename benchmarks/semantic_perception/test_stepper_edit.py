@@ -29,7 +29,10 @@ def setup_editor(request):
     return edits, tick
 
 
-@pytest.mark.parametrize("request_text,goal", [("Make the badge larger.", 3), ("Set the badge size to 4.", 4)])
+@pytest.mark.parametrize(
+    "request_text,goal",
+    [("Make the badge larger.", 3), ("Make the badge bigger.", 3), ("Set the badge size to 4.", 4)],
+)
 def test_each_step_needs_dispatch_and_a_new_reading(request_text, goal):
     edits, tick = setup_editor(request_text)
     assert not tick(8)
@@ -50,3 +53,20 @@ def test_each_step_needs_dispatch_and_a_new_reading(request_text, goal):
     assert action["action"] == "confirm" and action["target"] == 7
     edits.receipt(action)
     assert not tick(19, goal) and not tick(20, goal)
+
+
+def test_relative_size_edit_cannot_repeat_while_waiting_for_a_post_dispatch_read():
+    edits, tick = setup_editor("Make the badge bigger")
+    assert not tick(8)
+    adjustment = tick(9)
+    assert adjustment and adjustment["action"] == "adjust"
+    edits.receipt(adjustment)
+    # A visually changed value sampled on the dispatch frame cannot confirm it.
+    assert not tick(10, 3)
+    assert not tick(11, 3)
+    for seq, value in enumerate((2, 2, 4, 4, 1, 1, 3), 12):
+        assert not tick(seq, value)
+    confirm = tick(19, 3)
+    assert confirm and confirm["action"] == "confirm" and confirm["stepper"]["target"] is None
+    edits.receipt(confirm)
+    assert not tick(20, 3) and not tick(21, 3)

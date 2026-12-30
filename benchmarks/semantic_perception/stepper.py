@@ -74,11 +74,12 @@ def extract(instructions):
 
 
 def _goal(request, owner, attribute, initial):
+    """Keep a numeric instruction distinct from a single step inferred from a comparison."""
     text = _text(request)
     if _BLOCK.search(text) or len(text) > 192:
         return None
     text = re.sub(r"^(?:(?:could|would|can) you |please )+", "", text).rstrip(".!")
-    relative = re.fullmatch(r"make (.+) (larger|smaller)", text)
+    relative = re.fullmatch(r"make (.+) (larger|bigger|smaller)", text)
     absolute = re.fullmatch(r"set (.+) to ([0-9]{1,6})", text)
     match = relative or absolute
     if not match:
@@ -87,10 +88,10 @@ def _goal(request, owner, attribute, initial):
     if subject not in (owner, f"{owner} {attribute}", f"{attribute} of {owner}", f"{attribute} of the {owner}"):
         return None
     if relative:
-        if subject == owner and attribute != "size":
+        if (subject == owner or relative[2] == "bigger") and attribute != "size":
             return None
-        return initial + (1 if relative[2] == "larger" else -1)
-    return int(absolute[2])
+        return initial + _sign(relative[2]), True
+    return int(absolute[2]), False
 
 
 def _require(condition):
@@ -208,10 +209,15 @@ def _observe(plan, request, state, layout, previous=None):
     site = [header, list(steps[-1]["box"]), list(steps[1]["box"])]
     source = dict(seq=seq, ms=now, stream=state.get("stream"), epoch=state.get("epoch"))
     initial = previous["initial"] if previous else current
-    goal = _goal(request, owner, attribute, initial)
+    goal, relative = _goal(request, owner, attribute, initial) or (None, None)
     _require(goal is not None and 1 <= goal <= maximum)
     if previous:
         old = previous["source"]
+        _require(previous["relative"] is relative)
+        if relative:
+            # The first reading fixes the reference. A successful readback
+            # completes this comparison and can never authorize another click.
+            _require(previous["current"] == initial and current == goal)
         _require(seen > old["seq"] and stamp > old["ms"])
         _require(all(source[key] == old[key] for key in ("stream", "epoch")))
         _require(
@@ -231,11 +237,16 @@ def _observe(plan, request, state, layout, previous=None):
     target = control["id"] if control else None
     button = list(control["box"]) if control else None
     label = control["text"] if control else ""
-    reason = f"{owner} {attribute} reads {current}/{maximum}. The requested level is {goal}."
+    reason = f"{owner} {attribute} reads {current}/{maximum}. "
+    if relative:
+        reason += f"The relative request implies one step from the initial reading of {initial}/{maximum} to {goal}."
+    else:
+        reason += f"The requested level is {goal}."
     return dict(
         value=current,
         current=current,
         goal=goal,
+        relative=relative,
         maximum=maximum,
         initial=initial,
         next_value=current + direction,
