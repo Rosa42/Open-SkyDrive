@@ -93,6 +93,52 @@ def test_state_change_never_creates_action_or_user_attribution():
     assert rows(store) == [((1, "state", -1, "ready"), "app")]
 
 
+@pytest.mark.parametrize("intermediate", [(), ("checking", "valid"), ("invalid", "checking", "valid")])
+def test_missing_invocation_preserves_state_then_fences_capture(intermediate):
+    obs, store = observer()
+    obs.notify("edit", 0, now=101)
+    for i, state in enumerate(intermediate, 110):
+        obs.observe(state, now=i)
+    win._apply(obs, [("state", -1)], "ready", now=130)
+    assert not obs.active
+    store.pause.assert_called_once_with(obs.session)
+    assert [item[0][1:] for item in rows(store)][-2:] == [("state", -1, "ready"), ("gap", -1, "unknown")]
+    assert [item[1] for item in rows(store)][-2:] == ["app", "unknown"]
+    before = rows(store)
+    obs.notify("invoke", 0, now=131)
+    obs.observe("idle", now=132)
+    assert rows(store) == before and not any(r[0][1] == "invoke" for r in before)
+
+
+@pytest.mark.parametrize("case", ["earlier_round", "new_edit", "rejected_call"])
+def test_previous_call_is_not_evidence_for_an_unobserved_invocation(case):
+    obs, store = observer()
+    obs.notify("edit", 0, now=101)
+    obs.notify("invoke", 0, now=102)
+    if case == "earlier_round":
+        obs.observe("ready", now=103)
+        obs.observe("idle", now=104)
+    if case == "rejected_call":
+        obs.observe("invalid", now=104)
+    else:
+        obs.notify("edit", 0, now=105)
+    obs.observe("valid", now=106)
+    obs.observe("ready", now=107)
+    assert not obs.active and [r[0][1] for r in rows(store)].count("invoke") == 1
+    assert rows(store)[-1][0][1] == "gap"
+
+
+def test_explicit_resume_never_inherits_an_edit_or_a_call():
+    obs, store = observer()
+    obs.notify("edit", 0, now=101)
+    obs.interrupt(now=102)
+    obs.resume(now=103, state="valid")
+    obs.observe("ready", now=104)
+    obs.observe("idle", now=105)
+    win._apply(obs, [("edit", 0), ("invoke", 0), ("state", -1)], "ready", now=106)
+    assert obs.active and [r[0][1] for r in rows(store)].count("gap") == 1
+
+
 def test_pause_resume_discards_late_events_and_starts_new_segment():
     obs, store = observer()
     obs.notify("edit", 0, now=101)

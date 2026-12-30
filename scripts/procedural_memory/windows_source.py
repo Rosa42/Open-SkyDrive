@@ -102,6 +102,7 @@ class _Stream:
         self.store, self.profile = store, profile
         self.last, self.until = start, start + seconds * 1000
         self.seq, self.state, self.editing = 0, state, None
+        self._edited = self._invoked = False
         self.active, self.closed = True, False
 
     def _clock(self, now):
@@ -127,6 +128,10 @@ class _Stream:
             return
         self.editing = slot if kind == "edit" else None
         self._append(kind, slot, self.state)
+        if kind == "edit":
+            self._edited, self._invoked = True, False
+        else:
+            self._invoked = True
 
     def observe(self, state, *, now):
         if not self.active or not self._clock(now) or state == self.state:
@@ -137,6 +142,14 @@ class _Stream:
         self.state = state
         self.editing = None
         self._append("state", -1, state, "app")
+        if state == "invalid":
+            self._invoked = False
+        elif state == "ready":
+            # A result after edits with no corresponding invocation is a
+            # discontinuity. Keep the observation, never infer the action.
+            if self._edited and not self._invoked:
+                self.interrupt(now=now)
+            self._edited = self._invoked = False
 
     def interrupt(self, *, now):
         if self.active and self._clock(now):
@@ -149,6 +162,7 @@ class _Stream:
             raise ValueError("new recording consent required")
         self.store.resume(self.session, consent=True, now=now)
         self.state, self.editing, self.active = state, None, True
+        self._edited = self._invoked = False
 
     def finish(self, *, now):
         if not self.closed:
