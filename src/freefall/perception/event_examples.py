@@ -210,6 +210,7 @@ class EventExamples:
         self._stream = self._previous = None
         self._legend = self._histogram = self._suspended = None
         self._active = {}
+        self.assignment = None
         self._ended = OrderedDict()
         self._examples = OrderedDict()
 
@@ -283,10 +284,22 @@ class EventExamples:
             motions, shift = _motions(self._previous, current, image.shape[1::-1])
         self._previous, self._seq, self._ms = current, seq, ms
         owned = {k: [] for k in anchors}
+        unassigned = overflow = 0
         for motion in motions:
             key = _owner(motion[1], anchors)
             if key is not None and len(owned[key]) < 3:
                 owned[key].append(motion)
+            elif key is None:
+                unassigned += 1
+            else:
+                overflow += 1
+        # One frame only. These counts describe geometrical claims on
+        # changing regions, never the identity of a semantic subject.
+        self.assignment = (
+            dict(components=len(motions), unassigned=unassigned, overflow=overflow,
+                 kept={k: len(parts) for k, parts in owned.items()})
+            if anchors else None
+        )
         live = {}
         for key in anchors:
             clip = self._active.get(key) or _Clip(key, seq, ms, legend=legend)

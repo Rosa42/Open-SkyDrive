@@ -26,6 +26,7 @@ from arena_host import ArenaHost, TASKS  # noqa: E402
 @contextmanager
 def snapshots(folder, quality):
     """Overlap one redacted snapshot with capture. Never queue or drop evidence."""
+
     def write(seq, image):
         ok, data = cv.imencode(".jpg", image, [cv.IMWRITE_JPEG_QUALITY, quality])
         if not ok:
@@ -52,8 +53,36 @@ def snapshots(folder, quality):
             finish()
 
 
-def dispatch(host, command):
+class TimedPointer:
+    """Record completed host calls and attempted calls that raised, without repeating input."""
+
+    def __init__(self, host, spans):
+        self.host, self.spans = host, spans
+
+    def _call(self, kind, *args):
+        start = now()
+        ok = False
+        try:
+            result = getattr(self.host, kind)(*args)
+            ok = True
+            return result
+        finally:
+            self.spans.append(((kind, *args), start, now(), ok))
+
+    def move(self, x, y):
+        return self._call("move", x, y)
+
+    def down(self):
+        return self._call("down")
+
+    def up(self):
+        return self._call("up")
+
+
+def dispatch(host, command, *, spans=None):
     op = command["op"]
+    if spans is not None and op in ("move", "drag", "release", "follow"):
+        host = TimedPointer(host, spans)
     points = command.get("points", [])
     if op == "release":
         host.up()
@@ -108,7 +137,10 @@ def run(args, task, folder, models):
     folder.mkdir()
     summary = dict(run_id=args.run_id, task=task, status="setup", score=None, frames=0, dispatched=0, discontinuities=0)
     times = []
+    from motion_review import Review
+
     transport = Transport()
+    movement = Review()
     start = now()
     with (folder / "trace.jsonl").open("x", encoding="utf8") as trace:
 
@@ -118,6 +150,8 @@ def run(args, task, folder, models):
                 file=trace,
                 flush=True,
             )
+            if data["event"] in ("perimeter", "proposed", "sent", "denied", "safety_release"):
+                movement.record(data, now)
 
         try:
             with ArenaHost(chrome=args.chrome, audio=not args.silent, render=args.render) as host:
@@ -193,27 +227,36 @@ def run(args, task, folder, models):
                                         seq=state["seq"],
                                         op=command["op"],
                                     )
+                                    calls = []
                                     try:
                                         if host.intermission and command["op"] != "release":
                                             raise ValueError("intermission")
                                         dispatched = now()
                                         if command["op"] != "release" and dispatched > state["expires_ms"]:
                                             raise ValueError("expired")
-                                        dispatch(host, command)
+                                        dispatch(host, command, spans=calls)
                                     except ValueError as exc:
                                         held = transport.held
                                         transport.receipt(controller, command["op"], False)
                                         controller.receipt(command, sent=False)
-                                        log(event="denied", reason=str(exc), **receipt)
+                                        log(event="denied", reason=str(exc), pointer_calls=calls, **receipt)
                                         if held:
                                             if not host.release_held():
                                                 raise RuntimeError("missing follow release") from exc
-                                            log(event="safety_release", decision_id=held["decision_id"], reason="denied")
+                                            log(
+                                                event="safety_release", decision_id=held["decision_id"], reason="denied"
+                                            )
                                             controller.follow = None
                                     else:
                                         transport.receipt(controller, command["op"], True)
                                         controller.receipt(command, sent=True)
-                                        log(event="sent", dispatch_ms=dispatched, ms=round(now() - t2, 2), **receipt)
+                                        log(
+                                            event="sent",
+                                            dispatch_ms=dispatched,
+                                            ms=round(now() - t2, 2),
+                                            pointer_calls=calls,
+                                            **receipt,
+                                        )
                                         summary["dispatched"] += 1
                                 times.append([t1 - t0, t2 - t1, now() - t0])
                                 interval = None if previous_ms is None else round(state["ms"] - previous_ms, 2)
@@ -289,6 +332,9 @@ def run(args, task, folder, models):
         finally:
             if times:
                 summary["capture_processing_loop_ms_p50_p95"] = np.percentile(times, [50, 95], axis=0).round(2).tolist()
+            review = movement.finish()
+            if review["opportunities"] or review.get("observer_fault"):
+                log(event="trajectory_forecast", **review)
             log(event="end", summary=summary)
             (folder / "attempt.json").write_text(json.dumps(summary, indent=2), encoding="utf8")
     print(json.dumps(summary), flush=True)

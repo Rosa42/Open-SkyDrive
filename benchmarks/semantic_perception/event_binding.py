@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from numbers import Real
+from time import perf_counter
 import re
 
 import cv2 as cv
@@ -15,8 +16,10 @@ import cv2 as cv
 from freefall.perception.visual_signals import VisualSignals
 
 if __package__:
+    from . import event_diagnostics
     from .motion_evidence import MotionEvidence
 else:
+    import event_diagnostics
     from motion_evidence import MotionEvidence
 
 _QUOTE = r"""\s+(?:at|on|for|when)\s+["“‘']([^”’"']{1,48})[”’"']"""
@@ -213,6 +216,7 @@ class EventBinding:
         self.regional = MotionEvidence()
         self.plan = plan
         self.log = log
+        self.observing = True
         self.legend = {}
         self.layout = None
         self.expiry = 0
@@ -502,6 +506,18 @@ class EventBinding:
             candidates.append(dict(id=ident, key=key, label=label, proof=result))
         if candidates:
             self.log(event="event_candidates", seq=state["seq"], items=candidates)
+        if active and self.observing:
+            try:
+                report = event_diagnostics.measure(
+                    state, rows, hits, getattr(self.bank, "assignment", None), context, regions, candidates,
+                    self.issued, perf_counter() * 1000,
+                )
+            except Exception:
+                # Disable only the failed observer. Preserve the already grounded candidates.
+                self.observing = False
+                self.log(event="event_observation_fault", seq=state["seq"])
+            else:
+                self.log(**report)
         return candidates
 
     def receipt(self, ident):

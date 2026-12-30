@@ -1522,4 +1522,6 @@ class Controller:
     def close(self):
         self.stop = True
         self.workers.shutdown(wait=True, cancel_futures=True)
+        if callable(flush := getattr(getattr(self, "contacts", None), "flush", None)):
+            flush()
         self._retire_comparison()

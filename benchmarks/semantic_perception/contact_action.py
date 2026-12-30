@@ -13,6 +13,11 @@ from freefall.perception.controls import _area, _intersection, _iou
 from freefall.perception.crossings import CrossingStream
 from freefall.perception.repeated_controls import measure
 
+if __package__:
+    from .contact_forecast import ContactForecast
+else:
+    from contact_forecast import ContactForecast
+
 
 def _refit(image, region, occupied=()):
     """Re-fit blank margins only. Never classify a glyph or enlarge a control."""
@@ -211,6 +216,7 @@ class Contacts:
         self.sent = set()
         self.counts = Counter()
         self.checks = Counter()
+        self.forecast = ContactForecast()
 
     def active(self, state):
         return self._phase(state) == "phase_allowed"
@@ -241,15 +247,36 @@ class Contacts:
         """Batch observation outcomes only. No target values or trajectories."""
         self.counts[reason] += 1
         if self.counts.total() == 256:
+            self._emit_counts()
+
+    def _emit_counts(self):
+        if self.counts:
             extra = {"checks": dict(sorted(self.checks.items()))} if self.checks else {}
             self.log(event="contact_counts", counts=dict(self.counts), **extra)
             self.counts.clear()
             self.checks.clear()
 
+    def flush(self):
+        """Include the final partial batch. Forecast data is aggregate only."""
+        self._emit_counts()
+        if self.forecast is not None and self.forecast.totals["frames"]:
+            self.log(event="contact_forecast", **self.forecast.finish())
+            self.forecast = ContactForecast()
+
     def propose(self, image, state, clock):
         if not self.enabled and not self.observe_only:
             return None
         data = self.stream.feed(image, state)
+        # Share the post-feed clock sample. An empty transition list does
+        # not mean there was no update to the motion prediction.
+        available = clock()
+        if self.forecast is not None:
+            try:
+                self.forecast.observe(data, state, available)
+            except Exception:
+                # Discard partial counts and do not retry an unhealthy observer.
+                self.forecast = None
+                self.log(event="contact_forecast_fault", seq=state["seq"])
         if data["reset"]:
             self._count("reset")
             return None
@@ -263,7 +290,7 @@ class Contacts:
             return None
         if not self.enabled:
             return None
-        if not state["ms"] <= clock() <= state["expires_ms"]:
+        if not state["ms"] <= available <= state["expires_ms"]:
             self._count("expired")
             return None
         # Count frame-level phase checks separately from event-level reasons.
