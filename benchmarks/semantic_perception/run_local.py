@@ -82,9 +82,10 @@ class TimedPointer:
 class DispatchGuard:
     """One task, one ordered speech stream. A late packet vetoes, never authorizes."""
 
-    def __init__(self, audio, *, enabled):
+    def __init__(self, audio, *, enabled, visible_copy=False):
         self.audio = audio
         self.enabled = enabled
+        self.visible_copy = enabled and visible_copy
         self.pending = []
 
     def events(self, log, *, final=False):
@@ -103,6 +104,10 @@ class DispatchGuard:
         source = command.get("source")
         release = command["op"] == "release"
         guarded = self.enabled and not release and source in ("edit", "field", "completed_form", "allocation")
+        if self.visible_copy and source == "field" and command["op"] == "type":
+            # Transport already validated the unique grant. The final audio
+            # and expiry checks below must also cover time spent submitting.
+            controller.reserve_visible(command)
         if guarded and self.audio:
             self.pending.extend(self.audio.poll())
             if self.pending:
@@ -173,6 +178,21 @@ def dispatch(host, command, *, spans=None):
         raise ValueError("unsupported operation")
 
 
+def check_planner():
+    """A cold single-slot server may answer health before it can complete a request."""
+    from local_planner import Request, _complete, loads
+
+    schema = {
+        "type": "object",
+        "properties": {"answer": {"type": "string", "enum": ["ok"]}},
+        "required": ["answer"],
+        "additionalProperties": False,
+    }
+    reply = _complete(Request("executor", {"input": "ok"}, schema, "Return answer ok."), 80)
+    if loads(reply) != {"answer": "ok"}:
+        raise ValueError("Local planner readiness check failed")
+
+
 def run(args, task, folder, models):
     from arena_audio import ArenaAudio
     from speech_context import SpeechContext
@@ -198,6 +218,10 @@ def run(args, task, folder, models):
                 movement.record(data, now)
 
         try:
+            if getattr(args, "check_planner", False):
+                probe_start = now()
+                check_planner()
+                summary["planner_ready_ms"] = round(now() - probe_start, 2)
             with ArenaHost(chrome=args.chrome, audio=not args.silent, render=args.render) as host:
                 instruction = host.prepare(task)
                 log(
@@ -236,7 +260,8 @@ def run(args, task, folder, models):
                 try:
                     with context as audio, snapshots(folder, host.quality) as save:
                         host.start()
-                        gate = DispatchGuard(audio, enabled=args.prepare_decisions)
+                        gate = DispatchGuard(audio, enabled=args.prepare_decisions,
+                                             visible_copy=getattr(args, "prepare_visible_copy", False))
                         begin = now()
                         capture_until = -1
                         previous_ms = None
@@ -398,9 +423,14 @@ def main():
     parser.add_argument("--silent", action="store_true", help="Diagnostic only")
     parser.add_argument("--snapshots", action="store_true")
     parser.add_argument("--prepare-decisions", action="store_true", help="Prepare likely Pro inputs in task memory")
+    parser.add_argument("--check-planner", action="store_true", help="Verify a fixed local reply before opening each task")
+    parser.add_argument("--prepare-visible-copy", action="store_true",
+                        help="Start encoding an independent same-column value before dispatch")
     parser.add_argument("--interval", type=int, default=60)
     parser.add_argument("--florence", type=Path)
     args = parser.parse_args()
+    if args.prepare_visible_copy and not args.prepare_decisions:
+        parser.error("--prepare-visible-copy requires --prepare-decisions")
     if len(set(args.tasks)) != len(args.tasks) or args.seconds <= 0 or args.interval < 1:
         parser.error("unique tasks and positive deadline required")
     args.output.mkdir(parents=True, exist_ok=False)
@@ -481,6 +511,8 @@ def main():
         florence=bool(args.florence),
         action_trace_version=5,
         prepare_decisions=args.prepare_decisions,
+        check_planner=args.check_planner,
+        prepare_visible_copy=args.prepare_visible_copy,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,

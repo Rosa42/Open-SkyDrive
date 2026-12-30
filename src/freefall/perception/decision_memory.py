@@ -238,6 +238,32 @@ class DecisionMemory:
             return False
         return self._submit(fact, prompt, menu)
 
+    def reserve(self, channel, version, subject, value, prompt, menu, *, capture):
+        """Try an extra visible fact without displacing an active request or an older observation."""
+        self._poll()
+        if (
+            self._ticket or self._work or not capture or not self._open()
+            or len(self._facts) >= self.limit or (channel, subject) in self._facts
+            or self._versions.get(channel, version) != version
+        ):
+            return None
+        fact = self.observe(channel, version, subject, value, capture=capture)
+        if not fact:
+            return None
+        if not self.prepare(fact, prompt, menu):
+            self.withdraw(fact)
+            return None
+        self.stats["reserved"] += 1
+        return fact
+
+    def withdraw(self, fact):
+        """A denial may discard only the object owned by that proposal."""
+        key = fact.channel, fact.subject
+        if self._facts.get(key) is fact:
+            del self._facts[key]
+        if self._ticket and self._ticket.fact is fact:
+            self._retire()
+
     def reconsider(self, fact, instruction, prompt, menu):
         """A new explicit request may use history for encoding only. No TTL refresh."""
         self._poll()

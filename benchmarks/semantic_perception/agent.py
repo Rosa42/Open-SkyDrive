@@ -1272,6 +1272,38 @@ class Controller:
                     if self.readback_scans:
                         self.deadlines[k] = sample.ms
 
+    def reserve_visible(self, command):
+        """After transport validation, before the last veto. No readback or action grant."""
+        proposal = self.proposed
+        if (
+            not self.memory or not proposal or "field" not in proposal or "reservation" in proposal
+            or command.get("source") != "field" or command["op"] != "type"
+            or not self.fields.forecast or not self.fields.forecast_stamp
+            or not self.speech.current or now() + 5 > self.latest["expires_ms"]
+        ):
+            return False
+        current, following = self.fields.forecast
+        grant = proposal.get("grant", {})
+        item = proposal["field"]
+        expected = ("copy", item["column"], item["voice"], item["utterance"], self.fields.version,
+                    item["row"], item["value"], "", self.speech.revision)
+        if (
+            not following or grant.get("selection") != "apply" or grant.get("review") is not False
+            or self.field_choices.get(expected) is not grant
+            or any(item.get(k) != v for k, v in current.items())
+            or any(command.get(k) != current[k] for k in ("row", "column", "value"))
+            or command.get("instruction") != current["voice"]
+            or current["voice"] != self.speech.current.id
+            or any(following[k] != current[k] for k in ("voice", "column", "utterance"))
+            or following["row"] == current["row"]
+        ):
+            return False
+        fact = self.memory.reserve(*_copy_input(self.fields, following), capture=self.fields.forecast_stamp)
+        if fact:
+            proposal["reservation"] = fact
+            return True
+        return False
+
     def receipt(self, command, *, sent):
         """Commit only dispatched commands. A transport receipt is not proof of task success."""
         proposal, self.proposed = self.proposed, None
@@ -1282,6 +1314,8 @@ class Controller:
                 self.released.clear()
         elif not sent:
             self.released.clear()
+            if proposal and "reservation" in proposal:
+                self.memory.withdraw(proposal["reservation"])
         if not sent or proposal is None:
             return
         state = self.latest
@@ -1317,7 +1351,9 @@ class Controller:
         if "field" in proposal:
             forecast = self.fields.forecast if getattr(self, "memory", None) else None
             self.fields.receipt(proposal["field"])
-            if forecast and forecast[1] and all(proposal["field"].get(k) == v for k, v in forecast[0].items()):
+            if forecast and forecast[1] and "reservation" not in proposal and all(
+                proposal["field"].get(k) == v for k, v in forecast[0].items()
+            ):
                 self.memory.anticipate(*_copy_input(self.fields, forecast[1]),capture=self.fields.forecast_stamp)
             if command["op"] == "type":
                 self.readback_scans = 2
