@@ -374,6 +374,7 @@ class Controller:
         self.sounds = None
         self.fields = None
         self.field_choices = {}
+        self.readback_scans = 0
         self.analogies = None
         self.compare_sample = None
         self.recheck_comparison = False
@@ -541,6 +542,9 @@ class Controller:
 
     def _fields(self, image, state, measurement):
         item = self.fields.observe(image, state, self.speech, self.workers, measurement)
+        early = item is None
+        if early:
+            item = self.fields.early_copy
         if "field" in self.jobs:
             job, old = self.jobs["field"]
             if not job.done():
@@ -556,8 +560,13 @@ class Controller:
             key += (item["row"], item["value"], item.get("calculation", ""))
         else:
             key += (item["status"], item["count"], item["label"])
+        key += (self.speech.revision,)
         if key not in self.field_choices:
             self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
+            if early:
+                self.log(event="field_precheck", scope=key)
+            return None
+        if early:
             return None
         result = self.field_choices[key]
         if result["review"] or result["selection"] != "apply":
@@ -1054,6 +1063,10 @@ class Controller:
                 sample = self.stream.sample(image)
                 self.jobs[k] = self.workers.submit(fn, sample.image), sample
                 self.deadlines[k] = sample.ms + (420 if k == "text" else 3000)
+                if k == "text" and self.readback_scans:
+                    self.readback_scans -= 1
+                    if self.readback_scans:
+                        self.deadlines[k] = sample.ms
 
     def receipt(self, command, *, sent):
         """Commit only dispatched commands. A transport receipt is not proof of task success."""
@@ -1092,6 +1105,9 @@ class Controller:
             self.sounds.last_end = proposal["sound"]
         if "field" in proposal:
             self.fields.receipt(proposal["field"])
+            if command["op"] == "type":
+                self.readback_scans = 2
+                self.deadlines.pop("text", None)
         if "cue" in proposal:
             ident = proposal["cue"]
             self.issued[ident] = state["ms"]

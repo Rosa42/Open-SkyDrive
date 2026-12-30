@@ -449,7 +449,7 @@ class Transfer:
             token=("finish", self.version),
         )
 
-    def _match(self, fields, rows, cols, external):
+    def _match(self, fields, rows, cols, external, *, probe=False):
         from freefall.perception.aligned_values import locate
 
         seen = locate(external, rows, cols)
@@ -467,7 +467,7 @@ class Transfer:
                 complete = False
         totals = [r for r in rows if _TOTAL.fullmatch(r)]
         body = [r for r in rows if not _TOTAL.fullmatch(r)]
-        for col, rule in self.sums.items():
+        for col, rule in () if probe else self.sums.items():
             rule["observed"] |= bool(totals)
             if not rule["explicit"] and not rule["observed"]:
                 continue
@@ -511,7 +511,7 @@ class Transfer:
                     nums and all(n.isdecimal() for n in nums) and str(sum(map(int, nums))) == text
                 )
             if confirmed:
-                if token not in self.verified:
+                if not probe and token not in self.verified:
                     self.verified.add(token)
                     self.log(event="field_verified", token=token, dispatched=token in self.sent)
                 continue
@@ -532,6 +532,8 @@ class Transfer:
                     kind = "refresh"
                 elif kind not in ("assign", "adjust") or kind == "adjust" and not self.comparison:
                     continue
+            if probe and kind != "copy":
+                return None
             return dict(
                 kind=kind,
                 row=row,
@@ -544,9 +546,10 @@ class Transfer:
                 point=cell["center"],
                 **({"calculation": calculation} if kind == "adjust" else {}),
             )
-        return self._finish(external, len(work)) if complete else None
+        return self._finish(external, len(work)) if complete and not probe else None
 
     def observe(self, image, state, speech, workers, measurement=None):
+        self.early_copy = None
         sent, self.dispatched = self.dispatched, None
         self.preview = None
         generation = getattr(speech, "discontinuities", 0)
@@ -581,7 +584,23 @@ class Transfer:
             fields = canonical
         if self.recovery:
             proof = self.recovery
+            first = proof.first
             result = proof.check(state, speech, fields)
+            # A single fresh readback may overlap *decision work* with
+            # the second sample. Never mark a field verified on this path.
+            if (
+                result == "wait"
+                and first is None
+                and proof.first is not None
+                and self.fingerprint
+                and speech.ready
+                and not (self.pending or self.deferred or self.unresolved or self.overflow or self.comparison)
+                and all(v.id in self.handled for v in speech.sentences)
+            ):
+                rows, cols = self.fingerprint
+                self.early_copy = self._match(
+                    fields, list(rows), list(cols), outside(state["objects"], grid["box"]), probe=True
+                )
             if result == "stale":
                 self._clear()
                 self.since = state["ms"]
