@@ -264,3 +264,34 @@ def test_an_unrelated_cell_changing_blocks_expanded_selection():
     for q in (3, 4):
         p.update(sample(selected, q), grid, axes)
     assert p.stage == "select" and not p.offer(selected, state(sample(selected, 4)))
+
+
+@pytest.mark.parametrize("fault", ["none", "flash", "old", "stale", "other", "moved", "expired"])
+def test_continuing_outline_requires_fresh_whole_group_evidence(fault):
+    p, before, selected, grid, axes = _expanding_group()
+    for q in (3, 4):
+        p.update(sample(selected, q), grid, axes)
+    assert p.offer(selected, state(sample(selected, 4)))
+    if fault == "stale":
+        assert not p.offer(selected, state(sample(selected, 19)))
+        return
+    if fault == "old":
+        p.update(sample(selected, 19), grid, axes)
+        assert not p.offer(selected, state(sample(selected, 19)))
+        return
+    for q in (9, 14, 19, 24, 29, 34):
+        current = selected
+        if q == 9:
+            if fault == "flash":
+                current = before.image
+            if fault in ("other", "moved"):
+                current = _expanding_group(fault)[2]
+        p.update(sample(current, q), grid, axes)
+    if fault == "expired":
+        p.update(sample(selected, 40), grid, axes)
+        assert not p.offer(selected, state(sample(selected, 40)))
+    else:
+        offer = p.offer(selected, state(sample(selected, 34)))
+        assert bool(offer) is (fault == "none")
+        if offer:
+            assert offer["role"] == "assign" and offer["member"] == 0

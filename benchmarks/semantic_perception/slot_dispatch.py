@@ -146,12 +146,10 @@ class Placement:
             and tuple(ranked[0]["source"]["box"]) == tuple(self.grid["members"][self.selected])
         )
 
-    def _expanded(self, sample, grid, axes):
-        previous, self._candidate = self._candidate, None
+    def _measure_outline(self, sample, grid, axes, source):
         members = self.grid["members"]
         if (
             self.partial
-            or sample.ms <= self.pending[2]
             or grid.get("member_status") not in ("observed", "unknown")
             or axes.get("tag_axis") != self.axes.get("tag_axis")
             or any(
@@ -170,7 +168,13 @@ class Placement:
             expected = "occupied" if key in occupied else self.cells[key]["occupancy"]
             if cell["occupancy"] != expected:
                 return False
-        outline = slot_selection.observe(self.initial.image, self.source, sample.image, members, self.selected)
+        return slot_selection.observe(self.initial.image, source, sample.image, members, self.selected)
+
+    def _expanded(self, sample, grid, axes):
+        previous, self._candidate = self._candidate, None
+        if sample.ms <= self.pending[2]:
+            return False
+        outline = self._measure_outline(sample, grid, axes, self.source)
         if not outline:
             return False
         self._candidate = sample, outline
@@ -180,11 +184,26 @@ class Placement:
         if (
             not 0 < sample.ms - prior.ms <= 1250
             or not _close(mark, outline)
-            or not slot_selection.stable(prior.image, sample.image, members)
+            or not slot_selection.stable(prior.image, sample.image, self.grid["members"])
         ):
             return False
-        self._outline = sample.ms, outline
+        self._outline = sample.ms, outline, self.source, self.pending[2]
         self._candidate = None
+        return True
+
+    def _renew_outline(self, sample, grid, axes):
+        """Bind each new measurement to the original selection and its last verified neighbour."""
+        stamp, old, source, sent = self._outline
+        if not 0 < sample.ms - stamp <= 1250 or sample.ms - sent > 3500:
+            return False
+        outline = self._measure_outline(sample, grid, axes, source)
+        if not outline or not _close(old, outline) or not slot_selection.stable(
+            self.highlight, sample.image, self.grid["members"]
+        ):
+            return False
+        if any(_delta(self.highlight, sample.image, c["box"], -0.15) > 0.04 for c in self.cells.values()):
+            return False
+        self._outline = sample.ms, outline, source, sent
         return True
 
     def update(self, sample, grid, axes, confirm=None):
@@ -216,6 +235,9 @@ class Placement:
             if cells[cell]["occupancy"] != exp:
                 self.reason = "unexpected_occupancy"
                 return
+        if self._outline and not self.pending and not self._renew_outline(sample, grid, axes):
+            self.reason = "selection_lost"
+            return
         if self.pending:
             role, seq, stamp = self.pending
             if sample.seq <= seq:
@@ -297,10 +319,11 @@ class Placement:
             src = self.grid["members"][member]
             dst = self.cells[cell]["box"]
             if self._outline:
-                stamp, outline = self._outline
+                stamp, outline, _, sent = self._outline
                 if (
                     self.stage != "assign"
                     or not 0 <= state["ms"] - stamp <= 1250
+                    or state["ms"] - sent > 3500
                     or not slot_selection.stable(self.highlight, image, self.grid["members"])
                     or any(_delta(self.highlight, image, c["box"], -0.15) > 0.04 for c in self.cells.values())
                     or not slot_selection.registered(self.initial.image, image, src, outline)
