@@ -1,0 +1,65 @@
+{
+  "run": "24cfcf6e82744160af48f2de3b1a37a6",
+  "rows": [
+    {
+      "folder": "A1",
+      "frames": 2930,
+      "pairs": 128,
+      "identical": 18,
+      "additional": 0,
+      "digest": "eef8b8150a93ee9e8115c7954e6ac08a9e51d39c24c66ee0ed577efcdee97da7"
+    },
+    {
+      "folder": "A2",
+      "frames": 3740,
+      "pairs": 128,
+      "identical": 16,
+      "additional": 0,
+      "digest": "6390d5e7526cc592f73c0dec8fb3631320a41c394edc02a362dc13902122a9f4"
+    },
+    {
+      "folder": "B1",
+      "frames": 4492,
+      "pairs": 128,
+      "identical": 119,
+      "additional": 0,
+      "digest": "a2deb4137959f81ba56739c381faaf71291e1ce4204d7704cf4966a6b5338bd7"
+    },
+    {
+      "folder": "B3",
+      "frames": 2922,
+      "pairs": 128,
+      "identical": 19,
+      "additional": 0,
+      "digest": "752e95e9bcc5f8fcd25ea3770ddf3b7efe0408edf6cf5f1790ec8809ff2e0c80"
+    },
+    {
+      "folder": "C1",
+      "frames": 3360,
+      "pairs": 128,
+      "identical": 21,
+      "additional": 0,
+      "digest": "a62109b895076553451e1fd038f6dc29bc7c358318c736b841aa4030c6e339af"
+    },
+    {
+      "folder": "C2",
+      "frames": 6061,
+      "pairs": 128,
+      "identical": 81,
+      "additional": 0,
+      "digest": "dcfd9f48014e9d0a3f9e80918b69727df12dfa8731236a4fc6ebb9d2c355c159"
+    },
+    {
+      "folder": "E3",
+      "frames": 3797,
+      "pairs": 128,
+      "identical": 16,
+      "additional": 0,
+      "digest": "615498ba33582ccf40898422b4950997e6e85513f1c389dd0c03d7a956bccfd5"
+    }
+  ],
+  "p50_p95_ms": [
+    3.072,
+    3.501
+  ]
+}
