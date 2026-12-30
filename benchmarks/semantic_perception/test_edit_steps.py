@@ -1,0 +1,121 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+if __package__:
+    from . import edit_steps as steps
+else:
+    import edit_steps as steps
+
+
+def layout():
+    return dict(
+        controls=[
+            dict(id=15, group=1, selected=False, text="Wide", score=0.9, box=[0, 1, 30, 60]),
+            dict(id=18, group=1, selected=True, text="Compact", score=0.9, box=[30, 1, 60, 60]),
+            dict(id=20, group=None, selected=None, text="Apply now", score=0.9, box=[1, 80, 100, 120]),
+        ],
+        paragraphs=[dict(text="Make the layout wide")],
+    )
+
+
+def test_scope_extraction():
+    assert not steps.extract("Do not click Apply after each change.")
+    assert not steps.extract("Click Apply after the talk.")
+    assert steps.extract("Click Apply now after each edit. Tap Close at the end.") == dict(
+        confirm="Apply now", finish="Close"
+    )
+
+
+def test_utterance_requires_caption_and_selection():
+    q = SimpleNamespace(id=55, final=True, text="Make the layout wide")
+    p = dict(confirm="Apply now")
+    d = layout()
+    assert steps.propose(d, p, q)["target"] == 15
+    d["controls"][0]["selected"] = True
+    d["controls"][1]["selected"] = False
+    assert steps.propose(d, p, q)["target"] == 20
+    d["controls"][0]["selected"] = None
+    assert not steps.propose(d, p, q)
+    d = layout()
+    d["paragraphs"][0]["text"] = "Change the layout to compact"
+    assert not steps.propose(d, p, q)
+    q.text = "Do not make the layout wide"
+    assert not steps.propose(layout(), p, q)
+
+
+def test_change_readback_before_confirmation():
+    q = SimpleNamespace(id=55, final=True, text="Make the layout wide", end_ms=20)
+    v = SimpleNamespace(ready=True, sentences=[q])
+    e = steps.Edits(dict(confirm="Apply now"), lambda **kw: None)
+
+    def tick(seq):
+        return e.observe(None, dict(seq=seq, ms=seq * 100, objects=[], phase="quiet"), v)
+
+    d = layout()
+    with patch.object(steps, "analyze_controls", return_value=d):
+        assert not tick(1)
+        action = tick(2)
+        assert action["action"] == "choose"
+        e.receipt(action)
+        assert not tick(3)
+        d["controls"][0]["selected"] = True
+        d["controls"][1]["selected"] = False
+        assert not tick(4)
+        v.ready = False
+        assert not tick(5)
+        v.ready = True
+        assert not tick(6)
+        confirmed = tick(7)
+        assert confirmed["action"] == "confirm"
+        e.receipt(confirmed)
+        assert not tick(8)
+        assert not tick(9)
+
+
+def test_pause_blocks_old_request_after_handback():
+    voice = SimpleNamespace(
+        ready=True, sentences=[SimpleNamespace(id=1, text="Make the layout wide", final=True, end_ms=10)]
+    )
+    edits = steps.Edits(dict(confirm="Apply now"), lambda **k: None)
+
+    def tick(seq, caption=""):
+        return edits.observe(None, dict(seq=seq, ms=seq * 100, objects=[dict(text=caption)], phase="quiet"), voice)
+
+    with patch.object(steps, "analyze_controls", return_value=layout()):
+        assert not tick(1, "Hands off")
+        assert not tick(2) and edits.paused
+        assert not tick(3, "Your turn") and not edits.paused
+        assert not tick(4)
+        voice.sentences[0].id = 2
+        assert not tick(5)
+        assert tick(6)["action"] == "choose"
+
+
+def test_only_confirm_a_visibly_placed_element():
+    request = "Move the emblem to the upper left"
+    voice = SimpleNamespace(ready=True, sentences=[SimpleNamespace(id=1, text=request, final=True, end_ms=10)])
+    edits = steps.Edits(
+        dict(confirm="Apply now", placement={"objects": [dict(name="emblem", style="graphic")]}), lambda **k: None
+    )
+    element = dict(id=37, box=[45, 40, 65, 60], draggable=True, text_like=False, text="")
+    area = dict(reason="observed", box=[0, 0, 120, 100], ambiguous=False, elements=[element])
+    d = layout()
+    d["paragraphs"] = [dict(text=request)]
+
+    def tick(seq):
+        return edits.observe(None, dict(seq=seq, ms=seq * 100, objects=[], phase="quiet"), voice)
+
+    with (
+        patch.object(steps, "analyze_controls", return_value=d),
+        patch.object(steps, "analyze_workarea", return_value=area),
+    ):
+        assert not tick(1)
+        action = tick(2)
+        assert action["action"] == "place"
+        edits.receipt(action)
+        assert not tick(3)
+        assert not tick(4)
+        x, y = action["points"][1]
+        element["box"] = [x - 10, y - 10, x + 10, y + 10]
+        assert not tick(5)
+        assert tick(6)["action"] == "confirm"

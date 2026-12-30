@@ -1,0 +1,231 @@
+"""Generated BGR grids and OCR observations, independent of any application."""
+
+from copy import deepcopy
+import json
+
+import cv2 as cv
+import numpy as np
+import pytest
+
+from freefall.perception.table_grid import analyze_table, measure_grid
+
+
+def test_parallel_measurement_is_bound_to_one_frame():
+    im, state, *_ = grid()
+    m = measure_grid(im)
+    assert analyze_table(im, state, measurement=m) == analyze_table(im, state)
+    assert analyze_table(im.copy(), state, measurement=m)["reason"] == "different_frame"
+
+
+def grid(rows=5, cols=4, scale=1, top=True, side=True, ocr=True, width=1):
+    xs = [72] + [72 + sum(80 + (k % 3) * 17 for k in range(j)) for j in range(1, cols + 1)]
+    ys = [65] + [65 + 49 + 42 * i for i in range(rows)]
+    im = np.full((ys[-1] + 67, xs[-1] + 100, 3), 42, np.uint8)
+    objects = []
+    for i, (t, b) in enumerate(zip(ys, ys[1:])):
+        for j, (l, r) in enumerate(zip(xs, xs[1:])):
+            marked = (top and i == 0) or (side and j == 0)
+            im[t:b, l:r] = (114, 84, 75) if marked else (25, 41, 60)
+            value = f"C{j}" if top and i == 0 else f"R{i}" if side and j == 0 else ""
+            if i == 1 and j == 1:
+                value = "Z8"
+            if not value:
+                continue
+            (w, h), _ = cv.getTextSize(value, 0, 0.61, 1)
+            x, y = (l + r - w) // 2, (t + b + h) // 2
+            cv.putText(im, value, (x, y), 0, 0.61, (231, 223, 195), 1, cv.LINE_AA)
+            if ocr:
+                objects.append(
+                    dict(id=10 + i * cols + j, box=[x - 1, y - h - 2, x + w + 1, y + 3], text=value, status="observed")
+                )
+    for x in xs:
+        cv.line(im, (x, ys[0]), (x, ys[-1]), (174, 183, 210), width)
+    for y in ys:
+        cv.line(im, (xs[0], y), (xs[-1], y), (174, 183, 210), width)
+    if scale != 1:
+        im = cv.resize(im, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_LINEAR)
+        for obj in objects:
+            obj["box"] = [round(v * scale) for v in obj["box"]]
+    state = dict(
+        width=im.shape[1], height=im.shape[0], stream="s", seq=11, epoch=1, ms=562, expires_ms=650, objects=objects
+    )
+    return im, state, [round(x * scale) for x in xs], [round(y * scale) for y in ys]
+
+
+@pytest.mark.parametrize(
+    "rows,cols,scale,invert,width",
+    [(4, 6, 1, False, 1), (6, 3, 1, True, 2), (5, 4, 0.75, False, 1), (4, 5, 2, True, 1), (7, 4, 1.5, False, 2)],
+)
+def test_variable_pitch_polarity_and_scale(rows, cols, scale, invert, width):
+    im, state, xs, ys = grid(rows, cols, scale, width=width)
+    if invert:
+        im = 255 - im
+    original = im.copy()
+    before = deepcopy(state)
+    r = analyze_table(im, state)
+    assert np.array_equal(im, original) and before == state
+    assert r["reason"] == "observed" and not r["ambiguous"]
+    assert r["rows"] == rows and r["cols"] == cols and len(r["cells"]) == rows * cols
+    assert r["x_edges"] == pytest.approx(xs, abs=3)
+    assert r["y_edges"] == pytest.approx(ys, abs=3)
+    assert r["source"]["seq"] == 11 and r["source"]["epoch"] == 1
+    assert r["header_rows"] == [0] and r["header_cols"] == [0]
+    assert r["cells"][0]["role"] == "corner"
+    assert r["cells"][cols]["role"] == "row_header" and r["cells"][1]["role"] == "column_header"
+    assert r["cells"][cols + 1]["role"] == "occupied"
+    entries = [c for c in r["cells"] if c["entry"]]
+    assert len(entries) == (rows - 1) * (cols - 1) - 1
+    for c in entries:
+        i, j = c["row"], c["col"]
+        assert c["center"] == pytest.approx([(xs[j] + xs[j + 1]) / 2, (ys[i] + ys[i + 1]) / 2], abs=3)
+        assert c["row_label"] == f"R{i}" and c["column_label"] == f"C{j}"
+        assert not c["header"] and c["text"] == ""
+    json.dumps(r, allow_nan=False)
+
+
+@pytest.mark.parametrize("top,side", [(True, False), (False, True), (True, True)])
+def test_visual_headers_and_occupied_cells_survive_absent_ocr(top, side):
+    im, state, *_ = grid(top=top, side=side, ocr=False)
+    r = analyze_table(im, state)
+    assert r["header_rows"] == ([0] if top else [])
+    assert r["header_cols"] == ([0] if side else [])
+    assert r["cells"][r["cols"] + 1]["role"] == "occupied"
+    assert r["cells"][-1]["entry"] and not any(c["text"] for c in r["cells"])
+
+
+def test_sparse_ocr_does_not_fill_missing_labels_or_erase_ink():
+    im, state, xs, ys = grid()
+    state["objects"] = [o for o in state["objects"] if o["text"] in ("C2", "R3")]
+    state["objects"].append(dict(id=235, box=[xs[2], ys[3], xs[3], ys[4]], status="tracked"))
+    r = analyze_table(im, state)
+    cell = r["cells"][3 * r["cols"] + 2]
+    assert cell["row_label"] == "R3" and cell["column_label"] == "C2" and cell["id"] == 235
+    assert r["cells"][r["cols"] + 1]["role"] == "occupied"
+    assert r["cells"][-1]["row_label"] == r["cells"][-1]["column_label"] == ""
+
+
+def test_compression_noise_does_not_fill_the_margins():
+    im, state, *_ = grid(4, 5, ocr=False)
+    packet = cv.imencode(".jpg", im, [cv.IMWRITE_JPEG_QUALITY, 85])[1]
+    r = analyze_table(cv.imdecode(packet, cv.IMREAD_COLOR), state)
+    assert sum(c["entry"] for c in r["cells"]) == 11
+    assert r["cells"][6]["role"] == "occupied"
+
+
+def test_opposite_edges_are_found_from_style_without_forcing_an_origin():
+    im, state, *_ = grid(rows=6, cols=5, ocr=False)
+    r = analyze_table(cv.flip(im, -1), state)
+    assert r["header_rows"] == [5] and r["header_cols"] == [4]
+    assert r["cells"][0]["entry"] and r["cells"][-1]["role"] == "corner"
+
+
+def test_contradictory_ocr_and_text_spanning_cells_do_not_create_targets():
+    im, state, xs, ys = grid()
+    src = next(o for o in state["objects"] if o["text"] == "C1")
+    state["objects"].append(dict(src, id=931, text="Other"))
+    state["objects"].append(dict(id=932, text="wide", box=[xs[2] + 30, ys[2] + 4, xs[3] + 30, ys[3] - 8]))
+    r = analyze_table(im, state)
+    for c in r["cells"]:
+        if c["col"] == 1 or (c["row"] == 2 and c["col"] in (2, 3)):
+            assert not c["entry"]
+    assert r["cells"][1]["ambiguous"]
+    assert r["cells"][-1]["entry"]
+
+
+def test_blank_lattice_has_geometry_but_no_entry_authority():
+    im, state, xs, ys = grid(top=False, side=False, ocr=False)
+    im[ys[1] + 2 : ys[2] - 2, xs[1] + 2 : xs[2] - 2] = (25, 41, 60)
+    r = analyze_table(im, state)
+    assert r["reason"] == "unclassified" and r["box"]
+    assert not any(c["header"] or c["entry"] for c in r["cells"])
+
+
+def test_disjoint_button_array_and_unruled_text_are_not_a_table():
+    im = np.full((378, 625, 3), 65, np.uint8)
+    for i in range(4):
+        for j in range(5):
+            x, y = 48 + j * 110, 42 + i * 80
+            cv.putText(im, f"X{i + j}", (x + 10, y + 30), 0, 0.54, (170, 148, 196), 2)
+    assert not analyze_table(im, {})["cells"]
+    for i in range(4):
+        for j in range(5):
+            x, y = 48 + j * 110, 42 + i * 80
+            cv.rectangle(im, (x, y), (x + 78, y + 47), (141, 99, 73), 2)
+    assert not analyze_table(im, {})["cells"]
+
+
+def test_partial_separator_and_competing_grids_are_not_completed_by_guessing():
+    im, state, xs, ys = grid()
+    twin = analyze_table(np.hstack([im, im]), {})
+    assert twin["reason"] == "competing_grids" and twin["ambiguous"] and not twin["cells"]
+    im[ys[2] + 1 : ys[3], xs[2] - 4 : xs[2] + 5] = (25, 41, 60)
+    assert not analyze_table(im, state)["cells"]
+    state["height"] += 1
+    assert analyze_table(im, state)["reason"] == "size_mismatch"
+
+
+def layered(partial=False):
+    """Indented data region within a larger indexed grid."""
+    im = np.full((593, 937, 3), 27, np.uint8)
+    xs = [39, 99, 230, 315, 426, 518, 591, 714, 839]
+    ys = [62, 95, 145, 195, 245, 295, 345, 395, 445, 495]
+    objects = []
+    for i, (t, b) in enumerate(zip(ys, ys[1:])):
+        for j, (l, r) in enumerate(zip(xs, xs[1:])):
+            tone = (83, 69, 97)
+            value = ""
+            if not i or not j:
+                tone = (133, 94, 74)
+                value = f"K{i + j}"
+            elif i == 1 and j <= 5:
+                tone = (26, 158, 120)
+                value = f"M{j}"
+            elif j == 1 and i <= 5:
+                tone = (108, 105, 64)
+                value = f"V{i}"
+            elif (i, j) == (4, 3):
+                value = "N"
+            im[t:b, l:r] = tone
+            if value:
+                x, y = (l + r) // 2 - 11, (t + b) // 2 + 6
+                cv.putText(im, value, (x, y), 0, 0.56, (245, 251, 253), 1, cv.LINE_AA)
+                objects.append(dict(id=100 * i + j, box=[x - 1, y - 14, x + 25, y + 2], text=value))
+    border = (207, 221, 234)
+    for k, x in enumerate(xs):
+        if partial and 2 <= k < 6:
+            cv.line(im, (x, ys[0]), (x, ys[1]), border)
+            cv.line(im, (x, ys[6]), (x, ys[-1]), border)
+        else:
+            cv.line(im, (x, ys[0]), (x, ys[-1]), border)
+    for k, y in enumerate(ys):
+        start = xs[6] if partial and 2 < k < 6 else xs[0]
+        cv.line(im, (start, y), (xs[-1], y), border)
+    return im, dict(objects=objects), xs, ys
+
+
+@pytest.mark.parametrize("partial", [False, True])
+@pytest.mark.parametrize("invert", [False, True])
+def test_index_and_content_headers_define_a_smaller_labeled_body(partial, invert):
+    im, state, xs, ys = layered(partial)
+    r = analyze_table(255 - im if invert else im, state)
+    assert r["partial"] is partial
+    assert r["reason"] == "observed" and r["header_rows"] == [0, 1] and r["header_cols"] == [0, 1]
+    assert r["body_box"] == pytest.approx([xs[2], ys[2], xs[6], ys[6]], abs=3)
+    entries = [c for c in r["cells"] if c["entry"]]
+    assert len(entries) == 15
+    for c in entries:
+        i, j = c["row"], c["col"]
+        assert 2 <= i <= 5 and 2 <= j <= 5 and (i, j) != (4, 3)
+        assert c["row_labels"] == [f"K{i}", f"V{i}"] and c["column_labels"] == [f"K{j}", f"M{j}"]
+        assert c["row_label"] == f"V{i}" and c["column_label"] == f"M{j}"
+        assert all(0 < x < 1 for x in c["relative"])
+
+
+def test_competing_header_margins_suppress_entry_hints():
+    im, state, xs, ys = grid(6, 5, side=False, ocr=False)
+    for a, b in zip(xs, xs[1:]):
+        im[ys[-2] + 1 : ys[-1], a + 1 : b] = (114, 84, 75)
+        cv.putText(im, "R", (a + 15, ys[-1] - 9), 0, 0.62, (226, 230, 249), 1, cv.LINE_AA)
+    r = analyze_table(im, state)
+    assert r["reason"] == "ambiguous_headers" and r["ambiguous"]
+    assert r["body_box"] is None and not any(c["entry"] for c in r["cells"])

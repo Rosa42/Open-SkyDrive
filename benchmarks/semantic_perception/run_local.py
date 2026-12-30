@@ -1,0 +1,329 @@
+"""Isolated local Arena driver. Logs all attempts, without exposing evaluation data to the controller."""
+
+import argparse
+from contextlib import nullcontext
+from datetime import datetime
+import hashlib
+import importlib
+import json
+from pathlib import Path
+import sys
+from time import perf_counter
+import uuid
+import zipfile
+
+import cv2 as cv
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "packaging/ppocr")]
+from agent import Controller, key_name, now  # noqa: E402
+from arena_host import ArenaHost, TASKS  # noqa: E402
+
+
+def dispatch(host, command):
+    op = command["op"]
+    points = command.get("points", [])
+    if op == "release":
+        host.up()
+    elif op == "press":
+        host.press(key_name(command["value"]))
+    elif op in ("type", "click"):
+        if "commit" in command:
+            from field_transfer import safe_number
+
+            if (
+                op != "type"
+                or command.get("source") != "field"
+                or command["commit"] != "Enter"
+                or not safe_number(command.get("value"))
+            ):
+                raise ValueError("invalid numeric field")
+        host.click(*points[0])
+        if op == "type":
+            host.type_text(command["value"])
+            if command.get("commit") == "Enter":
+                host.press("Enter")
+    elif op in ("move", "follow"):
+        host.move(*points[0])
+        if op == "follow":
+            host.down()
+    elif op == "drag":
+        host.move(*points[0])
+        host.down()
+        try:
+            for (x, y), (u, v) in zip(points, points[1:]):
+                steps = max(1, min(20, round(np.hypot(u - x, v - y) / 25)))
+                for i in range(1, steps + 1):
+                    host.move(round(x + (u - x) * i / steps), round(y + (v - y) * i / steps))
+        finally:
+            host.up()
+    else:
+        raise ValueError("unsupported operation")
+
+
+def run(args, task, folder, models):
+    from arena_audio import ArenaAudio
+    from speech_context import SpeechContext
+    from local_planner import LocalPlanner
+
+    folder.mkdir()
+    summary = dict(run_id=args.run_id, task=task, status="setup", score=None, frames=0, dispatched=0, discontinuities=0)
+    times = []
+    start = now()
+    with (folder / "trace.jsonl").open("x", encoding="utf8") as trace:
+
+        def log(**data):
+            print(
+                json.dumps(dict(t=round(now() - start, 2), **data), ensure_ascii=False, allow_nan=False),
+                file=trace,
+                flush=True,
+            )
+
+        try:
+            with ArenaHost(chrome=args.chrome, audio=not args.silent, render=args.render) as host:
+                instruction = host.prepare(task)
+                log(
+                    event="selection",
+                    run_id=args.run_id,
+                    manifest_sha256=args.manifest_sha256,
+                    task=task,
+                    verified=True,
+                    lang="en",
+                    role="agent",
+                    mode="ladder",
+                    prompt_sha256=hashlib.sha256(instruction.encode("utf8")).hexdigest(),
+                )
+                log(event="instructions", prompt=instruction)
+                controller = Controller(
+                    instruction,
+                    LocalPlanner(),
+                    models["decider"],
+                    SpeechContext(),
+                    ocr=models["ocr"],
+                    captioner=models["captioner"],
+                    log=log,
+                )
+                controller.prepare()
+                context = (
+                    nullcontext(None)
+                    if args.silent
+                    else ArenaAudio(
+                        host.browser,
+                        recognizer=models["speech"],
+                        browser_executable=host.chrome,
+                        acoustic_observer=controller.sounds.stream if controller.sounds else None,
+                    )
+                )
+                try:
+                    with context as audio:
+                        host.start()
+                        begin = now()
+                        capture_until = -1
+                        summary["status"] = "deadline"
+                        log(event="start")
+                        try:
+                            while now() - begin < args.seconds * 1000:
+                                t0 = now()
+                                image = host.grab_image()
+                                if image is None or getattr(host, "finished", False):
+                                    summary["status"] = "ended"
+                                    break
+                                t1 = now()
+                                events = audio.poll() if audio else []
+                                if events:
+                                    log(event="speech", events=events)
+                                    if any(e["kind"] == "error" for e in events):
+                                        raise RuntimeError("process audio failure")
+                                command = controller.tick(image, (t1 + t0) / 2, events)
+                                t2 = now()
+                                state = controller.latest
+                                summary["frames"] += 1
+                                summary["discontinuities"] += int(state["reset"] not in (None, "initial"))
+                                if command is not None:
+                                    if command["op"] in ("follow", "press"):
+                                        capture_until = state["seq"] + 3
+                                    log(event="proposed", seq=state["seq"], command=command)
+                                    try:
+                                        if host.intermission and command["op"] != "release":
+                                            raise ValueError("intermission")
+                                        if command["op"] != "release" and now() > state["expires_ms"]:
+                                            raise ValueError("expired")
+                                        dispatch(host, command)
+                                    except ValueError as exc:
+                                        controller.receipt(command, sent=False)
+                                        log(event="denied", reason=str(exc))
+                                        if controller.follow:
+                                            controller.follow = None
+                                            host.up()
+                                    else:
+                                        controller.receipt(command, sent=True)
+                                        log(event="sent", seq=state["seq"], op=command["op"], ms=round(now() - t2, 2))
+                                        summary["dispatched"] += 1
+                                times.append([t1 - t0, t2 - t1, now() - t0])
+                                if state["seq"] % args.interval == 0:
+                                    log(
+                                        event="frame",
+                                        seq=state["seq"],
+                                        ms=state["ms"],
+                                        phase=state["phase"],
+                                        epoch=state["epoch"],
+                                        n=len(state["objects"]),
+                                        audio_packets=audio.packets if audio else None,
+                                        active_packets=audio.active_packets if audio else None,
+                                    )
+                                if args.snapshots and (
+                                    state["seq"] % args.interval == 0 or state["seq"] <= capture_until
+                                ):
+                                    ok, data = cv.imencode(".jpg", image, [cv.IMWRITE_JPEG_QUALITY, host.quality])
+                                    if not ok:
+                                        raise RuntimeError("snapshot encoding failed")
+                                    (folder / f"capture-{state['seq']:05d}.jpg").write_bytes(data.tobytes())
+                            summary["elapsed_s"] = round((now() - begin) / 1000, 3)
+                        finally:
+                            if controller.follow and not getattr(host, "finished", False):
+                                host.up()
+                        if audio:
+                            summary.update(audio_packets=audio.packets, active_packets=audio.active_packets)
+                    if getattr(host, "finished", False):
+                        result = host.save_result(folder)
+                        summary.update(
+                            result_sha256=hashlib.sha256((folder / "result.json").read_bytes()).hexdigest(),
+                            screen_sha256=hashlib.sha256((folder / "result.png").read_bytes()).hexdigest(),
+                            valid=result["valid"],
+                        )
+                        # The ten-round export omits language. Both Start and
+                        # RUN COMPLETE were verified in English by the host.
+                        if not (
+                            result.get("complete") is True
+                            and result.get("role") == "agent"
+                            and result.get("mode") == "ladder"
+                            and result.get("valid") == (10 if task == "A1" else 5)
+                            and result.get("lang", "en" if task == "A1" else None) == "en"
+                        ):
+                            raise ValueError("mismatched Arena report")
+                        summary["score"] = result["average"]
+                finally:
+                    controller.close()
+        except Exception as exc:
+            summary.update(status="error", error=type(exc).__name__)
+            import traceback
+
+            traceback.print_exc()
+        finally:
+            if times:
+                summary["capture_processing_loop_ms_p50_p95"] = np.percentile(times, [50, 95], axis=0).round(2).tolist()
+            log(event="end", summary=summary)
+            (folder / "attempt.json").write_text(json.dumps(summary, indent=2), encoding="utf8")
+    print(json.dumps(summary), flush=True)
+    return summary
+
+
+def main():
+    from freefall.decide import get_decider
+    from arena_audio import load_recognizer
+    from ocr import ScreenOCR
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tasks", nargs="+", choices=TASKS, default=TASKS)
+    parser.add_argument("--chrome", type=Path)
+    parser.add_argument("--render", choices=("default", "d3d11"), default="default")
+    parser.add_argument("--seconds", type=int, default=600)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--silent", action="store_true", help="Diagnostic only")
+    parser.add_argument("--snapshots", action="store_true")
+    parser.add_argument("--interval", type=int, default=60)
+    parser.add_argument("--florence", type=Path)
+    args = parser.parse_args()
+    if len(set(args.tasks)) != len(args.tasks) or args.seconds <= 0 or args.interval < 1:
+        parser.error("unique tasks and positive deadline required")
+    args.output.mkdir(parents=True, exist_ok=False)
+    cv.setNumThreads(1)
+    files = [
+        *Path(__file__).parent.glob("*.py"),
+        Path(__file__).with_name("arena_prompts.json"),
+        *(ROOT / "src/freefall/perception").glob("*.py"),
+        ROOT / "src/freefall/decide/sonic.py",
+    ]
+    # Preload all lazy policy dependencies once, before a task has been selected.
+    # Keep an inspectable copy of the exact source without model assets or user data.
+    modules = (
+        "selection",
+        "continuous_target",
+        "visual_bindings",
+        "interaction",
+        "bindings",
+        "temporal_query",
+        "local_planner",
+        "speech_context",
+        "adaptive.broker",
+        "local_llama",
+        "freefall.perception.records",
+        "freefall.perception.event_examples",
+        "freefall.perception.surfaces",
+        "freefall.perception.aligned_values",
+        "spoken_fields",
+        "freefall.perception.local_motion",
+        "freefall.perception.reticles",
+        "freefall.perception.viewports",
+    )
+    for name in modules:
+        importlib.import_module(name)
+    from stage import verify, DEFAULT_ROOT
+
+    arena = verify(DEFAULT_ROOT)
+    if not arena["ok"]:
+        raise RuntimeError("Arena asset verification failed")
+    files.extend(
+        [
+            ROOT / "scripts/adaptive/broker.py",
+            ROOT / "scripts/adaptive/strict_json.py",
+            ROOT / "scripts/local_llama.py",
+            ROOT / "packaging/ppocr/ocr.py",
+        ]
+    )
+    hashes = {}
+    with zipfile.ZipFile(args.output / "sources.zip", "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for p in files:
+            if p.name.startswith("test_"):
+                continue
+            name = p.resolve().relative_to(ROOT).as_posix()
+            data = p.read_bytes()
+            hashes[name] = hashlib.sha256(data).hexdigest()
+            archive.writestr(name, data)
+    args.run_id = uuid.uuid4().hex
+    manifest = dict(
+        run_id=args.run_id,
+        date=datetime.now().astimezone().isoformat(),
+        tasks=args.tasks,
+        limit_s=args.seconds,
+        speech=not args.silent,
+        render_requested=args.render,
+        florence=bool(args.florence),
+        arena=arena,
+        archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
+        source_hashes=hashes,
+    )
+    (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
+    args.manifest_sha256 = hashlib.sha256((args.output / "manifest.json").read_bytes()).hexdigest()
+    start = perf_counter()
+    models = dict(
+        decider=get_decider("sonic:pro"),
+        ocr=ScreenOCR("cpu", threads=2, limit=800),
+        speech=None if args.silent else load_recognizer(),
+        captioner=None,
+    )
+    if args.florence:
+        from florence import RegionCaptioner
+
+        models["captioner"] = RegionCaptioner(args.florence, 2)
+    print("loaded", round(perf_counter() - start, 2), flush=True)
+    for task in args.tasks:
+        catalog = "benchmarks/semantic_perception/arena_prompts.json"
+        if hashlib.sha256((ROOT / catalog).read_bytes()).hexdigest() != hashes[catalog]:
+            raise RuntimeError("prompt catalogue changed during run")
+        run(args, task, args.output / task, models)
+
+
+if __name__ == "__main__":
+    main()

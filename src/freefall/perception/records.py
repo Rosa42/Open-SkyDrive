@@ -1,0 +1,295 @@
+"""Frame-local structural hypotheses for repeated labeled regions.
+
+Reading order is geometric. No semantic roles, cross-frame memory or answer
+selection are inferred here. A point is a candidate on this frame only.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from math import isfinite
+
+from .controls import _area, _center, _components, _intersection, _iou, _objects, _siblings, _size
+from .controls import _surface_boxes, _target, _union
+from .visual_change import _validate
+
+
+def _steady(state, obj):
+    """Continuity of the individual region, independent of changes elsewhere."""
+    seq = state.get("seq")
+    ms = state.get("ms")
+    status = obj.get("status")
+    since = obj.get("since")
+    if (
+        state.get("reset")
+        or state.get("phase") == "baseline"
+        or type(seq) is not int
+        or type(ms) not in (int, float)
+        or not isfinite(ms)
+        or status not in ("tracked", "observed")
+        or type(since) is not int
+        or since >= seq
+    ):
+        return False
+    if not obj.get("text"):
+        return True
+    stamp = obj.get("evidence", {}).get("text", {})
+    return (
+        type(stamp.get("seq")) is int
+        and since <= stamp["seq"] <= seq
+        and type(stamp.get("ms")) in (int, float)
+        and isfinite(stamp["ms"])
+        and stamp["ms"] <= ms
+    )
+
+
+def _same_site(a, b):
+    """OCR crops may include different amounts of padding around one label."""
+    overlap = _iou(a, b)
+    if overlap >= 0.54:
+        return True
+    if overlap < 0.35 or _intersection(a, b) < 0.9 * min(_area(a), _area(b)):
+        return False
+    return all(abs(x - y) < 0.2 * min(w, h) for x, y, w, h in zip(_center(a), _center(b), _size(a), _size(b)))
+
+
+def _lines(state, objects):
+    """Coalesce duplicate OCR detections without selecting between conflicting readings."""
+    rows = []
+    for obj in objects:
+        text = " ".join((obj.get("text") or "").split())[:160]
+        if not text:
+            continue
+        box = obj["box"]
+        stamp = obj.get("evidence", {}).get("text", {})
+        ref = dict(id=obj["id"], seq=stamp.get("seq"), ms=stamp.get("ms"))
+        old = next((r for r in rows if _same_site(box, r["box"])), None)
+        if old is not None:
+            old["ambiguous"] |= text.casefold() != old["text"].casefold()
+            old["text_ids"].append(obj["id"])
+            old["sources"].append(ref)
+            old["stable"] |= _steady(state, obj)
+        else:
+            rows.append(
+                dict(
+                    text=text,
+                    box=list(box),
+                    text_ids=[obj["id"]],
+                    sources=[ref],
+                    stable=_steady(state, obj),
+                    ambiguous=False,
+                )
+            )
+    return rows
+
+
+def _line_neighbors(a, b):
+    x, y, r, t = a["box"]
+    l, v, u, bottom = b["box"]
+    height = min(t - y, bottom - v)
+    return abs(y + t - v - bottom) <= 0.56 * height and -0.10 * height <= max(x - u, l - r) <= 0.78 * height
+
+
+def _merge(lines):
+    """Assemble adjacent OCR words only within one physical boundary."""
+    out = []
+    for indices in _components(lines, _line_neighbors):
+        parts = sorted((lines[i] for i in indices), key=lambda r: r["box"][0])
+        out.append(
+            dict(
+                text=" ".join(p["text"] for p in parts),
+                box=_union([p["box"] for p in parts]),
+                text_ids=[v for p in parts for v in p["text_ids"]],
+                sources=[s for p in parts for s in p["sources"]],
+                stable=all(p["stable"] for p in parts),
+                ambiguous=any(p["ambiguous"] for p in parts),
+            )
+        )
+    return out
+
+
+def _families(boxes, lines):
+    """Prefer aligned, non-nested siblings whose surfaces contain comparable fields."""
+    for group in _components(boxes, _siblings):
+        if len(group) < 2:
+            continue
+        ordered = sorted((boxes[i] for i in group), key=lambda b: (b[1], b[0]))
+        if any(_iou(a, b) > 0.20 for i, a in enumerate(ordered) for b in ordered[i + 1 :]):
+            continue
+        members = []
+        occupied = set()
+        for box in ordered:
+            ids = [i for i, line in enumerate(lines) if _intersection(line["box"], box) >= 0.83 * _area(line["box"])]
+            occupied.update(ids)
+            members.append((box, _merge([lines[i] for i in ids])))
+        covered = sum(bool(fields) for _, fields in members)
+        if covered < 2:
+            continue
+        score = covered / len(group) * sum(_area(b) for b in ordered) ** 0.5
+        yield score, members, occupied
+
+
+def _position(line, box):
+    x, y = _center(line["box"])
+    w, h = _size(box)
+    return (x - box[0]) / w, (y - box[1]) / h
+
+
+def _ordered_fields(members):
+    """Find a consistent axis and repeated slots without assuming a particular field count."""
+    counts = Counter(len(fields) for _, fields in members if len(fields) >= 2)
+    if not counts:
+        return None
+    n, support = counts.most_common(1)[0]
+    if support < 2 or sum(c == support for c in counts.values()) > 1:
+        return None
+    rows = [(box, fields) for box, fields in members if len(fields) == n]
+    xs = []
+    ys = []
+    for box, fields in rows:
+        x, y = zip(*(_position(f, box) for f in fields))
+        xs.append(max(x) - min(x))
+        ys.append(max(y) - min(y))
+    sx, sy = sum(xs), sum(ys)
+    if max(sx, sy) < 0.18 * len(rows) or min(sx, sy) > 0.65 * max(sx, sy):
+        return None
+    axis = int(sy > sx)
+    ordered = []
+    for box, fields in rows:
+        fields = sorted(fields, key=lambda f: _position(f, box)[axis])
+        positions = [_position(f, box)[axis] for f in fields]
+        if any(b - a < 0.09 for a, b in zip(positions, positions[1:])):
+            return None
+        ordered.append((box, fields, positions))
+    for col in zip(*(p for _, _, p in ordered)):
+        if max(col) - min(col) > 0.16:
+            return None
+    return ("vertical" if axis else "horizontal"), ordered
+
+
+def _query(members, external):
+    """Look for a separate line facing and centered on the option group."""
+    boxes = [b for b, _ in members]
+    group = _union(boxes)
+    mid = _center(group)
+    span = _size(group)
+    pitch = [sum(_size(b)[i] for b in boxes) / len(boxes) for i in range(2)]
+    ranked = []
+    for line in _merge(external):
+        rect = line["box"]
+        if _intersection(group, rect):
+            continue
+        for axis in (0, 1):
+            across = 1 - axis
+            gap = max(group[axis] - rect[axis + 2], rect[axis] - group[axis + 2]) / pitch[axis]
+            off = abs(_center(rect)[across] - mid[across]) / span[across]
+            if 0 <= gap <= 1.1 and off < 0.26:
+                ranked.append((gap + off * 2, line))
+    ranked.sort(key=lambda p: p[0])
+    if not ranked:
+        return None, False
+    if ranked[0][1]["ambiguous"] or (len(ranked) > 1 and ranked[1][0] - ranked[0][0] < 0.24):
+        return None, True
+    return ranked[0][1], False
+
+
+def analyze_records(image, state):
+    """Read same-frame evidence from a SemanticStream state and matching BGR pixels.
+
+    A row's key and value are shorthand for its first two fields. Missing OCR
+    remains missing. A display can be structurally valid but incomplete.
+    """
+    _validate(image, 0)
+    h, w = image.shape[:2]
+    source = {k: state.get(k) for k in ("stream", "epoch", "seq", "ms", "expires_ms")}
+    result = dict(
+        kind="unknown",
+        source=source,
+        stable=False,
+        complete=False,
+        ambiguous=False,
+        reason="no_group",
+        axis=None,
+        records=[],
+        query=None,
+        query_field=None,
+        options=[],
+    )
+    if state.get("width", w) != w or state.get("height", h) != h:
+        return dict(result, reason="size_mismatch")
+    objects = list(_objects(state.get("objects", []), w, h))
+    lines = _lines(state, objects)
+    if len(lines) < 2:
+        return dict(result, reason="insufficient_text")
+    candidates = sorted(_families(_surface_boxes(image), lines), key=lambda p: -p[0])
+    if not candidates:
+        return result
+    score, members, used = candidates[0]
+    if len(candidates) > 1 and candidates[1][0] > 0.84 * score:
+        return dict(result, reason="competing_groups", ambiguous=True)
+    if any(lines[i]["ambiguous"] for i in used):
+        return dict(result, reason="conflicting_text", ambiguous=True)
+    if any(len(fields) > 1 for _, fields in members):
+        relation = _ordered_fields(members)
+        if not relation:
+            return dict(result, reason="inconsistent_fields", ambiguous=True)
+        axis, rows = relation
+        records = []
+        for box, fields, _ in rows:
+            records.append(
+                dict(
+                    key=fields[0]["text"],
+                    value=fields[1]["text"],
+                    fields=fields,
+                    box=list(box),
+                    id=_target(box, objects, []),
+                    stable=all(f["stable"] for f in fields),
+                )
+            )
+        if len({row["key"].casefold() for row in records}) != len(records):
+            return dict(result, reason="duplicate_key", ambiguous=True)
+        complete = len(records) == len(members)
+        return dict(
+            result,
+            kind="records",
+            records=records,
+            axis=axis,
+            complete=complete,
+            stable=all(r["stable"] for r in records),
+            reason="observed" if complete else "partial",
+        )
+    query, ambiguous = _query(members, [line for i, line in enumerate(lines) if i not in used])
+    if query is None:
+        return dict(result, reason="competing_queries" if ambiguous else "no_query", ambiguous=ambiguous)
+    options = []
+    for box, fields in members:
+        field = fields[0] if fields else {}
+        target = _target(box, objects, field.get("text_ids", []))
+        obj = next((o for o in objects if o["id"] == target), None)
+        stable = bool(obj and field.get("stable") and _steady(state, obj))
+        point = [round(v) for v in _center(box)] if stable and query["stable"] else None
+        options.append(
+            dict(
+                id=target,
+                box=list(box),
+                point=point,
+                text=field.get("text", ""),
+                stable=stable,
+                text_ids=field.get("text_ids", []),
+                sources=field.get("sources", []),
+            )
+        )
+    named = [o for o in options if o["text"]]
+    if len({o["text"].casefold() for o in named}) != len(named):
+        return dict(result, reason="duplicate_option", ambiguous=True)
+    complete = len(named) == len(options)
+    return dict(
+        result,
+        kind="options",
+        query=query["text"],
+        query_field=query,
+        options=options,
+        stable=query["stable"] and all(o["stable"] for o in named),
+        complete=complete,
+        reason="observed" if complete else "partial",
+    )

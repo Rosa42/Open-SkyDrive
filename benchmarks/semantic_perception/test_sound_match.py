@@ -1,0 +1,199 @@
+"""Live timing and noise-only tests. No audio device or files."""
+
+import json
+import weakref
+
+import numpy as np
+import pytest
+
+from freefall.perception.sound_match import SoundMatch
+
+
+def noise(seed=9, rate=16000, seconds=0.72):
+    n = round(seconds * rate)
+    rng = np.random.default_rng(seed)
+    envelope = np.interp(
+        np.linspace(0, 1, n),
+        np.r_[0, np.sort(rng.uniform(0.04, 0.96, 10)), 1],
+        np.r_[0.0002, rng.uniform(0.03, 1, 10) ** 3, 0.0002],
+    )
+    base = rng.standard_normal(n)
+    smooth = np.convolve(base, np.ones(7) / np.sqrt(7), mode="same")
+    balance = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, 6), rng.uniform(size=6))
+    values = ((1 - balance) * base + balance * smooth) * envelope
+    return (0.65 * values / np.max(np.abs(values))).astype(np.float32)
+
+
+def test_isolated_reference_does_not_keep_late_unrelated_noise():
+    s = SoundMatch(16000)
+    sample = noise()
+    sample_period = np.concatenate([np.zeros(3200), sample, np.zeros(11200), noise(15)[:3520]])
+    s.begin(0)
+    end = len(sample_period) / 16
+    s.feed(sample_period, 0, end)
+    assert s.end(end, isolated=True)
+    result = s.feed(sample, end, end + len(sample) / 16)
+    assert result["matched"]
+    assert result["start_ms"] >= end
+
+
+def blocks(matcher, x, start=0, rate=16000, block=320):
+    out = []
+    for offset in range(0, len(x), block):
+        lo = start + 1000 * offset / rate
+        interval = x[offset : offset + block]
+        hi = lo + 1000 * len(interval) / rate
+        out.append(matcher.feed(interval, lo, hi))
+    return out
+
+
+def learn(reference, rate=16000, block=320, **options):
+    matcher = SoundMatch(rate, **options)
+    matcher.begin(0)
+    captures = blocks(matcher, reference, rate=rate, block=block)
+    assert all(report["matched"] is None for report in captures)
+    stamp = 1000 * len(reference) / rate
+    assert matcher.end(stamp)
+    return matcher, stamp
+
+
+def compare(reference, sample, block=320):
+    matcher, stamp = learn(reference)
+    stream = np.r_[np.zeros(1585), sample, np.zeros(2531)]
+    return blocks(matcher, stream, stamp, block=block)
+
+
+@pytest.mark.parametrize("speed,gain,block", [(1, 1, 320), (0.95, 0.15, 91), (1.07, 0.77, 480), (1, -0.4, 179)])
+def test_relative_gain_time_and_non_aligned_chunks(speed, gain, block):
+    ref = noise()
+    altered = np.interp(np.linspace(0, len(ref) - 1, round(len(ref) * speed)), np.arange(len(ref)), ref) * gain
+    reports = compare(ref, altered, block)
+    best = max(reports, key=lambda s: s["confidence"])
+    assert best["matched"] and best["similarity"] > 0.85
+    assert set(best) == {"matched", "similarity", "confidence", "start_ms", "end_ms"}
+    expected = (len(ref) + 1585) / 16
+    assert abs(best["start_ms"] - expected) < 42
+    assert abs(best["end_ms"] - expected - len(altered) / 16) < 42
+    assert all(report["end_ms"] >= len(ref) / 16 for report in reports)
+    json.dumps(reports, allow_nan=False)
+
+
+def test_mild_filter_and_background_noise():
+    ref = noise()
+    sample = np.convolve(ref, np.ones(3) / 3, mode="same")
+    sample += np.random.default_rng(99).normal(0, 0.003, len(ref))
+    assert any(r["matched"] for r in compare(ref, sample))
+
+
+@pytest.mark.parametrize("rate", [8000, 44100, 48000])
+def test_different_source_rates_and_signed_pcm(rate):
+    ref = noise(rate=rate)
+    m, stamp = learn(ref, rate, rate // 100)
+    pcm = (ref * 24200).astype(np.int16)
+    out = blocks(m, pcm, stamp, rate, rate // 100)
+    assert out[-1]["matched"]
+    assert out[-1]["start_ms"] == pytest.approx(stamp)
+    assert out[-1]["end_ms"] == pytest.approx(2 * stamp)
+
+
+def test_reversed_random_unrelated_or_silent_windows_do_not_match():
+    ref = noise()
+    for sample in (ref[::-1], noise(7), noise(10), np.zeros_like(ref)):
+        reports = compare(ref, sample)
+        assert any(item["matched"] is False for item in reports)
+        assert not any(item["matched"] for item in reports)
+
+
+def test_low_information_and_too_brief_references_never_arm():
+    for x in (
+        np.zeros(16000),
+        np.full(16000, 0.6),
+        noise(seconds=0.08),
+        np.clip(np.random.default_rng(32).normal(0, 0.05, 16000), -1, 1),
+    ):
+        matcher = SoundMatch(16000)
+        matcher.begin(0)
+        matcher.feed(x, 0, len(x) / 16)
+        assert not matcher.end(len(x) / 16)
+        result = matcher.feed(noise(), len(x) / 16, len(x) / 16 + 720)
+        assert result["matched"] is None and result["confidence"] == 0
+
+
+def test_interrupted_or_overlong_reference_is_discarded():
+    ref = noise()
+    m = SoundMatch(16000)
+    m.begin(0)
+    m.feed(ref[:6400], 0, 400)
+    m.feed(ref[6400:], 412, 732)
+    assert not m.end(732)
+    m = SoundMatch(16000, max_reference_ms=400)
+    m.begin(0)
+    m.feed(ref, 0, 720)
+    assert not m.end(720)
+
+
+def test_missing_search_time_discards_old_partial_windows_but_preserves_reference():
+    ref = noise()
+    m, t = learn(ref)
+    split = len(ref) // 2
+    assert m.feed(ref[:split], t, t + 360)["matched"] is None
+    assert m.feed(ref[split:], t + 410, t + 770)["matched"] is None
+    assert m.feed(ref, t + 770, t + 1490)["matched"]
+    m.reset()
+    assert m.feed(ref, 0, 720)["matched"] is None
+
+
+def test_no_stale_output_for_incomplete_cell_or_previous_reference():
+    a = noise()
+    m, t = learn(a)
+    assert m.feed(a, t, 2 * t)["matched"]
+    assert m.feed(a[:120], 2 * t, 2 * t + 7.5)["matched"] is None
+    start = 2 * t + 7.5
+    m.begin(start)
+    m.feed(np.zeros(3200), start, start + 200)
+    assert not m.end(start + 200)
+    assert m.feed(a, start + 200, start + 920)["matched"] is None
+
+
+def test_reference_boundaries_and_bad_inputs_are_rejected():
+    m = SoundMatch(16000)
+    m.begin(30)
+    for chunk in (np.zeros((320, 2)), np.full(320, np.inf), np.full(320, 1.2), np.zeros(64), np.zeros(320, np.uint8)):
+        with pytest.raises(ValueError):
+            m.feed(chunk, 30, 50)
+    m.feed(noise()[:320], 30, 50)
+    with pytest.raises(ValueError):
+        m.end(80)
+    with pytest.raises(ValueError):
+        m.feed(np.zeros(320), 30, 50)
+    with pytest.raises(ValueError):
+        m.begin(25)
+    with pytest.raises(ValueError):
+        SoundMatch(0)
+
+
+def test_partial_cell_does_not_retain_the_supplied_pcm_buffer():
+    m = SoundMatch(16000)
+    m.begin(0)
+
+    def send():
+        samples = noise(seconds=0.413)
+        pointer = weakref.ref(samples)
+        m.feed(samples, 0, 413)
+        return pointer
+
+    pointer = send()
+    assert pointer() is None
+
+
+def test_reference_change_accepts_only_subsequent_observations():
+    a = noise()
+    b = noise(7)
+    m, t = learn(a)
+    m.begin(t)
+    m.feed(b, t, 2 * t)
+    assert m.end(2 * t)
+    assert m.feed(a, 2 * t, 3 * t)["matched"] is False
+    report = m.feed(b, 3 * t, 4 * t)
+    assert report["matched"]
+    assert report["start_ms"] == pytest.approx(3 * t)

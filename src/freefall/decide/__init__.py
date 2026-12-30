@@ -2,6 +2,7 @@
 
 Specs:
   local                          offline heuristics (default, no network)
+  sonic:pro                      local SonicDecision Pro ONNX (choice only)
   openai:gpt-6-luna              OpenAI Decisions API
   gemini-decision[:<model>]      Google Gemini Decisions API (gemini-decision-2
                                  by default, or gemini-decision-1); also
@@ -27,6 +28,7 @@ __all__ = ["get_decider", "Answer", "Decider", "Question", "DECIDERS"]
 
 DECIDERS: dict[str, str] = {
     "local": "local",
+    "sonic": "sonic",
     "heuristic": "local",
     "none": "local",
     "fake": "fake",

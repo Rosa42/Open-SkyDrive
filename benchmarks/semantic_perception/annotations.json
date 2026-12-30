@@ -1,0 +1,178 @@
+{
+  "frames": [
+    {
+      "file": "A1/00222.jpg",
+      "sha256": "5550ef5c5c411f745c4675ef0b75957d6205774a192862ffb537711f07d09ddc",
+      "objects": [
+        {"id": "c1", "label": "cup", "box": [245, 296, 344, 414]},
+        {"id": "c2", "label": "cup", "box": [590, 370, 690, 488]},
+        {"id": "c3", "label": "cup", "box": [935, 370, 1035, 488]},
+        {"id": "b1", "label": "ball", "box": [274, 441, 316, 484]}
+      ]
+    },
+    {
+      "file": "A1/00240.jpg",
+      "sha256": "d658b423f8b7dfcff83c6ca0e2a5abe3145256ffc64903b89f17f42b4249a100",
+      "objects": [
+        {"id": "c1", "label": "cup", "box": [245, 310, 344, 428]},
+        {"id": "c2", "label": "cup", "box": [590, 370, 690, 488]},
+        {"id": "c3", "label": "cup", "box": [935, 370, 1035, 488]},
+        {"id": "b1", "label": "ball", "box": [274, 441, 316, 484]}
+      ]
+    },
+    {
+      "file": "A1/00260.jpg",
+      "sha256": "4c4b726128801be635013ebcc3278e1f3d6749bbfefa9798f6161f93e3571e3d",
+      "objects": [
+        {"id": "c1", "label": "cup", "box": [245, 370, 345, 488]},
+        {"id": "c2", "label": "cup", "box": [590, 369, 690, 487]},
+        {"id": "c3", "label": "cup", "box": [935, 370, 1035, 488]}
+      ]
+    },
+    {
+      "file": "A1/00287.jpg",
+      "sha256": "b70d065b665cfe9a8e1a1bb84a5dd92b5ab1003db7110b56396afc9ad4b16c04",
+      "objects": [
+        {"id": "c1", "label": "cup", "box": [245, 370, 345, 488]},
+        {"id": "c2", "label": "cup", "box": [734, 354, 813, 457]},
+        {"id": "c3", "label": "cup", "box": [792, 375, 902, 505]}
+      ]
+    },
+    {
+      "file": "A1/00320.jpg",
+      "sha256": "b3a68cece96dbe791f24698258a5032cee4ba88212d9026d0205929fce407c5c",
+      "objects": [
+        {"id": "c1", "label": "cup", "box": [245, 370, 345, 488]},
+        {"id": "c2", "label": "cup", "box": [590, 370, 690, 488]},
+        {"id": "c3", "label": "cup", "box": [935, 370, 1035, 488]}
+      ]
+    },
+    {
+      "file": "A2/00230.jpg",
+      "sha256": "f27e1c982332654c8da4706459c5696abc27a4d00d932a34022325d65b0afb4b",
+      "objects": [
+        {"id": "f1", "label": "fish group", "box": [515, 468, 601, 496]},
+        {"id": "f2", "label": "fish group", "box": [1006, 477, 1105, 507]},
+        {"id": "p", "label": "penguin", "box": [179, 527, 236, 577]},
+        {"id": "s1", "label": "ice platform", "box": [29, 568, 501, 783]},
+        {"id": "s2", "label": "ice platform", "box": [611, 581, 985, 783]},
+        {"id": "s3", "label": "ice platform", "box": [1113, 610, 1251, 783]}
+      ]
+    },
+    {
+      "file": "A2/00540.jpg",
+      "sha256": "4cda842c9a128ae79ecf4f6bd1495d908546734353ca1d1b9608df66d4a30b29",
+      "objects": [
+        {"id": "f1", "label": "fish group", "box": [488, 468, 576, 496]},
+        {"id": "f2", "label": "fish group", "box": [979, 478, 1079, 508]},
+        {"id": "p", "label": "penguin", "box": [380, 525, 438, 576]},
+        {"id": "s1", "label": "ice platform", "box": [29, 568, 475, 783]},
+        {"id": "s2", "label": "ice platform", "box": [585, 581, 959, 783]},
+        {"id": "s3", "label": "ice platform", "box": [1087, 610, 1251, 783]}
+      ]
+    },
+    {
+      "file": "A2/00590.jpg",
+      "sha256": "f9dd2393ccff1b61644ddc9beef647109ee65751ca6416fbb79615a0b17360ae",
+      "objects": [
+        {"id": "f1", "label": "fish group", "box": [430, 467, 518, 492]},
+        {"id": "f2", "label": "fish group", "box": [921, 484, 1020, 511]},
+        {"id": "p", "label": "penguin", "box": [383, 527, 440, 578]},
+        {"id": "s1", "label": "ice platform", "box": [29, 568, 417, 783]},
+        {"id": "s2", "label": "ice platform", "box": [527, 581, 900, 783]},
+        {"id": "s3", "label": "ice platform", "box": [1030, 610, 1251, 783]}
+      ]
+    },
+    {
+      "file": "A2/00620.jpg",
+      "sha256": "132a0570c361577c4b3fb6e478bca60b6376116116a7232f27e9662d7a9405d3",
+      "objects": [
+        {"id": "f1", "label": "fish group", "box": [392, 472, 480, 496]},
+        {"id": "f2", "label": "fish group", "box": [883, 486, 982, 508]},
+        {"id": "p", "label": "penguin", "box": [384, 667, 440, 719]},
+        {"id": "s1", "label": "ice platform", "box": [29, 568, 379, 783]},
+        {"id": "s2", "label": "ice platform", "box": [488, 581, 863, 783]},
+        {"id": "s3", "label": "ice platform", "box": [991, 610, 1251, 783]}
+      ]
+    },
+    {
+      "file": "E3/00230.jpg",
+      "sha256": "a15794782b68bd69ff2cfd7ce940810de11b5db0142876bfd2ff4c53378d6c6b",
+      "objects": [
+        {"id": "ca", "label": "phone card", "box": [831, 220, 1130, 338]},
+        {"id": "cb", "label": "address card", "box": [615, 387, 914, 505]},
+        {"id": "cc", "label": "verification code card", "box": [534, 555, 833, 673]}
+      ]
+    },
+    {
+      "file": "E3/00470.jpg",
+      "sha256": "bb55a7992055d92915bcce8cea771cc9337ed21474cb28d80bbaaf0ff28e18c1",
+      "objects": [
+        {"id": "ca", "label": "phone card", "box": [537, 220, 837, 338]},
+        {"id": "cb", "label": "address card", "box": [147, 387, 446, 505]},
+        {"id": "cc", "label": "verification code card", "box": [803, 555, 1102, 673]}
+      ]
+    },
+    {
+      "file": "E3/00630.jpg",
+      "sha256": "2045250d7a9ad2c1b149e809b3625d5ac272bfdc8fc98687ea28b50d3a241093",
+      "objects": [
+        {"id": "ca", "label": "phone card", "box": [203, 220, 502, 338]},
+        {"id": "cb", "label": "address card", "box": [311, 387, 610, 505]},
+        {"id": "cc", "label": "verification code card", "box": [431, 555, 730, 673]}
+      ]
+    },
+    {
+      "file": "E3/00810.jpg",
+      "sha256": "0af78373bb13f7b5c3d1d4d627924ba0638decdcb430a599358c2ad2230f8e29",
+      "objects": [
+        {"id": "ca", "label": "phone card", "box": [209, 220, 508, 338]},
+        {"id": "cb", "label": "address card", "box": [737, 387, 1036, 505]},
+        {"id": "cc", "label": "verification code card", "box": [142, 555, 441, 673]}
+      ]
+    },
+    {
+      "file": "B3/00350.jpg",
+      "sha256": "4581b3b2a84596eb932857fed032aaa99e0fa5a401810e04d96ac8f07e4979d2",
+      "objects": [
+        {"id": "a", "label": "cat", "box": [342, 302, 511, 417]},
+        {"id": "q", "label": "cue panel", "box": [489, 153, 790, 224]}
+      ]
+    },
+    {
+      "file": "B3/00450.jpg",
+      "sha256": "604d68c02ac2f8cde50a7bb1b5505675a227bcd0010eb999a10063e279c6458c",
+      "objects": [
+        {"id": "a", "label": "cat", "box": [342, 459, 511, 583]},
+        {"id": "p", "label": "potted plant", "box": [662, 216, 709, 283]}
+      ]
+    },
+    {
+      "file": "B3/00540.jpg",
+      "sha256": "5a373df036c8d4c7f4bc6b11c1b6581c0775b67eb2ef81a8dc29cf752e0876f9",
+      "objects": [
+        {"id": "a", "label": "cat", "box": [342, 459, 511, 583]},
+        {"id": "p", "label": "potted plant", "box": [506, 245, 567, 309]},
+        {"id": "r", "label": "preparation panel", "box": [489, 153, 790, 224]}
+      ]
+    },
+    {
+      "file": "B3/00600.jpg",
+      "sha256": "644c654a5772d7a97f8517937c37e2158b0b16cb91677f0b24714cdab6b48c4a",
+      "objects": [
+        {"id": "a", "label": "cat", "box": [342, 459, 511, 583]},
+        {"id": "q", "label": "cue panel", "box": [489, 153, 790, 224]}
+      ]
+    },
+    {
+      "file": "B3/00834.jpg",
+      "sha256": "fceed9f748da0c1ceea3233f1a0888c3ba96972b8a2c6d499a34bc2325987499",
+      "objects": [
+        {"id": "a", "label": "cat", "box": [342, 459, 511, 583]},
+        {"id": "p", "label": "potted plant", "box": [525, 223, 570, 284]},
+        {"id": "q", "label": "cue panel", "box": [320, 153, 622, 224]},
+        {"id": "r", "label": "preparation panel", "box": [658, 153, 960, 224]}
+      ]
+    }
+  ]
+}

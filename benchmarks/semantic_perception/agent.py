@@ -1,0 +1,1147 @@
+"""Local-only visual controller. Input is a prompt, visible pixels and auditory evidence.
+
+No task identifier, evaluation data, file names, browser handles or score access.
+All decisions are proposals for a dedicated, isolated benchmark actuator.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from time import perf_counter
+import re
+
+import cv2 as cv
+
+from freefall.perception.semantic import SemanticStream
+from freefall.perception.episodes import VisualHistory
+from freefall.perception.regions_fast import discover
+from freefall.perception.occlusion import Tracker
+from freefall.perception.surfaces import observe as measure_surfaces
+from freefall.perception.table_grid import measure_grid
+
+
+if __package__:
+    from . import (
+        referent,
+        connectors,
+        edit_steps,
+        event_binding,
+        association_actions,
+        relation_memory,
+        contact_action,
+        analogy,
+        audio_response,
+        field_transfer,
+        visual_alignment,
+    )
+    from .acoustic_stream import AcousticStream
+    from .background_speech import continuing_visual
+    from .continuous_target import locate, occluded_request
+    from .visual_proof import reject_reason
+    from .visual_bindings import VisualCycle, cue_state
+    from .selection import prioritize
+    from .interaction import hold, independent_pointer, select_hold
+else:
+    import referent
+    import connectors
+    import edit_steps
+    import event_binding
+    import association_actions
+    import relation_memory
+    import contact_action
+    import analogy
+    import audio_response
+    import field_transfer
+    import visual_alignment
+    from acoustic_stream import AcousticStream
+    from background_speech import continuing_visual
+    from continuous_target import locate, occluded_request
+    from visual_proof import reject_reason
+    from visual_bindings import VisualCycle, cue_state
+    from selection import prioritize
+    from interaction import hold, independent_pointer, select_hold
+
+
+def now():
+    return perf_counter() * 1000
+
+
+def center(box):
+    x, y, r, b = box
+    return ((x + r) // 2, (y + b) // 2)
+
+
+def key_name(value):
+    if not isinstance(value, str):
+        return None
+    if re.fullmatch(r"[a-zA-Z0-9]", value):
+        return value.lower()
+    return next(
+        (
+            k
+            for k in ("Space", "Enter", "ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp")
+            if k.lower() == value.lower()
+        ),
+        None,
+    )
+
+
+def compact(state, speech, instructions=""):
+    objects = []
+    for item in prioritize(state["objects"], instructions, speech, limit=20):
+        obj = {key: item[key] for key in ("id", "box", "velocity", "status", "text", "label")}
+        obj["text"] = obj["text"][:80]
+        objects.append(obj)
+    return dict(
+        width=state["width"],
+        height=state["height"],
+        objects=objects,
+        phase=state["phase"],
+        events=[dict(kind=e["kind"], id=e["id"]) for e in state["events"][-6:]],
+        speech=[s[:120] for s in speech[-3:]],
+    )
+
+
+def bind(action, state, source, revision, previous_revision, clock):
+    """Bind to present targets only. Never reuse a coordinate after a gap or occlusion."""
+    if revision != previous_revision:
+        return "speech_revised"
+    if source["stream"] != state["stream"] or source["epoch"] != state["epoch"]:
+        return "discontinuity"
+    if state["phase"] == "baseline" or not state["ms"] <= clock <= state["expires_ms"]:
+        return "stale_frame"
+    if not 0 <= clock - source["ms"] <= 8000:
+        return "plan_expired"
+    if action["op"] == "press":
+        return "unbound_key"
+    old = {o["id"]: o for o in source["objects"]}
+    visible = {o["id"]: o for o in state["objects"]}
+    points = []
+    for ref in [action.get("target"), *action.get("waypoints", []), action.get("destination")]:
+        if ref is None:
+            continue
+        if ref not in old or ref not in visible:
+            return "lost"
+        target = visible[ref]
+        if target["since"] > source["seq"] or target["status"] in ("ambiguous", "reappeared"):
+            return "reacquired"
+        if any(old[ref].get(k) and old[ref][k] != target[k] for k in ("text", "label")):
+            return "changed"
+        points.append(center(target["box"]))
+    return points
+
+
+class Reader:
+    """Full-frame OCR detection with local reuse of recently read identical patches."""
+
+    def __init__(self, engine):
+        self.engine = engine
+        self.cache = []
+        self.badges = {}
+        self.viewplan = None
+        self.limit = 48
+
+    def read(self, image):
+        boxes = self.engine.detect(image)[: self.limit]
+        rows = []
+        patches = []
+        pending = []
+        for box in boxes:
+            x, y, r, b = box
+            roi = image[y:b, x:r]
+            thumb = cv.resize(roi, (48, 16), interpolation=cv.INTER_AREA)
+            item = next(
+                (
+                    v
+                    for prev, p, v in self.cache
+                    if max(abs(a - b) for a, b in zip(box, prev)) <= 1 and cv.norm(thumb, p, cv.NORM_INF) < 18
+                ),
+                None,
+            )
+            if item is None:
+                pending.append(roi)
+            rows.append(item)
+            patches.append(thumb)
+        fresh = iter(self.engine.recognize(pending))
+        self.cache = [(box, thumb, item or next(fresh)) for box, thumb, item in zip(boxes, patches, rows)]
+        recognized = [
+            dict(box=list(box), text=value, confidence=score)
+            for box, _, (value, score) in self.cache
+            if value and score >= 0.8
+        ]
+        if self.badges:
+            return event_binding.reread(image, recognized, self.badges, self.engine)
+        if self.viewplan:
+            return visual_alignment.reread(image, recognized, self.viewplan, self.engine)
+        return recognized
+
+
+def choose(planner, decider, instructions, obs, history):
+    start = now()
+    untrusted = planner.suggest(instructions, obs, history)
+    menu, rejected = [], []
+    for item in untrusted:
+        reason = reject_reason(item, obs, instructions)
+        if reason:
+            rejected.append(dict(id=item["id"], reason=reason))
+        else:
+            menu.append(item)
+    report = dict(menu=menu, rejected=rejected, planning_ms=round(now() - start, 2))
+    if not menu or all(m["op"] == "observe" for m in menu):
+        return dict(**report, skip="no_candidate")
+    prompt = instructions[:740]
+    if obs["speech"]:
+        prompt += "\nLatest audible evidence: " + obs["speech"][-1][:110]
+    evidence = [(t["text"] or t["label"])[:32] for t in obs["objects"] if t["text"] or t["label"]]
+    prompt += "\nVisible: " + ", ".join(evidence)[:160]
+    result = decider.choose(prompt, {m["id"]: m["description"] for m in menu})
+    return dict(
+        **report,
+        route=result.route,
+        probabilities=result.probabilities,
+        confidence=result.confidence,
+        review=result.needs_review,
+        selection=result.choice,
+        sonic_ms=round(result.latency_ms, 2),
+        action=next(m for m in menu if m["id"] == result.choice),
+    )
+
+
+def normalized(text):
+    return " ".join(re.findall(r"[\w]+", text.casefold()))
+
+
+def spoken_match(entry, utterance):
+    """Require a complete addressed phrase. Exclusions take precedence over similarity."""
+    heard = " " + " ".join(t for t in normalized(utterance).split() if t != "please") + " "
+    trigger = " ".join(t for t in normalized(entry["heard"]).split() if t != "please")
+    if not trigger or " " + trigger + " " not in heard:
+        return False
+    for s in entry["exclusions"]:
+        value = normalized(s)
+        if s.startswith(("“", '"', "‘")):
+            if (
+                s.casefold() in utterance.casefold()
+                or any(trigger in normalized(q) for q in re.findall('[“"]([^”"]+)[”"]', utterance))
+                or not heard.strip().startswith(trigger)
+            ):
+                return False
+        elif value and " " + value + " " in heard:
+            return False
+    return True
+
+
+def cue_options(entries, state, speech, instructions="", *, preview=False):
+    """Ground explicit shortcuts in independent text matches. No implicit key bindings."""
+    candidates = []
+    for entry in entries:
+        key = key_name(entry["key"])
+        visible = normalized(entry["visible"])
+        phrase = normalized(entry["heard"])
+        # Key legends advertise an action. They do not establish when to perform it.
+        if not key or not (visible or phrase) or visible == normalized(key):
+            continue
+        if not phrase and re.search(
+            r"\b(?:match|matches|after|until|unless|once on|at the|when the|when a|when an)\b",
+            entry.get("meaning", ""),
+            re.I,
+        ):
+            # An external event does not follow from seeing the control label.
+            continue
+        matches = []
+        for o in state["objects"]:
+            text = normalized(o["text"])
+            if not visible or not text:
+                continue
+            # Accept a longer button caption only if the exact phrase also appears in the instructions.
+            if text in (visible, visible + " " + normalized(key)) or (
+                text.startswith(visible + " ") and " " + text + " " in " " + normalized(instructions) + " "
+            ):
+                matches.append(o)
+        if visible and len(matches) != 1:
+            continue
+        if phrase:
+            if not speech.sentences or (not speech.ready and not preview):
+                continue
+            last = speech.sentences[-1]
+            if preview and last.final:
+                continue
+            if not 0 <= state["ms"] - last.end_ms < 3000:
+                continue
+            if not spoken_match(entry, last.text):
+                continue
+        candidates.append((entry, matches[0] if matches else None))
+    return candidates
+
+
+def select_cue(decider, options, utterance):
+    menu = {str(i): "Press " + e["key"] + " to " + e["meaning"] for i, (e, _) in enumerate(options)}
+    menu["wait"] = "Wait without pressing a key. No requested action is available."
+    evidence = ["Visible control: " + o["text"] for _, o in options if o]
+    if utterance:
+        evidence.append("Spoken: " + utterance[:140])
+    answer = decider.choose("\n".join(evidence), menu)
+    return dict(
+        menu=menu,
+        selection=answer.choice,
+        route=answer.route,
+        confidence=answer.confidence,
+        review=answer.needs_review,
+        sonic_ms=round(answer.latency_ms, 2),
+    )
+
+
+def select_reference(decider, utterance, match):
+    relation = (
+        "at speech onset"
+        if not match["offset"]
+        else (
+            str(abs(match["offset"]))
+            + " transitions "
+            + ("before" if match["offset"] < 0 else "after")
+            + " speech onset"
+        )
+    )
+    menu = {"pick": "Select the matching image " + relation, "wait": "Wait, no matching image has been found"}
+    answer = decider.choose(
+        "Requested: " + utterance[:128] + ". A unique visual match is visible " + relation + ".", menu
+    )
+    return dict(
+        menu=menu,
+        selection=answer.choice,
+        confidence=answer.confidence,
+        review=answer.needs_review,
+        route=answer.route,
+        sonic_ms=round(answer.latency_ms, 2),
+    )
+
+
+class Controller:
+    def __init__(self, instructions, planner, decider, speech, *, ocr=None, captioner=None, log=None):
+        self.stream = SemanticStream("window", max_gap_ms=250, detector=discover)
+        self.speech = speech
+        self.instructions = instructions
+        self.planner = planner
+        self.decider = decider
+        self.log = log or (lambda **kw: None)
+        self.readers = {}
+        self.reader = None
+        if ocr is not None:
+            self.reader = Reader(ocr)
+            self.readers["text"] = self.reader.read
+        if captioner is not None:
+            self.readers["label"] = captioner.observe
+        self.workers = ThreadPoolExecutor(max_workers=len(self.readers) + 2)
+        self.jobs = {}
+        self.deadlines = {}
+        self.history = deque(maxlen=5)
+        self.history.append(dict(op="start", status="already performed once by evaluator"))
+        self.follow = None
+        self.latest = None
+        self.pending = None
+        self.proposed = None
+        self.repeats = set()
+        self.stop = False
+        self.bindings = []
+        self.responses = {}
+        self.issued = {}
+        self.cue_wait = None
+        self.cycles = {}
+        self.visual_history = VisualHistory()
+        self.resolved = {}
+        self.answered = set()
+        self.gesture = None
+        self.pointer = True
+        self.tracking_choices = {}
+        self.reference = None
+        self.reference_choices = {}
+        self.paths = None
+        self.path_choices = {}
+        self.edits = None
+        self.edit_choices = {}
+        self.signal_actions = None
+        self.event_choices = {}
+        self.associations = None
+        self.association_choices = {}
+        self.contacts = None
+        self.alignment = None
+        self.sounds = None
+        self.fields = None
+        self.field_choices = {}
+        self.analogies = None
+        self.comparison_choices = {}
+        self.cancelled = False
+        self.last_voice = None
+
+    def _recall(self, image, state):
+        if not self.speech.ready or not self.speech.sentences:
+            return False, None
+        sentence = self.speech.sentences[-1]
+        if sentence.onset_ms is None or not 0 <= state["ms"] - sentence.onset_ms < 20000:
+            return False, None
+        if sentence.id in self.answered:
+            return False, None
+        if "reference" in self.jobs:
+            job, uid = self.jobs["reference"]
+            if not job.done():
+                return True, None
+            self.jobs.pop("reference")
+            offset = job.result()
+            self.resolved[uid] = offset
+            self.log(event="time_reference", uid=uid, offset=offset, evidence=self.reference_trace)
+        if sentence.id not in self.resolved:
+            from temporal_query import resolve
+
+            self.reference_trace = {}
+            self.jobs["reference"] = (
+                self.workers.submit(resolve, self.instructions, sentence.text, trace=self.reference_trace),
+                sentence.id,
+            )
+            return True, None
+        offset = self.resolved[sentence.id]
+        if offset is None:
+            return False, None
+        match = self.visual_history.retrieve(image, state, sentence.onset_ms, offset)
+        if not match:
+            return True, None
+        if "match" not in self.jobs:
+            future = self.workers.submit(select_reference, self.decider, sentence.text, match)
+            self.jobs["match"] = future, sentence.id, state, match, self.speech.revision
+            self.log(event="match", seq=state["seq"], uid=sentence.id, match=match)
+            return True, None
+        job, uid, old, previous, revision = self.jobs["match"]
+        if not job.done():
+            return True, None
+        self.jobs.pop("match")
+        result = job.result()
+        self.log(event="match_decision", uid=uid, **result)
+        if uid != sentence.id or previous["target"] != match["target"] or match["sample_ms"] != previous["sample_ms"]:
+            return True, None
+        if result["review"] or result["selection"] != "pick":
+            self.answered.add(uid)
+            return True, None
+        action = dict(op="click", target=match["target"])
+        points = bind(action, state, old, self.speech.revision, revision, now())
+        if isinstance(points, str):
+            self.log(event="rejected", reason=points)
+            return True, None
+        self.proposed = dict(utterance=uid)
+        return True, dict(**action, points=points, source="recall")
+
+    def prepare(self):
+        from bindings import extract
+
+        start = now()
+        try:
+            self.bindings = extract(self.instructions)
+        except (TimeoutError, ValueError) as err:
+            self.log(event="extract_error", error=type(err).__name__)
+        self.log(event="bindings", items=self.bindings, latency_ms=round(now() - start, 1))
+        self.pointer = independent_pointer(self.instructions, self.bindings)
+        try:
+            self.gesture = hold(self.instructions)
+        except (TimeoutError, ValueError) as err:
+            self.log(event="gesture_error", error=type(err).__name__)
+        self.log(event="interaction", hold=self.gesture, pointer=self.pointer)
+        entry = field_transfer.extract(self.instructions)
+        if entry and self.reader:
+            self.reader.limit = 112
+            self.fields = field_transfer.Transfer(self.instructions, entry, self.log)
+            self.log(event="field_protocol", plan=entry)
+        audio_rule = audio_response.extract(self.instructions, self.bindings)
+        if audio_rule and key_name(audio_rule["key"]):
+            choice = audio_response.decide(self.decider, audio_rule)
+            self.log(event="sound_choice", rule=audio_rule, **choice)
+            self.sounds = audio_response.Responses(audio_rule, choice, AcousticStream(16000, isolated=True), self.log)
+        comparisons = analogy.extract(self.instructions)
+        if comparisons:
+            self.analogies = analogy.Analogies(comparisons, self.log)
+            self.log(event="comparisons", plan=comparisons)
+        contact = contact_action.requirement(self.instructions)
+        aim = visual_alignment.extract(self.instructions)
+        if aim:
+            choice = visual_alignment.decide(self.decider, aim)
+            self.log(event="alignment_choice", condition=aim, **choice)
+            self.alignment = visual_alignment.Alignment(aim, choice, self.log)
+            if self.reader:
+                self.reader.viewplan = aim
+        if contact:
+            choice = contact_action.decide(self.decider, contact)
+            self.log(event="contact_choice", condition=contact, **choice)
+            self.contacts = contact_action.Contacts(choice, self.log)
+        memory_plan = relation_memory.extract(self.instructions)
+        if memory_plan:
+            self.associations = association_actions.Associations(memory_plan, self.log)
+            self.log(event="memory_plan", plan=memory_plan)
+        signal_plan = event_binding.extract(self.instructions, self.bindings)
+        if signal_plan:
+            self.signal_actions = event_binding.EventBinding(signal_plan, self.log)
+            if self.reader:
+                self.reader.badges = signal_plan["allowed"]
+            self.log(event="signal_plan", plan=signal_plan)
+        protocol = edit_steps.extract(self.instructions)
+        if protocol:
+            try:
+                protocol["placement"] = edit_steps.placement.extract(self.planner, self.instructions)
+            except (ValueError, TimeoutError) as err:
+                self.log(event="placement_error", error=type(err).__name__)
+            self.edits = edit_steps.Edits(protocol, self.log)
+            self.log(event="edit_protocol", plan=protocol)
+        try:
+            instruction = referent.extract_referent(self.instructions)
+        except (TimeoutError, ValueError) as err:
+            self.log(event="referent_error", error=type(err).__name__)
+        else:
+            self.log(event="referent_plan", plan=instruction)
+            if instruction:
+                self.reference = referent.Reference(instruction, self.log)
+        try:
+            connection = connectors.extract(self.instructions)
+        except (TimeoutError, ValueError) as err:
+            self.log(event="path_error", error=type(err).__name__)
+        else:
+            self.log(event="path_plan", plan=connection)
+            if connection:
+                self.paths = connectors.Paths(connection, self.log)
+
+    def _fields(self, image, state, measurement):
+        item = self.fields.observe(image, state, self.speech, self.workers, measurement)
+        if "field" in self.jobs:
+            job, old = self.jobs["field"]
+            if not job.done():
+                return None
+            self.jobs.pop("field")
+            result = job.result()
+            self.field_choices[old] = result
+            self.log(event="field_choice", scope=old, **result)
+        if not item or not self.speech.ready or now() > state["expires_ms"]:
+            return None
+        key = (item["kind"], item.get("column"), item.get("voice"), item["utterance"], self.fields.version)
+        if key not in self.field_choices:
+            self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
+            return None
+        result = self.field_choices[key]
+        if result["review"] or result["selection"] != "apply":
+            return None
+        self.proposed = dict(field=item, area=item["box"])
+        if item["kind"] == "finish":
+            return dict(op="click", source="completed_form", points=[item["point"]])
+        return dict(
+            op="type",
+            source="field",
+            value=item["value"],
+            points=[item["point"]],
+            commit="Enter",
+            row=item["row"],
+            column=item["column"],
+            instruction=item["voice"],
+        )
+
+    def _compare(self, image, state, pairs, report):
+        match = self.analogies
+        item = match.observe(image, state, pairs, report)
+        if "comparison" in self.jobs:
+            future, key = self.jobs["comparison"]
+            if not future.done():
+                return None
+            self.jobs.pop("comparison")
+            reply = future.result()
+            self.comparison_choices[key] = reply
+            self.log(event="comparison_choice", **reply)
+        if not item or now() > state["expires_ms"] or not self.speech.ready:
+            return None
+        op = item["op"]
+        if op not in self.comparison_choices:
+            self.jobs["comparison"] = self.workers.submit(analogy.choose, self.decider, match.plan[op], item), op
+            return None
+        choice = self.comparison_choices[op]
+        if choice["review"] or choice["selection"] != op:
+            return None
+        self.proposed = dict(comparison=item, area=item["box"])
+        return dict(op=op, points=item["points"], source="comparison", confidence=item["confidence"])
+
+    def _association(self, image, state):
+        facts = self.associations
+        offer = facts.observe(image, state, self.speech, self.workers)
+        if "association" in self.jobs:
+            job, old = self.jobs["association"]
+            if not job.done():
+                return None
+            self.jobs.pop("association")
+            result = job.result()
+            self.log(event="association_choice", **result)
+            self.association_choices[old] = result
+        if not offer:
+            return None
+        key = (offer["source"], offer.get("key"), offer.get("value"))
+        if key not in self.association_choices:
+            instruction = facts.plan["answer" if offer["source"] == "association" else "match"]
+            self.jobs["association"] = (
+                self.workers.submit(association_actions.choose, self.decider, instruction, offer),
+                key,
+            )
+            return None
+        result = self.association_choices[key]
+        if result["review"] or result["selection"] != "select" or now() > state["expires_ms"]:
+            return None
+        self.proposed = dict(association=offer, area=offer["box"])
+        return dict(op="click", source=offer["source"], points=[offer["point"]], evidence_record=offer)
+
+    def _event(self, image, state):
+        binding = self.signal_actions
+        candidates = binding.observe(image, state)
+        if "event" in self.jobs:
+            job, pair = self.jobs["event"]
+            if job.done():
+                self.jobs.pop("event")
+                result = job.result()
+                self.log(event="event_choice", pair=pair, **result)
+                self.event_choices[pair] = result
+        if "event" not in self.jobs:
+            for label, (key, _) in binding.legend.items():
+                if (key, label) not in self.event_choices:
+                    self.jobs["event"] = (
+                        self.workers.submit(event_binding.choose, self.decider, binding.plan, key, label),
+                        (key, label),
+                    )
+                    break
+        if now() > state["expires_ms"] or not self.speech.ready:
+            return None
+        for item in candidates:
+            decision = self.event_choices.get((item["key"], item["label"]))
+            if not decision or decision["review"] or decision["selection"] != "respond":
+                continue
+            self.proposed = dict(signal=item["id"])
+            return dict(
+                op="press", value=key_name(item["key"]), source="visual_event", signal=item["id"], label=item["label"]
+            )
+        return None
+
+    def _edit(self, image, state):
+        offer = self.edits.observe(image, state, self.speech)
+        if "edit" in self.jobs:
+            job, old = self.jobs["edit"]
+            if not job.done():
+                return None
+            self.jobs.pop("edit")
+            result = job.result()
+            self.log(event="edit_choice", **result)
+            self.edit_choices[old] = result
+        if not offer or now() > state["expires_ms"]:
+            return None
+        key = tuple(offer[k] for k in ("request", "option", "action", "label"))
+        if key not in self.edit_choices:
+            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, offer), key
+            return None
+        result = self.edit_choices[key]
+        operation = "drag" if offer["action"] == "place" else "click"
+        if result["review"] or result["selection"] != operation:
+            return None
+        self.proposed = dict(edit=offer, area=offer["box"])
+        return dict(
+            op=operation,
+            source="edit",
+            target=offer["target"],
+            role=offer["action"],
+            label=offer["label"],
+            points=offer.get("points") or [center(offer["box"])],
+        )
+
+    def _connect(self, image, state, geometry):
+        offer = self.paths.observe(image, state, geometry=geometry)
+        if "connection" in self.jobs:
+            job, old = self.jobs["connection"]
+            if not job.done():
+                return None
+            self.jobs.pop("connection")
+            result = job.result()
+            self.log(event="path_choice", **result)
+            self.path_choices[old] = result
+        if not offer or now() > state["expires_ms"] or not self.speech.ready:
+            return None
+        ident, gap, choices = offer
+        key = tuple((name, desc) for name, (desc, _) in choices.items())
+        if key not in self.path_choices:
+            self.jobs["connection"] = (
+                self.workers.submit(connectors.select, self.decider, self.paths.plan, dict(key)),
+                key,
+            )
+            return None
+        reply = self.path_choices[key]
+        selected = reply["selection"]
+        if reply["review"] or selected not in choices:
+            return None
+        points = choices[selected][1]
+        if any(not (0 <= x < state["width"] and 0 <= y < state["height"]) for x, y in points):
+            return None
+        self.proposed = dict(
+            connection=(ident, gap),
+            area=[gap["start"][0], min(y for _, y in points) - 2, gap["end"][0], max(y for _, y in points) + 3],
+        )
+        return dict(op="drag", source="connection", points=points, relation=ident, shape=selected)
+
+    def _reference(self, image, state):
+        ref = self.reference
+        current = ref.observe(image, state)
+        if "referent" in self.jobs:
+            job, old = self.jobs["referent"]
+            if not job.done():
+                return None
+            self.jobs.pop("referent")
+            result = job.result()
+            self.log(event="referent_choice", **result)
+            self.reference_choices[old] = result
+        if not current or not self.speech.ready or now() > state["expires_ms"]:
+            return None
+        key = current["prompt"]
+        if key not in self.reference_choices:
+            self.jobs["referent"] = self.workers.submit(referent.select, self.decider, ref.plan, key), key
+            return None
+        choice = self.reference_choices[key]
+        if choice["review"] or choice["selection"] != "select":
+            return None
+        self.proposed = dict(referent=current["token"], area=current["box"])
+        return dict(op="click", source="relation", points=[center(current["box"])], observation=current)
+
+    def _request(self, state):
+        if self.speech.sentences:
+            last = self.speech.sentences[-1]
+            if getattr(last, "final", True) and 0 <= state["ms"] - last.end_ms < 6000:
+                return last.text
+        return ""
+
+    def _locate(self, state):
+        if not self.speech.ready or state["phase"] == "baseline":
+            return None
+        request = self._request(state)
+        plan = self.gesture
+        if request and any(" " + normalized(x) + " " in " " + normalized(request) + " " for x in plan["release"]):
+            self.cancelled = True
+            self.last_voice = self.speech.sentences[-1].id
+            return None
+        result = locate(state, plan["targets"], request, excluded=plan["release"] + plan["avoid"])
+        if self.cancelled:
+            if (
+                not result
+                or not request
+                or self.speech.sentences[-1].id == self.last_voice
+                or result["source"] != "speech"
+            ):
+                return None
+            self.cancelled = False
+        return result
+
+    def _follow_request(self, state, image):
+        match = self._locate(state)
+        if not match:
+            return None
+        # Cache the semantic decision only. A current, unambiguous match is required on every tick.
+        key = (match["source"], match["label"], match["evidence"])
+        if "tracking" in self.jobs:
+            job, old = self.jobs["tracking"]
+            if not job.done():
+                return None
+            self.jobs.pop("tracking")
+            result = job.result()
+            self.log(event="tracking_choice", **result)
+            self.tracking_choices[old] = result
+        if key not in self.tracking_choices:
+            self.jobs["tracking"] = self.workers.submit(select_hold, self.decider, self.gesture, match), key
+            return None
+        response = self.tracking_choices[key]
+        if response["review"] or response["selection"] != "follow":
+            return None
+        action = dict(op="follow", target=match["target"], label=match["label"], source="matched_text")
+        points = bind(action, state, state, self.speech.revision, self.speech.revision, now())
+        if isinstance(points, str):
+            return None
+        box = next(o["box"] for o in state["objects"] if o["id"] == match["target"])
+        tracker = Tracker(image, box, state["ms"], state["epoch"], state["seq"])
+        self.proposed = dict(tracking=(match, tracker))
+        return dict(**action, points=points)
+
+    def _continue(self, state, image):
+        action, source, ref, tracking = self.follow
+        if not self.speech.ready:
+            return "new_speech"
+        pts = bind(action, state, source, self.speech.revision, ref, now())
+        if tracking is None or isinstance(pts, str) and pts not in ("changed", "lost", "reacquired"):
+            return pts
+        match, tracker = tracking
+        current = self._locate(state)
+        if self.cancelled or current and current != match:
+            return "binding_changed"
+        box = tracker.update(image, state["ms"], state["epoch"], state["seq"])
+        if current and not isinstance(pts, str):
+            return pts
+        if not box:
+            return "tracking_" + tracker.reason
+        if not occluded_request(state, self.gesture, match, box, self._request(state)):
+            return "request_unconfirmed"
+        self.log(event="perimeter", seq=state["seq"], support=tracker.support, box=box)
+        return [center(box)]
+
+    def _wait_cue(self, state, reason):
+        if reason != self.cue_wait:
+            self.log(event="cue_wait", seq=state["seq"], reason=reason)
+            self.cue_wait = reason
+
+    def _cue_menu(self, options, *, preview=False):
+        spoken = bool(options and options[0][0]["heard"])
+        utterance = normalized(self.speech.sentences[-1].text) if spoken else ""
+        key = (tuple((e["meaning"], e["key"], o["text"] if o else "", e["heard"]) for e, o in options), utterance)
+        if "cue" in self.jobs:
+            job, old, speculative = self.jobs["cue"]
+            if job.done():
+                self.jobs.pop("cue")
+                result = job.result()
+                self.log(event="cue_choice", speculative=speculative, **result)
+                self.responses[old] = result
+        if key not in self.responses and "cue" not in self.jobs and (preview or self.speech.ready):
+            self.jobs["cue"] = self.workers.submit(select_cue, self.decider, options, utterance), key, preview
+        return None if preview else self.responses.get(key)
+
+    def _shortcut(self, state, image):
+        self.cycles = {k: c for k, c in self.cycles.items() if c.epoch == state["epoch"]}
+        for k, c in self.cycles.items():
+            before = c.reason, c.away, c.ready
+            c.observe(image, state)
+            if before != (c.reason, c.away, c.ready):
+                self.log(
+                    event="cycle",
+                    key=k,
+                    seq=state["seq"],
+                    id=c.identity,
+                    reason=c.reason,
+                    ready=c.ready,
+                    away=c.away,
+                    age_ms=round(state["ms"] - c.read_ms),
+                )
+        self.cycles = {k: c for k, c in self.cycles.items() if c.can_track}
+        if not self.bindings or state["phase"] == "baseline":
+            return None
+        pending = not self.speech.ready
+        if pending and self.speech.sentences and not self.speech.sentences[-1].final:
+            # Speculation is read-only. A changed final text, menu or screen
+            # binding will be checked independently before any action can run.
+            previews = cue_options(
+                [b for b in self.bindings if b["heard"]], state, self.speech, self.instructions, preview=True
+            )
+            if previews:
+                self._cue_menu(previews, preview=True)
+                return self._wait_cue(state, "speculative_only")
+        if pending and not (self.cycles and continuing_visual(self.speech, self.bindings)):
+            return self._wait_cue(state, "speech_pending")
+        options = cue_options(self.bindings, cue_state(state, self.cycles), self.speech, self.instructions)
+        if pending:
+            options = [
+                (e, o)
+                for e, o in options
+                if not e["heard"]
+                and e["key"] in self.cycles
+                and self.cycles[e["key"]].ready
+                and o
+                and o["status"] == "visual_return"
+            ]
+        # An explicitly addressed, current instruction preempts background controls.
+        if any(e["heard"] for e, _ in options):
+            options = [(e, o) for e, o in options if e["heard"]]
+        elif not pending and self.speech.sentences:
+            last = self.speech.sentences[-1]
+            if (
+                last.final
+                and 0 <= state["ms"] - last.end_ms < 3000
+                and any(e["heard"] and spoken_match(e, last.text) for e in self.bindings)
+            ):
+                return self._wait_cue(state, "unbound_spoken_request")
+        if not options:
+            return self._wait_cue(state, "no_grounded_cue")
+        reply = self._cue_menu(options)
+        if reply is None:
+            return self._wait_cue(state, "uncached_during_speech" if pending else "deciding")
+        if reply["review"] or reply["selection"] == "wait" or now() > state["expires_ms"]:
+            return self._wait_cue(state, "pro_wait" if reply["review"] or reply["selection"] == "wait" else "expired")
+        e, obj = options[int(reply["selection"])]
+        ident = (e["key"], self.speech.sentences[-1].id if e["heard"] else (state["epoch"], obj["id"]))
+        if not e["heard"]:
+            cycle = self.cycles.get(e["key"])
+            if cycle and cycle.suspended:
+                return self._wait_cue(state, "renewing_evidence")
+            repeated = bool(
+                re.search(r"\b(whenever|repeatedly|every time|each time|keep pressing)\b", e["meaning"], re.IGNORECASE)
+            )
+            if ident in self.issued and not (repeated and cycle and cycle.ready):
+                return self._wait_cue(state, "previously_issued")
+            if cycle and state["ms"] - cycle.ms < 400 and not cycle.ready:
+                return self._wait_cue(state, "cooldown")
+            cycle = VisualCycle(image, obj, state) if repeated else None
+        elif ident in self.issued:
+            return self._wait_cue(state, "speech_consumed")
+        else:
+            cycle = None
+        self.proposed = dict(cue=ident, cycle=cycle)
+        self.cue_wait = None
+        return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
+
+    def _read(self, image, state):
+        for k, fn in self.readers.items():
+            if k in self.jobs:
+                fut, sample = self.jobs[k]
+                if not fut.done():
+                    continue
+                self.jobs.pop(k)
+                rows = fut.result()
+                n = self.stream.annotate(sample, rows, kind=k)
+                self.log(
+                    event=k,
+                    seq=sample.seq,
+                    received=state["seq"],
+                    accepted=n,
+                    total=len(rows),
+                    elapsed_ms=round(state["ms"] - sample.ms),
+                    observed=[r.get("text") or r.get("label") for r in rows],
+                )
+            if state["ms"] >= self.deadlines.get(k, 0):
+                sample = self.stream.sample(image)
+                self.jobs[k] = self.workers.submit(fn, sample.image), sample
+                self.deadlines[k] = sample.ms + (420 if k == "text" else 3000)
+
+    def receipt(self, command, *, sent):
+        """Commit only dispatched commands. A transport receipt is not proof of task success."""
+        proposal, self.proposed = self.proposed, None
+        if not sent or proposal is None:
+            return
+        state = self.latest
+        if "utterance" in proposal:
+            self.answered.add(proposal["utterance"])
+        if "referent" in proposal:
+            self.reference.consumed = proposal["referent"]
+        if "connection" in proposal:
+            self.paths.receipt(*proposal["connection"], state["ms"])
+        if "edit" in proposal:
+            self.edits.receipt(proposal["edit"])
+        if "signal" in proposal:
+            self.signal_actions.receipt(proposal["signal"])
+        if "association" in proposal:
+            self.associations.receipt(proposal["association"])
+        if "contact" in proposal:
+            self.contacts.sent.add(proposal["contact"])
+        if "alignment" in proposal:
+            self.alignment.sent.add(proposal["alignment"])
+        if "comparison" in proposal:
+            self.analogies.receipt(proposal["comparison"])
+        if "sound" in proposal:
+            self.sounds.last_end = proposal["sound"]
+        if "field" in proposal:
+            self.fields.receipt(proposal["field"])
+        if "cue" in proposal:
+            ident = proposal["cue"]
+            self.issued[ident] = state["ms"]
+            if proposal["cycle"] is not None:
+                self.cycles[ident[0]] = proposal["cycle"]
+        if "signature" in proposal:
+            self.repeats.add(proposal["signature"])
+        if command["op"] == "follow":
+            self.follow = command, state, self.speech.revision, proposal.get("tracking")
+        self.history.append(dict(op=command["op"], target=command.get("target"), value=command.get("value")))
+        self.pending = state, now(), proposal.get("area", command.get("target", command.get("evidence")))
+
+    def tick(self, image, ms, events):
+        if self.stop:
+            return None
+        if self.proposed is not None:
+            raise RuntimeError("previous command requires an explicit transport receipt")
+        self.speech.update(events)
+        # The independent geometry pass consumes exactly this image and joins
+        # before dispatch. No queue of prior screen states can build up.
+        surface_job = self.workers.submit(measure_surfaces, image) if self.paths is not None else None
+        grid_job = self.workers.submit(measure_grid, image) if self.fields is not None else None
+        pairs_job = self.workers.submit(self.analogies.measure, image) if self.analogies is not None else None
+        palette_job = (
+            self.workers.submit(self.analogies.stream.feed, image, ms)
+            if self.analogies and self.analogies.stream
+            else None
+        )
+        state = self.latest = self.stream.feed(image, ms)
+        self._read(image, state)
+        geometry = None if surface_job is None else surface_job.result()
+        measurement = None if grid_job is None else grid_job.result()
+        pairs = None if pairs_job is None else pairs_job.result()
+        report = None if palette_job is None else palette_job.result()
+        if not any(
+            (
+                self.gesture,
+                self.paths,
+                self.edits,
+                self.signal_actions,
+                self.contacts,
+                self.alignment,
+                self.sounds,
+                self.fields,
+                self.associations,
+                self.reference,
+                self.analogies,
+            )
+        ):
+            self.visual_history.update(image, state)
+        if self.pending:
+            previous, stamp, target = self.pending
+            if state["seq"] > previous["seq"]:
+                area = (
+                    target
+                    if isinstance(target, list)
+                    else next((o["box"] for o in previous["objects"] if o["id"] == target), None)
+                )
+                touched = area and any(
+                    x < area[2] and y < area[3] and r > area[0] and b > area[1] for x, y, r, b in state["recent"]
+                )
+                self.log(
+                    event="readback",
+                    source=previous["seq"],
+                    seq=state["seq"],
+                    status="local_change" if touched and not state["reset"] else "unknown",
+                    latency_ms=state["ms"] - stamp,
+                )
+                self.pending = None
+        if any(e["kind"] in ("gap", "error") for e in events):
+            self.cycles.clear()
+            if self.gesture:
+                self.cancelled = True
+        if self.follow:
+            pts = self._continue(state, image)
+            if isinstance(pts, str):
+                self.follow = None
+                return {"op": "release", "reason": pts}
+            return dict(op="move", points=pts)
+        routes = [
+            (self.reference, self._reference, ()),
+            (self.paths, self._connect, (geometry,)),
+            (self.edits, self._edit, ()),
+            (self.signal_actions, self._event, ()),
+            (self.associations, self._association, ()),
+            (self.analogies, self._compare, (pairs, report)),
+            (self.fields, self._fields, (measurement,)),
+        ]
+        if (
+            self.contacts is not None
+            or self.alignment is not None
+            or self.sounds is not None
+            or any(capability is not None for capability, _, _ in routes)
+        ):
+            # Each interaction is authorized and evaluated independently. An
+            # inactive observer cannot suppress evidence from another channel.
+            # A conflict is not permission to send both or guess an ordering.
+            grounded = []
+            for capability, observe, extra in routes:
+                if capability is not None:
+                    action = observe(image, state, *extra)
+                    if action:
+                        grounded.append((action, self.proposed))
+                        self.proposed = None
+            if self.contacts is not None:
+                hit = self.contacts.propose(image, state, now)
+                if hit:
+                    grounded.append(
+                        (
+                            dict(op="press", value=hit["value"], source="contact"),
+                            dict(contact=hit["identity"], area=hit["box"]),
+                        )
+                    )
+            if self.alignment and self.speech.ready:
+                offer = self.alignment.observe(image, state, now)
+                if offer:
+                    grounded.append(
+                        (
+                            dict(op="drag", source="alignment", points=offer["points"]),
+                            dict(alignment=offer["token"], area=offer["area"]),
+                        )
+                    )
+            if self.sounds:
+                match = self.sounds.observe(state, now)
+                if match:
+                    grounded.append(
+                        (
+                            dict(
+                                op="press",
+                                source="audio_match",
+                                value=key_name(self.sounds.rule["key"]),
+                                confidence=match["confidence"],
+                            ),
+                            dict(sound=match["end_ms"]),
+                        )
+                    )
+            if self.edits is not None and self.edits.paused:
+                return None
+            if len(grounded) == 1 and now() <= state["expires_ms"]:
+                action, self.proposed = grounded[0]
+                return action
+            if len(grounded) > 1:
+                self.log(event="conflict", seq=state["seq"], sources=[a["source"] for a, _ in grounded])
+            return None
+        if any(e["visible"] or e["heard"] for e in self.bindings):
+            command = self._shortcut(state, image)
+            if command or (not self.pointer and all(e["visible"] or e["heard"] for e in self.bindings)):
+                return command
+        if self.gesture:
+            return self._follow_request(state, image)
+        suspended, command = self._recall(image, state)
+        if suspended:
+            return command
+        if "plan" in self.jobs:
+            future, source, ref = self.jobs["plan"]
+            if not future.done():
+                return None
+            self.jobs.pop("plan")
+            try:
+                result = future.result()
+            except Exception as e:
+                self.log(event="plan_error", error=type(e).__name__, seq=source["seq"])
+                self.deadlines["plan"] = ms + 500
+                return None
+            self.log(event="decision", seq=source["seq"], received=state["seq"], **result)
+            if "skip" in result or result.get("review"):
+                return None
+            action = result["action"]
+            if action["op"] == "observe":
+                return None
+            reason = reject_reason(action, state, self.instructions)
+            if reason:
+                self.log(event="rejected", reason=reason)
+                return None
+            points = bind(action, state, source, self.speech.revision, ref, now())
+            if isinstance(points, str) or not self.speech.ready:
+                self.log(event="rejected", reason=points if isinstance(points, str) else "unfinished_speech")
+                return None
+            signature = (
+                state["epoch"],
+                self.speech.sentences[-1].id if self.speech.sentences else None,
+                action["op"],
+                action.get("target"),
+                action.get("destination"),
+                action.get("value"),
+            )
+            if signature in self.repeats:
+                self.log(event="rejected", reason="unconfirmed_repeat")
+                return None
+            self.proposed = dict(signature=signature)
+            return {**action, "points": points}
+        if (
+            state["phase"] != "baseline"
+            and self.speech.ready
+            and ms >= self.deadlines.get("plan", 0)
+            and (not self.readers or any(o["evidence"] for o in state["objects"]) or self.speech.text)
+        ):
+            observation = compact(state, self.speech.text, self.instructions)
+            observation["session"] = "Already running. Start was clicked once before capture."
+            self.log(event="plan", seq=state["seq"], observation=observation)
+            fut = self.workers.submit(
+                choose, self.planner, self.decider, self.instructions, observation, list(self.history)
+            )
+            self.jobs["plan"] = fut, state, self.speech.revision
+            self.deadlines["plan"] = ms + 750
+        return None
+
+    def close(self):
+        self.stop = True
+        self.workers.shutdown(wait=True, cancel_futures=True)

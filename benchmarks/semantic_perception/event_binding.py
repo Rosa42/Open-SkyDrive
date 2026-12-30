@@ -1,0 +1,229 @@
+"""Bind signal changes to live examples named by later, separate UI captions.
+
+Option legends, event timing, class evidence and permission are independent.
+Neither a numeric badge nor a timing cue alone proposes a keyboard action.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+import re
+
+import cv2 as cv
+
+from freefall.perception.visual_signals import VisualSignals
+
+_QUOTE = r"""\s+(?:at|on|for|when)\s+["“‘']([^”’"']{1,48})[”’"']"""
+_PRE = re.compile(r"\b(?:watch|prepare|wait|look)" + _QUOTE, re.I)
+_ACT = re.compile(r"\b(?:press|tap|respond|act|click)" + _QUOTE, re.I)
+
+
+def extract(text, bindings):
+    start = _PRE.findall(text)
+    go = _ACT.findall(text)
+    if len(start) != 1 or len(go) != 1 or go[0].casefold() == start[0].casefold():
+        return None
+    allowed = {}
+    for b in bindings:
+        key = b["key"]
+        if (
+            not b["heard"]
+            and re.fullmatch(r"[\da-zA-Z]", key)
+            and re.search(r"\b" + re.escape(key) + r"\b", b["meaning"], re.I)
+        ):
+            allowed[key.casefold()] = b["meaning"]
+    if len(allowed) < 2:
+        return None
+    return dict(preparation=start[0], trigger=go[0], allowed=allowed)
+
+
+def _overlap(box, container):
+    x, y, r, b = box
+    l, t, u, v = container
+    return l <= (x + r) / 2 < u and t <= (y + b) / 2 < v
+
+
+def legend(layout, objects, allowed):
+    """Read on-control captions and keyboard glyphs; do not infer key order."""
+    rows = {}
+    for group in layout["groups"]:
+        for i in group:
+            control = layout["controls"][i]
+            box = control["box"]
+            text = {o["text"].casefold().strip() for o in objects if o.get("text") and _overlap(o["box"], box)}
+            keys = text & allowed.keys()
+            names = [s for s in text - keys if 2 <= len(s) <= 36 and any(c.isalpha() for c in s)]
+            if len(keys) == 1 and len(names) == 1:
+                rows.setdefault(names[0], []).append((next(iter(keys)), box))
+    matches = {label: items[0] for label, items in rows.items() if len(items) == 1}
+    if len({key for key, _ in matches.values()}) != len(matches):
+        return {}
+    return matches
+
+
+def reread(image, rows, allowed, engine):
+    """Use sibling glyph sizes to ask OCR about a missing badge, never infer a key."""
+    from freefall.perception.controls import analyze_controls
+
+    layout = analyze_controls(image, [])
+    candidates = []
+    for group in layout["groups"]:
+        anchors = []
+        missing = []
+        for i in group:
+            box = layout["controls"][i]["box"]
+            x, y, r, b = box
+            inside = [row for row in rows if _overlap(row["box"], box)]
+            keys = [row for row in inside if row["text"].casefold() in allowed]
+            names = [row for row in inside if len(row["text"]) > 1]
+            if len(keys) == 1:
+                l, t, u, v = keys[0]["box"]
+                anchors.append(((l - x) / (r - x), (t - y) / (b - y), (u - x) / (r - x), (v - y) / (b - y)))
+            elif names and not keys:
+                missing.append(box)
+        if not anchors or not missing:
+            continue
+        if any(max(items) - min(items) > 0.12 for items in zip(*anchors)):
+            continue
+        l, t, u, v = (sum(items) / len(items) for items in zip(*anchors))
+        for x, y, r, b in missing:
+            rect = [
+                max(x, round(x + (r - x) * l) - 2),
+                max(y, round(y + (b - y) * t) - 2),
+                min(r, round(x + (r - x) * u) + 2),
+                min(b, round(y + (b - y) * v) + 2),
+            ]
+            a, m, c, n = rect
+            if min(c - a, n - m) >= 5:
+                candidates.append((rect, cv.resize(image[m:n, a:c], None, fx=2, fy=2, interpolation=cv.INTER_CUBIC)))
+    if candidates:
+        batch = candidates[:10]
+        for (box, _), (value, score) in zip(batch, engine.recognize([crop for _, crop in batch])):
+            if score >= 0.9 and value.casefold() in allowed:
+                rows.append(dict(box=box, text=value, confidence=score))
+    return rows
+
+
+def _feedback(obj, legend):
+    text = obj.get("text", "").casefold().strip()
+    if not text or len(text) > 60 or any(_overlap(obj["box"], box) for _, box in legend.values()):
+        return None
+    parts = " ".join(re.findall(r"\w+", text))
+    # A live, composite status line referencing exactly one existing choice.
+    # Do not use bare options, numeric statistics or a scene title as labels.
+    if any(c.isdigit() for c in text) or not re.search(r"[·:—–-]", text):
+        return None
+    named = [label for label in legend if " " + label + " " in " " + parts + " "]
+    return named[0] if len(named) == 1 else None
+
+
+def choose(decider, plan, key, label):
+    """Precompute a conditional decision; no observation is asserted in advance."""
+    prompt = (
+        plan["allowed"][key] + ". Conditional choice for a live '" + plan["trigger"] + "' signal. "
+        "Only if the visual event matches a previously observed "
+        + label
+        + " and the labeled control still shows "
+        + key
+        + ", select the appropriate response."
+    )
+    menu = {
+        "respond": "Press " + key + " for the verified " + label + " event",
+        "wait": "Wait without pressing if the evidence is unclear",
+    }
+    result = decider.choose(prompt, menu)
+    return dict(
+        menu=menu,
+        selection=result.choice,
+        review=result.needs_review,
+        confidence=result.confidence,
+        route=result.route,
+        sonic_ms=round(result.latency_ms, 2),
+    )
+
+
+class EventBinding:
+    def __init__(self, plan, log):
+        from freefall.perception.event_examples import EventExamples
+
+        self.signals = VisualSignals(plan["trigger"], plan["preparation"])
+        self.bank = EventExamples()
+        self.plan = plan
+        self.log = log
+        self.legend = {}
+        self.expiry = 0
+        self.pending = deque()
+        self.previous = set()
+        self.issued = set()
+        self.labels = deque()
+
+    def _teach(self, state):
+        now = state["ms"]
+        while self.pending and now - self.pending[0][1] > 1550:
+            self.pending.popleft()
+        status = {label for o in state["objects"] if (label := _feedback(o, self.legend))}
+        recent = status - self.previous
+        self.previous = status
+        while self.labels and now - self.labels[0][1] > 450:
+            self.labels.popleft()
+        self.labels.extend((label, now) for label in sorted(recent))
+        if len(self.labels) != 1 or len(self.pending) != 1:
+            return
+        label, _ = self.labels.popleft()
+        ident, stamp = self.pending.popleft()
+        if ident not in self.issued and self.bank.teach(ident, label):
+            self.log(event="event_example", seq=state["seq"], id=ident, label=label, delay_ms=round(now - stamp))
+
+    def observe(self, image, state):
+        from freefall.perception.controls import analyze_controls
+
+        if state.get("reset"):
+            self.legend = {}
+            self.expiry = 0
+            self.pending.clear()
+            self.previous.clear()
+            self.labels.clear()
+        now = state["ms"]
+        if now >= self.expiry:
+            layout = analyze_controls(image, state["objects"])
+            current = legend(layout, state["objects"], self.plan["allowed"])
+            if current != self.legend:
+                self.log(event="live_legend", seq=state["seq"], observed=current)
+            self.legend = current
+            self.expiry = now + (980 if current else 410)
+        rows = self.signals.update(image, state)
+        active = {}
+        excluded = [o["box"] for o in state["objects"] if o.get("text")]
+        excluded.extend(box for _, box in self.legend.values())
+        for r in rows:
+            if r["event"] != "continued":
+                self.log(event="signal", signal=r)
+            if r["event"] != "disappeared":
+                excluded.append(r["anchor"])
+            if r["phase"] != "trigger":
+                continue
+            if r["event"] == "disappeared":
+                if not r.get("reason") == "reset" and r["id"] not in self.issued:
+                    self.pending.append((r["id"], now))
+            else:
+                active[r["id"]] = r["anchor"]
+        hits = self.bank.update(image, ms=now, epoch=state["epoch"], seq=state["seq"], active=active, excluded=excluded)
+        self._teach(state)
+        candidates = []
+        for ident, result in hits.items():
+            label = result.get("label")
+            if ident not in active or ident in self.issued or label not in self.legend:
+                continue
+            key, box = self.legend[label]
+            current = {
+                o["text"].strip().casefold() for o in state["objects"] if o.get("text") and _overlap(o["box"], box)
+            }
+            if label in current and key in current:
+                candidates.append(dict(id=ident, key=key, label=label, proof=result))
+        if candidates:
+            self.log(event="event_candidates", seq=state["seq"], items=candidates)
+        return candidates
+
+    def receipt(self, ident):
+        self.issued.add(ident)
+        self.signals.consume(ident)

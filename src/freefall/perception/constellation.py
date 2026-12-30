@@ -1,0 +1,414 @@
+"""Causal tracking of aligned, repeated regions and local reveal relations.
+
+All templates come from the current stream. Membership, the source of a
+reveal, and continuity through an overlap are hypotheses, never actions.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import hypot, isfinite
+
+import cv2 as cv
+import numpy as np
+
+from .regions_fast import discover
+from .visual_change import _validate
+
+
+def _size(box):
+    return box[2] - box[0], box[3] - box[1]
+
+
+def _center(box):
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def _distance(a, b, size):
+    return hypot((a[0] - b[0]) / size[0], (a[1] - b[1]) / size[1])
+
+
+def _area(box):
+    w, h = _size(box)
+    return w * h
+
+
+def _coverage(a, b):
+    x, y, r, t = a
+    u, v, d, e = b
+    return max(0, min(r, d) - max(x, u)) * max(0, min(t, e) - max(y, v)) / _area(a)
+
+
+def _scale(box, size):
+    w, h = _size(box)
+    a, b = size
+    return max(w / a, a / w, h / b, b / h) - 1
+
+
+def _thumb(image, box):
+    x, y, r, b = box
+    return cv.resize(image[y:b, x:r], (20, 20), interpolation=cv.INTER_LINEAR)
+
+
+def _appearance(a, b):
+    return sum(cv.mean(cv.absdiff(a, b))[:3]) / 765
+
+
+def _outline(image, box):
+    """Local contrast against each region's own surrounding pixels, independent of hue."""
+    H, W = image.shape[:2]
+    x, y, r, b = box
+    u, v = round((r - x) * 0.12), round((b - y) * 0.12)
+    patch = _thumb(image, (max(x - u, 0), max(y - v, 0), min(r + u, W), min(b + v, H))).astype(np.int16)
+    surround = np.concatenate([patch[0], patch[-1], patch[:, 0], patch[:, -1]])
+    contrast = np.max(np.abs(patch - np.median(surround, axis=0)), axis=2)
+    return (contrast > max(10, contrast.max() * 0.22)).astype(np.uint8)
+
+
+def _boxes(image, objects):
+    h, w = image.shape[:2]
+    seen = set()
+    result = []
+    for obj in (discover(image, limit=48) if objects is None else objects)[:96]:
+        if obj.get("status") in ("ambiguous", "missing", "observed"):
+            continue
+        rect = tuple(obj["box"])
+        x, y, r, b = rect
+        if rect in seen or not (0 <= x < r <= w and 0 <= y < b <= h) or min(r - x, b - y) < 4:
+            continue
+        seen.add(rect)
+        result.append(rect)
+    return result
+
+
+def _aligned_group(image, boxes):
+    """Fit lines through compatible pairs. Rank using spatial extent and support."""
+    area = image.shape[0] * image.shape[1]
+    pool = [b for b in boxes if 0.00045 <= _area(b) / area <= 0.21 and max(_size(b)) <= 4 * min(_size(b))]
+    shapes = {}
+    best, group = 0, []
+    for i, a in enumerate(pool):
+        size = _size(a)
+        neighbors = []
+        for b in pool[i + 1 :]:
+            if _scale(b, size) > 0.24:
+                continue
+            for box in (a, b):
+                if box not in shapes:
+                    shapes[box] = _outline(image, box)
+            if cv.norm(shapes[a], shapes[b], cv.NORM_HAMMING) <= 90:
+                neighbors.append(b)
+        ax, ay = _center(a)
+        for b in neighbors:
+            bx, by = _center(b)
+            dx, dy = bx - ax, by - ay
+            length = hypot(dx, dy)
+            if length < 0.85 * min(size):
+                continue
+            ux, uy = dx / length, dy / length
+            along, across = abs(ux) * size[0] + abs(uy) * size[1], abs(uy) * size[0] + abs(ux) * size[1]
+            loose = [(0.0, a)]
+            for member in neighbors:
+                x, y = _center(member)
+                if abs((x - ax) * uy - (y - ay) * ux) < 0.25 * across:
+                    loose.append(((x - ax) * ux + (y - ay) * uy, member))
+            line = []
+            for t, box in sorted(loose):
+                if not line or t - line[-1][0] > 0.75 * along:
+                    line.append((t, box))
+            if len(line) < 2 or len(line) > 24:
+                continue
+            span = (line[-1][0] - line[0][0]) / along
+            quality = min(1, span / (len(line) - 1)) * len(line) * _area(a) ** 0.64
+            if quality > best:
+                best = quality
+                group = [box for _, box in line]
+    return group
+
+
+def _assign(cost):
+    """Minimum-cost one-to-one assignment with private missing slots, rows <= columns."""
+    n, m = len(cost), len(cost[0])
+    u, v = [0.0] * (n + 1), [0.0] * (m + 1)
+    parent, source = [0] * (m + 1), [0] * (m + 1)
+    for i in range(1, n + 1):
+        parent[0] = i
+        j = 0
+        best = [float("inf")] * (m + 1)
+        used = [False] * (m + 1)
+        while parent[j]:
+            used[j] = True
+            row = parent[j]
+            delta = float("inf")
+            for k in range(1, m + 1):
+                if used[k]:
+                    continue
+                alt = cost[row - 1][k - 1] - u[row] - v[k]
+                if alt < best[k]:
+                    best[k], source[k] = alt, j
+                if best[k] < delta:
+                    delta, new = best[k], k
+            for k in range(m + 1):
+                if used[k]:
+                    u[parent[k]] += delta
+                    v[k] -= delta
+                else:
+                    best[k] -= delta
+            j = new
+        while j:
+            parent[j] = parent[source[j]]
+            j = source[j]
+    out = [None] * n
+    for k, row in enumerate(parent[1:]):
+        if row:
+            out[row - 1] = k
+    return out, -v[0]
+
+
+@dataclass
+class _Member:
+    id: int
+    base: tuple
+    box: tuple
+    patch: np.ndarray
+    rim: np.ndarray | None
+    ms: float
+    velocity: tuple = (0.0, 0.0)
+    status: str = "appeared"
+    misses: int = 0
+
+    def predict(self, ms):
+        x, y = _center(self.box)
+        vx, vy = self.velocity
+        return x + vx * (ms - self.ms), y + vy * (ms - self.ms)
+
+    def cost(self, box, patch, ms):
+        size = _size(self.base)
+        loc = _center(box)
+        delta = _distance(loc, self.predict(ms), size)
+        travel = _distance(loc, _center(self.box), size)
+        scale = _scale(box, size)
+        if scale > 0.45 or travel > 1.5 * (self.misses + 1) or delta > 1.7:
+            return 10.0
+        diff = _appearance(patch, self.patch)
+        return 0.54 * delta + 0.14 * travel + 0.44 * scale + 0.95 * diff
+
+    def observe(self, box, ms):
+        if not box:
+            self.misses += 1
+            self.status = "unresolved"
+            return
+        dt = ms - self.ms
+        raw = tuple((a - b) / dt for a, b in zip(_center(box), _center(self.box)))
+        self.status = "moved" if _distance(_center(box), _center(self.box), _size(self.base)) > 0.038 else "tracked"
+        if self.status == "tracked":
+            self.velocity = (0.0, 0.0)
+        else:
+            self.velocity = tuple(0.8 * r + 0.2 * v for r, v in zip(raw, self.velocity))
+        self.box, self.ms, self.misses = box, ms, 0
+
+
+def _rim(image, box):
+    h, w = image.shape[:2]
+    x, y, r, b = box
+    u, v = round((r - x) / 5), round((b - y) / 5)
+    if x < u or y < v or r + u > w or b + v > h:
+        return None
+    return cv.resize(image[y - v : b + v, x - u : r + u], (28, 28), interpolation=cv.INTER_LINEAR)
+
+
+def _local(image, member, ms):
+    """A local screen template can recover still-visible parts of a merged contour."""
+    h, w = image.shape[:2]
+    u, v = _size(member.base)
+    x, y = member.predict(ms)
+    l, t = max(0, round(x - u * 1.15)), max(0, round(y - v * 1.15))
+    r, b = min(w, round(x + u * 1.15)), min(h, round(y + v * 1.15))
+    if r - l < 1.4 * u or b - t < 1.4 * v or member.rim is None:
+        return None
+    small = cv.resize(
+        image[t:b, l:r], (round((r - l) * 20 / u), round((b - t) * 20 / v)), interpolation=cv.INTER_LINEAR
+    )
+    # Two corners can suffice when the opposite side is covered. All four
+    # maps vote in the same translation coordinates, including a small halo.
+    H, W = small.shape[:2]
+    votes = np.zeros((H - 27, W - 27), np.float32)
+    for a, c in ((0, 0), (0, 16), (16, 0), (16, 16)):
+        patch = member.rim[c : c + 12, a : a + 12]
+        if max(cv.meanStdDev(patch)[1].ravel()) < 7:
+            continue
+        region = small[c : H - 16 + c, a : W - 16 + a]
+        corr = cv.matchTemplate(region, patch, cv.TM_CCOEFF_NORMED)
+        votes += np.maximum(corr - 0.63, 0)
+    _, score, _, (i, j) = cv.minMaxLoc(votes)
+    if score < 0.4:
+        return None
+    votes[max(0, j - 2) : j + 3, max(0, i - 2) : i + 3] = 0
+    if cv.minMaxLoc(votes)[1] > 0.9 * score:
+        return None
+    l += round((i + 4) * u / 20)
+    t += round((j + 4) * v / 20)
+    return (l, t, l + u, t + v) if l + u <= w and t + v <= h else None
+
+
+class Constellation:
+    """One writer per surface. Unresolved members never emit extrapolated coordinates.
+
+    Confidence is an evidence score, not a probability. It uses overlap of
+    repeated observations, caps on occlusion gaps and assignment separation.
+    """
+
+    def __init__(self, *, max_gap_ms=250, ttl_ms=20000):
+        if not all(isfinite(t) and t > 0 for t in (max_gap_ms, ttl_ms)):
+            raise ValueError("positive finite times required")
+        self.max_gap = max_gap_ms
+        self.ttl = ttl_ms
+        self._serial = 0
+        self._epoch = self._seq = self._ms = self._shape = None
+        self._clear()
+
+    def _clear(self):
+        self._members = []
+        self._relation = self._candidate = self._stable = None
+        self._prior = []
+        self._certainty = 0.0
+
+    def _associate(self, image, boxes, ms):
+        members = self._members
+        plausible = [box for box in boxes if _scale(box, _size(members[0].base)) <= 0.6]
+        for member in members:
+            if any(
+                _scale(b, _size(member.base)) < 0.33
+                and _distance(member.predict(ms), _center(b), _size(member.base)) < 0.43
+                for b in plausible
+            ):
+                continue
+            recovered = _local(image, member, ms)
+            if recovered and not any(
+                _coverage(recovered, b) > 0.58 and _scale(b, _size(member.base)) < 0.33 for b in plausible
+            ):
+                plausible.append(recovered)
+        patches = [_thumb(image, b) for b in plausible]
+        costs = []
+        for i, m in enumerate(members):
+            line = [m.cost(b, p, ms) for b, p in zip(plausible, patches)]
+            costs.append(line + [0.94 if k == i else 10.0 for k in range(len(members))])
+        assignment, best = _assign(costs)
+        minima = [min(row) for row in costs]
+        independent = sum(minima)
+        for i, m in enumerate(members):
+            j = assignment[i]
+            matched = j < len(plausible)
+            if matched:
+                # A near-equal global assignment can exchange several IDs.
+                saved = costs[i][j]
+                costs[i][j] = 10.0
+                # Sum of independent row minima is a cheap lower bound. Only
+                # rerun assignment on rows with a competitive alternative.
+                alternate = independent - minima[i] + min(costs[i])
+                if alternate - best < 0.32:
+                    _, alternate = _assign(costs)
+                costs[i][j] = saved
+                matched = alternate - best > 0.09
+                if matched and self._relation and m.id == self._relation["id"]:
+                    self._certainty = min(self._certainty, 1 / (1 + 0.2 * m.misses), 0.5 + 1.5 * (alternate - best))
+            m.observe(plausible[j] if matched else None, ms)
+
+    def _reveal(self, boxes, ms, seq):
+        candidates = []
+        if not any(m.misses for m in self._members):
+            for m in self._members:
+                size = _size(m.base)
+                shift = _distance(_center(m.box), _center(m.base), size)
+                if not 0.26 <= shift <= 1.85:
+                    continue
+                for b in boxes:
+                    if not 0.018 <= _area(b) / _area(m.base) <= 0.42 or _coverage(b, m.base) < 0.68:
+                        continue
+                    if any(_coverage(b, other.box) > 0.18 for other in self._members):
+                        continue
+                    if any(_coverage(b, old) > 0.6 and _coverage(old, b) > 0.5 for old in self._prior):
+                        continue
+                    candidates.append((m.id, b))
+        if len({i for i, _ in candidates}) > 1 or (
+            candidates and any(_coverage(box, candidates[0][1]) < 0.25 for _, box in candidates[1:])
+        ):
+            self._relation = self._candidate = None
+        elif candidates:
+            ident, rect = max(candidates, key=lambda item: _area(item[1]))
+            if self._candidate and self._candidate[0] == ident and _coverage(rect, self._candidate[1]) > 0.62:
+                if not self._relation or self._relation["id"] != ident:
+                    self._relation = dict(id=ident, box=list(rect), seq=seq, ms=ms, kind="revealed")
+                    self._certainty = min(_coverage(rect, self._candidate[1]), _coverage(self._candidate[1], rect))
+            self._candidate = ident, rect
+        else:
+            self._candidate = None
+
+    def update(self, image, ms, epoch, seq, objects=None):
+        _validate(image, ms)
+        if type(epoch) is not int or type(seq) is not int or min(epoch, seq) < 0:
+            raise ValueError("invalid epoch or sequence")
+        reset = (
+            epoch != self._epoch
+            or image.shape != self._shape
+            or seq != self._seq + 1
+            or not 0 < ms - self._ms <= self.max_gap
+        )
+        if reset:
+            self._clear()
+        self._epoch, self._seq, self._ms, self._shape = epoch, seq, ms, image.shape
+        boxes = _boxes(image, objects)
+        reason = "no_group"
+        if self._members:
+            self._associate(image, boxes, ms)
+            if any(m.misses > 4 or ms - m.ms > self.max_gap for m in self._members):
+                self._clear()
+                reason = "identity_lost"
+        if not self._members:
+            group = _aligned_group(image, boxes)
+            for box in group:
+                self._serial += 1
+                self._members.append(_Member(self._serial, box, box, _thumb(image, box), _rim(image, box), ms))
+            self._prior = boxes
+        if self._relation and ms - self._relation["ms"] >= self.ttl:
+            self._relation = self._candidate = None
+            self._prior = boxes
+        self._reveal(boxes, ms, seq)
+        moving = any(m.status in ("moved", "unresolved") for m in self._members)
+        if moving or not self._members:
+            self._stable = None
+        elif self._stable is None:
+            self._stable = ms
+        stable_ms = ms - self._stable if self._stable is not None else 0
+        if stable_ms >= 180 and not self._candidate:
+            for m in self._members:
+                m.base = m.box
+            self._prior = boxes
+        tracks = [
+            dict(
+                id=m.id,
+                box=None if m.misses else list(m.box),
+                status=m.status,
+                velocity=[round(d * 1000, 2) for d in m.velocity],
+            )
+            for m in self._members
+        ]
+        selected = None
+        if self._members:
+            reason = "unmarked"
+        if self._relation:
+            if any(m.misses for m in self._members):
+                reason = "unresolved"
+            else:
+                selected = next(t for t in tracks if t["id"] == self._relation["id"])
+                reason = "observed"
+        return dict(
+            tracks=tracks,
+            target=selected["id"] if selected else None,
+            box=selected["box"] if selected else None,
+            confidence=self._certainty if selected else 0.0,
+            reason="discontinuity" if reset else reason,
+            relation=dict(self._relation) if self._relation else None,
+            moving=moving,
+            stable_ms=stable_ms,
+        )

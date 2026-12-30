@@ -1,0 +1,155 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from freefall.perception import aligned_values
+
+if __package__:
+    from . import field_transfer as tx
+else:
+    import field_transfer as tx
+
+
+INSTRUCTIONS = "Select a cell, type a number and press Enter. Use SUM. Submit after the meeting."
+
+
+@pytest.mark.parametrize(
+    "value", ["", '=RUN("a")', "=sum(D2:D6)", "2;3", "=SUM(C2:D3)", "2(3)", "1\n2", "1e4", "$4", "=SUM(B0:B4)"]
+)
+def test_no_unverified_formula(value):
+    assert not tx.safe_number(value)
+
+
+def field(row, col, amount, number=4):
+    return dict(
+        row=number,
+        col=1,
+        row_label=row,
+        column_label=col,
+        entry=not amount,
+        ambiguous=False,
+        text=amount,
+        box=[12, 100, 40, 120],
+        center=[26, 110],
+        header=False,
+        row_labels=[str(number), row],
+        column_labels=["D", col],
+    )
+
+
+def example():
+    action = tx.extract(INSTRUCTIONS)
+    assert action["sums"] and action["finish"] == ("Submit", "meeting")
+    return tx.Transfer(INSTRUCTIONS, action, lambda **k: None)
+
+
+def test_permission_and_empty_areas():
+    assert not tx.extract("Do not select a cell, type a number and press Enter.")
+    assert not tx.extract("Select a cell and review.")
+    assert not tx.extract("Select a cell and type a number.")
+    assert not tx.get_fields(dict(reason="no_grid"))
+    assert not tx.get_fields(dict(reason="observed", ambiguous=True))
+    item = field("Oak", "Width", "")
+    grid = dict(reason="observed", ambiguous=False, header_rows=[0], header_cols=[0], cells=[item])
+    assert tx.get_fields(grid) == {("Oak", "Width"): item}
+    grid["cells"].append(dict(item))
+    assert not tx.get_fields(grid)
+
+
+def test_named_amendment_has_priority_and_needs_readback():
+    a = example()
+    voice = SimpleNamespace(id=1, text="Copy width for every section")
+    rows = ["Elm", "Oak"]
+    cols = ["Width", "Depth"]
+    fields = {(r, c): field(r, c, "" if c == "Width" else "20") for r in rows for c in cols}
+    a._update(dict(copy=["Width"]), voice, rows, cols)
+    a._update(
+        dict(assign=[dict(row_label="Oak", column_label="Depth", value="30")]),
+        SimpleNamespace(id=2, text="Change depth of Oak to thirty"),
+        rows,
+        cols,
+    )
+    data = [dict(row_label=r, column_label="Width", value=v, confidence=0.95) for r, v in [("Oak", "3"), ("Elm", "5")]]
+    external = [dict(text="Submit", box=[1, 3, 20, 22]), dict(text="Meeting ended", box=[30, 4, 81, 24])]
+
+    def poll():
+        return a._match(fields, rows, cols, external)
+
+    with patch.object(aligned_values, "locate", return_value=data):
+        first = poll()
+        assert first["kind"] == "assign" and first["value"] == "30" and first["row"] == "Oak"
+        a.receipt(first)
+        second = poll()
+        assert second["row"] == "Elm" and second["value"] == "5"
+        a.receipt(second)
+        third = poll()
+        assert third["row"] == "Oak" and third["value"] == "3"
+        a.receipt(third)
+        assert not poll()
+        assert not a.verified
+        for item in (first, second, third):
+            fields[item["row"], item["column"]].update(text=item["value"], entry=False)
+        assert poll()["kind"] == "finish"
+        assert len(a.verified) == 3 and fields["Elm", "Depth"]["text"] == "20"
+        external.pop()
+        assert not poll()
+
+
+def test_copy_requires_single_observation_never_overwrites_existing_field():
+    a = example()
+    rows, cols = ["Tree"], ["Mass"]
+    dest = field("Tree", "Mass", "")
+    fields = {("Tree", "Mass"): dest}
+    value = dict(row_label="Tree", column_label="Mass", value="78", confidence=0.97)
+    a._update(dict(copy=["Mass"]), SimpleNamespace(id=1, text="Copy all mass entries"), rows, cols)
+    for invalid in ([], [value, value], [dict(value, confidence=0.5)], [dict(value, value="=1+2")]):
+        with patch.object(aligned_values, "locate", return_value=invalid):
+            assert not a._match(fields, rows, cols, [])
+    with patch.object(aligned_values, "locate", return_value=[value]):
+        assert a._match(fields, rows, cols, [])["value"] == "78"
+        dest.update(text="24", entry=False)
+        assert not a._match(fields, rows, cols, [])
+
+
+def test_formula_only_uses_explicit_contiguous_sheet_indices():
+    cells = [field("One", "Length", "51", 3), field("Two", "Length", "60", 4)]
+    total = field("Total", "Length", "", 5)
+    assert tx._sum_formula(cells, total) == "=SUM(D3:D4)"
+    assert tx.safe_number(tx._sum_formula(cells, total))
+    cells[1]["text"] = ""
+    assert not tx._sum_formula(cells, total)
+    cells[1].update(text="60", row_labels=["6", "Two"])
+    assert not tx._sum_formula(cells, total)
+    assert not tx._sum_formula(cells[:1], total)
+
+
+def test_refresh_needs_new_authorization_and_prior_readback():
+    a = example()
+    rows, cols = ["Elm"], ["Height"]
+    dest = field("Elm", "Height", "")
+    fields = {("Elm", "Height"): dest}
+    value = dict(row_label="Elm", column_label="Height", value="7", confidence=0.96)
+
+    def request(uid):
+        a._update(dict(copy=cols), SimpleNamespace(id=uid, text="Copy the latest height"), rows, cols)
+
+    with patch.object(aligned_values, "locate", return_value=[value]):
+        request(1)
+        offer = a._match(fields, rows, cols, [])
+        a.receipt(offer)
+        dest.update(entry=False, text="7")
+        value["value"] = "8"
+        assert not a._match(fields, rows, cols, [])
+        value["value"] = "7"
+        assert not a._match(fields, rows, cols, [])
+        assert offer["token"] in a.verified
+        value["value"] = "8"
+        assert not a._match(fields, rows, cols, [])
+        request(2)
+        dest["text"] = "10"
+        assert not a._match(fields, rows, cols, [])
+        dest["text"] = "7"
+        fix = a._match(fields, rows, cols, [])
+        assert fix["kind"] == "refresh" and fix["value"] == "8"
+        a.receipt(fix)
+        assert not a._match(fields, rows, cols, [])

@@ -1,0 +1,298 @@
+"""Session-local retrieval from visible motion. No action dispatch or persistent templates."""
+
+from __future__ import annotations
+
+from collections import OrderedDict, deque
+from dataclasses import dataclass, field
+from math import hypot, isfinite
+
+import cv2 as cv
+import numpy as np
+
+from .visual_change import _validate
+
+
+def _max_channel(image):
+    b, g, r = cv.split(image)
+    return cv.max(cv.max(b, g), r)
+
+
+def _thumbnail(image, boxes):
+    H, W = image.shape[:2]
+    scale = min(1, 320 / max(W, H))
+    w, h = max(1, round(W * scale)), max(1, round(H * scale))
+    view = cv.resize(image, (w, h), interpolation=cv.INTER_AREA)
+    valid = np.full((h, w), 255, np.uint8)
+    for obj in boxes:
+        box = obj.get("box") if isinstance(obj, dict) else obj
+        if not isinstance(box, (list, tuple)) or len(box) != 4 or any(type(n) is not int for n in box):
+            raise ValueError("expected integer XYXY exclusions")
+        l, t, r, b = box
+        if not (0 <= l < r <= W and 0 <= t < b <= H):
+            raise ValueError("exclusion outside frame")
+        valid[max(0, t * h // H - 2) : (b * h + H - 1) // H + 2, max(0, l * w // W - 2) : (r * w + W - 1) // W + 2] = 0
+    blurred = cv.GaussianBlur(view, (3, 3), 0)
+    return cv.bitwise_and(blurred, blurred, mask=valid), valid
+
+
+def _scroll(before, after, changed):
+    """Accept a translation only with coherent tracks spread across the image."""
+    h, w = changed.shape
+    if min(w, h) < 24 or cv.countNonZero(changed) < 50:
+        return (0, 0)
+    a = cv.cvtColor(before, cv.COLOR_BGR2GRAY)
+    b = cv.cvtColor(after, cv.COLOR_BGR2GRAY)
+    points = cv.goodFeaturesToTrack(a, 80, 0.02, 5, mask=changed)
+    if points is None or len(points) < 7:
+        return (0, 0)
+    dest, ok, err = cv.calcOpticalFlowPyrLK(a, b, points, None, winSize=(11, 11), maxLevel=2)
+    good = (ok.ravel() != 0) & (err.ravel() < 16)
+    p, q = points[good, 0], dest[good, 0]
+    if len(p) < 7:
+        return (0, 0)
+    delta = q - p
+    # The mode can survive stationary overlays that would bias a global mean.
+    dist = np.max(np.abs(delta[:, None] - delta[None, :]), axis=2)
+    support = dist < 1.2
+    agree = support[np.argmax(support.sum(axis=1))]
+    if agree.sum() < max(7, 0.4 * len(delta)) or max(np.ptp(p[agree], axis=0) / [w, h]) < 0.45:
+        return (0, 0)
+    return tuple(round(float(v)) for v in np.median(delta[agree], axis=0))
+
+
+def _unit(array):
+    return cv.normalize(array.astype(np.float32), None).reshape(-1)
+
+
+def _descriptor(before, after, mask):
+    # All spatial appearance and time derivatives are gated by actual change.
+    # Signed differences retain direction when a silhouette is translating.
+    def small(array):
+        return _unit(cv.resize(cv.bitwise_and(array, array, mask=mask), (9, 9), interpolation=cv.INTER_AREA))
+
+    delta = cv.subtract(after, before, dtype=cv.CV_32F)
+    gradient = cv.morphologyEx(cv.max(before, after), cv.MORPH_GRADIENT, None)
+    shape = _unit(cv.resize(mask, (9, 9), interpolation=cv.INTER_AREA))
+    h, w = mask.shape
+    aspect = _unit(np.array([w, h]))
+    return _unit(
+        np.concatenate([small(delta), 0.65 * shape, 0.55 * small(gradient), 0.4 * small(after), 0.65 * aspect])
+    )
+
+
+def _motions(previous, current, size):
+    before, old_valid = previous
+    after, valid = current
+    valid = cv.bitwise_and(old_valid, valid)
+    h, w = valid.shape
+    W, H = size
+    difference = _max_channel(cv.absdiff(before, after))
+    mask = cv.bitwise_and(cv.compare(difference, 14, cv.CMP_GT), valid)
+    dx, dy = _scroll(before, after, mask)
+    if dx or dy:
+        # Keep only changes explained by neither a stationary nor a scrolling
+        # background. A one-pixel envelope tolerates subpixel resampling.
+        transform = np.float32([[1, 0, dx], [0, 1, dy]])
+        warped = cv.warpAffine(before, transform, (w, h))
+        allowed = cv.warpAffine(valid, transform, (w, h))
+        lower = cv.subtract(cv.erode(warped, None), after)
+        upper = cv.subtract(after, cv.dilate(warped, None))
+        residual = cv.compare(_max_channel(cv.max(lower, upper)), 14, cv.CMP_GT)
+        mask = cv.bitwise_and(mask, residual, mask=cv.erode(allowed, None))
+    n = cv.countNonZero(mask)
+    shift = [round(dx * W / w), round(dy * H / h)]
+    if n < 12 or n > 0.32 * cv.countNonZero(valid):
+        return [], shift
+    radius = min(12, max(3, round(0.055 * min(w, h))))
+    joined = cv.dilate(mask, np.ones((2 * radius + 1,) * 2, np.uint8))
+    count, labels, stats, _ = cv.connectedComponentsWithStats(joined)
+    result = []
+    for i in np.argsort(-stats[1:, cv.CC_STAT_AREA])[:12] + 1:
+        x, y, a, b, _ = stats[i].tolist()
+        sl = np.s_[y : y + b, x : x + a]
+        local = cv.bitwise_and(mask[sl], cv.compare(labels[sl], int(i), cv.CMP_EQ))
+        l, t, r, d = cv.boundingRect(local)
+        pixels = cv.countNonZero(local)
+        if min(r, d) < 3 or pixels < 12 or r * d > 0.30 * w * h or pixels < 0.045 * r * d:
+            continue
+        x, y = x + l, y + t
+        patch = np.s_[y : y + d, x : x + r]
+        feature = _descriptor(before[patch], after[patch], local[t : t + d, l : l + r])
+        box = [x * W // w, y * H // h, ((x + r) * W + w - 1) // w, ((y + d) * H + h - 1) // h]
+        result.append((pixels, box, feature))
+    return sorted(result, key=lambda item: -item[0]), shift
+
+
+def _owner(box, anchors):
+    """Only a spatially separable signal can claim a simultaneous observation."""
+    if len(anchors) == 1:
+        return next(iter(anchors))
+    if not all(anchors.values()):
+        return None
+    x, y, r, b = box
+    distances = []
+    for key, (l, t, u, v) in anchors.items():
+        distances.append((hypot(l + u - x - r, t + v - y - b), key))
+    distances.sort(key=lambda p: p[0])
+    return distances[0][1] if distances[0][0] < 0.8 * distances[1][0] else None
+
+
+@dataclass
+class _Clip:
+    key: object
+    first_seq: int
+    first_ms: float
+    seq: int = 0
+    ms: float = 0
+    samples: deque = field(default_factory=lambda: deque(maxlen=10))
+    shift: list = field(default_factory=list)
+    label: str | None = None
+    invalid: bool = False
+
+
+def _score(query, example):
+    """One vote per observed step, preserving temporal order within one step."""
+    a, b = query.samples, example.samples
+    similarity = cv.gemm(np.vstack([s[1] for s in a]), np.vstack([s[1] for s in b]), 1, None, 0, flags=cv.GEMM_2_T)
+    # Each step stores at most three disjoint local motions.
+    values = similarity.reshape(len(a), 3, len(b), 3).max(axis=(1, 3))
+    # An onset transition may be absent from one clip. Permit a one-step
+    # offset but never count the same exemplar frame as two votes.
+    options = [np.diagonal(values, k) for k in (0, -1, 1)]
+    return max(
+        (max(0.0, min(1.0, float(path.mean()))), int(np.count_nonzero(path >= 0.84)))
+        for path in options
+        if len(path) >= 2
+    )
+
+
+class EventExamples:
+    """Observe each frame, then teach ended IDs from subsequent visible labels.
+
+    Use unique signal IDs per epoch. Supply active IDs or a mapping from IDs to
+    cue boxes. Cue boxes are automatically excluded. Also exclude every OCR and
+    control surface that could change. All coordinates are source half-open
+    XYXY. Call reset() on session change. No image or label leaves the instance.
+    """
+
+    def __init__(self, *, capacity=24, max_gap_ms=350):
+        if type(capacity) is not int or not 1 <= capacity <= 64 or not isfinite(max_gap_ms) or max_gap_ms <= 0:
+            raise ValueError("invalid capacity or frame gap")
+        self.capacity = capacity
+        self.max_gap = max_gap_ms
+        self.reset()
+
+    def reset(self):
+        self._stream = self._previous = None
+        self._active = {}
+        self._ended = OrderedDict()
+        self._examples = OrderedDict()
+
+    def _store(self, target, clip):
+        target[clip.key] = clip
+        if len(target) > self.capacity:
+            target.popitem(last=False)
+
+    def update(self, image, *, ms, epoch, seq, active, excluded=()):
+        """Return current retrievals by ID. Passing no active IDs ends all live clips."""
+        _validate(image, ms)
+        if type(seq) is not int or seq < 0:
+            raise ValueError("expected nonnegative sequence")
+        anchors = dict(active) if isinstance(active, dict) else dict.fromkeys(active)
+        if any(type(k) not in (int, str) for k in anchors) or len(anchors) > 32:
+            raise ValueError("expected at most 32 integer or string IDs")
+        current = _thumbnail(image, [*excluded, *(a for a in anchors.values() if a is not None)])
+        stream = (epoch, image.shape)
+        if self._stream != stream:
+            self.reset()
+            self._stream = stream
+        gap = self._previous is not None and (seq != self._seq + 1 or not 0 < ms - self._ms <= self.max_gap)
+        if gap:
+            for clip in self._active.values():
+                clip.invalid = True
+        for key, prior in self._active.items():
+            if key not in anchors:
+                self._store(self._ended, prior)
+        motions, shift = [], [0, 0]
+        if anchors and self._previous is not None and not gap:
+            motions, shift = _motions(self._previous, current, image.shape[1::-1])
+        self._previous, self._seq, self._ms = current, seq, ms
+        owned = {k: [] for k in anchors}
+        for motion in motions:
+            key = _owner(motion[1], anchors)
+            if key is not None and len(owned[key]) < 3:
+                owned[key].append(motion)
+        live = {}
+        for key in anchors:
+            clip = self._active.get(key) or _Clip(key, seq, ms)
+            clip.invalid |= key in self._examples or key in self._ended
+            clip.seq, clip.ms, clip.shift = seq, ms, shift
+            if owned[key] and not clip.invalid:
+                features = np.zeros((3, owned[key][0][2].size), np.float32)
+                for i, (_, _, descriptor) in enumerate(owned[key]):
+                    features[i] = descriptor
+                clip.samples.append((seq, features, [m[1] for m in owned[key]]))
+            live[key] = clip
+        self._active = live
+        return {key: self.query(key) for key in self._active}
+
+    def teach(self, key, label):
+        """Accept a nonempty observed label once, only for an already ended clip."""
+        clip = self._ended.get(key)
+        if (
+            not clip
+            or clip.invalid
+            or key in self._active
+            or len(clip.samples) < 2
+            or not isinstance(label, str)
+            or not label.strip()
+        ):
+            return False
+        clip.label = label.strip()
+        self._store(self._examples, self._ended.pop(key))
+        return True
+
+    def query(self, key):
+        """Return the best supported label or unknown with a geometric similarity."""
+        clip = self._active.get(key) or self._ended.get(key)
+        if not clip:
+            return None
+        evidence = dict(
+            epoch=self._stream[0],
+            first_seq=clip.first_seq,
+            first_ms=clip.first_ms,
+            seq=clip.seq,
+            ms=clip.ms,
+            scroll=list(clip.shift),
+            steps=len(clip.samples),
+            last_motion_seq=clip.samples[-1][0] if clip.samples else None,
+            boxes=[list(b) for b in clip.samples[-1][2]] if clip.samples else [],
+        )
+        row = dict(id=key, label=None, score=0.0, evidence=evidence)
+        if clip.invalid:
+            evidence["reason"] = "discontinuous"
+        elif len(clip.samples) < 2:
+            evidence["reason"] = "insufficient_motion"
+        elif key in self._active and clip.seq - clip.samples[-1][0] > 1:
+            evidence["reason"] = "stale_motion"
+        elif not self._examples:
+            evidence["reason"] = "no_examples"
+        else:
+            best = {}
+            for example in self._examples.values():
+                score, support = _score(clip, example)
+                if example.label not in best or score > best[example.label][0]:
+                    best[example.label] = (score, support, example)
+            ranking = sorted(best.values(), key=lambda entry: -entry[0])
+            score, support, example = ranking[0]
+            second = ranking[1][0] if len(ranking) > 1 else 0
+            row["score"] = round(score, 4)
+            evidence.update(example_id=example.key, support=support, runner_up=round(second, 4))
+            if score < 0.87 or support < 2:
+                evidence["reason"] = "weak"
+            elif score - second < 0.055:
+                evidence["reason"] = "ambiguous"
+            else:
+                row["label"] = example.label
+                evidence["reason"] = "matched"
+        return row
