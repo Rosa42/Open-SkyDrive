@@ -99,6 +99,27 @@ class TestAudio(unittest.TestCase):
             ["discontinuity", "unreliable_clock", "queue_overrun"],
         )
 
+    def test_discontinuity_diagnostics_distinguish_flags_from_missing_time(self):
+        self.d.feed(1000, 0, self.pcm, False)
+        self.d.feed(1010, 1, self.pcm, False)
+        self.d.feed(1050, 0, self.pcm, False)
+        self.d.feed(float("nan"), 4, self.pcm, False)
+        self.assertEqual([e["kind"] for e in self.events], ["gap"] * 3)
+        self.assertEqual(self.events[0]["boundary"], {"flagged": True, "offset_ms": 0})
+        self.assertEqual(self.events[1]["boundary"], {"flagged": False, "offset_ms": 30})
+        self.assertNotIn("boundary", self.events[2])
+        json.dumps(self.events, allow_nan=False)
+
+    def test_decoder_diagnostics_are_relative_to_the_packet_end(self):
+        from unittest.mock import patch
+
+        self.model.ready, self.model.reply, self.model.endpoint = True, "ready", True
+        with patch("arena_audio._now", side_effect=[1034, 1062, 1063, 1064]):
+            self.d.feed(1000, 0, self.pcm, False)
+        self.assertEqual([e["kind"] for e in self.events], ["partial", "final"])
+        self.assertEqual(self.events[1]["decode"], {"start_age_ms": 24, "compute_ms": 28})
+        self.assertEqual(self.events[1]["end_ms"], 1010)
+
     def test_asr_without_reliable_onset_stays_unknown(self):
         self.model.ready, self.model.reply = True, "soft"
         self.d.feed(2000, 0, bytes(320), False)

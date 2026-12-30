@@ -242,7 +242,7 @@ class _Decoder:
         self.previous = ""
         self.revision = 0
 
-    def _notify(self, kind, end, text="", reason=""):
+    def _notify(self, kind, end, text="", reason="", **timing):
         self.revision += 1
         self.emit(
             dict(
@@ -254,11 +254,12 @@ class _Decoder:
                 end_ms=end,
                 published_ms=_now(),
                 reason=reason,
+                **timing,
             )
         )
 
-    def _gap(self, reason):
-        self._notify("gap", self.last_end, reason=reason)
+    def _gap(self, reason, **timing):
+        self._notify("gap", self.last_end, reason=reason, **timing)
         self._clear()
         self.stream = self.model.create_stream()
         self.last_end = None
@@ -270,7 +271,10 @@ class _Decoder:
         if dropped:
             self._gap("queue_overrun")
         elif self.last_end is not None and (flags & 1 or abs(t - self.last_end) > 8):
-            self._gap("discontinuity")
+            # A driver boundary can have apparently contiguous timestamps.
+            # Report the two observations separately. Either invalidates state.
+            boundary = dict(flagged=bool(flags & 1), offset_ms=round(t - self.last_end, 3))
+            self._gap("discontinuity", boundary=boundary)
         samples = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
         end = t + 1000 * len(samples) / RATE
         # Two adjacent PCM packets may have a fractional-sample overlap in
@@ -291,20 +295,22 @@ class _Decoder:
                 self.candidate = None
         self.stream.accept_waveform(RATE, samples)
         while self.model.is_ready(self.stream):
+            begin = _now()
             self.model.decode_stream(self.stream)
             text = self.model.get_result(self.stream).strip()
+            cost = dict(start_age_ms=round(begin - end, 2), compute_ms=round(_now() - begin, 2))
             if text and not self.active:
                 # Weak input can be recognized without crossing the energy threshold.
                 # Keep the time unknown rather than using ASR publication as the onset.
                 self.utterance += 1
                 self.active = True
             if text != self.previous:
-                self._notify("partial", end, text)
+                self._notify("partial", end, text, decode=cost)
                 self.previous = text
             if self.model.is_endpoint(self.stream):
                 # Empty final cancels an energy onset that never became words.
                 if self.active:
-                    self._notify("final", end, text)
+                    self._notify("final", end, text, decode=cost)
                 self.model.reset(self.stream)
                 self._clear()
 
