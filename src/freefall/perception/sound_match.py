@@ -80,6 +80,33 @@ def _similarity(template, rows):
     return similarity, confidence
 
 
+def _consistent(template, rows):
+    """A short change in broad-band balance can hide in an excellent mean.
+
+    Compare loud intervals under one common alignment. The decision never
+    exposes a spectrum, a sequence of matches, or a frequency estimate.
+    """
+    env, profile, _, _ = _represent(rows)
+    base, reference, _, _ = template
+    loud = base > base.max(axis=1, keepdims=True) - 15
+    active = env > env.max(axis=1, keepdims=True) - 15
+    shared = active & loud
+    width = max(4, round(base.shape[1] / 10))
+
+    def sums(array):
+        prefix = np.concatenate([np.zeros((len(rows), 1)), np.cumsum(array, axis=1)], axis=1)
+        return prefix[:, width:] - prefix[:, :-width]
+
+    count = sums(shared)
+    supported = shared.sum(axis=1) >= 0.80 * np.maximum(loud.sum(axis=1), active.sum(axis=1))
+    worst = np.full(len(rows), np.inf)
+    for shift in (0, -1, 1):
+        error = np.mean(np.abs(_aligned(profile, shift) - reference[:, :, 1:-1]), axis=2)
+        window = sums(error * shared) / np.maximum(0.65 * width, count)
+        worst = np.minimum(worst, window.max(axis=1))
+    return supported & (worst <= 3)
+
+
 class SoundMatch:
     """Live mono stream, one reference. All timestamps are in milliseconds.
 
@@ -91,13 +118,14 @@ class SoundMatch:
     windows can describe the same event. None means no fresh comparison.
     """
 
-    def __init__(self, sample_rate, *, max_reference_ms=12000, threshold=0.80):
+    def __init__(self, sample_rate, *, max_reference_ms=12000, threshold=0.80, complete=False):
         if type(sample_rate) is not int or not 4000 <= sample_rate <= 192000:
             raise ValueError("expected an integer sample rate in Hz")
         if not isfinite(max_reference_ms) or max_reference_ms < 200 or not 0 < threshold <= 1:
             raise ValueError("invalid duration or threshold")
         self._rate = sample_rate
-        self._threshold = threshold
+        self._complete = complete
+        self._threshold = max(threshold, 0.90) if complete else threshold
         self._step = round(sample_rate * 0.020)
         self._limit = max_reference_ms
         # Pool the positive spectrum into wide bands immediately. No inverse
@@ -211,6 +239,8 @@ class SoundMatch:
         rows = self._window[stop + self._indexes[valid]]
         similarity, confidence = _similarity(self._template, rows)
         accepted = (similarity >= self._threshold) & (confidence >= 0.4)
+        if self._complete and accepted.any():
+            accepted[accepted] = _consistent(self._template, rows[accepted])
         j = int(np.argmax(confidence + accepted))
         score = float(similarity[j])
         certainty = float(confidence[j])

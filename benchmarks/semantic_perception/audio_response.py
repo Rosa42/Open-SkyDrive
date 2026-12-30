@@ -34,7 +34,14 @@ def extract(text, bindings):
     valid = [e for e in bindings if key.casefold() == e["key"].casefold()]
     if len(valid) != 1:
         return None
-    return dict(key=key, clause=lines[0])
+    rule = dict(key=key, clause=lines[0])
+    changes = re.findall(
+        r"(?:^|[.!?;\n])\s*(?:once (?:play|monitoring|search|playback|activity) resumes,?\s+)?"
+        r"(?:respond only to|follow only|monitor only|match only) the new ([a-z]+)\s*(?=[.!?]|$)", text, re.I
+    )
+    if len(changes) == 1 and re.search(r"\bnew (?:sample|reference|example)\b", text, re.I):
+        rule["replacement"] = changes[0].casefold()
+    return rule
 
 
 def decide(decider, rule):
@@ -57,7 +64,7 @@ def decide(decider, rule):
     )
 
 
-def phase_from_screen(state):
+def phase_from_screen(state, replacement=None):
     kinds = set()
     for o in state["objects"]:
         if o.get("status") in {"ambiguous", "missing", "reappeared"}:
@@ -65,6 +72,8 @@ def phase_from_screen(state):
         phrase = " ".join(re.findall(r"[a-z]+", (o.get("text") or "").lower()))
         if _LEARNING.fullmatch(phrase) or _INHIBIT.search(phrase):
             kinds.add("learn")
+        elif replacement and re.fullmatch(r"(?:follow|monitor|match) only the new " + re.escape(replacement), phrase):
+            kinds.add("search")
         elif _SEARCH.fullmatch(phrase) or _MONITOR.search(phrase):
             kinds.add("search")
     return next(iter(kinds)) if len(kinds) == 1 else None
@@ -79,22 +88,36 @@ class Responses:
         self.phase = "reset"
         self.last_end = -1
         self.had_reference = False
+        self.replacement = None
 
     def observe(self, state, clock):
         if not self.enabled:
             return None
         t = clock()
-        phase = phase_from_screen(state)
+        phase = phase_from_screen(state, self.replacement)
         if state["reset"] or state["phase"] == "baseline":
             self.stream.phase("reset", t)
             self.phase = "reset"
             self.had_reference = False
+            self.replacement = None
             return None
         if not phase or t > state["expires_ms"]:
             return None
         if self.phase != phase:
             if phase == "search" and not self.had_reference:
                 return None
+            if phase == "learn":
+                self.replacement = None
+                if self.phase == "search" and any(
+                    o.get("status") not in {"ambiguous", "missing", "reappeared"}
+                    and re.search(
+                        r"^\s*(?:listen to|hear|learn|remember) (?:a |the )?new (?:sample|example|reference)\b",
+                        o.get("text") or "",
+                        re.I,
+                    )
+                    for o in state["objects"]
+                ):
+                    self.replacement = self.rule.get("replacement")
             self.phase = phase
             self.had_reference = True
             self.stream.phase(phase, t)

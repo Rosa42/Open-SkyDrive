@@ -53,3 +53,27 @@ def test_matched_window_needs_distinct_recent_reference_and_pro_permission():
     denied = ar.Responses({}, dict(selection="wait", review=False), stream, lambda **k: None)
     assert not denied.observe({}, lambda: 1100)
     assert not denied.enabled
+
+
+def test_replacement_monitoring_requires_a_visible_new_reference_and_standing_permission():
+    text = "Listen to the example. Press R on a full match. Listen for a new sample. Follow only the new alert."
+    rule = ar.extract(text, [dict(key="R")])
+    for prefix in ("Do not ", "If uncertain, do not ", "Never "):
+        negative = ar.extract(text.replace("Follow only", prefix + "follow only"), [dict(key="R")])
+        assert "replacement" not in negative
+    stream = Mock()
+    stream.poll.return_value = dict(matched=True, start_ms=800, end_ms=1000)
+    action = ar.Responses(rule, dict(selection="respond", review=False), stream, lambda **k: None)
+
+    def probe(t, *texts):
+        state = dict(seq=t, phase="quiet", reset=None, expires_ms=t + 70, objects=[dict(text=x) for x in texts])
+        return action.observe(state, lambda: t)
+
+    assert not probe(1, "Sample")
+    assert not probe(100, "Follow only the new alert")
+    assert not probe(200, "Search")
+    assert not probe(350, "Listen to the new sample. No input yet.")
+    assert not probe(980, "Follow only the new alert", "No input")
+    assert probe(1010, "Follow only the new alert")
+    assert not probe(1015, "Follow only the new alert", "Do not respond")
+    assert not probe(1020, "Do not follow only the new alert")

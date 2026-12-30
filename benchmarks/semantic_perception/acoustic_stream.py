@@ -30,10 +30,10 @@ class AcousticStream:
 
     _JITTER = 8.0  # same packet continuity tolerance as the process decoder
 
-    def __init__(self, sample_rate=16000, *, hold_ms=120, isolated=False):
+    def __init__(self, sample_rate=16000, *, hold_ms=120, isolated=False, complete=False):
         if not _valid_time(hold_ms) or not hold_ms:
             raise ValueError("expected a positive decision lifetime")
-        self._matcher = SoundMatch(sample_rate)
+        self._matcher = SoundMatch(sample_rate, complete=complete)
         self._isolated = isolated
         self._step = 1000 / sample_rate
         self._lock = Lock()

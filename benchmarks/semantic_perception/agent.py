@@ -472,7 +472,9 @@ class Controller:
             choice = audio_response.decide(self.decider, audio_rule)
             self._record("sound_choice", choice, audio_rule, rule=audio_rule)
             self.standing["sound"] = choice
-            self.sounds = audio_response.Responses(audio_rule, choice, AcousticStream(16000, isolated=True), self.log)
+            self.sounds = audio_response.Responses(
+                audio_rule, choice, AcousticStream(16000, isolated=True, complete=True), self.log
+            )
         comparisons = analogy.extract(self.instructions)
         if comparisons:
             self.analogies = analogy.Analogies(comparisons, self.log)

@@ -37,6 +37,29 @@ def test_isolated_reference_does_not_keep_late_unrelated_noise():
     assert result["start_ms"] >= end
 
 
+@pytest.mark.parametrize("seed", [9, 19, 29])
+def test_complete_match_needs_local_agreement_inside_a_similar_noise_envelope(seed):
+    ref = noise(seed, seconds=1.2)
+    changed = ref.copy()
+    width = len(ref) // 6
+    i = int(np.argmax(np.convolve(ref**2, np.ones(width), mode="valid")))
+    region = changed[i : i + width]
+    energy = np.linalg.norm(region)
+    region[:] = np.convolve(region, np.ones(23) / 23, mode="same")
+    region *= energy / np.linalg.norm(region)
+
+    def matches(sample):
+        s = SoundMatch(16000, complete=True)
+        s.begin(0)
+        blocks(s, ref, block=160)
+        assert s.end(len(ref) / 16, isolated=True)
+        return any(r["matched"] for r in blocks(s, np.r_[sample, np.zeros(1120)], len(ref) / 16, block=160))
+
+    assert matches(ref * 0.6)
+    assert matches(np.r_[np.zeros(109), ref * 0.35])
+    assert not matches(changed)
+
+
 def blocks(matcher, x, start=0, rate=16000, block=320):
     out = []
     for offset in range(0, len(x), block):
