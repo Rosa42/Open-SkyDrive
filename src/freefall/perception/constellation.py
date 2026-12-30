@@ -305,7 +305,7 @@ def _reunite(members, image, boxes, ms, sides=None):
     if len(candidates) < len(members):
         return None
     patches = [_thumb(image, b) for b in candidates]
-    positions = sides.positions(members) if sides else None
+    positions = sides.positions(members, ms) if sides else None
     if positions:
 
         def cost(m, b, p):

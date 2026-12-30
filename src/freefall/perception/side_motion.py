@@ -9,14 +9,16 @@ import numpy as np
 
 
 class SideMotion:
-    def __init__(self, axis, bands, width, starts):
+    def __init__(self, axis, bands, width, starts, interiors):
         self.axis = axis
         self.bands = bands
         self.width = width
         self.starts = starts
+        self.interiors = interiors
         self.ids = self.last = None
         self.samples = 0
         self.seen_ms = None
+        self.advance = self.interval = None
         self.crossed = self.invalid = self.near = False
 
     @classmethod
@@ -40,7 +42,34 @@ class SideMotion:
         if lo < reach or hi + reach > h:
             return None
         bands = [(a, y, plane[y : y + reach, a:b].copy()) for y in (lo - reach, hi)]
-        return cls(axis, bands, width, {m.id: p[axis].item() for m, p in zip(members, centers)})
+        starts = {m.id: p[axis].item() for m, p in zip(members, centers)}
+        interiors = {}
+        for member in members:
+            x, y, r, b = member.box
+            dx, dy = (r - x) // 9, (b - y) // 9
+            roi = np.s_[y + dy : b - dy, x + dx : r - dx]
+            interiors[member.id] = roi, cv.resize(image[roi], (16, 16), interpolation=cv.INTER_AREA)
+        return cls(axis, bands, width, starts, interiors)
+
+    def _departures(self, image, ends):
+        """Two changed interiors with other changes confined to the measured overlap."""
+        changed, covered = [], []
+        for uid, (roi, prior) in self.interiors.items():
+            now = cv.resize(image[roi], (16, 16), interpolation=cv.INTER_AREA)
+            fraction = (cv.absdiff(prior, now).max(axis=2) > 28).mean()
+            if fraction >= 0.60:
+                changed.append((uid, fraction))
+            elif fraction > 0.24:
+                covered.append((uid, fraction))
+        if len(changed) != 2:
+            return []
+        for k, ratio in covered:
+            if (
+                ratio + 0.30 > min(f for _, f in changed)
+                or min(abs(self.starts[k] - end) for end in ends) > self.width * 0.65
+            ):
+                return []
+        return [uid for uid, _ in changed]
 
     def _ends(self, image):
         ends = []
@@ -74,6 +103,12 @@ class SideMotion:
                 and m.id in self.starts
                 and abs(sum(m.box[self.axis :: 2]) * 0.5 - self.starts[m.id]) > 0.07 * self.width
             ]
+            # At low frame rates the first two visible fringes can be
+            # closer to stationary bystanders. Use interior evidence only
+            # on approach. It can never prove the crossing or its outcome.
+            inferred = len(movers) != 2
+            if inferred:
+                movers = self._departures(image, ends)
             moving = len(movers) == 2
             pool = movers if moving else list(self.starts)
             for point in ends:
@@ -83,6 +118,13 @@ class SideMotion:
                 pair.append(uid)
             if pair[0] == pair[1]:
                 return
+            if moving and inferred:
+                span = abs(self.starts[pair[0]] - self.starts[pair[1]])
+                if any(abs(end - self.starts[k]) > 0.4 * span for k, end in zip(pair, ends)):
+                    return
+                self.near = any(
+                    abs(end - pos) < self.width for end in ends for k, pos in self.starts.items() if k not in pair
+                )
             self.ids = tuple(pair)
             self.last = [self.starts[uid] for uid in pair]
             self.sign = 1 if self.last[0] < self.last[1] else -1
@@ -92,6 +134,9 @@ class SideMotion:
         if min(travel) < -0.34 or max(travel) > limit or abs(travel[0] - travel[1]) > 0.85:
             self.invalid = True
             return
+        if self.seen_ms is not None:
+            self.interval = ms - self.seen_ms
+            self.advance = min(travel)
         self.samples += 1
         self.seen_ms = ms
         self.last = ends
@@ -106,7 +151,18 @@ class SideMotion:
                 if k != uid
             )
 
-    def positions(self, members):
+    def positions(self, members, ms):
         if self.invalid or not self.crossed or self.samples < 2 or self.starts.keys() != {m.id for m in members}:
             return None
-        return {**self.starts, **dict(zip(self.ids, self.last))}
+        positions = {**self.starts, **dict(zip(self.ids, self.last))}
+        # If both fringes last coincided with independently occupied
+        # positions, a final forward step can be hidden inside the row.
+        # Bound the association prediction by elapsed time and speed.
+        # It is never emitted: the entire group must still match uniquely.
+        if self.interval and self.advance > 2 and 0 < ms - self.seen_ms <= 1.5 * self.interval:
+            occupied = [x for k, x in self.starts.items() if k not in self.ids]
+            if all(any(abs(end - x) < 0.25 * self.width for x in occupied) for end in self.last):
+                extra = min(0.45, 0.25 * self.advance * (ms - self.seen_ms) / self.interval)
+                for uid, direction in zip(self.ids, (self.sign, -self.sign)):
+                    positions[uid] += direction * extra * self.width
+        return positions

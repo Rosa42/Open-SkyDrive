@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from freefall.perception.constellation import Constellation, _assign
+from freefall.perception.side_motion import SideMotion
 
 
 def paint(points, marks=(), *, colors=(), shape="rect"):
@@ -375,6 +376,69 @@ def test_rapid_crossing_observed_on_both_sides(spans):
         row = tracker.update(paint(shown), 700 + (i + 1) * 90, 0, seq + i)
     assert history[-1]["target"] and row["target"] == history[-1]["target"]
     assert center(row["box"]) == pytest.approx(points[-1], abs=3)
+
+
+@pytest.mark.parametrize("index", [0, 1, 3, 5])
+@pytest.mark.parametrize("direction", [-1, 1])
+def test_first_visible_fragments_closer_to_bystanders_than_to_origins(index, direction):
+    points = [(120 + 76 * j, 225) for j in range(6)]
+    tracker, seq, history = path(points, index, (0, -52))
+    distances = [52, 136, 209, 267, 304, 304, 304, 304]
+    for i, d in enumerate(distances):
+        y = direction * 11 if d < distances[-1] else 0
+        shown = list(points)
+        shown[1] = (196 + d, 225 + y)
+        shown[5] = (500 - d, 225 - y)
+        row = tracker.update(paint(shown), 700 + (i + 1) * 85, 0, seq + i)
+        if d < 267:
+            assert not row["target"] and not row["box"]
+    assert history[-1]["target"] and row["target"] == history[-1]["target"]
+    assert center(row["box"]) == pytest.approx(shown[index], abs=3)
+
+
+def test_vacated_origins_do_not_prove_a_crossing_on_their_own():
+    points = [(120 + 76 * j, 225) for j in range(6)]
+    tracker, seq, _ = path(points, 1, (0, -52))
+    for i, d in enumerate([52, 136, 52, 0, 0, 0, 0, 0, 0, 0]):
+        y = 11 if d else 0
+        shown = list(points)
+        shown[1] = (196 + d, 225 + y)
+        shown[5] = (500 - d, 225 - y)
+        row = tracker.update(paint(shown), 700 + (i + 1) * 85, 0, seq + i)
+        assert not row["target"] and not row["box"]
+
+
+@pytest.mark.parametrize("index", [0, 1, 4, 5])
+def test_only_two_samples_tightly_overlapping_bystanders(index):
+    points = [(120 + 78 * j, 225) for j in range(6)]
+    tracker, seq, history = path(points, index, (0, -52))
+    for i, d in enumerate([78, 312, 390, 390, 390, 390]):
+        y = 11 if d < 390 else 0
+        shown = [(120 + d, 225 - y), *points[1:-1], (510 - d, 225 + y)]
+        row = tracker.update(paint(shown), 700 + (i + 1) * 85, 0, seq + i)
+        if d < 390:
+            assert not row["target"] and not row["box"]
+    assert row["target"] and row["target"] == history[-1]["target"]
+    assert center(row["box"]) == pytest.approx(shown[index], abs=3)
+
+
+@pytest.mark.parametrize("bad", ["more", "global", "partial", "distant"])
+def test_origin_evidence_requires_isolated_changes(bad):
+    points = [(120 + 78 * j, 225) for j in range(6)]
+    tracker, _, _ = path(points, 0, (0, -52))
+    sample = SideMotion.measure(tracker._members, paint(points))
+    image = paint(points[1:-1])
+    contacts = [198, 432]
+    assert len(sample._departures(image, contacts)) == 2
+    if bad == "more":
+        image = paint(points[1:3] + points[4:-1])
+    elif bad == "global":
+        image = 255 - image
+    elif bad == "partial":
+        image = paint(points[1:])
+    else:
+        image[200:250, 250:276] = 0
+    assert not sample._departures(image, contacts)
 
 
 @pytest.mark.parametrize("ds,de,delay", [(1, 0, 0), (0, 1, 0), (0, 0, 300)])
