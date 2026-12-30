@@ -199,6 +199,84 @@ class SideMotion:
             return None
         return pair, ends
 
+    def _registered(self, image, layout):
+        """Two separately observed translations can explain incomplete fringe contrast.
+
+        Require a textured interior at each departing site, a unique contour
+        at every site, and opposing movement through the measured boundaries.
+        A prior track can only resume just after those same two paths crossed.
+        """
+        if self._inside is None or self.crossed:
+            return None
+        if self.ids and (not self.near or self.samples < 2 or self.sign * (self.last[0] - self.last[1]) <= 0):
+            return None
+        boxes = layout(registered=True)
+        if not boxes or boxes.keys() != self.interiors.keys():
+            return None
+        normal = 1 - self.axis
+        pair = [None, None]
+        for uid, box in boxes.items():
+            roi, prior = self.interiors[uid]
+            aligned = _sample(image, _inset(box))
+            if not _consistent(prior, aligned):
+                return None
+            drift = _changed(_sample(image, roi), prior)
+            # Slices are (row, column), boxes are (x, y).
+            base = roi[self.axis]
+            offset = (sum(box[normal::2]) - base.start - base.stop) * 0.5
+            span = box[normal + 2] - box[normal]
+            if drift < 0.08 and abs(offset) <= 0.02 * span:
+                continue
+            side = int(offset > 0)
+            if (
+                pair[side] is not None
+                or abs(offset) < 0.035 * span
+                or drift < 0.24
+                or cv.meanStdDev(prior)[1].max() < 12
+                or _changed(aligned, prior) > 0.25 * drift
+            ):
+                return None
+            pair[side] = uid
+        if None in pair or self.ids and set(pair) != set(self.ids):
+            return None
+        plane = image if self.axis == 0 else image.transpose(1, 0, 2)
+        ends = []
+        for i, (x, y, sample) in enumerate(self.bands):
+            h, w = sample.shape[:2]
+            edge = y if i else y + h
+            depth = len(self._inside[i])
+            box = boxes[pair[i]]
+            if (box[normal + 2] - edge if i else edge - box[normal]) < max(2, 0.5 * depth):
+                return None
+            top = edge - depth if i else edge
+            inner = cv.absdiff(plane[top : top + depth, x : x + w], self._inside[i]).max(axis=2) > 24
+            outer = cv.absdiff(plane[y : y + h, x : x + w], sample).max(axis=2) > 24
+            both = inner.all(axis=0) & (outer[:2] if i else outer[-2:]).all(axis=0)
+            support = np.flatnonzero(both) + x
+            a, b = box[self.axis :: 2]
+            group = support[(support >= a) & (support < b)]
+            if len(group) < 0.12 * self.width or np.ptp(group) + 1 > 1.5 * len(group):
+                return None
+            center = float(group.mean())
+            if abs(center - (a + b) * 0.5) > 0.038 * self.width:
+                return None
+            # A few pixels on the retreating edge can change as well.
+            # Reject a third site or a competing strong projected strip.
+            c, d = boxes[pair[1 - i]][self.axis :: 2]
+            signal = outer.sum(axis=0)
+            rival = np.flatnonzero(signal >= 2) + x
+            rival = rival[(rival < a) | (rival >= b)]
+            if (
+                np.any((rival < c) | (rival >= d))
+                or np.any(signal[rival - x] >= depth)
+                or len(support) - len(group) > 0.08 * self.width
+            ):
+                return None
+            ends.append(center)
+        if self.ids and self.sign * (ends[0] - ends[1]) <= 0.65 * self.width:
+            return None
+        return pair, ends
+
     def observe(self, members, image, ms, max_gap, *, layout=None):
         recent, self._recent = self._recent, None
         if self.seen_ms is not None and ms - self.seen_ms > max_gap:
@@ -208,7 +286,7 @@ class SideMotion:
         ends = self._ends(image)
         direct = None
         if not ends and layout:
-            proof = self._borders(image, layout)
+            proof = self._borders(image, layout) or self._registered(image, layout)
             if proof:
                 direct, ends = proof
         if not ends:

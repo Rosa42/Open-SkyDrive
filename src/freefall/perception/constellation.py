@@ -345,7 +345,7 @@ def _reunite(members, image, boxes, ms, sides=None):
     return resolved
 
 
-def _edge_layout(members, image, boxes, sides, ms, max_gap, merged):
+def _edge_layout(members, image, boxes, sides, ms, max_gap, merged, *, registered=False):
     """Require every original site to be occupied by a unique, direct, aligned contour."""
     if (
         sides.starts.keys() != {m.id for m in members}
@@ -360,17 +360,23 @@ def _edge_layout(members, image, boxes, sides, ms, max_gap, merged):
     axis = sides.axis
     _, y, strip = sides.bands[0]
     normal = (y + strip.shape[0] + sides.bands[1][1]) * 0.5
+    # Two measured integer centers can each be rounded by half a pixel.
+    # Only the independently texture-registered path can use that allowance.
+    rounding = int(registered)
     result = {}
     for m in members:
         size = _size(m.base)
         point = [normal, normal]
         point[axis] = sides.starts[m.id]
-        hits = [b for b in pool if _distance(_center(b), point, size) <= 0.10 and _scale(b, size) <= 0.10]
+        hits = [
+            b for b in pool
+            if _distance(_center(b), point, size) <= 0.10 + rounding / max(size) and _scale(b, size) <= 0.10
+        ]
         if len(hits) != 1:
             return None
         box = hits[0]
         if (
-            abs(_center(box)[axis] - point[axis]) > 0.038 * sides.width
+            abs(_center(box)[axis] - point[axis]) > 0.038 * sides.width + rounding
             or _appearance(_thumb(image, box), m.patch) > 0.21
         ):
             return None
@@ -655,7 +661,9 @@ class Constellation:
                 image,
                 ms,
                 self.max_gap,
-                layout=lambda: _edge_layout(members, image, boxes, self._sides, ms, self.max_gap, self._merged),
+                layout=lambda registered=False: _edge_layout(
+                    members, image, boxes, self._sides, ms, self.max_gap, self._merged, registered=registered
+                ),
             )
             if self._merged is not None and self._sides.invalid and self._sides.near:
                 self._clear()

@@ -20,8 +20,8 @@ def _view(points, vertical=False):
     return (pic.transpose(1, 0, 2).copy() if vertical else pic), objects
 
 
-def _initial(points, vertical=False):
-    pic, objects = _view(points, vertical)
+def _initial(points, vertical=False, *, observed=None):
+    pic, objects = observed if observed else _view(points, vertical)
     tracker = Constellation()
     tracker._add(pic, _boxes(pic, objects), 0)
     tracker._sides = SideMotion.measure(tracker._members, pic)
@@ -158,3 +158,95 @@ def test_directly_separated_outlines_can_only_confirm_the_same_fresh_pair(fault)
     else:
         assert sides.samples == 3 and sides.crossed
         assert result["target"] == 2 and result["box"] == objects[2]["box"]
+
+
+def _striped(points, vertical, fault, first=False):
+    pic, objects = _view(points, vertical)
+    frame = pic.transpose(1, 0, 2) if vertical else pic
+    for j, (x, y) in enumerate(points):
+        if fault != "flat" or j != 1:
+            for dy in range(-18, 18, 6):
+                frame[y + dy : y + dy + 3, x - 23 : x + 23] = (88, 213, 100)
+        frame[y - 24 : y - 21, x - 26 : x + 26] = (87, 161, 182)
+        frame[y + 21 : y + 24, x - 26 : x + 26] = (87, 161, 182)
+    if not first:
+        x, y = points[1]
+        # Only two rows of the negative fringe have solid contrast.
+        frame[y - 24, x - 26 : x + 26] = 45
+        if fault == "missing_edge":
+            frame[y - 23, x - 26 : x + 26] = 45
+        if fault == "unrelated":
+            frame[y - 23 : y - 21, x + 73 : x + 90] = 221
+        if fault == "unregistered":
+            frame[y - 14 : y + 14, x - 21 : x + 21] = (49, 78, 214)
+        if fault == "altered":
+            frame[y - 14 : y + 14, x + 74 : x + 86] = (39, 77, 212)
+        if fault == "missing":
+            objects.pop()
+        if fault == "extra":
+            objects.append(dict(box=[203, 290, 255, 338]))
+    return pic, objects
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+@pytest.mark.parametrize(
+    "fault", [
+        None, "rounded", "beyond", "flat", "missing_edge", "unrelated", "unregistered", "altered",
+        "missing", "extra", "third", "gap",
+    ]
+)
+def test_both_textures_must_register_and_explain_the_entire_change(vertical, fault):
+    points = [(100 + 80 * j, 215) for j in range(5)]
+    pic, objects = _striped(points, vertical, fault, first=True)
+    tracker = _initial(points, vertical, observed=(pic, objects))
+    sides = tracker._sides
+    ids = [m.id for m in tracker._members]
+    tracker._relation["id"] = ids[1]
+    moved = points.copy()
+    moved[1], moved[3] = (180, 212), (340, 218)
+    if fault in ("rounded", "beyond"):
+        moved[1] = (182 if fault == "rounded" else 183, 212)
+    if fault == "third":
+        moved[2] = (260, 218)
+    pic, objects = _striped(moved, vertical, fault)
+    assert not sides._ends(pic)
+    tracker.update(pic, 80, 0, 2 if fault == "gap" else 1, objects)
+    if fault not in (None, "rounded"):
+        assert sides.ids is None and not sides.samples
+    else:
+        assert sides.ids == (ids[1], ids[3]) and sides.samples == 1
+        assert not sides.crossed and not sides.near
+
+
+@pytest.mark.parametrize("fault", [None, "reverse", "unrelated_pair", "stale", "changed", "ambiguous"])
+def test_registered_ending_preserves_direction_and_cannot_supply_a_different_pair(fault):
+    points = [(100 + 80 * j, 215) for j in range(5)]
+    tracker = _initial(points, observed=_striped(points, False, None, first=True))
+    tracker._relation["id"] = 2
+    sides = tracker._sides
+    for q, distance in enumerate([8, 54], 1):
+        moved = points.copy()
+        moved[1], moved[2] = (180 + distance, 209), (260 - distance, 221)
+        pic, objects = _striped(moved, False, None, first=True)
+        if q == 2:
+            objects[1:3] = [dict(box=[180, 184, 260, 246])]
+        result = tracker.update(pic, 80 * q, 0, q, objects)
+    assert sides.near and not sides.crossed and result["reason"] == "overlap"
+
+    upper, lower = (1, 2) if fault == "reverse" else (2, 3 if fault == "unrelated_pair" else 1)
+    moved = points.copy()
+    moved[upper], moved[lower] = (points[upper][0], 212), (points[lower][0], 218)
+    pic, objects = _striped(moved, False, None, first=True)
+    x, y = moved[upper]
+    pic[y - 24, x - 26 : x + 26] = 45
+    if fault == "changed":
+        pic[y - 18 : y + 18, x - 19 : x + 19] = 210
+    if fault == "ambiguous":
+        objects.append(dict(box=[204, 295, 256, 343]))
+    assert not sides._ends(pic)
+    result = tracker.update(pic, 350 if fault == "stale" else 240, 0, 3, objects)
+    if fault:
+        assert not sides.crossed and not result["target"]
+    else:
+        assert sides.samples == 3 and sides.crossed
+        assert result["box"] == objects[2]["box"] and result["target"] == 2
