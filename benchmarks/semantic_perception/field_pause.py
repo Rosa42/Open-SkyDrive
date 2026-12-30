@@ -9,6 +9,11 @@ from dataclasses import dataclass
 from hashlib import sha256
 from collections import Counter
 
+if __package__:
+    from .field_recovery import _reading, _reappeared_index, _signature
+else:
+    from field_recovery import _reading, _reappeared_index, _signature
+
 
 def _identity(state, speech):
     return (state.get("stream"), state.get("width"), state.get("height"), getattr(speech, "discontinuities", 0))
@@ -87,6 +92,42 @@ class Panel:
     first: tuple | None = None
     last: tuple | None = None
     fragment_seen: bool = False
+    signature: tuple = ()
+
+    def _same_register(self, state, grid, fields, observed):
+        if observed == self.register:
+            return True
+        if not self.signature or len(observed) != len(self.register):
+            return False
+        # A directly re-read auxiliary letter can confirm continuity.
+        # Do not import that letter into the frozen layout or infer an address.
+        differences = [(a, b) for a, b in zip(self.register, observed) if a != b]
+        if len(differences) != 1:
+            return False
+        (box, old, entry, ink), updated = differences[0]
+        if old or entry or not ink or updated != (box, updated[1], entry, ink):
+            return False
+        header = _reappeared_index(self.signature, _signature(fields), grid)
+        if not header or tuple(header["box"]) != box or updated[1] != header["text"]:
+            return False
+        # A crop can have vertical padding around a thin header. Its
+        # centre must still be unique inside the original column and row.
+        l, t, r, b = box
+        rows = []
+        for obj in state["objects"]:
+            if not obj.get("text") or not obj.get("box"):
+                continue
+            x, y, u, v = obj["box"]
+            if l <= (x + u) / 2 < r and t <= (y + v) / 2 < b:
+                rows.append(obj)
+        if len(rows) != 1 or rows[0].get("id") != header["text_ids"][0]:
+            return False
+        x, y, u, v = rows[0]["box"]
+        if abs(x + u - l - r) > (r - l) * 0.4 or abs(y + v - t - b) > (b - t) * 0.4:
+            return False
+        pad = (b - t) // 5
+        reading = _reading(state, dict(header, box=(l, t - pad, r, b + pad)))
+        return bool(reading and reading[0] > self.seq and reading[1] > self.ms)
 
     def delivery(self, state, sample, accepted, rows):
         """A current OCR receipt may be checked before the next frame.
@@ -184,11 +225,14 @@ class Panel:
             return "wait"
         if grid.get("box") and tuple(grid["box"]) != self.box:
             return "stale"
+        same = False
         if grid.get("cells") and grid.get("header_cols"):
             # Missing crops can wait. A positive contradiction cannot be
             # erased by a later reappearance of the old contents.
             old = {box: text for box, text, _, _ in self.register}
-            if any(text and box in old and old[box] != text for box, text, _, _ in _register(grid)):
+            observed = _register(grid)
+            same = self._same_register(state, grid, fields, observed)
+            if not same and any(text and box in old and old[box] != text for box, text, _, _ in observed):
                 return "stale"
         # An unchanged, previously verified publication can age out while
         # awaiting OCR. It can neither start a proof nor count as a second
@@ -197,7 +241,7 @@ class Panel:
         if not stamp or not (self.seq < stamp[0] and self.ms < stamp[1]):
             self.first = None
             return "wait"
-        if _register(grid) != self.register:
+        if not same:
             return "stale"
         if self.first and stamp[0] > self.first[0] and stamp[1] > self.first[1]:
             return "verified"
@@ -221,5 +265,6 @@ def capture(image, state, speech, grid, fields, fingerprint):
     if digest is None:
         return None
     return Panel(
-        _identity(state, speech), state["epoch"], state["seq"], state["ms"], box, digest, _register(grid), fingerprint
+        _identity(state, speech), state["epoch"], state["seq"], state["ms"], box, digest, _register(grid), fingerprint,
+        signature=_signature(fields) if len(grid.get("header_rows", ())) == 2 else (),
     )

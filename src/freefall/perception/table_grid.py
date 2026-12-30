@@ -573,7 +573,41 @@ def _refines(local, indexed, *, merged=False):
     return True
 
 
-def _merged_band(local, indexed):
+def _same_crop(local, outer, indexed):
+    """A second ruling pass may clip only the exposed row index and trailing rows."""
+    if (
+        local["reason"] != "observed" or outer["reason"] != "observed"
+        or local["header_cols"] or len(outer["header_cols"]) != 1
+        or len(local["header_rows"]) != 1 or len(outer["header_rows"]) != 1
+        or local["cols"] + 1 != outer["cols"]
+        or outer["header_cols"][0] not in (0, outer["cols"] - 1)
+        or any(cell["ambiguous"] for cell in outer["cells"])
+    ):
+        return False
+    col = int(outer["header_cols"][0] == 0)
+    row = outer["header_rows"][0] - local["header_rows"][0]
+    if not 0 <= row <= outer["rows"] - local["rows"]:
+        return False
+    if any(abs(a - b) > 3 for a, b in zip(local["y_edges"], outer["y_edges"][row:])):
+        return False
+    for i, (a, b) in enumerate(zip(local["x_edges"], outer["x_edges"][col:])):
+        if abs(a - b) <= 3:
+            continue
+        # The clipped far edge may end earlier within the same unlabeled
+        # sliver. Both slivers must still pass _refines independently.
+        if i == 0 and not col and b < a < indexed["x_edges"][0]:
+            continue
+        if i == local["cols"] and col and indexed["x_edges"][-1] < a < b:
+            continue
+        return False
+    for cell in local["cells"]:
+        other = outer["cells"][(row + cell["row"]) * outer["cols"] + col + cell["col"]]
+        if cell["ambiguous"] or any(cell[k] != other[k] for k in ("header", "ink", "text", "text_ids")):
+            return False
+    return True
+
+
+def _merged_band(local, indexed, *, cover=None):
     """Prove a single merged body band from independent readings on both axes.
 
     A tall edge interval alone may be a real header. Each proposed row must
@@ -596,7 +630,10 @@ def _merged_band(local, indexed):
     _, top, _, bottom = indexed["body_box"]
     if end <= first + 1 or not top <= ys[first] < ys[end] <= bottom:
         return None
-    if local["reason"] == "observed" and len(local["header_cols"]) != 1:
+    if (
+        local["reason"] == "observed" and len(local["header_cols"]) != 1
+        and (cover is None or not _same_crop(local, cover, indexed))
+    ):
         return None
     prior = [cell for cell in local["cells"] if cell["row"] == row]
     labels, values = set(), set()
@@ -693,8 +730,13 @@ def analyze_table(image, state, *, measurement=None):
                 ):
                     return dict(empty, ambiguous=True, reason="competing_grids")
                 if mixed:
-                    bands = {_merged_band(table, candidate) for table in tables}
-                    if None in bands or len(bands) != 1 or any(c["ambiguous"] for c in candidate["cells"]):
+                    bands = [_merged_band(table, candidate) for table in tables]
+                    if len(tables) == 2 and bands.count(None) == 1:
+                        # Only a fully proven peer may corroborate a clipped
+                        # duplicate. The crop must itself prove the same split.
+                        i = bands.index(None)
+                        bands[i] = _merged_band(tables[i], candidate, cover=tables[1 - i])
+                    if None in bands or len(set(bands)) != 1 or any(c["ambiguous"] for c in candidate["cells"]):
                         return dict(empty, ambiguous=True, reason="competing_grids")
                 if any(not _refines(table, candidate, merged=mixed) for table in tables):
                     return dict(empty, ambiguous=True, reason="competing_grids")

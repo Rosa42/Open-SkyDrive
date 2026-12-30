@@ -113,6 +113,7 @@ def test_failed_correction_withdraws_old_assignments_even_after_stable_evidence(
     assert s.tick(3)["value"] == "25"
     voice = SimpleNamespace(text="Cancel the previous change", id=6)
     if reason == "timeout":
+
         def fail():
             raise TimeoutError
 
@@ -370,3 +371,108 @@ def test_reparse_unresolved_speech_in_order_without_reusing_old_future(invalid):
         assert not s.tick(13) and not s.tick(14) and not s.form.targets
     else:
         assert s.tick(13)["value"] == "29"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "none",
+        "wrong",
+        "outside",
+        "conflict",
+        "weak",
+        "moved",
+        "other",
+        "stale",
+        "duplicate",
+        "edge",
+        "padded",
+        "offset",
+        "tall",
+        "bleed",
+        "rival",
+    ],
+)
+def test_one_returning_index_does_not_change_the_identity_of_a_frozen_panel(fault):
+    fp = tx.field_pause
+    image = np.zeros((100, 160, 3), np.uint8)
+    voice = SimpleNamespace(discontinuities=0)
+    fields_key = (("Oak", "Ash"), ("Width", "Depth", "Height"))
+    letter = 0 if fault == "edge" else 1
+
+    def view(n, recovery=False):
+        labels = ["B", "C", "D"]
+        if not recovery:
+            labels[letter] = ""
+        elif fault == "wrong":
+            labels[letter] = "K"
+        rows = [["", *labels], ["Type", *fields_key[1]], ["Oak", "3", "", ""], ["Ash", "", "", "5"]]
+        if fault == "other" and recovery:
+            rows[2][1] = "4"
+        cells, objects = [], []
+        for r, values in enumerate(rows):
+            for c, text in enumerate(values):
+                header = r < 2 or c == 0
+                extra = r == 0 and c == letter + 1
+                box = [40 * c, 24 * r, 40 * c + 40, 24 * r + 24]
+                ids = []
+                if text:
+                    ids = [len(objects) + 1]
+                    stamp = n - 2 if extra and fault == "stale" else n
+                    objects.append(
+                        dict(
+                            id=ids[0],
+                            text=text,
+                            status="observed",
+                            since=0,
+                            box=[0, 0, 40, 24] if extra and fault == "outside" else box,
+                            evidence={"text": dict(seq=stamp, ms=stamp * 100)},
+                        )
+                    )
+                    if extra and fault == "duplicate":
+                        ids.append(ids[0])
+                cells.append(
+                    dict(
+                        box=box,
+                        row=r,
+                        col=c,
+                        text=text,
+                        header=header,
+                        ambiguous=extra and fault == "conflict" and recovery,
+                        entry=not header and not text,
+                        ink=bool(text) or extra and fault != "weak",
+                        text_ids=ids,
+                        row_labels=[values[0]],
+                        row_label=values[0],
+                        column_labels=[labels[c - 1], rows[1][c]],
+                        column_label=rows[1][c],
+                    )
+                )
+        grid = dict(
+            reason="observed", ambiguous=False, box=[0, 0, 160, 96], cells=cells, header_cols=[0], header_rows=[0, 1]
+        )
+        state = dict(stream="screen", epoch=1, seq=n, ms=n * 100, width=160, height=100, phase="quiet", objects=objects)
+        return state, grid, tx.get_fields(grid)
+
+    st, grid, fields = view(2)
+    prior = fp.capture(image, st, voice, grid, fields, fields_key)
+    assert prior and prior.follows(image, view(3)[0], voice)
+    st, grid, fields = view(4)
+    assert prior.check(image, st, voice, grid, fields) == "wait"
+    if fault == "moved":
+        image[3, 7] = 65
+    st, grid, fields = view(5, True)
+    if fault in ("padded", "offset", "tall", "bleed", "rival"):
+        label = next(o for o in st["objects"] if o["text"] == "C")
+        label["box"] = [91, 0, 109, 28]
+        if fault == "offset":
+            label["box"] = [80, 0, 86, 28]
+        if fault == "tall":
+            label["box"][-1] = 32
+        if fault == "bleed":
+            label["box"][0] = 79
+        if fault == "rival":
+            st["objects"].append(dict(label, id=81, text="F"))
+    status = prior.check(image, st, voice, grid, fields)
+    assert (status == "verified") is (fault in ("none", "padded"))
+    assert prior.register[letter + 1][1] == ""

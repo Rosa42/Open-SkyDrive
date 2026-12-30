@@ -480,3 +480,96 @@ def test_competing_overlapping_headers_do_not_use_the_folded_text_when_index_is_
     state["objects"] = [o for o in state["objects"] if o["id"] >= 100]
     result = analyze_table(im, state, measurement=measurement)
     assert result["reason"] == "competing_grids" and result["ambiguous"] and not result["cells"]
+
+
+def _nested_fragments(invert=False):
+    """The second measurement clips the row index but covers the same merged body."""
+    im, state, (_, view, fragments), xs, ys = _overlapping_fragments(2, invert=invert)
+    outer = fragments[0]
+    columns, rows, ink, partial = outer
+    inner = (columns[1:], rows.copy(), ink.copy(), partial)
+    return im, state, (im, view, [outer, inner]), xs, ys
+
+
+@pytest.mark.parametrize("invert, reverse", [(False, True), (True, False)])
+def test_repeated_crop_of_proven_merged_rows_does_not_create_a_second_table(invert, reverse):
+    im, state, measurement, xs, ys = _nested_fragments(invert)
+    if reverse:
+        measurement[2].reverse()
+    result = analyze_table(im, state, measurement=measurement)
+    assert result["reason"] == "observed" and not result["ambiguous"]
+    assert result["header_rows"] == result["header_cols"] == [0, 1]
+    assert result["x_edges"] == pytest.approx(xs, abs=3)
+    assert result["y_edges"] == pytest.approx(ys, abs=3)
+    for row in (2, 3):
+        assert result["cells"][row * result["cols"] + 3]["text_ids"] == [100 * row + 3]
+
+
+@pytest.mark.parametrize("fault", [
+    "different_ink", "different_rule", "clipped_name", "other_span", "missing_read", "two_crops",
+])
+def test_clipped_reading_cannot_replace_missing_or_conflicting_evidence(fault):
+    im, state, measurement, xs, ys = _nested_fragments()
+    outer, inner = measurement[2]
+    columns, rows, ink, _ = inner
+    if fault == "different_ink":
+        # A new, untranscribed stroke in an otherwise empty interior cell.
+        x = (columns[2][0] + columns[3][0]) // 2
+        y = (rows[2][0] + rows[3][0]) // 2
+        ink[y - 5:y + 5, x - 5:x + 5] = 255
+    elif fault == "different_rule":
+        columns[2] = tuple(x + 6 for x in columns[2])
+    elif fault == "clipped_name":
+        del columns[0]
+    elif fault == "other_span":
+        del rows[1]
+    elif fault == "missing_read":
+        state["objects"] = [o for o in state["objects"] if o["id"] != 303]
+    elif fault == "two_crops":
+        measurement[2][0] = deepcopy(inner)
+    result = analyze_table(im, state, measurement=measurement)
+    assert result["reason"] == "competing_grids" and result["ambiguous"] and not result["cells"]
+
+
+@pytest.mark.parametrize("fault", ["none", "outside", "labeled"])
+def test_nested_far_edge_can_only_shorten_an_unlabeled_terminal_sliver(fault):
+    im, state, measurement, xs, ys = _nested_fragments()
+    _, view, fragments = measurement
+    rx, ry = view.shape[1] / im.shape[1], view.shape[0] / im.shape[0]
+    for (columns, _, ink, _), width in zip(fragments, (30, 40 if fault == "outside" else 17)):
+        for x in (xs[-1], xs[-1] + width):
+            columns.append((round(x * rx) - 1, round(x * rx) + 2))
+        cv.circle(ink, (round((xs[-1] + 8) * rx), round((ys[2] + 25) * ry)), 3, 255, -1)
+    if fault == "labeled":
+        x, y = xs[-1], ys[2]
+        state["objects"].append(dict(id=7503, text="Z", box=[x + 3, y + 14, x + 13, y + 28]))
+    result = analyze_table(im, state, measurement=measurement)
+    if fault == "none":
+        assert result["reason"] == "observed" and result["x_edges"] == pytest.approx(xs, abs=3)
+    else:
+        assert result["reason"] == "competing_grids" and not result["cells"]
+
+
+@pytest.mark.parametrize("fault", ["ambiguous_margin", "changed_ids", "different_text"])
+def test_positive_conflict_in_local_cell_invalidates_a_nested_refinement(monkeypatch, fault):
+    from freefall.perception import table_grid as tables
+
+    im, state, measurement, *_ = _nested_fragments()
+    describe = tables._describe
+
+    def conflicting(*args):
+        table = describe(*args)
+        if len(args) == 7:
+            if table["header_cols"] and fault == "ambiguous_margin":
+                table["cells"][-table["cols"]]["ambiguous"] = True
+            elif not table["header_cols"]:
+                cell = table["cells"][table["cols"]]
+                if fault == "changed_ids":
+                    cell["text_ids"] = [9091]
+                elif fault == "different_text":
+                    cell["text"] = "U"
+        return table
+
+    monkeypatch.setattr(tables, "_describe", conflicting)
+    result = analyze_table(im, state, measurement=measurement)
+    assert result["reason"] == "competing_grids" and result["ambiguous"] and not result["cells"]
