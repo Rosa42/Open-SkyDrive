@@ -128,3 +128,26 @@ def test_only_successfully_dispatched_writes_request_two_immediate_distinct_samp
     for n in range(1, 5):
         c._read(n, dict(seq=n, ms=100 * n))
     assert calls == ([1, 2] if sent else [])
+
+
+@pytest.mark.parametrize("changed", ["none", "panel", "frame"])
+def test_delivery_view_is_consumed_only_by_that_ticks_frozen_panel(changed):
+    c = agent.Controller("", None, None, SimpleNamespace(ready=True, revision=1))
+    c.workers.shutdown()
+    original = dict(objects=[], seq=42, ms=100, expires_ms=1e15)
+    direct = dict(original, objects=[dict(text="Fresh")])
+    old = SimpleNamespace(delivery=lambda *args: direct)
+    views = []
+    c.fields = SimpleNamespace(paused_panel=old, early_copy=None, observe=lambda i, s, *args: views.append(s))
+    c.stream = SimpleNamespace(annotate=lambda *a, **kw: 1, accepted_text=lambda s: direct["objects"])
+    c.readers = {"text": None}
+    c.deadlines["text"] = 200
+    sample = SimpleNamespace(ms=50, seq=41)
+    c.jobs["text"] = (Ready().submit(lambda: [dict(text="Fresh")]), sample)
+    c._read(None, original)
+    if changed == "panel":
+        c.fields.paused_panel = None
+    frame = original if changed != "frame" else dict(original)
+    assert not c._fields(None, frame, None) and not c._fields(None, frame, None)
+    assert views[0] is (direct if changed == "none" else frame)
+    assert views[1] is frame and not c.proposed and not original["objects"]

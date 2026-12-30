@@ -255,7 +255,8 @@ def test_recovered_examples_still_need_a_new_motion_and_remeasured_sites(shift):
         stamp = dict(text=dict(seq=seq, ms=ms))
         rows = [
             dict(o, box=[v + offset if i % 2 == 0 else v for i, v in enumerate(o["box"])], evidence=stamp)
-            for o in objects if visible
+            for o in objects
+            if visible
         ]
         if motion is not None:
             cv.circle(view, (120 + 9 * motion, 190), 15, (150, 216, 235), -1)
@@ -431,11 +432,13 @@ def test_read_submits_only_live_text_as_a_side_channel():
         jobs={"text": (SimpleNamespace(done=lambda: True, result=lambda: rows), sample)},
         signal_actions=SimpleNamespace(submit_text=lambda *args: requests.append(args)),
         slots=None,
+        fields=None,
         edits=None,
         log=lambda **_: None,
         deadlines={"text": 500},
     )
     Controller._read(controller, image, packet)
+    assert controller.direct_form is None
     ((observed, source, accepted, raw),) = requests
     assert observed is packet and source is sample and raw is rows
     assert [row["text"] for row in accepted] == [report["text"]] and not observed["objects"]
