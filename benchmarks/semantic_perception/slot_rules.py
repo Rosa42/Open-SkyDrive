@@ -329,3 +329,43 @@ def resolve(plan, axes, grid, records):
         return _choose(plan, axes["time_axis"], items, cells, rules)
     except ValueError as exc:
         return _result("unknown", str(exc))
+
+
+def forced(plan, axes, grid, records):
+    """Return only cells shared by every legal completion of an ambiguous grid.
+
+    This is a partial proof. No free choice is committed, and no member is
+    removed before checking another. All searches share one node budget.
+    """
+    decision = resolve(plan, axes, grid, records)
+    if decision["status"] != "ambiguous":
+        return {}
+    items, cells, blocked = _grid(axes, grid)
+    rules, conflict = _compile(plan, axes, records, items, blocked)
+    if conflict:
+        return {}
+    remaining = NODE_LIMIT - decision["nodes"]
+    result = allocation.solve(items, cells, **rules, max_nodes=remaining)
+    if result["status"] != "ambiguous":
+        return {}
+    if result["exhaustive"]:
+        return result["forced"]
+    remaining -= result["nodes"]
+    witness, other = result["solutions"]
+    denied = rules["forbidden"]
+    proven = {}
+    for uid, cell in witness.items():
+        if other[uid] != cell:
+            continue
+        # Excluding the exact cell tests a change of either axis. Preserve
+        # earlier exclusions and all constraints on the other members.
+        limits = denied.get(uid, {})
+        different = {**limits, "cell": set(limits.get("cell", ())) | {cell}}
+        alternate = dict(rules, forbidden={**denied, uid: different})
+        check = allocation.solve(items, cells, **alternate, max_nodes=remaining)
+        remaining -= check["nodes"]
+        if check["status"] == "timeout":
+            return {}
+        if check["exhaustive"] and check["status"] == "inconsistent":
+            proven[uid] = cell
+    return proven

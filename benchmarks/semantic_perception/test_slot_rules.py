@@ -266,3 +266,80 @@ def test_cutoff_cannot_authorize_a_solution(monkeypatch):
     rows = [request(0, tag=0), request(1, tag=1)]
     result = resolve(rows, "Assign everyone to any open position.")
     assert result["status"] == "timeout" and result["assignment"] is None
+
+
+@pytest.mark.parametrize("transposed", [False, True])
+def test_forced_cells_keep_revisions_closures_exclusions_and_the_original_axes(transposed):
+    plan = slot_rules.extract("Choose a slot in any section. " + RULES)
+    axes, grid = evidence(3, transposed)
+    rows = [
+        request(0, time=TIMES[1], tag=0),
+        request(1, tag=1),
+        request(2, excluded_times=[TIMES[1]]),
+        dict(uid=0, kind="change", tag=1),
+        dict(uid=None, kind="closed", time=TIMES[2], tag=1),
+    ]
+    inputs = plan, axes, grid, rows
+    old = deepcopy(inputs)
+    result = slot_rules.resolve(*inputs)
+    assert result["status"] == "ambiguous" and result["assignment"] is None
+    assert slot_rules.forced(*inputs) == {0: (1, 1), 1: (1, 0) if transposed else (0, 1)}
+    assert inputs == old and slot_rules.resolve(*inputs) == result
+
+
+def test_forced_proof_never_discards_an_existing_exclusion_or_occupied_cell():
+    axes, grid = evidence(2)
+    grid["cells"][3]["occupancy"] = "occupied"
+    rows = [request(0, tag=1, excluded_times=[TIMES[0]]), request(1, tag=0)]
+    assert slot_rules.forced(slot_rules.extract(BASE + " " + RULES), axes, grid, rows) == {0: (2, 1)}
+
+
+def test_two_witnesses_agreeing_on_a_cell_are_insufficient():
+    # Either of the first two members can change time even when the
+    # first two witnesses happen to agree about one of them.
+    rows = [request(0, tag=0), request(1, tag=1), request(2, time=TIMES[2], tag=1)]
+    assert slot_rules.forced(slot_rules.extract(BASE), *evidence(3), rows) == {2: (2, 1)}
+
+
+def test_choosing_an_allowed_tag_must_not_manufacture_a_forced_time():
+    plan = slot_rules.extract("Select a position within any column.")
+    axes, grid = evidence(3)
+    rows = [request(0, time=TIMES[0]), request(1, tag=0), request(2, time=TIMES[2], tag=0)]
+    # Fixing member 0 in the first column would force member 1 into
+    # the second row. A different valid column leaves both rows possible.
+    assert slot_rules.forced(plan, axes, grid, rows) == {2: (2, 0)}
+    assert slot_rules.forced(plan, *evidence(), rows[:2]) == {}
+
+
+@pytest.mark.parametrize("kind", ["unique", "feasible", "denied", "missing", "conflict", "geometry", "unknown"])
+def test_partial_placements_are_only_for_ambiguous_valid_complete_problems(kind):
+    axes, grid = evidence()
+    rows = [request(0, time=TIMES[0], tag=0), request(1, tag=1)]
+    words = BASE
+    if kind == "unique":
+        rows[1]["time"] = TIMES[1]
+    elif kind == "feasible":
+        words = "Place each item in any open cell."
+    elif kind == "denied":
+        words = "Do not choose a position."
+    elif kind == "missing":
+        rows.pop()
+    elif kind == "conflict":
+        rows.append(request(0, tag=1))
+    elif kind == "geometry":
+        grid["member_status"] = "ambiguous"
+    elif kind == "unknown":
+        rows[1]["unread"] = True
+    assert slot_rules.forced(slot_rules.extract(words), axes, grid, rows) == {}
+
+
+def test_late_proof_timeout_discards_the_whole_partial_result(monkeypatch):
+    rows = [request(0, time=TIMES[0], tag=0), request(1, time=TIMES[1], tag=0), request(2, tag=1)]
+    inputs = slot_rules.extract(BASE), *evidence(3), rows
+    decision = slot_rules.resolve(*inputs)
+    assert decision["status"] == "ambiguous"
+    assert slot_rules.forced(*inputs) == {0: (0, 0), 1: (1, 0)}
+    # The initial check, a complete witness search and only one exclusion
+    # proof fit. There must be no separate full budget for each member.
+    monkeypatch.setattr(slot_rules, "NODE_LIMIT", 2 * decision["nodes"] + 1)
+    assert slot_rules.forced(*inputs) == {}

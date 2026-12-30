@@ -34,7 +34,7 @@ def _inside(rect, box):
 class Placement:
     """Never act from the click receipt alone. A new observation must verify the effect."""
 
-    def __init__(self, sample, grid, axes, solution, version):
+    def __init__(self, sample, grid, axes, solution, version, *, partial=False):
         self.initial = self.frame = sample
         self.axes = axes
         self.grid = grid
@@ -42,6 +42,7 @@ class Placement:
         self.guards = [*axes["tag_boxes"], *axes["time_boxes"]]
         self.verified = {}
         self.solution = dict(solution)
+        self.partial = partial
         self.version = version
         self.stage = "select"
         self.selected = None
@@ -54,8 +55,11 @@ class Placement:
         self.original.remember(sample.image, sample.ms, sample.epoch, sample.seq, grid["members"])
         self.source = None
         self.submitted = False
+        members = set(range(len(grid["members"])))
         if (
-            set(solution) != set(range(len(grid["members"])))
+            not solution
+            or any(type(i) is not int for i in solution)
+            or not (set(solution) < members if partial else set(solution) == members)
             or len(set(solution.values())) != len(solution)
             or any(self.cells.get(c, {}).get("occupancy") != "empty" for c in solution.values())
         ):
@@ -130,7 +134,7 @@ class Placement:
         candidates = self.original.match(sample.image, sample.ms, sample.epoch, sample.seq, icons)["matches"]
         ranked = sorted(candidates, key=lambda m: m["score"], reverse=True)
         return (
-            len(ranked) == len(self.solution) >= 2
+            len(ranked) == len(self.grid["members"]) >= 2
             and ranked[0]["status"] == "matched"
             and ranked[0]["score"] - ranked[1]["score"] >= 0.15
             and tuple(ranked[0]["source"]["box"]) == tuple(self.grid["members"][self.selected])
@@ -144,6 +148,20 @@ class Placement:
             return
         self.frame = sample
         cells = _cells(grid)
+        if self.partial:
+            # The proof covers this entire grid. A third-party fill outside
+            # the fixed subset can invalidate it even if our sites are free.
+            for k in self.cells.keys() - set(self.solution.values()):
+                if cells[k]["occupancy"] != self.cells[k]["occupancy"]:
+                    self.reason = "unexpected_occupancy"
+                    return
+            if not (self.pending and self.pending[0] == "assign") and (
+                grid.get("member_status") != "observed"
+                or len(grid["members"]) != len(self.grid["members"])
+                or not all(_close(a, b) for a, b in zip(grid["members"], self.grid["members"]))
+            ):
+                self.reason = "changed_members"
+                return
         for i, cell in self.solution.items():
             if self.pending and self.pending[0] == "assign" and i == self.selected:
                 continue
@@ -181,14 +199,17 @@ class Placement:
                 self.selected = None
                 self.highlight = None
                 self.stage = "select" if len(self.done) < len(self.solution) else "confirm"
+                if self.partial and self.stage == "confirm":
+                    self.stage = "await_constraints"
             self.pending = self.source = None
-        if self.stage == "confirm":
+        if self.stage == "confirm" and not self.partial:
             self.confirm = confirm
 
     def offer(self, image, state):
         if (
             self.reason
             or self.submitted
+            or (self.partial and self.stage not in ("select", "assign"))
             or self.pending
             or state.get("reset")
             or (state["stream"], state["epoch"]) != (self.frame.stream, self.frame.epoch)
@@ -209,6 +230,16 @@ class Placement:
             member = cell = dst = None
         else:
             member = min(set(self.solution) - self.done)
+            if self.partial and any(
+                _delta(self.initial.image, image, box, -0.15) > 0.10
+                for i, box in enumerate(self.grid["members"])
+                if i not in self.done and i != member
+            ):
+                return None
+            if self.partial and any(
+                _delta(self.frame.image, image, slot["box"], -0.15) > 0.04 for slot in self.cells.values()
+            ):
+                return None
             if self.selected is not None and self.selected != member:
                 return None
             cell = self.solution[member]
@@ -225,9 +256,13 @@ class Placement:
                 return None
             box = src if self.stage == "select" else dst
         scope = (self.version, self.frame.epoch, self.stage, member, cell, tuple(box))
-        return dict(scope=scope, role=self.stage, member=member, cell=cell, box=box, destination=dst)
+        return dict(
+            scope=scope, role=self.stage, member=member, cell=cell, box=box, destination=dst, partial=self.partial
+        )
 
     def receipt(self, proposal, state):
+        if self.partial and (self.stage not in ("select", "assign") or not proposal.get("partial")):
+            raise ValueError("partial placement cannot confirm")
         if self.pending or proposal["role"] != self.stage or proposal["scope"][0] != self.version:
             raise ValueError("invalid placement receipt")
         if self.stage == "confirm":

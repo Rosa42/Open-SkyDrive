@@ -110,6 +110,15 @@ def _find_subject(sample, reading, key, hint):
     return None
 
 
+def _resolve(plan, axes, grid, records):
+    result = slot_rules.resolve(plan, axes, grid, records)
+    if result["status"] == "ambiguous":
+        proven = slot_rules.forced(plan, axes, grid, records)
+        if proven:
+            return dict(result, forced=proven)
+    return result
+
+
 def _background(sample, rows, confirm, history, plan, scope, boundary=None, search=None):
     reading = read(sample, rows, confirm)
     if reading.get("bubble"):
@@ -131,7 +140,7 @@ def _background(sample, rows, confirm, history, plan, scope, boundary=None, sear
             if not valid:
                 return reading
         linked = history.bind(sample, grid, axes)
-        result = slot_rules.resolve(plan, axes, grid, linked["records"]) if linked["status"] == "observed" else None
+        result = _resolve(plan, axes, grid, linked["records"]) if linked["status"] == "observed" else None
         reading = dict(reading, prepared=(scope, history, linked, result))
     return reading
 
@@ -144,6 +153,8 @@ def choose(decider, plan, item):
     else:
         i, j = item["cell"]
         fact = f"A verified assignment puts member {item['member'] + 1} in row {i + 1}, column {j + 1}. Its target is empty."
+        if item.get("partial"):
+            fact += " This position is identical in every legal completion. Other positions remain open. Do not submit."
         if role == "assign":
             fact += " The member is visibly selected."
             action = "Click the matching empty position for the selected member"
@@ -179,6 +190,7 @@ class Slots:
         self.last_image = self.drag = None
         self.subject_hint = None
         self.session = self.previous = self.status = None
+        self.partial_audio = None
         self.rebinding = None
         self.rebound = False
         self.revision = None
@@ -457,17 +469,25 @@ class Slots:
             self.previous = None
             return self._note(sample, linked["status"], evidence=linked)
         if result is None:
-            result = slot_rules.resolve(self.plan, axes, grid, linked["records"])
-        if not result["assignment"]:
+            result = _resolve(self.plan, axes, grid, linked["records"])
+        partial = result["status"] == "ambiguous" and bool(result.get("forced"))
+        solution = result["forced"] if partial else result["assignment"]
+        if not solution:
             self.previous = None
             return self._note(sample, result["reason"], evidence=linked)
-        current = (axes["time_axis"], axes["times"], linked["records"], result["assignment"])
+        current = (axes["time_axis"], axes["times"], linked["records"], solution)
+        if partial:
+            # A free cell outside the proposed subset can matter to the proof.
+            # Both readings must account for every member and the full grid.
+            occupancy = tuple(sorted((c["row"], c["col"], c["occupancy"]) for c in grid["cells"]))
+            current += ("partial", audio, occupancy, grid["members"])
         if self.rebinding and current != self.rebinding[1]:
             self._clear()
             return self._note(sample, "solution_changed")
         if self.previous == current:
             self.version += 1
-            self.session = Placement(sample, grid, axes, result["assignment"], self.version)
+            self.session = Placement(sample, grid, axes, solution, self.version, partial=partial)
+            self.partial_audio = audio if partial else None
             self.rebinding = None
             self._note(sample, result["status"], evidence=linked, solution=result)
         self.previous = current
@@ -484,6 +504,8 @@ class Slots:
                 self.log(event="slot_continuity", seq=state["seq"], version=self.version, moved=moved)
         self.drag = self.last_image = None
         if self.continued_audio is not None and audio != self.continued_audio:
+            self._clear()
+        if self.partial_audio is not None and audio != self.partial_audio:
             self._clear()
         if self.job and self.job[0].done():
             job, sample = self.job

@@ -413,3 +413,70 @@ def test_worker_resolves_on_private_history_and_cannot_resurrect_old_grid(fault,
         offer = slots.observe(frame.image, compute(6))
         assert offer and offer["role"] == "select"
         assert len(resolved) == 2 and caller not in resolved
+
+
+@pytest.mark.parametrize("fault", ["none", "audio", "occupancy", "changed", "incomplete", "pending", "no_proof"])
+def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monkeypatch, fault):
+    from concurrent.futures import ThreadPoolExecutor
+    from copy import deepcopy
+    from threading import get_ident
+
+    slots, frame, reading = _remembered_schedule()
+    recorded = []
+    slots.log = lambda **kw: recorded.append(kw)
+    snapshot = deepcopy(reading)
+    rows = [
+        dict(uid=i, kind="request", tag=i, **({"time": reading["axes"]["times"][0]} if i < 2 else {}))
+        for i in range(len(reading["grid"]["members"]))
+    ]
+    if fault == "incomplete":
+        rows.pop()
+    if fault == "no_proof":
+        for row in rows:
+            row.pop("time", None)
+    observed = []
+    run = slot_rules.forced
+
+    def check(*args):
+        observed.append(get_ident())
+        return run(*args)
+
+    def bind(self, sample, grid, axes):
+        self.latest = sample.seq, sample.ms
+        return dict(status="observed", records=deepcopy(rows))
+
+    monkeypatch.setattr(slot_rules, "forced", check)
+    monkeypatch.setattr(slot_actions, "read", lambda *args: deepcopy(snapshot))
+    monkeypatch.setattr(slot_actions.Callouts, "bind", bind)
+    clock = [dict(text=t) for t in reading["axes"]["times"]]
+    speech = SimpleNamespace(ready=True, discontinuities=0)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+
+        def query(n):
+            f = sample(frame.image, n)
+            slots.submit(f, clock, pool, audio=speech.discontinuities)
+            slots.job[0].result(timeout=5)
+            return slots.observe(frame.image, dict(state(f), phase="quiet"), speech)
+
+        assert not query(3)
+        if fault == "changed":
+            rows[0]["time"] = reading["axes"]["times"][1]
+        if fault == "occupancy":
+            snapshot["grid"]["cells"][-1]["occupancy"] = "occupied"
+        if fault == "audio":
+            speech.discontinuities += 1
+        if fault == "pending":
+            slots.ingest(sample(frame.image, 4), dict(issues=["revision"], clauses=[]))
+        item = query(5)
+        if fault != "none":
+            assert not item and not slots.session
+            return
+        assert len(observed) == 2 and get_ident() not in observed
+        assert item and item["partial"] and item["member"] == 0 and item["cell"] == (0, 0)
+        assert slots.session.partial and slots.session.solution == {0: (0, 0), 1: (0, 1)}
+        proof = recorded[-1]["solution"]
+        assert proof["assignment"] is None and proof["forced"] == slots.session.solution
+        speech.discontinuities += 1
+        assert not slots.observe(frame.image, dict(state(sample(frame.image, 7)), phase="quiet"), speech)
+        assert slots.session is None

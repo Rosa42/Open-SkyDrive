@@ -95,3 +95,66 @@ def test_wait_on_any_unverified_step(reason):
         p.update(sample(image, 4), grid, axes)
         current = state(sample(image, 4))
     assert not p.offer(image, current)
+
+
+@pytest.mark.parametrize("problem", ["none", "other_member", "other_cell", "moved", "partial_confirm"])
+def test_fixed_subset_requires_all_identities_and_never_submits(problem):
+    from copy import deepcopy
+
+    full, frame, grid, axes = make()
+    solution = {0: full.solution[0]}
+    assert Placement(frame, grid, axes, solution, 7).reason
+    partial = Placement(frame, grid, axes, solution, 7, partial=True)
+    assert not partial.reason
+    pick = partial.offer(frame.image, state(frame))
+    assert pick and pick["partial"] and pick["role"] == "select"
+    if problem == "partial_confirm":
+        partial.stage, partial.confirm = "confirm", grid["members"][1]
+        assert not partial.offer(frame.image, state(frame))
+        with pytest.raises(ValueError):
+            partial.receipt(dict(pick, role="confirm"), state(frame))
+        return
+    partial.receipt(pick, state(frame))
+    selected = frame.image.copy()
+    x, y, r, b = grid["members"][0]
+    cv.circle(selected, ((x + r) // 2, (y + b) // 2), (r - x) // 2 + 2, (32, 18, 155), 4)
+    revised = deepcopy(grid)
+    if problem == "other_cell":
+        revised["cells"][-1]["occupancy"] = "occupied"
+    if problem == "moved":
+        revised["members"].reverse()
+    partial.update(sample(selected, 3), revised, axes)
+    assign = partial.offer(selected, state(sample(selected, 3)))
+    if problem in {"other_cell", "moved"}:
+        assert not assign
+        return
+    assert assign and assign["member"] == 0 and assign["role"] == "assign"
+    partial.receipt(assign, state(sample(selected, 3)))
+    placed = frame.image.copy()
+    l, t, u, v = assign["box"]
+    x, y, r, b = grid["members"][0 if problem == "none" else 1]
+    a, d = (l + u - r + x) // 2, (t + v - b + y) // 2
+    placed[d : d + b - y, a : a + r - x] = frame.image[y:b, x:r]
+    partial.update(sample(placed, 6), measure(placed), axes, confirm=grid["members"][1])
+    assert partial.done == ({0} if problem == "none" else set())
+    assert not partial.submitted and partial.confirm is None
+    assert not partial.offer(placed, state(sample(placed, 6)))
+
+
+@pytest.mark.parametrize("keys", [(), (9,), (-1,), (True,), (0, 0), (0, 1, 2, 3)])
+def test_partial_mapping_cannot_replace_an_unverified_full_plan(keys):
+    full, frame, grid, axes = make()
+    if keys == (0, 0):
+        solution = {0: (1, 2), 1: (1, 2)}
+    else:
+        solution = {i: full.solution[k] for k, i in enumerate(keys)}
+    assert Placement(frame, grid, axes, solution, 7, partial=True).reason == "invalid_solution"
+
+
+def test_unobserved_remote_occupancy_between_readings_vetoes_a_partial_offer():
+    full, frame, grid, axes = make()
+    partial = Placement(frame, grid, axes, {0: full.solution[0]}, 7, partial=True)
+    changed = frame.image.copy()
+    x, y, r, b = grid["cells"][-1]["box"]
+    changed[y:b, x:r] = 0
+    assert not partial.offer(changed, state(frame))
