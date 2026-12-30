@@ -9,8 +9,10 @@ import pytest
 
 if __package__:
     from .acoustic_stream import AcousticStream
+    from .audio_response import Responses
 else:
     from acoustic_stream import AcousticStream
+    from audio_response import Responses
 
 
 def noise(seed=27):
@@ -38,6 +40,103 @@ def waiting(*, jitter=False):
     packets(stream, samples, 1000, jitter=jitter)
     stream.phase("search", 1640)
     return stream, samples
+
+
+def _two_bursts():
+    data = noise()
+    rng = np.random.default_rng(317)
+    data[:320] = rng.integers(-15000, 15000, 320)
+    data[-320:] = rng.integers(-15000, 15000, 320)
+    gap = np.zeros(540 * 16, dtype="<i2")
+    return data, np.concatenate([data, gap, data])
+
+
+@pytest.mark.parametrize("queued", [False, True])
+def test_visual_bound_can_validate_a_reference_but_never_moves_live_switch_backwards(queued):
+    data, burst = _two_bursts()
+    s = AcousticStream(isolated=True, complete=True)
+    assert s.phase("learn", 1000)
+    if not queued:
+        packets(s, burst, 1000)
+    assert s.phase("search", 2819, clock=lambda: 2820, expires_ms=2840, search_by_ms=1850)
+    if queued:
+        packets(s, burst, 1000)
+    assert not s.poll(2820)
+    counts = s.counts()
+    assert counts["armed"] == counts["screen_separated"] == 1
+    assert counts["compared"] == 0 and all(type(n) is int for n in counts.values())
+    packets(s, data, 2820)
+    assert s.poll(3460)["start_ms"] == 2820
+
+
+@pytest.mark.parametrize("capture", [None, 1000, 1642, 2179, 2340, 2820, 2830, float("nan")])
+def test_screen_capture_must_be_causal_and_inside_the_gap_even_after_clock_uncertainty(capture):
+    data, burst = _two_bursts()
+    s = AcousticStream(isolated=True, complete=True)
+    assert s.phase("learn", 1000)
+    packets(s, burst, 1000, jitter=True)
+    assert not s.phase("search", 2819, clock=lambda: 2820, expires_ms=2840, search_by_ms=capture)
+    assert s.counts()["ambiguous_burst"] == 1
+    packets(s, data, 2820)
+    assert not s.poll(3460)
+
+
+def test_visual_evidence_cannot_repair_a_late_clock_or_survive_a_new_reference():
+    _, burst = _two_bursts()
+    s = AcousticStream(isolated=True, complete=True)
+    assert s.phase("learn", 1000)
+    packets(s, burst, 1000)
+    assert not s.phase("search", 2818, clock=lambda: 2819, expires_ms=2840, search_by_ms=1850)
+    assert s.counts()["late_search"] == 1
+    assert s.phase("learn", 3000)
+    packets(s, burst, 3000)
+    assert not s.phase("search", 4820)
+    assert s.counts()["ambiguous_burst"] == 1
+
+
+def test_temporary_clock_drift_cannot_be_hidden_by_a_correct_final_timestamp():
+    _, burst = _two_bursts()
+    s = AcousticStream(isolated=True, complete=True)
+    assert s.phase("learn", 1000)
+    packets_count = len(burst) // 160
+    for i, packet in enumerate(burst.reshape(packets_count, 160)):
+        shift = 4 * min(i, 5, packets_count - i - 1)
+        s.feed(1000 + 10 * i + shift, 0, packet.tobytes(), False)
+    assert not s.phase("search", 2819, clock=lambda: 2820, expires_ms=2840, search_by_ms=1850)
+    assert s.counts()["ambiguous_burst"] == 1
+
+
+@pytest.mark.parametrize("valid", [True, False])
+def test_live_screen_receipt_and_stream_are_both_required_to_accept_later_noise(valid):
+    data, burst = _two_bursts()
+    s = AcousticStream(isolated=True, complete=True)
+    action = Responses({}, dict(selection="respond", review=False), s, lambda **row: None)
+
+    def observe(n, ms, title=None):
+        objects = []
+        if title:
+            receipt = dict(seq=4, ms=1800 if valid else 1801)
+            objects.append(dict(
+                id=3, status="observed", since=4, text=title,
+                evidence={"text": receipt}, box=[10, 40, 70, 55],
+            ))
+        state = dict(
+            stream="surface", epoch=1, seq=n, phase="quiet", ms=ms,
+            expires_ms=ms + 120, reset=None, objects=objects,
+        )
+        return action.observe(state, lambda: ms)
+
+    assert not observe(0, 1000, "Learn the sample")
+    for n in range(1, 10):
+        assert not observe(n, 1000 + n * 200)
+    packets(s, burst, 1000)
+    assert not observe(10, 2820, "Listening now")
+    assert not s.counts()["compared"]
+    packets(s, data, 2820)
+    reply = observe(11, 3460, "Listening now")
+    assert bool(reply) is valid
+    if reply:
+        assert reply["start_ms"] >= 2820 and reply["end_ms"] <= 3460
 
 
 def test_diagnostics_only_expose_counts_and_preserve_rejected_windows():

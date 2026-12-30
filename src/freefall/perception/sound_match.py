@@ -178,6 +178,8 @@ class SoundMatch:
         self._begin = None
         self._template = None
         self._reference = []
+        self._uncertainty = 0.0
+        self._unverified_quiet = False
         self._lengths = self._indexes = None
         self._window = self._times = None
         self._clear_pending()
@@ -188,6 +190,7 @@ class SoundMatch:
 
     def _clear_pending(self):
         self._sum = np.zeros(len(self._widths), np.float64)
+        self._cell_power = 0.0
         self._used = 0
         self._count = 0
         self._cell_start = None
@@ -204,7 +207,33 @@ class SoundMatch:
         self._begin = self._last = stamp
         self._mode = "learning"
 
-    def end(self, end_ms, *, isolated=False):
+    def _isolated_prefix(self, level, active, breaks, interval):
+        """The entire capture uncertainty must fit between complete quiet cells."""
+        if self._unverified_quiet or len(breaks) != 1 or not isinstance(interval, tuple) or len(interval) != 2:
+            return None
+        if not all(type(t) in (int, float) and isfinite(t) for t in interval):
+            return None
+        cut = active[breaks[0]] + 1
+        later = active[breaks[0] + 1]
+        cell = 1000 * self._step / self._rate
+        lo, hi = interval
+        quiet_start = self._begin + cut * cell + self._uncertainty
+        quiet_end = self._begin + later * cell - self._uncertainty
+        if not (
+            (later - cut) * cell > 480
+            and quiet_start < lo <= hi < quiet_end
+            and np.all(level[cut:later] < -68)
+        ):
+            return None
+        # A stronger second event must not determine which parts of the
+        # first event are retained. Reject any internal split in that prefix.
+        prefix = level[:cut]
+        principal = np.flatnonzero(prefix >= max(-68, int(prefix.max()) - 32))
+        if np.any(np.diff(principal) * cell > 480):
+            return None
+        return principal[0]
+
+    def end(self, end_ms, *, isolated=False, search_interval=None):
         stamp = _clock(end_ms)
         if self._mode not in ("learning", "broken"):
             raise ValueError("no reference is open")
@@ -222,16 +251,20 @@ class SoundMatch:
             if not active.size:
                 return False
             breaks = np.flatnonzero(np.diff(active) * self._step / self._rate > 0.48)
+            first = active[0]
             end = active[breaks[0]] if breaks.size else active[-1]
             if self._complete and breaks.size:
                 # A long quiet interval can split a single complex event.
-                # Do not accept a prefix if the omitted portion carries
-                # comparable energy. Never stitch the two sounds together.
+                # Comparable energy in a later burst requires independent
+                # evidence of separation. Never stitch the two sounds together.
                 power = 10.0 ** ((level - level.max()) / 10.0)
                 if power[: end + 1].sum() <= 2 * power[end + 1 :].sum():
-                    self._counts["ambiguous_burst"] = 1
-                    return False
-            rows = rows[active[0] : end + 1]
+                    first = self._isolated_prefix(level, active, breaks, search_interval)
+                    if first is None:
+                        self._counts["ambiguous_burst"] = 1
+                        return False
+                    self._counts["screen_separated"] = 1
+            rows = rows[first : end + 1]
         n = len(rows)
         if n < 8:
             return False
@@ -331,19 +364,34 @@ class SoundMatch:
             self._mode = "broken"
         if self._mode not in ("learning", "search"):
             return _unknown(end)
+        verify = self._complete and self._mode == "learning"
+        if verify:
+            # Per-chunk timestamp rounding can accumulate over a reference.
+            offset = self._step * len(self._reference) + self._used
+            nominal = self._begin + 1000 * offset / self._rate
+            nominal_end = nominal + 1000 * len(x) / self._rate
+            self._uncertainty = max(self._uncertainty, abs(start - nominal), abs(end - nominal_end))
         best = None
         offset = 0
         while offset < len(x):
             take = min(self._step - self._used, len(x) - offset)
             if not self._used:
                 self._cell_start = start + (end - start) * offset / len(x)
-            self._pool(x[offset : offset + take])
+            part = x[offset : offset + take]
+            if verify:
+                self._cell_power += float(np.dot(part, part))
+            self._pool(part)
             self._used += take
             offset += take
             if self._used < self._step:
                 continue
             feature = self._feature()
             if self._mode == "learning":
+                # Tapering and very short fragments can hide energy. A
+                # disagreement about silence disqualifies visual separation.
+                if verify and feature[0] < -68 and self._cell_power >= self._step * 10 ** (-68 / 10):
+                    self._unverified_quiet = True
+                self._cell_power = 0.0
                 self._reference.append(feature)
                 continue
             stamp = start + (end - start) * offset / len(x)

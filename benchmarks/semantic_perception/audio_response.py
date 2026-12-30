@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections import deque
+from math import isfinite
 
 _REFERENCE = re.compile(r"\b(?:listen|hear)\b.{0,38}\b(?:sample|reference|example)\b", re.I)
 _MATCH = re.compile(r"\bpress\s+([a-z0-9]+)\b.+\b(?:full|complete|exact)\s+match\b", re.I)
@@ -64,19 +66,105 @@ def decide(decider, rule):
     )
 
 
-def phase_from_screen(state, replacement=None):
-    kinds = set()
+def _phase_rows(state, replacement):
     for o in state["objects"]:
-        if o.get("status") in {"ambiguous", "missing", "reappeared"}:
-            continue
         phrase = " ".join(re.findall(r"[a-z]+", (o.get("text") or "").lower()))
         if _LEARNING.fullmatch(phrase) or _INHIBIT.search(phrase):
-            kinds.add("learn")
+            yield "learn", o
         elif replacement and re.fullmatch(r"(?:follow|monitor|match) only the new " + re.escape(replacement), phrase):
-            kinds.add("search")
+            yield "search", o
         elif _SEARCH.fullmatch(phrase) or _MONITOR.search(phrase):
-            kinds.add("search")
+            yield "search", o
+
+
+def _phase(rows):
+    kinds = {kind for kind, o in rows if o.get("status") not in {"ambiguous", "missing", "reappeared"}}
     return next(iter(kinds)) if len(kinds) == 1 else None
+
+
+def phase_from_screen(state, replacement=None):
+    return _phase(_phase_rows(state, replacement))
+
+
+class _SearchCapture:
+    """Corroborate the first visible transition with this stream's own frame clock."""
+
+    def __init__(self):
+        self.source = self.last = None
+        self.frames = deque(maxlen=96)
+
+    @staticmethod
+    def _direct(obj, source):
+        # General instructions may describe a future response. Only a
+        # stand-alone current phase label is a clock witness.
+        status = " ".join(obj["text"].split()).strip(" .!")
+        if not _SEARCH.fullmatch(status) or obj.get("status") not in {"observed", "tracked", "appeared"}:
+            return None
+        box = obj.get("box")
+        if (
+            not isinstance(box, (list, tuple)) or len(box) != 4
+            or not all(type(x) is int for x in box)
+            or not (0 <= box[0] < box[2] and 0 <= box[1] < box[3])
+        ):
+            return None
+        evidence = obj.get("evidence")
+        if not isinstance(evidence, dict) or "moving_text" in evidence or "text_projection" in obj:
+            return None
+        receipt = evidence.get("text")
+        if not isinstance(receipt, dict) or receipt.get("accepted", True) is not True:
+            return None
+        if (receipt.get("stream", source[0]), receipt.get("epoch", source[1])) != source:
+            return None
+        return receipt
+
+    def observe(self, state, t, rows, phase, learning):
+        source = state.get("stream"), state.get("epoch")
+        seq, ms = state.get("seq"), state.get("ms")
+        valid = (
+            bool(source[0])
+            and type(source[1]) is int
+            and source[1] >= 0
+            and type(seq) is int
+            and seq >= 0
+            and type(ms) in (int, float)
+            and isfinite(ms)
+            and 0 <= ms <= t
+        )
+        if not learning:
+            self.frames.clear()
+            self.source = source if valid and phase == "learn" else None
+            self.last = seq, ms
+            return None
+        if not valid or self.source != source or seq != self.last[0] + 1 or not 0 < ms - self.last[1] <= 250:
+            self.source = None
+            return None
+        self.last = seq, ms
+        if phase == "learn":
+            self.frames.clear()
+        elif t <= state["expires_ms"]:
+            self.frames.append((seq, ms))
+        if not any(kind == "search" for kind, _ in rows):
+            return None
+        # Never retry the same transition with a later, more convenient stamp.
+        self.source = None
+        if phase != "search" or len(rows) != 1 or t > state["expires_ms"]:
+            return None
+        obj = rows[0][1]
+        receipt = self._direct(obj, source)
+        if not receipt:
+            return None
+        sample, capture = receipt.get("seq"), receipt.get("ms")
+        since = obj.get("since")
+        if (
+            type(since) is not int
+            or type(sample) is not int
+            or not 0 <= since <= sample
+            or type(capture) not in (int, float)
+            or not 0 <= t - capture <= 1200
+            or (sample, capture) not in self.frames
+        ):
+            return None
+        return capture
 
 
 class Responses:
@@ -89,18 +177,22 @@ class Responses:
         self.last_end = -1
         self.had_reference = False
         self.replacement = None
+        self._capture = _SearchCapture()
 
     def observe(self, state, clock):
         if not self.enabled:
             return None
         t = clock()
-        phase = phase_from_screen(state, self.replacement)
+        rows = list(_phase_rows(state, self.replacement))
+        phase = _phase(rows)
         if state["reset"] or state["phase"] == "baseline":
             self.stream.phase("reset", t)
             self.phase = "reset"
             self.had_reference = False
             self.replacement = None
+            self._capture = _SearchCapture()
             return None
+        capture = self._capture.observe(state, t, rows, phase, self.phase == "learn")
         if not phase or t > state["expires_ms"]:
             return None
         if self.phase != phase:
@@ -118,7 +210,8 @@ class Responses:
                     for o in state["objects"]
                 ):
                     self.replacement = self.rule.get("replacement")
-            if not self.stream.phase(phase, t, clock=clock, expires_ms=state["expires_ms"]):
+            bound = {} if capture is None else {"search_by_ms": capture}
+            if not self.stream.phase(phase, t, clock=clock, expires_ms=state["expires_ms"], **bound):
                 self.phase = "reset"
                 self.had_reference = False
                 self.replacement = None

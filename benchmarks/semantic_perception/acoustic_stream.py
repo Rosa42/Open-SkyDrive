@@ -56,6 +56,8 @@ class AcousticStream:
         self._matcher.reset()
         self._mode = "reset"
         self._begin = self._switch = None
+        self._search_by = None
+        self._clock_error = 0.0
         self._ready = False
         self._last_qpc = self._last_end = None
         self._cursor = self._learn_end = None
@@ -63,9 +65,14 @@ class AcousticStream:
         self._times = deque()
         self._latest = None
 
-    def phase(self, mode, ms, *, clock=None, expires_ms=None):
-        """Apply a fixed boundary or timestamp a live change under the packet lock."""
+    def phase(self, mode, ms, *, clock=None, expires_ms=None, search_by_ms=None):
+        """Timestamp the live change under the packet lock.
+
+        search_by_ms can only corroborate separation inside the reference.
+        It never changes the packet split or the search clock.
+        """
         with self._lock:
+            request = ms
             if mode not in ("learn", "search", "reset"):
                 self._clear()
                 raise ValueError("expected learn, search or reset")
@@ -107,6 +114,11 @@ class AcousticStream:
                 return False
             self._mode = mode
             self._switch = float(ms)
+            if (
+                self._isolated and clock is not None and _valid_time(search_by_ms)
+                and self._begin < search_by_ms <= request and ms - search_by_ms <= 1200
+            ):
+                self._search_by = float(search_by_ms)
             if self._last_end is not None and self._last_end >= ms - 1e-6:
                 self._finish()
             return self._mode == mode
@@ -120,7 +132,14 @@ class AcousticStream:
             self._counts["clock_mismatch"] += 1
             self._clear()
             return
-        if not (self._matcher.end(self._cursor, isolated=True) if self._isolated else self._matcher.end(self._cursor)):
+        interval = None
+        if self._search_by is not None and self._clock_error <= 2 * self._JITTER + self._step:
+            # The matcher advances by sample count. Bound the physical QPC
+            # discrepancy across the entire reference, not just its last packet.
+            margin = self._clock_error + self._JITTER + self._step
+            interval = self._search_by - margin, self._search_by + margin
+        self._search_by = None
+        if not self._matcher.end(self._cursor, isolated=self._isolated, search_interval=interval):
             self._counts["invalid_reference"] += 1
             self._clear()
             return
@@ -143,6 +162,7 @@ class AcousticStream:
         report = self._matcher.feed(samples, start, self._cursor)
         self._consumed = max(self._consumed, actual + len(samples) * self._step)
         if not self._ready:
+            self._clock_error = max(self._clock_error, abs(actual - start))
             self._learn_end = actual + len(samples) * self._step
             return
         # Map accepted window boundaries back to observed QPC, not wall time

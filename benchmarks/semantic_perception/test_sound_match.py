@@ -50,6 +50,78 @@ def test_complete_reference_cannot_be_a_short_prefix_before_another_burst(seed):
     assert not any(r["matched"] for r in blocks(s, x, 1200, block=170))
 
 
+def _separated_noise(*, quiet_ms=620, residual=False, third=False):
+    rng = np.random.default_rng(801)
+    gains = rng.uniform(0.06, 0.9, size=32)
+    gains[[0, -1]] = 0.8
+    first = rng.uniform(-1.0, 1.0, 10240) * gains.repeat(320)
+    gap = np.zeros(quiet_ms * 16)
+    if residual:
+        gap[:] = rng.uniform(-0.003, 0.003, gap.size)
+    parts = [first, gap, first]
+    if third:
+        parts.extend((gap, first))
+    return first, np.concatenate(parts)
+
+
+def test_complete_reference_can_exclude_a_later_burst_only_with_independent_screen_evidence():
+    first, packet = _separated_noise()
+    s = SoundMatch(16000, complete=True)
+    end = 1000 + len(packet) / 16
+    s.begin(1000)
+    s.feed(packet, 1000, end)
+    assert s.end(end, isolated=True, search_interval=(1740, 1760))
+    assert s.counts()["screen_separated"] == 1
+    assert not s.counts()["compared"]
+    assert s.feed(first, end, end + len(first) / 16)["matched"]
+
+
+@pytest.mark.parametrize(
+    "bounds,options",
+    [
+        ((1630, 1641), {}), ((1640, 1660), {}), ((2250, 2260), {}), ((2250, 2270), {}),
+        ((1700, 1699), {}), ((float("nan"), 1790), {}), ((1750, 1800), dict(quiet_ms=480)),
+        ((1750, 1800), dict(residual=True)), ((1750, 1800), dict(third=True)),
+        ((3000, 3100), dict(third=True)),
+    ],
+)
+def test_uncertain_or_nonisolated_visual_boundary_keeps_prefix_rejected(bounds, options):
+    first, packet = _separated_noise(**options)
+    s = SoundMatch(16000, complete=True)
+    end = 1000 + len(packet) / 16
+    s.begin(1000)
+    s.feed(packet, 1000, end)
+    assert not s.end(end, isolated=True, search_interval=bounds)
+    assert s.counts()["ambiguous_burst"] == 1
+    assert not s.feed(first, end, end + len(first) / 16)["matched"]
+
+
+def test_fragments_too_small_for_the_signal_pool_are_not_proof_of_silence():
+    first, _ = _separated_noise()
+    s = SoundMatch(16000, complete=True)
+    s.begin(1000)
+    s.feed(first, 1000, 1640)
+    # Every payload carries random noise, but the normal feature extractor
+    # cannot resolve a fragment this short.
+    blocks(s, first, 1640, block=4)
+    s.feed(first, 2280, 2920)
+    assert not s.end(2920, isolated=True, search_interval=(1800, 1830))
+    assert s.counts()["ambiguous_burst"] == 1
+
+
+def test_cell_time_rounding_may_not_accumulate_into_false_visual_separation():
+    _, packet = _separated_noise()
+    s = SoundMatch(16000, complete=True)
+    s.begin(1000)
+    t = 1000
+    for part in packet.reshape(-1, 320):
+        s.feed(part, t, t + 20.4)
+        t += 20.4
+    # Nominally quiet at this time, but the actual first event is still active.
+    assert not s.end(t, isolated=True, search_interval=(1649, 1650))
+    assert s.counts()["ambiguous_burst"] == 1
+
+
 @pytest.mark.parametrize("seed", [9, 19, 29])
 def test_complete_match_needs_local_agreement_inside_a_similar_noise_envelope(seed):
     ref = noise(seed, seconds=1.2)
