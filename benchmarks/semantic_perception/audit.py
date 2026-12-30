@@ -16,6 +16,11 @@ import re
 import struct
 import zipfile
 
+if __package__:
+    from .action_trace import verify as check_actions
+else:
+    from action_trace import verify as check_actions
+
 TASKS = "A1 A2 B1 B2 B3 C1 C2 D1 D2 E1 E2 E3 E4".split()
 # Only IDs seen in actual, independently matched public settlement downloads.
 KNOWN = {
@@ -184,11 +189,41 @@ def archived_prompts(raw, source):
     return {k: digest(v.encode("utf8")) for k, v in docs.items()}
 
 
+def model_evidence(manifest):
+    """The file digests identify a configuration, not a resident service process."""
+    evidence = manifest.get("provenance", {})
+    if evidence.get("schema") != 1 or not evidence.get("runtime", {}).get("python"):
+        return False
+    models = evidence.get("models", {})
+    expected = {
+        "sonic": {"backbone_wasm_q4.onnx", "heads.onnx", "tokenizer.json.xz", "tokenizer.json"},
+        "qwen": {"gguf", "llama_server"},
+        "ocr": {"detector", "recognizer", "dictionary"},
+    }
+    if manifest["speech"]:
+        expected["speech"] = {"tokens.txt", "encoder.int8.onnx", "decoder.onnx", "joiner.int8.onnx"}
+    for name, required in expected.items():
+        model = models.get(name, {})
+        files = model.get("sha256", {})
+        if model.get("issues") or files.keys() != required:
+            return False
+        if not all(re.fullmatch("[0-9a-f]{64}", value) for value in files.values()):
+            return False
+    return (
+        models["sonic"].get("loaded_bytes_verified") is True
+        and models["sonic"]["evidence"] == "loader_verified_bytes"
+        and models["qwen"].get("service_weights_verified") is False
+        and (not manifest.get("florence") or bool(models.get("florence", {}).get("sha256")))
+    )
+
+
 def audit(root):
     root = Path(root).resolve(strict=True)
     raw = read(root, "manifest.json")
     manifest, manifest_hash = parse(raw), digest(raw)
     requested, run_id = manifest["tasks"], manifest.get("run_id")
+    version = manifest.get("action_trace_version")
+    require(version is None or (type(version) is int and version == 1), "unknown_action_trace")
     require(isinstance(requested, list) and requested and set(requested) <= set(TASKS), "invalid_tasks")
     require(len(requested) == len(set(requested)), "repeated_task")
     if "run_id" in manifest:
@@ -198,6 +233,8 @@ def audit(root):
     require(all(re.fullmatch(r"[0-9a-f]{64}", h) for h in source.values()), "invalid_source_hash")
     previous = stamp(manifest["date"])
     issues, identities, prompts, verified = [], set(), set(), []
+    if version and not model_evidence(manifest):
+        issues.append("incomplete_model_provenance")
     tasks = {key: {"status": "not_run"} for key in TASKS}
     if not run_id:
         issues.append("legacy_no_run_binding")
@@ -225,6 +262,10 @@ def audit(root):
             continue
         try:
             score, identity, prompt, last = check_one(root / task, task, run_id, manifest_hash, previous)
+            actions = None
+            if version:
+                lines = read(root / task, "trace.jsonl").decode("utf-8-sig").splitlines()
+                actions = check_actions(parse(line) for line in lines)
             if expected is not None:
                 require(prompt == expected[task], "wrong_archived_prompt")
             require(identity not in identities and prompt not in prompts, "reused_export_or_instruction")
@@ -241,6 +282,8 @@ def audit(root):
             "score": score,
             "identity_check": "known_public_id" if task in KNOWN else "distinct_public_id",
         }
+        if actions is not None:
+            tasks[task]["actions"] = actions
     complete = len(verified) == len(TASKS) and not issues
     report = {
         "run_id": run_id,

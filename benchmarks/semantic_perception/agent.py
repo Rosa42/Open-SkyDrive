@@ -41,6 +41,7 @@ if __package__:
     from .visual_proof import reject_reason
     from .visual_bindings import VisualCycle, cue_state
     from .selection import prioritize
+    from .shortcut_labels import match_label
     from .interaction import hold, independent_pointer, select_hold
 else:
     import referent
@@ -60,6 +61,7 @@ else:
     from visual_proof import reject_reason
     from visual_bindings import VisualCycle, cue_state
     from selection import prioritize
+    from shortcut_labels import match_label
     from interaction import hold, independent_pointer, select_hold
 
 
@@ -249,17 +251,8 @@ def cue_options(entries, state, speech, instructions="", *, preview=False):
         ):
             # An external event does not follow from seeing the control label.
             continue
-        matches = []
-        for o in state["objects"]:
-            text = normalized(o["text"])
-            if not visible or not text:
-                continue
-            # Accept a longer button caption only if the exact phrase also appears in the instructions.
-            if text in (visible, visible + " " + normalized(key)) or (
-                text.startswith(visible + " ") and " " + text + " " in " " + normalized(instructions) + " "
-            ):
-                matches.append(o)
-        if visible and len(matches) != 1:
+        match = match_label(state["objects"], visible, key, instructions) if visible else None
+        if visible and match is None:
             continue
         if phrase:
             if not speech.sentences or (not speech.ready and not preview):
@@ -271,7 +264,7 @@ def cue_options(entries, state, speech, instructions="", *, preview=False):
                 continue
             if not spoken_match(entry, last.text):
                 continue
-        candidates.append((entry, matches[0] if matches else None))
+        candidates.append((entry, match))
     return candidates
 
 
@@ -373,6 +366,15 @@ class Controller:
         self.comparison_choices = {}
         self.cancelled = False
         self.last_voice = None
+        self.decision_count = 0
+        self.standing = {}
+
+    def _record(self, event, reply, scope, **fields):
+        """Attach the identity of the actual model response before caching it."""
+        if "selection" in reply:
+            self.decision_count += 1
+            reply.update(decision_id=self.decision_count, scope=scope, decision_event=event)
+        self.log(event=event, **fields, **reply)
 
     def _recall(self, image, state):
         if not self.speech.ready or not self.speech.sentences:
@@ -415,7 +417,7 @@ class Controller:
             return True, None
         self.jobs.pop("match")
         result = job.result()
-        self.log(event="match_decision", uid=uid, **result)
+        self._record("match_decision", result, (uid, previous["target"], previous["sample_ms"]), uid=uid)
         if uid != sentence.id or previous["target"] != match["target"] or match["sample_ms"] != previous["sample_ms"]:
             return True, None
         if result["review"] or result["selection"] != "pick":
@@ -426,7 +428,7 @@ class Controller:
         if isinstance(points, str):
             self.log(event="rejected", reason=points)
             return True, None
-        self.proposed = dict(utterance=uid)
+        self.proposed = dict(utterance=uid, grant=result)
         return True, dict(**action, points=points, source="recall")
 
     def prepare(self):
@@ -452,7 +454,8 @@ class Controller:
         audio_rule = audio_response.extract(self.instructions, self.bindings)
         if audio_rule and key_name(audio_rule["key"]):
             choice = audio_response.decide(self.decider, audio_rule)
-            self.log(event="sound_choice", rule=audio_rule, **choice)
+            self._record("sound_choice", choice, audio_rule, rule=audio_rule)
+            self.standing["sound"] = choice
             self.sounds = audio_response.Responses(audio_rule, choice, AcousticStream(16000, isolated=True), self.log)
         comparisons = analogy.extract(self.instructions)
         if comparisons:
@@ -462,13 +465,15 @@ class Controller:
         aim = visual_alignment.extract(self.instructions)
         if aim:
             choice = visual_alignment.decide(self.decider, aim)
-            self.log(event="alignment_choice", condition=aim, **choice)
+            self._record("alignment_choice", choice, aim, condition=aim)
+            self.standing["alignment"] = choice
             self.alignment = visual_alignment.Alignment(aim, choice, self.log)
             if self.reader:
                 self.reader.viewplan = aim
         if contact:
             choice = contact_action.decide(self.decider, contact)
-            self.log(event="contact_choice", condition=contact, **choice)
+            self._record("contact_choice", choice, contact, condition=contact)
+            self.standing["contact"] = choice
             self.contacts = contact_action.Contacts(choice, self.log)
         memory_plan = relation_memory.extract(self.instructions)
         if memory_plan:
@@ -514,7 +519,7 @@ class Controller:
             self.jobs.pop("field")
             result = job.result()
             self.field_choices[old] = result
-            self.log(event="field_choice", scope=old, **result)
+            self._record("field_choice", result, old)
         if not item or not self.speech.ready or now() > state["expires_ms"]:
             return None
         key = (item["kind"], item.get("column"), item.get("voice"), item["utterance"], self.fields.version)
@@ -524,7 +529,7 @@ class Controller:
         result = self.field_choices[key]
         if result["review"] or result["selection"] != "apply":
             return None
-        self.proposed = dict(field=item, area=item["box"])
+        self.proposed = dict(field=item, area=item["box"], grant=result)
         if item["kind"] == "finish":
             return dict(op="click", source="completed_form", points=[item["point"]])
         return dict(
@@ -548,17 +553,19 @@ class Controller:
             self.jobs.pop("comparison")
             reply = future.result()
             self.comparison_choices[key] = reply
-            self.log(event="comparison_choice", **reply)
+            self._record("comparison_choice", reply, key)
         if not item or now() > state["expires_ms"] or not self.speech.ready:
             return None
         op = item["op"]
-        if op not in self.comparison_choices:
-            self.jobs["comparison"] = self.workers.submit(analogy.choose, self.decider, match.plan[op], item), op
+        # A different measured object, reference or state requires a new choice.
+        key = (state["epoch"], op, item["signature"], item.get("tone"), item.get("reference"))
+        if key not in self.comparison_choices:
+            self.jobs["comparison"] = self.workers.submit(analogy.choose, self.decider, match.plan[op], item), key
             return None
-        choice = self.comparison_choices[op]
+        choice = self.comparison_choices[key]
         if choice["review"] or choice["selection"] != op:
             return None
-        self.proposed = dict(comparison=item, area=item["box"])
+        self.proposed = dict(comparison=item, area=item["box"], grant=choice)
         return dict(op=op, points=item["points"], source="comparison", confidence=item["confidence"])
 
     def _association(self, image, state):
@@ -570,7 +577,7 @@ class Controller:
                 return None
             self.jobs.pop("association")
             result = job.result()
-            self.log(event="association_choice", **result)
+            self._record("association_choice", result, old)
             self.association_choices[old] = result
         if not offer:
             return None
@@ -585,7 +592,7 @@ class Controller:
         result = self.association_choices[key]
         if result["review"] or result["selection"] != "select" or now() > state["expires_ms"]:
             return None
-        self.proposed = dict(association=offer, area=offer["box"])
+        self.proposed = dict(association=offer, area=offer["box"], grant=result)
         return dict(op="click", source=offer["source"], points=[offer["point"]], evidence_record=offer)
 
     def _event(self, image, state):
@@ -596,7 +603,7 @@ class Controller:
             if job.done():
                 self.jobs.pop("event")
                 result = job.result()
-                self.log(event="event_choice", pair=pair, **result)
+                self._record("event_choice", result, pair, pair=pair)
                 self.event_choices[pair] = result
         if "event" not in self.jobs:
             for label, (key, _) in binding.legend.items():
@@ -612,7 +619,7 @@ class Controller:
             decision = self.event_choices.get((item["key"], item["label"]))
             if not decision or decision["review"] or decision["selection"] != "respond":
                 continue
-            self.proposed = dict(signal=item["id"])
+            self.proposed = dict(signal=item["id"], grant=decision)
             return dict(
                 op="press", value=key_name(item["key"]), source="visual_event", signal=item["id"], label=item["label"]
             )
@@ -626,7 +633,7 @@ class Controller:
                 return None
             self.jobs.pop("edit")
             result = job.result()
-            self.log(event="edit_choice", **result)
+            self._record("edit_choice", result, old)
             self.edit_choices[old] = result
         if not offer or now() > state["expires_ms"]:
             return None
@@ -638,7 +645,7 @@ class Controller:
         operation = "drag" if offer["action"] == "place" else "click"
         if result["review"] or result["selection"] != operation:
             return None
-        self.proposed = dict(edit=offer, area=offer["box"])
+        self.proposed = dict(edit=offer, area=offer["box"], grant=result)
         return dict(
             op=operation,
             source="edit",
@@ -656,7 +663,7 @@ class Controller:
                 return None
             self.jobs.pop("connection")
             result = job.result()
-            self.log(event="path_choice", **result)
+            self._record("path_choice", result, old)
             self.path_choices[old] = result
         if not offer or now() > state["expires_ms"] or not self.speech.ready:
             return None
@@ -676,6 +683,7 @@ class Controller:
         if any(not (0 <= x < state["width"] and 0 <= y < state["height"]) for x, y in points):
             return None
         self.proposed = dict(
+            grant=reply,
             connection=(ident, gap),
             area=[gap["start"][0], min(y for _, y in points) - 2, gap["end"][0], max(y for _, y in points) + 3],
         )
@@ -690,7 +698,7 @@ class Controller:
                 return None
             self.jobs.pop("referent")
             result = job.result()
-            self.log(event="referent_choice", **result)
+            self._record("referent_choice", result, old)
             self.reference_choices[old] = result
         if not current or not self.speech.ready or now() > state["expires_ms"]:
             return None
@@ -701,7 +709,7 @@ class Controller:
         choice = self.reference_choices[key]
         if choice["review"] or choice["selection"] != "select":
             return None
-        self.proposed = dict(referent=current["token"], area=current["box"])
+        self.proposed = dict(referent=current["token"], area=current["box"], grant=choice)
         return dict(op="click", source="relation", points=[center(current["box"])], observation=current)
 
     def _request(self, state):
@@ -744,7 +752,7 @@ class Controller:
                 return None
             self.jobs.pop("tracking")
             result = job.result()
-            self.log(event="tracking_choice", **result)
+            self._record("tracking_choice", result, old)
             self.tracking_choices[old] = result
         if key not in self.tracking_choices:
             self.jobs["tracking"] = self.workers.submit(select_hold, self.decider, self.gesture, match), key
@@ -758,7 +766,7 @@ class Controller:
             return None
         box = next(o["box"] for o in state["objects"] if o["id"] == match["target"])
         tracker = Tracker(image, box, state["ms"], state["epoch"], state["seq"])
-        self.proposed = dict(tracking=(match, tracker))
+        self.proposed = dict(tracking=(match, tracker), grant=response)
         return dict(**action, points=points)
 
     def _continue(self, state, image):
@@ -796,7 +804,7 @@ class Controller:
             if job.done():
                 self.jobs.pop("cue")
                 result = job.result()
-                self.log(event="cue_choice", speculative=speculative, **result)
+                self._record("cue_choice", result, old, speculative=speculative)
                 self.responses[old] = result
         if key not in self.responses and "cue" not in self.jobs and (preview or self.speech.ready):
             self.jobs["cue"] = self.workers.submit(select_cue, self.decider, options, utterance), key, preview
@@ -880,7 +888,7 @@ class Controller:
             return self._wait_cue(state, "speech_consumed")
         else:
             cycle = None
-        self.proposed = dict(cue=ident, cycle=cycle)
+        self.proposed = dict(cue=ident, cycle=cycle, grant=reply)
         self.cue_wait = None
         return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
 
@@ -1045,7 +1053,7 @@ class Controller:
                     grounded.append(
                         (
                             dict(op="press", value=hit["value"], source="contact"),
-                            dict(contact=hit["identity"], area=hit["box"]),
+                            dict(contact=hit["identity"], area=hit["box"], grant=self.standing.get("contact")),
                         )
                     )
             if self.alignment and self.speech.ready:
@@ -1054,7 +1062,7 @@ class Controller:
                     grounded.append(
                         (
                             dict(op="drag", source="alignment", points=offer["points"]),
-                            dict(alignment=offer["token"], area=offer["area"]),
+                            dict(alignment=offer["token"], area=offer["area"], grant=self.standing.get("alignment")),
                         )
                     )
             if self.sounds:
@@ -1068,7 +1076,7 @@ class Controller:
                                 value=key_name(self.sounds.rule["key"]),
                                 confidence=match["confidence"],
                             ),
-                            dict(sound=match["end_ms"]),
+                            dict(sound=match["end_ms"], grant=self.standing.get("sound")),
                         )
                     )
             if self.edits is not None and self.edits.paused:
@@ -1099,7 +1107,9 @@ class Controller:
                 self.log(event="plan_error", error=type(e).__name__, seq=source["seq"])
                 self.deadlines["plan"] = ms + 500
                 return None
-            self.log(event="decision", seq=source["seq"], received=state["seq"], **result)
+            self._record(
+                "decision", result, (source["epoch"], source["seq"], ref), seq=source["seq"], received=state["seq"]
+            )
             if "skip" in result or result.get("review"):
                 return None
             action = result["action"]
@@ -1124,7 +1134,7 @@ class Controller:
             if signature in self.repeats:
                 self.log(event="rejected", reason="unconfirmed_repeat")
                 return None
-            self.proposed = dict(signature=signature)
+            self.proposed = dict(signature=signature, grant=result)
             return {**action, "points": points}
         if (
             state["phase"] != "baseline"

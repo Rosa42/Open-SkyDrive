@@ -18,6 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "packaging/ppocr")]
 from agent import Controller, key_name, now  # noqa: E402
+from action_trace import Transport  # noqa: E402
 from arena_host import ArenaHost, TASKS  # noqa: E402
 
 
@@ -53,7 +54,10 @@ def dispatch(host, command):
         host.down()
         try:
             for (x, y), (u, v) in zip(points, points[1:]):
-                steps = max(1, min(20, round(np.hypot(u - x, v - y) / 25)))
+                # Preserve every proposed control point. Extra interpolated
+                # events can each cost a display refresh and invalidate the
+                # next observation while the surface itself is moving.
+                steps = max(1, int(np.ceil(np.hypot(u - x, v - y) / 96)))
                 for i in range(1, steps + 1):
                     host.move(round(x + (u - x) * i / steps), round(y + (v - y) * i / steps))
         finally:
@@ -70,6 +74,7 @@ def run(args, task, folder, models):
     folder.mkdir()
     summary = dict(run_id=args.run_id, task=task, status="setup", score=None, frames=0, dispatched=0, discontinuities=0)
     times = []
+    transport = Transport()
     start = now()
     with (folder / "trace.jsonl").open("x", encoding="utf8") as trace:
 
@@ -143,22 +148,33 @@ def run(args, task, folder, models):
                                 if command is not None:
                                     if command["op"] in ("follow", "press"):
                                         capture_until = state["seq"] + 3
-                                    log(event="proposed", seq=state["seq"], command=command)
+                                    proof = transport.propose(controller, command)
+                                    log(event="proposed", seq=state["seq"], command=command, **proof)
+                                    receipt = dict(
+                                        proposal_id=proof["proposal_id"],
+                                        decision_id=proof["decision_id"],
+                                        command_sha256=proof["command_sha256"],
+                                        seq=state["seq"],
+                                        op=command["op"],
+                                    )
                                     try:
                                         if host.intermission and command["op"] != "release":
                                             raise ValueError("intermission")
-                                        if command["op"] != "release" and now() > state["expires_ms"]:
+                                        dispatched = now()
+                                        if command["op"] != "release" and dispatched > state["expires_ms"]:
                                             raise ValueError("expired")
                                         dispatch(host, command)
                                     except ValueError as exc:
+                                        transport.receipt(controller, command["op"], False)
                                         controller.receipt(command, sent=False)
-                                        log(event="denied", reason=str(exc))
+                                        log(event="denied", reason=str(exc), **receipt)
                                         if controller.follow:
                                             controller.follow = None
                                             host.up()
                                     else:
+                                        transport.receipt(controller, command["op"], True)
                                         controller.receipt(command, sent=True)
-                                        log(event="sent", seq=state["seq"], op=command["op"], ms=round(now() - t2, 2))
+                                        log(event="sent", dispatch_ms=dispatched, ms=round(now() - t2, 2), **receipt)
                                         summary["dispatched"] += 1
                                 times.append([t1 - t0, t2 - t1, now() - t0])
                                 if state["seq"] % args.interval == 0:
@@ -220,9 +236,11 @@ def run(args, task, folder, models):
 
 
 def main():
-    from freefall.decide import get_decider
+    from freefall.decide import get_decider, sonic
     from arena_audio import load_recognizer
+    from ocr import ROOT as OCR_ROOT
     from ocr import ScreenOCR
+    from provenance import capture
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tasks", nargs="+", choices=TASKS, default=TASKS)
@@ -243,6 +261,15 @@ def main():
         *Path(__file__).parent.glob("*.py"),
         Path(__file__).with_name("arena_prompts.json"),
         *(ROOT / "src/freefall/perception").glob("*.py"),
+        ROOT / "src/freefall/__init__.py",
+        ROOT / "src/freefall/config.py",
+        ROOT / "src/freefall/types.py",
+        ROOT / "src/freefall/redact.py",
+        ROOT / "src/freefall/private_dir.py",
+        ROOT / "src/freefall/providers/__init__.py",
+        ROOT / "src/freefall/providers/base.py",
+        ROOT / "src/freefall/decide/__init__.py",
+        ROOT / "src/freefall/decide/base.py",
         ROOT / "src/freefall/decide/sonic.py",
     ]
     # Preload all lazy policy dependencies once, before a task has been selected.
@@ -269,6 +296,7 @@ def main():
     )
     for name in modules:
         importlib.import_module(name)
+    import local_llama
     from stage import verify, DEFAULT_ROOT
 
     arena = verify(DEFAULT_ROOT)
@@ -276,6 +304,7 @@ def main():
         raise RuntimeError("Arena asset verification failed")
     files.extend(
         [
+            ROOT / "scripts/adaptive/__init__.py",
             ROOT / "scripts/adaptive/broker.py",
             ROOT / "scripts/adaptive/strict_json.py",
             ROOT / "scripts/local_llama.py",
@@ -300,24 +329,41 @@ def main():
         speech=not args.silent,
         render_requested=args.render,
         florence=bool(args.florence),
+        action_trace_version=1,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,
     )
-    (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
-    args.manifest_sha256 = hashlib.sha256((args.output / "manifest.json").read_bytes()).hexdigest()
     start = perf_counter()
-    models = dict(
-        decider=get_decider("sonic:pro"),
-        ocr=ScreenOCR("cpu", threads=2, limit=800),
-        speech=None if args.silent else load_recognizer(),
-        captioner=None,
-    )
-    if args.florence:
-        from florence import RegionCaptioner
+    try:
+        models = dict(
+            decider=get_decider("sonic:pro"),
+            ocr=ScreenOCR("cpu", threads=2, limit=800),
+            speech=None if args.silent else load_recognizer(),
+            captioner=None,
+        )
+        florence_files = None
+        if args.florence:
+            from florence import FILES, RegionCaptioner
 
-        models["captioner"] = RegionCaptioner(args.florence, 2)
-    print("loaded", round(perf_counter() - start, 2), flush=True)
+            models["captioner"] = RegionCaptioner(args.florence, 2)
+            florence_files = FILES
+        print("loaded", round(perf_counter() - start, 2), flush=True)
+        manifest["provenance"] = capture(
+            ROOT,
+            llama=local_llama,
+            ocr_root=OCR_ROOT,
+            sonic=sonic,
+            decider=models["decider"],
+            speech=models["speech"] is not None,
+            florence_files=florence_files,
+            custom_browser=args.chrome is not None,
+        )
+    finally:
+        # Preserve a failed startup attempt without claiming successful model verification.
+        manifest.setdefault("provenance", dict(schema=1, status="initialization_incomplete"))
+        (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
+    args.manifest_sha256 = hashlib.sha256((args.output / "manifest.json").read_bytes()).hexdigest()
     for task in args.tasks:
         catalog = "benchmarks/semantic_perception/arena_prompts.json"
         if hashlib.sha256((ROOT / catalog).read_bytes()).hexdigest() != hashes[catalog]:

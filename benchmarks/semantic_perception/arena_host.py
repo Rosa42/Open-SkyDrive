@@ -109,7 +109,18 @@ def _report_button(image):
 
 def _run_complete(image):
     """The older full-width results dialog is headed RUN COMPLETE."""
-    return _fingerprint(image[116:138, 120:263, 1] > 115) == "da52f9d1b26df60b"
+    return _fingerprint(image[116:138, 120:263, 1] > 115) in {
+        "da52f9d1b26df60b",  # default renderer
+        "7c92675eaff94525",  # D3D11
+    }
+
+
+def _possible_summary(image):
+    """Route plausible full-width result screens to the evaluator only."""
+    return (
+        1400 <= np.count_nonzero(image[143:165, 112:340, 1] > 150) <= 2300
+        and 175 <= np.count_nonzero(image[116:138, 120:263, 1] > 115) <= 350
+    )
 
 
 def _score(value):
@@ -197,6 +208,7 @@ class ArenaHost:
         self._phase = "new"
         self.intermission = False
         self._has_footer = False
+        self._unconfirmed = 0
         self._stack = ExitStack()
 
     def __enter__(self):
@@ -296,22 +308,26 @@ class ArenaHost:
         if self._has_footer:
             image[624:680] = 0
         self.intermission = _report_panel(image)
-        if (
-            1400 <= np.count_nonzero(image[143:165, 112:340, 1] > 150) <= 2300
-            and 175 <= np.count_nonzero(image[116:138, 120:263, 1] > 115) <= 350
-            and _run_complete(_decode(self.page.screenshot(type="png")))
-        ):
-            self._phase = "settled"
-            return None
+        if _possible_summary(image):
+            if _run_complete(_decode(self.page.screenshot(type="png"))):
+                self._phase = "settled"
+                return None
+            # A new renderer may change the heading. Do not feed a possible
+            # result, task identity or replay controls back to the policy.
+            self._unconfirmed += 1
+            self.intermission = True
+            if self._unconfirmed >= 5:
+                raise RuntimeError("unverified result screen")
+            return np.zeros_like(image)
+        self._unconfirmed = 0
         if self.intermission:
-            # On intermission the public card repeats the title, and the
-            # early-finish button must not be clicked by a delayed action.
-            image[119:157, 396:882] = 0
             if np.count_nonzero(image[725:745, 780:850, 1] > 125) > 50:
                 check = _decode(self.page.screenshot(type="png"))
                 if _report_button(check):
                     self._phase = "settled"
                     return None
+            # Hide the whole panel including scores, not just its title.
+            return np.zeros_like(image)
         image[:96] = 0
         return image
 
@@ -331,7 +347,7 @@ class ArenaHost:
             self.wait(520)
             bottom = _decode(self.page.screenshot(type="png"))
             button = _fingerprint(bottom[717:737, 918:1066, 1] > 115)
-            point = (984, 725) if button == "f8d6d1b6cbe5debe" else None
+            point = (984, 725) if button in {"f8d6d1b6cbe5debe", "0a56d30d951d3277"} else None
         else:
             point = _report_button(image)
         if point is None:

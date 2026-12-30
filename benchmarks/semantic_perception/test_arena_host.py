@@ -138,6 +138,7 @@ class ArenaHostTests(unittest.TestCase):
         self.page.screenshot.return_value = _png(_panel())
         out = ah._decode(self.host.grab())
         self.assertEqual(out[130, 430].max(), 0)
+        self.assertFalse(out.any())
         self.assertEqual(self.host.grab_image()[119:157, 396:882].max(), 0)
         self.assertTrue(self.host.intermission)
         self.assertFalse(self.host.finished)
@@ -147,6 +148,22 @@ class ArenaHostTests(unittest.TestCase):
         self.page.keyboard.press.assert_not_called()
         with self.assertRaises(RuntimeError):
             self.host.save_result(".")
+
+    def test_unknown_summary_heading_is_never_sent_to_policy(self):
+        image = np.zeros((800, 1280, 3), np.uint8)
+        image[143:163, 115:205] = 255
+        image[116:136, 120:133] = 255
+        image[400:450, 400:700] = 255
+        self.page.screenshot.return_value = _png(image)
+        for _ in range(4):
+            self.assertFalse(self.host.grab_image().any())
+            self.assertTrue(self.host.intermission)
+            self.host.press("x")
+        self.page.keyboard.press.assert_not_called()
+        with self.assertRaisesRegex(RuntimeError, "unverified result"):
+            self.host.grab_image()
+        self.assertFalse(self.host.finished)
+        self.page.mouse.click.assert_not_called()
 
     def test_result_is_terminal_and_rechecked(self):
         panel = _panel()
