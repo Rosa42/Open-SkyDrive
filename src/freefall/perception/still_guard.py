@@ -46,8 +46,18 @@ class Still:
     """Writer-local and short lived. Store one immutable observation, never history."""
 
     @classmethod
-    def capture(cls, members, uid, image, boxes, ms, gap):
-        if image.nbytes > 12 * 1024 * 1024 or any(m.misses or m.status != "tracked" or m.ms != ms for m in members):
+    def capture(cls, members, uid, image, boxes, ms, gap, *, settling=False):
+        if image.nbytes > 12 * 1024 * 1024 or any(m.misses or m.ms != ms for m in members):
+            return
+        moving = {m.id for m in members if m.status == "moved"}
+        if settling:
+            # Only a complete, realigned observation can seed a handover.
+            # The next sample must independently prove this pair stopped.
+            if uid in moving or len(moving) != 2 or not c._aligned_again(members):
+                return
+        elif moving:
+            return
+        if any(m.status not in ("tracked", "moved") for m in members):
             return
         sites = {m.id: m.box for m in members}
         if uid not in sites or len(sites) != len(members) or len(members) < 3:
@@ -60,7 +70,11 @@ class Still:
         halo = _expand(box, [round(0.20 * a) for a in size])
         if rim is None or max(cv.meanStdDev(rim)[1].ravel()) < 7:
             return
-        peers = [b for b in boxes if c._scale(b, size) <= 0.33]
+        self = cls()
+        self.settling = moving
+        self.sites, self.uid, self.size = sites, uid, size
+        self.merge = self.pair = None
+        peers = self._pool(boxes)
         if (
             len(peers) != len(sites)
             or set(peers) != set(sites.values())
@@ -68,8 +82,6 @@ class Still:
             or any(c._coverage(halo, b) for b in peers if b != box)
         ):
             return
-        self = cls()
-        self.sites, self.uid, self.size = sites, uid, size
         self.halo, self.box = halo, box
         self.time, self.gap = ms, gap
         self.before = image.copy()
@@ -77,7 +89,6 @@ class Still:
         # uses exactly the original pixels and all original detections.
         self.original = tuple(boxes)
         self.closed = False
-        self.merge = self.pair = None
         return self
 
     def _verify(self, members, image, boxes, ms, sides):
@@ -108,9 +119,16 @@ class Still:
                 return False
         return True
 
+    def _plausible_peer(self, box):
+        return any(c._scale(box, c._size(site)) <= 0.21 for site in self.sites.values())
+
     def _pool(self, boxes):
-        still = {b for k, b in self.sites.items() if k not in self.pair}
-        return [b for b in boxes if b not in still and c._scale(b, self.size) <= 0.33]
+        still = {b for k, b in self.sites.items() if k not in self.pair} if self.pair else set()
+        return [
+            b
+            for b in boxes
+            if b not in still and (c._scale(b, self.size) <= 0.33 or self.settling and self._plausible_peer(b))
+        ]
 
     def approach(self, members, image, boxes, ms, sides):
         # The two independent side signals must originate in a remote group.
@@ -121,6 +139,7 @@ class Still:
             or not sides.ids
             or len(set(sides.ids)) != 2
             or not set(sides.ids) <= self.sites.keys()
+            or self.settling.intersection(sides.ids)
             or sides.samples != 1
             or sides.seen_ms != ms
         ):
@@ -182,6 +201,10 @@ class Still:
             # disputed silhouette does not have a separate identity.
             if any(c._coverage(b, body) != 1 for b in pool):
                 return
+            if self.settling and any(
+                b != body and (self._plausible_peer(b) or c._coverage(body, b) >= 0.5) for b in pool
+            ):
+                return
             self.merge = merged
             self.closed = False
             self.time = ms
@@ -217,6 +240,14 @@ class Still:
 class StationaryReference(c.Constellation):
     """Try to preserve a stationary member only while ordinary association is undecided."""
 
+    def update(self, image, ms, epoch, seq, objects=None):
+        self._continued = None
+        packet = super().update(image, ms, epoch, seq, objects)
+        if self._continued is not None and packet["target"] == self._continued:
+            # Diagnostic for the original observation, never a selection or a new cue.
+            packet["stationary_reobserved"] = True
+        return packet
+
     def _clear(self):
         super()._clear()
         self._still = self._owner = None
@@ -246,6 +277,8 @@ class StationaryReference(c.Constellation):
                 and witness.approach(self._members, image, boxes, ms, self._sides)
             ):
                 self._still = witness
+            elif not witness or not witness.pair:
+                self._still = Still.capture(self._members, uid, image, boxes, ms, self.max_gap, settling=True)
             if self._still:
                 self._owner = self._relation
             return
@@ -264,3 +297,5 @@ class StationaryReference(c.Constellation):
         self._sides = self._merged = self._sites = self._approach_ms = None
         self._certainty = min(self._certainty, 0.80)
         self._prior = boxes
+        if witness.settling:
+            self._continued = uid

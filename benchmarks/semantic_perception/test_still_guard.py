@@ -221,7 +221,7 @@ def test_outer_tracker_keeps_only_existing_reference(monkeypatch, fault):
     old = dict(tracking._relation)
     tracking._certainty = 0.73
     tracking._merged = 120
-    tracking._still = Obj(check=lambda *a: boxes[1:], uid=uid, closed=False, pair=(2, 3))
+    tracking._still = Obj(check=lambda *a: boxes[1:], uid=uid, closed=False, pair=(2, 3), settling=set())
     tracking._owner = tracking._relation
     if fault == "token":
         tracking._relation = dict(old)
@@ -241,6 +241,7 @@ def test_outer_tracker_keeps_only_existing_reference(monkeypatch, fault):
         image, 400 if fault == "time" else 180, int(fault == "epoch"), 3 if fault == "seq" else 2, data
     )
     tracks = {m.id for m in tracking._members}
+    assert "stationary_reobserved" not in out
     if fault == "normal" or fault.startswith("post_"):
         assert out["target"] == uid and out["relation"] == old and out["confidence"] <= 0.73
         assert tracks & ids == {uid} and len(tracks) == len(ids)
