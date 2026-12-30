@@ -18,6 +18,11 @@ import numpy as np
 from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory
 
+if __package__:
+    from .slot_fade import redundant_exit
+else:
+    from slot_fade import redundant_exit
+
 
 @dataclass
 class _Observation:
@@ -26,6 +31,7 @@ class _Observation:
     content: dict
     tag: object
     proof: dict | None
+    geometry: tuple | None = None
 
 
 def _key(row):
@@ -196,7 +202,7 @@ class Callouts:
                     if row["kind"] == "change":
                         self.fault = "unresolved_revision"
                     continue
-            tag = None
+            tag = geometry = None
             if row.get("tag") is not None:
                 x, y, r, b = row.pop("tag")
                 if not (0 <= x < r <= sample.image.shape[1] and 0 <= y < b <= sample.image.shape[0]):
@@ -204,8 +210,10 @@ class Callouts:
                         self.fault = "unresolved_revision"
                     continue
                 tag = sample.image[y:b, x:r].copy()
+                if subject is not None and row["kind"] == "request":
+                    geometry = sample.epoch, tuple(subject), (x, y, r, b)
             proof = proofs[i] if proofs and len(proofs) == len(clauses) else None
-            self.rows.append(_Observation(sample.seq, sample.ms, row, tag, proof))
+            self.rows.append(_Observation(sample.seq, sample.ms, row, tag, proof, geometry))
             count += 1
         return count
 
@@ -248,10 +256,15 @@ class Callouts:
                     match_tag = TagMatcher(sample.image, axes)
                 row["tag"] = match_tag(item.tag, (0, 0, w, h))
             evidence.append((item, row))
-        for i, (_, row) in enumerate(evidence):
-            if "tag" in row and row["tag"] is None:
-                if unmatched or not _entrance(evidence, i):
-                    unmatched += 1
+        unknown = [i for i, (_, row) in enumerate(evidence) if "tag" in row and row["tag"] is None]
+        for i in unknown:
+            if not unmatched and _entrance(evidence, i):
+                continue
+            if not unmatched and len(unknown) == 1 and redundant_exit(evidence, i, match_tag):
+                first, second = evidence[i - 2][0], evidence[i - 1][0]
+                if _same_illustration(first.tag, second.tag) and _same_illustration(second.tag, first.tag):
+                    continue
+            unmatched += 1
         evidence = [(item, row) for item, row in evidence if "tag" not in row or row["tag"] is not None]
         # Count distinct frames, not duplicates from the same source image.
         # A later revision cannot borrow support across an intervening change.

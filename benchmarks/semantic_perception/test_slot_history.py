@@ -193,3 +193,75 @@ def test_unreadable_revision_identity_invalidates_the_previous_record():
     sample, boxes = frame(3)
     log.add(sample, [dict(kind="change", subject=[3, 3, 7, 7], tag=[123, 210, 182, 245])])
     assert collect(log)["status"] == "unresolved_revision"
+
+
+def _shrinking_request(fault=None, *, rotate=False):
+    """An independently measured subject and illustrated label shrink together."""
+    history = Callouts()
+    plate = np.full((60, 80, 3), (210, 197, 58), np.uint8)
+    if fault != "plain":
+        cv.rectangle(plate, (24, 20), (34, 39), (93, 14, 134), -1)
+        cv.circle(plate, (48, 29), 8, (74, 107, 171), -1)
+    for n in ((1, 2, 3, 4) if fault in ("intervening", "twice", "later_edit") else (1, 2, 3)):
+        if n == 1 and fault == "single":
+            continue
+        end = n == 3 or (n == 4 and fault == "twice")
+        scale = 0.8 if end else 1.0
+        if end and fault == "epoch":
+            assert history.resume(("visible", 1), ("visible", 2))
+        sample, _ = frame(n, epoch=2 if end and fault == "epoch" else 1)
+        radius = 40 if fault == "fixed_subject" else round(scale * 40)
+        sample.image, boxes = scene((86, 95, radius, "stem" if end and fault == "other" else "bar"))
+        tile = cv.resize(plate, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
+        if end:
+            if fault == "different_icon":
+                tile = tile[:, ::-1].copy()
+            if fault == "small_edit":
+                cv.line(tile, (24, 22), (34, 22), (236, 251, 247), 1)
+            if fault == "late":
+                sample.ms += 3000
+            yy, xx = np.indices(tile.shape[:2])
+            side = (yy > 21 + xx * 0.1) if rotate else (xx > 25 + yy * 0.22)
+            backing = np.where(side[:, :, None], [88, 91, 24], [18, 25, 235]).astype(np.uint8)
+            if fault == "overpaint":
+                backing[13:36, 25:40] = (18, 255, 24)
+            if fault == "inside_only":
+                backing[:] = (18, 25, 235)
+                backing[13:36, 25:40] = (158, 121, 24)
+            tile = cv.addWeighted(tile, 0.7, backing, 0.3, 0)
+        h, w = tile.shape[:2]
+        x, y = 86 + round(160 * scale) - w // 2, 95 + round(80 * scale) - h // 2
+        if end and fault == "translated":
+            x += w
+        sample.image[y : y + h, x : x + w] = tile
+        revision = (end and fault == "revision") or (n == 4 and fault == "later_edit")
+        kind = "change" if revision else "request"
+        tag = [x, y, x + w, y + h]
+        value = "22:15" if end and fault == "predicate" else "07:25"
+        assert history.add(sample, [dict(kind=kind, subject=boxes[0], time=value, tag=tag)]) == 1
+    sample, members = frame(14, final=True, epoch=2 if fault == "epoch" else 1)
+    sample.image[215:275, 20:100] = plate
+    sample.image[215:275, 125:205] = (16, 12, 226) if fault != "competitor" else (150, 155, 84)
+    axes = dict(status="observed", tag_boxes=[[20, 215, 100, 275], [125, 215, 205, 275]])
+    return history.bind(sample, dict(member_status="observed", members=members), axes)
+
+
+@pytest.mark.parametrize("rotate", [False, True])
+def test_a_terminal_fade_can_be_redundant_but_never_counts_as_support(rotate):
+    result = _shrinking_request(rotate=rotate)
+    assert result["status"] == "observed"
+    assert result["counts"] == {"request": 1}
+    assert result["records"] == [dict(kind="request", uid=1, time="07:25", tag=0)]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "single", "plain", "fixed_subject", "other", "late", "epoch", "different_icon", "overpaint",
+        "translated", "revision", "predicate", "competitor", "small_edit", "inside_only", "intervening",
+        "twice", "later_edit",
+    ],
+)
+def test_a_fade_does_not_excuse_new_evidence_or_an_unverified_reading(fault):
+    result = _shrinking_request(fault)
+    assert not result["records"]
