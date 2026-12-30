@@ -90,6 +90,38 @@ def test_changing_excluded_surfaces_and_static_text_do_not_teach():
     assert not s.bank.teach("k", "unproven")
 
 
+@pytest.mark.parametrize("vertical", [True, False])
+@pytest.mark.parametrize("subdivided", [False, True])
+def test_long_animating_surface_cannot_identify_a_local_event(vertical, subdivided):
+    s = Stream()
+    for tick in range(6):
+        view = scene()
+        if subdivided:
+            for x in range(12, 284, 16):
+                view[50:55, x : x + 9] = 40 + tick * 40
+        else:
+            view[50:55, 12:284] = 40 + tick * 40
+        s.step(view.transpose(1, 0, 2).copy() if vertical else view, [4])
+    end = scene()
+    s.step(end.transpose(1, 0, 2).copy() if vertical else end)
+    assert not s.bank.teach(4, "ambient")
+
+
+def test_repeated_long_surface_does_not_override_an_independent_local_change():
+    s = Stream()
+    for key, direction in [(1, 1), (2, -1), (3, 1)]:
+        for i in range(6):
+            view = scene()
+            view[20:25, 12:284] = 40 + i * 40
+            draw(view, 120 + i * direction * 4, 90)
+            item = s.step(view, [key])[key]
+        s.step(scene())
+        if key == 1:
+            assert s.bank.teach(key, "positive")
+        else:
+            assert item["label"] == ("positive" if direction > 0 else None)
+
+
 def test_coherent_scroll_is_removed_and_foreground_remains():
     s = Stream()
     rng = np.random.default_rng(72)

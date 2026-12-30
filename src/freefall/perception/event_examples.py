@@ -117,6 +117,10 @@ def _motions(previous, current, size):
         pixels = cv.countNonZero(local)
         if min(r, d) < 3 or pixels < 12 or r * d > 0.30 * w * h or pixels < 0.045 * r * d:
             continue
+        # A sweeping line or blinking rail can dominate the largest motions
+        # across unrelated events. Do not let it cast even a partial vote.
+        if (r * 2 >= w and r >= 12 * d) or (d * 2 >= h and d >= 12 * r):
+            continue
         x, y = x + l, y + t
         patch = np.s_[y : y + d, x : x + r]
         feature = _descriptor(before[patch], after[patch], local[t : t + d, l : l + r])
