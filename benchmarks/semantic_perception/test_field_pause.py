@@ -127,6 +127,40 @@ def test_isolated_short_visual_gap_does_not_carry_an_old_decision():
     assert s.tick(7, epoch=2)["value"] == "25" and s.form.version > s.before
 
 
+@pytest.mark.parametrize("fault", ["none", "pixels", "speech", "label", "old"])
+def test_short_gap_immediately_after_write_readback(fault):
+    s = Study()
+    s.form._update(
+        dict(assign=[dict(row_label="Ash", column_label="Rate", value="31")]),
+        SimpleNamespace(text="Change Ash rate to 31", id=4),
+        *s.form.fingerprint,
+    )
+    offer = s.tick(3)
+    assert offer["value"] == "25"
+    s.form.receipt(offer)
+    assert not s.tick(4, ms=890, reset="time_gap", epoch=2, missing=True)
+    assert not s.tick(5, value="25", epoch=2)
+    assert not s.tick(6, value="25", epoch=2)
+    assert offer["token"] in s.form.verified
+    previous = s.form.version
+    if fault == "pixels":
+        s.image[30, 32] += 1
+    if fault == "speech":
+        s.voice.discontinuities += 1
+    assert not s.tick(7, ms=1490, reset="time_gap", epoch=3, missing=True)
+    assert not s.form.preview and not s.form.previous
+    assert s.form.version > previous
+    assert not s.tick(8, value="25", label="Aspen" if fault == "label" else "Ash", epoch=3)
+    assert not s.tick(9, value="25", stamp=6 if fault == "old" else 9, epoch=3)
+    assert not s.tick(10, value="25", epoch=3)
+    next_offer = s.tick(11, value="25", epoch=3)
+    if fault == "none":
+        assert next_offer and next_offer["value"] == "31"
+        assert s.form.sent == s.form.verified == {offer["token"]}
+    else:
+        assert not next_offer
+
+
 @pytest.mark.parametrize("fault", ["repeated", "excess", "not_time", "lost_frame"])
 def test_only_one_short_clock_reset_may_be_bridged(fault):
     s = Study()

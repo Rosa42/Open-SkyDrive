@@ -675,6 +675,11 @@ class Transfer:
                 self.recovery = None
                 self.last_grid = state["ms"]
                 self.verified.add(proof.token)
+                # A slow frame can immediately follow the second readback.
+                # Only a complete fresh panel, never the pre-edit pixels,
+                # may establish continuity for a later observation gap.
+                if self.fingerprint:
+                    self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
                 self.log(
                     event="field_verified",
                     token=proof.token,
