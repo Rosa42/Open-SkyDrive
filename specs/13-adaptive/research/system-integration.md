@@ -4,6 +4,8 @@
 
 ## 结论
 
+已在 Adaptive 的[单窗只读实验](desktop-observation-shadow.md)接入原始 UIA/OCR 采样戳和任务内事实。自建窗口三步核验通过，四次观察中有两次直接写入记忆。该功能显式开启，尚未接管普通用户操作，现场关闭对照仍缺失。
+
 合入后[整轮复测及失分原因](../../../benchmarks/decision_studies/system-integration/README.md)和[五帧历史回放](../../../benchmarks/decision_studies/system-integration/RECOVERY.md)已完成。C1 和 D1 都在中断之后失去了继续任务所需的证据。第一优先级是分开管理历史事实、当前可用性和发出动作的授权，先测只读恢复和错误拒绝。
 
 先接在用户实际使用的本机看屏入口，消费现有窗口截图和控件快照。Freefall CLI 与服务端复用各自已有的帧缓冲。两处共享同一套证据和失效规则，各自保留原来的授权、发送和验收逻辑。这样无需启动第二套采屏程序，也不要求一次改写三个调度器。

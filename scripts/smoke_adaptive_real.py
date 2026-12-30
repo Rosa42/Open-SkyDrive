@@ -73,11 +73,11 @@ def load_probe(report):
         reader.close()
 
 
-def run(w, journal, view, report):
+def run(w, journal, view, report, *, record_facts=False):
     from smoke_desktop_loop import TASK, verify
 
     steps = parse(TASK.replace("填写", "键入"))
-    with RealAdapter(w, view, journal, steps, approved=True) as adapter, InferenceBroker() as broker:
+    with RealAdapter(w, view, journal, steps, approved=True, record_facts=record_facts) as adapter, InferenceBroker() as broker:
         rt = Runtime(broker, adapter, action_timeout=15)
         start = monotonic()
         report["roles"] = []
@@ -138,9 +138,11 @@ def run(w, journal, view, report):
             report["fixture_verified"] = True
         finally:
             report.update(routes=adapter.routes, ledger=list(rt.ledger.values()), submitted=len(adapter.sent))
+            if record_facts:
+                report["fact_stats"] = adapter.fact_stats
 
 
-def live(report):
+def live(report, *, record_facts=False):
     import local_llama
     from smoke_desktop_loop import target
 
@@ -164,7 +166,7 @@ def live(report):
         check(w)
         view = View(w, uuid4().hex).start()
         try:
-            run(w, Journal(Path(folder) / "actions.sqlite"), view, report)
+            run(w, Journal(Path(folder) / "actions.sqlite"), view, report, record_facts=record_facts)
         finally:
             view.close()
     return True
@@ -175,7 +177,10 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--load", action="store_true", help="imports and synthetic OCR only")
     mode.add_argument("--live-fixture", action="store_true", help="authorize only the built-in temporary window")
+    parser.add_argument("--record-facts", action="store_true", help="count direct observations on the isolated fixture")
     args = parser.parse_args()
+    if args.load and args.record_facts:
+        parser.error("--record-facts requires --live-fixture")
     multiprocessing.set_executable(str(Path(sys.executable).with_name("pythonw.exe")))
     ensure_dpi_aware()
     report = {"mode": "load" if args.load else "live-fixture", "submitted": 0}
@@ -183,7 +188,7 @@ def main():
         report["desktop"] = desktop()
         if args.load:
             load_probe(report)
-        elif not live(report):
+        elif not live(report, record_facts=args.record_facts):
             report["status"] = "blocked"
             return 2
         report["status"] = "passed"

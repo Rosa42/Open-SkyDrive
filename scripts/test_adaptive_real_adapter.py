@@ -133,7 +133,10 @@ def complete(rt, a):
     return receipt
 
 
-def test_real_contract_both_roles_and_three_independent_readbacks(desk):
+@pytest.mark.parametrize("enabled", [False, True])
+def test_real_contract_both_roles_and_three_independent_readbacks(desk, monkeypatch, enabled):
+    if enabled:
+        timed(desk, monkeypatch)
     requests = []
 
     def answer(req, timeout):
@@ -142,7 +145,8 @@ def test_real_contract_both_roles_and_three_independent_readbacks(desk):
             return guide(a).model_dump_json()
         return '{"decision":"ACT","option_id":"act"}'
 
-    with make(desk, TYPE, RUN, LAUNCH) as a, InferenceBroker(answer) as broker:
+    adapter = RealAdapter(desk.w, desk, desk.journal, (TYPE, RUN, LAUNCH), approved=True, record_facts=enabled)
+    with adapter as a, InferenceBroker(answer) as broker:
         rt = Runtime(broker, a)
         rt.post(Event("goal", a.goal))
         rt.request_plan().result(2)
@@ -164,6 +168,7 @@ def test_real_contract_both_roles_and_three_independent_readbacks(desk):
         assert desk.calls[0].text == TYPE.text and desk.calls[0].runtime == EDIT.key
         assert desk.calls[1].runtime == BUTTON.key and desk.calls[2].point == PAINT.center
         assert any(ocr and after > 0 for after, ocr in desk.reads)
+        assert a.fact_stats == ({"uia": 2, "ocr": 1, "direct": 3} if enabled else {})
         assert [r.role for r in requests] == ["planner", "executor", "executor", "executor"]
         for req in requests:
             wire = json.dumps([req.context, req.schema])
@@ -182,6 +187,192 @@ def test_invalid_confirmed_steps(desk, step):
     with pytest.raises(Refused):
         make(desk, step)
     assert not desk.calls and not desk.reads
+
+
+def test_view_keeps_independent_sample_times_on_identical_pixels(desk, monkeypatch):
+    from screen_control.scene import View
+
+    older = desk.read(Barrier()).frame
+    newer = desk.read(Barrier()).frame
+    v = View(desk.w, desk.epoch)
+    key = (desk.rect, b"same")
+    v.latest = (key, newer)
+    monkeypatch.setattr(v.ui, "call", lambda *a, **kw: (EDIT,))
+    monkeypatch.setattr(v.ocr, "read", lambda image: [
+        dict(text=PAINT.label, box=PAINT.box, confidence=0.98)
+    ])
+    for reader, frame in ((v._controls, newer), (v._words, older)):
+        samples = iter(((key, frame), None))
+        monkeypatch.setattr(v, "_next", lambda *args, samples=samples: next(samples))
+        reader()
+    snap = v.read(Barrier(), need_ocr=True, timeout=0.5)
+    assert snap.items == (EDIT, PAINT)
+    assert snap.uia_capture == (newer.seq, newer.taken)
+    assert snap.ocr_capture == (older.seq, older.taken)
+    # No timed evidence is inferred from legacy four-argument snapshots.
+    legacy = Snapshot(newer, snap.items, True, True)
+    assert legacy.ocr_capture is None and legacy.uia_capture is None
+    assert snap == legacy
+
+
+def timed(desk, monkeypatch, *, change=None):
+    read = desk.read
+
+    def stamped(*args, **kwargs):
+        snap = read(*args, **kwargs)
+        stamp = snap.frame.seq, snap.frame.taken
+        snap = replace(snap, uia_capture=stamp, ocr_capture=stamp)
+        return change(snap) if change else snap
+
+    monkeypatch.setattr(desk, "read", stamped)
+
+
+@pytest.mark.parametrize("step,origin", [(TYPE, "uia"), (LAUNCH, "ocr")])
+def test_shadow_observations_never_refresh_on_observe_or_export_raw_data(desk, monkeypatch, step, origin):
+    timed(desk, monkeypatch)
+    with RealAdapter(desk.w, desk, desk.journal, (step,), approved=True, record_facts=True) as a:
+        first = a.observe()
+        assert a.observe() is first and len(desk.reads) == 1
+        assert a.fact_stats == {"direct": 1, origin: 1}
+        assert a.change().seq == 2
+        assert a.fact_stats == {"direct": 2, origin: 2, "continued": 1}
+        assert not desk.calls and len(desk.reads) == 2
+        assert a.model_observation(first) == {"controls": ["control-1"], "seq": 1, "foreground": True}
+        fact = next(iter(a._facts._memory._facts.values()))
+        assert fact.value == (origin, "visible") and fact.subject == "control-1"
+        assert fact.seq == fact.captured_seq == 2 and fact.captured_ms == a.snapshot.taken * 1000
+        for value in (step.label, TYPE.text, first.controls[0].patch, str(desk.rect), str(EDIT.key), desk.epoch):
+            assert value not in repr(fact) + repr(a.fact_stats)
+        a.fact_stats.clear()
+        assert a.fact_stats["direct"] == 2
+        a.cancel()
+        assert not a._facts._memory._facts
+        a.change()
+        assert not a._facts._memory._facts
+    assert not a._facts._memory._facts
+
+
+@pytest.mark.parametrize("fault", ["no_stamp", "late_uia", "cache", "wrong_seq", "future", "stale", "wrong_time"])
+def test_old_evidence_is_not_a_second_read_or_a_new_permission(desk, monkeypatch, fault):
+    if fault == "stale":
+        # The source frame is genuinely newer than the request. Publication is late.
+        monkeypatch.setattr("adaptive.observation_memory._milliseconds",
+                            lambda: monotonic() * 1000 + (250 if desk.seq == 2 else 0))
+
+    def alter(snap):
+        n, t = snap.ocr_capture
+        if n != 2:
+            return snap
+        if fault == "stale":
+            return snap
+        if fault == "late_uia":
+            return replace(snap, uia_capture=(n - 1, t - 0.02))
+        replacement = {
+            "no_stamp": None, "wrong_seq": (n + 1, t), "cache": (n - 1, t - 0.02),
+            "future": (n, t + 1), "wrong_time": (n, t - 0.01),
+        }[fault]
+        return replace(snap, ocr_capture=replacement)
+
+    timed(desk, monkeypatch, change=alter)
+    with RealAdapter(desk.w, desk, desk.journal, (LAUNCH,), approved=True, record_facts=True) as a:
+        assert a.change().foreground
+        assert a.change().foreground  # Keep the original adapter contract.
+        assert not a._facts._memory._facts
+        assert a.change().foreground
+        assert a.fact_stats["unknown"] == 1 and a.fact_stats["direct"] == 2
+        reason = {"late_uia": "uia_unaligned", "stale": "expired"}.get(fault, "ocr_unaligned")
+        assert a.fact_stats[reason] == 1
+        assert not a.fact_stats.get("continued") and not desk.calls
+
+
+@pytest.mark.parametrize("mutation", ["patch", "bounds", "child", "key", "gap", "rect", "epoch",
+                                      "foreground", "duplicate", "occluded", "pid", "rollback"])
+def test_discontinuous_observations_do_not_become_continuations(desk, monkeypatch, mutation):
+    timed(desk, monkeypatch)
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, record_facts=True) as a:
+        assert a.change().foreground
+        if mutation == "patch":
+            desk.image.putpixel(EDIT.center, (1, 2, 3))
+        elif mutation == "bounds":
+            desk.items = (replace(EDIT, box=(6, 6, 84, 28)),)
+        elif mutation == "child":
+            desk.child = 32
+        elif mutation == "key":
+            desk.items = (replace(EDIT, key=(2, 6)),)
+        elif mutation == "gap":
+            desk.seq += 1
+        elif mutation == "rect":
+            desk.rect = (31, 45, 191, 145)
+        elif mutation == "epoch":
+            desk.epoch = "new"
+        elif mutation == "foreground":
+            desk.foreground = False
+        elif mutation == "duplicate":
+            desk.items += (EDIT,)
+        elif mutation == "occluded":
+            desk.child = 0
+        elif mutation == "pid":
+            desk.w = replace(desk.w, pid=999)
+        elif mutation == "rollback":
+            desk.seq -= 1
+        current = a.change()
+        assert not a.fact_stats.get("continued")
+        if not current.foreground:
+            assert not a._facts._memory._facts and a.fact_stats["unknown"] == 1
+            assert a.fact_stats["unbound"] == 1
+        assert not desk.calls
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("effect", [True, False])
+def test_shadow_never_supplies_a_receipt_or_prevents_a_legitimate_one(desk, monkeypatch, enabled, effect):
+    timed(desk, monkeypatch)
+    desk.effect = effect
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, record_facts=enabled) as a:
+        rt = start(a)
+        assert (a._facts is not None) is enabled
+        if enabled:
+            assert a.fact_stats == {"direct": 1, "uia": 1}
+        else:
+            assert a.fact_stats == {}
+        rt.tick(deterministic=True)
+        assert rt.inflight_id
+        if enabled:
+            assert not a._facts._memory._facts
+        assert complete(rt, a).status == "ack"
+        assert len(desk.calls) == 1 and desk.calls[0].text == TYPE.text
+        assert (rt.status == "DONE") is effect
+        # Observe, two live permits, independent verification, then optional final readback.
+        assert len(desk.reads) == (5 if effect else 4)
+        assert not a.fact_stats.get("continued")
+
+
+def test_shadow_error_has_no_effect_on_original_binding_or_dispatch(desk, monkeypatch):
+    timed(desk, monkeypatch)
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, record_facts=True) as a:
+        def fail(*args, **kwargs):
+            raise RuntimeError(TYPE.text)
+        monkeypatch.setattr(a._facts._memory, "observe", fail)
+        rt = start(a)
+        assert a.fact_stats == {"error": 1} and not a._facts._memory._facts
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        assert rt.status == "DONE" and len(desk.calls) == 1
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_shadow_is_opt_in_at_the_isolated_fixture_entry(monkeypatch, enabled):
+    import sys
+    import smoke_adaptive_real as smoke
+
+    seen = []
+    monkeypatch.setattr(smoke, "desktop", lambda: {})
+    monkeypatch.setattr(smoke, "ensure_dpi_aware", lambda: None)
+    monkeypatch.setattr(smoke.multiprocessing, "set_executable", lambda path: None)
+    monkeypatch.setattr(smoke, "live", lambda report, *, record_facts: seen.append(record_facts) or True)
+    monkeypatch.setattr(sys, "argv", ["smoke", "--live-fixture"] + (["--record-facts"] if enabled else []))
+    assert smoke.main() == 0
+    assert seen == [enabled]
 
 
 def test_no_approval_no_observation(desk):

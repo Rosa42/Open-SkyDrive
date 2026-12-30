@@ -1,7 +1,7 @@
 """Per-window observation. Neither UIA nor OCR has an input channel to the desktop."""
 
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import blake2b
 import io
 import json
@@ -35,6 +35,9 @@ class Snapshot:
     items: tuple[Element, ...]
     uia: bool
     ocr: bool
+    # Keep the source clock even when identical pixels allow reuse of an older result.
+    uia_capture: tuple[int, float] | None = field(default=None, compare=False)
+    ocr_capture: tuple[int, float] | None = field(default=None, compare=False)
 
     def contains(self, label):
         return any(e.allowed and e.label.casefold() == label.casefold() for e in self.items)
@@ -295,7 +298,7 @@ class View:
                     self.problem = type(exc).__name__
                     nodes = None
                 with self.changed:
-                    self.controls = (key, frame.taken, nodes)
+                    self.controls = (key, frame.taken, nodes, frame.seq)
                     self.changed.notify_all()
         finally:
             self.ui.close()
@@ -310,7 +313,7 @@ class View:
                 except Exception:
                     lines = None
                 with self.changed:
-                    self.words = (key, lines)
+                    self.words = (key, lines, (frame.seq, frame.taken))
                     self.changed.notify_all()
         finally:
             self.ocr.close()
@@ -325,13 +328,16 @@ class View:
             while not self.stopping.is_set() and not stop.is_set() and time.monotonic() < end:
                 if self.latest and self.controls:
                     key, frame = self.latest
-                    ref, taken, nodes = self.controls
+                    ref, taken, nodes, seq = self.controls
                     text_ready = self.words is not None and self.words[0] == key
                     if ref == key and taken > after and time.monotonic() - taken < 1.5 and (not need_ocr or text_ready):
                         lines = self.words[1] if text_ready else None
+                        uia_capture = (seq, taken) if nodes is not None else None
+                        ocr_capture = self.words[2] if lines is not None else None
                         frame.fresh(self.w, self.epoch)
                         break
                 self.changed.wait(0.05)
             else:
                 raise Refused("已停止" if stop.is_set() else "未得到最新的界面证据，请看屏核对")
-        return Snapshot(frame, fuse(icons(nodes or (), frame), lines or ()), nodes is not None, lines is not None)
+        return Snapshot(frame, fuse(icons(nodes or (), frame), lines or ()), nodes is not None, lines is not None,
+                        uia_capture, ocr_capture)

@@ -80,7 +80,7 @@ class RealAdapter(FixtureAdapter):
 
     block_on_refusal = True
 
-    def __init__(self, window: Window, view: View, journal: Journal, steps, *, approved=False):
+    def __init__(self, window: Window, view: View, journal: Journal, steps, *, approved=False, record_facts=False):
         if approved is not True:
             raise Refused("需要原入口确认")
         self._steps = tuple(steps)
@@ -111,6 +111,11 @@ class RealAdapter(FixtureAdapter):
         self.snapshot = None
         self.sent: list[Operation] = []
         self.routes = []
+        self._facts = None
+        if record_facts is True:
+            from .observation_memory import ObservationMemory
+
+            self._facts = ObservationMemory(self.target)
 
     def __enter__(self):
         return self
@@ -120,6 +125,12 @@ class RealAdapter(FixtureAdapter):
 
     def cancel(self):
         self._stop.set()
+        if self._facts:
+            self._facts.discard(close=True)
+
+    @property
+    def fact_stats(self):
+        return self._facts.stats if self._facts else {}
 
     def close(self):
         self.cancel()
@@ -188,6 +199,8 @@ class RealAdapter(FixtureAdapter):
         return self.snapshot if self.snapshot is not None else self.change()
 
     def change(self):
+        previous = self._binding if self._facts else None
+        prior = self.snapshot
         self._permit = self._binding = None
         w = self._window_id
         index = min(self._index, len(self._steps) - 1)
@@ -206,7 +219,38 @@ class RealAdapter(FixtureAdapter):
             self._binding = bound
         except Exception:
             self.snapshot = Observation(self._epoch, seq, w.hwnd, w.pid, w.started, (0, 0, 0, 0), False, ())
+        if self._facts:
+            self._observe_binding(previous, prior)
         return self.snapshot
+
+    def _observe_binding(self, previous, prior):
+        # Outside View's lock. Compare private data here, never pass it to the recorder.
+        try:
+            current = self._binding
+            if not current or self._pending or self._ack or self._index >= len(self._steps):
+                self._facts.discard(reason="unbound")
+                return
+            scene = current.scene
+            frame = scene.frame
+            stamp = frame.seq, frame.taken
+            origin = current.item.source
+            if scene.uia_capture != stamp:
+                self._facts.discard(reason="uia_unaligned")
+                return
+            if origin == "ocr" and scene.ocr_capture != stamp:
+                self._facts.discard(reason="ocr_unaligned")
+                return
+            continuous = (
+                previous is not None and previous.item == current.item and previous.child == current.child
+                and previous.scene.frame.rect == frame.rect and previous.scene.frame.seq + 1 == frame.seq
+                and previous.scene.frame.taken < frame.taken
+                and prior.controls == self.snapshot.controls
+            )
+            self._facts.record(index=self._index, origin=origin, seq=frame.seq, taken=frame.taken,
+                               continuous=continuous)
+        except Exception:
+            # An optional diagnostic cannot invalidate a binding or disclose the exception.
+            self._facts.discard(reason="error")
 
     def _current(self, goal, name):
         return (not self._stop.is_set() and self._pending is None and self._ack is None
@@ -253,6 +297,8 @@ class RealAdapter(FixtureAdapter):
             raise RuntimeError("no current single-use permission")
         _, req, bound = self._permit
         self._permit = None
+        if self._facts:
+            self._facts.discard()
         self.sent.append(operation)
         future = self._pool.submit(worker.dispatch, self._journal.path, req, bound.scene.frame,
                                    self._epoch, bound.child, self._stop)
