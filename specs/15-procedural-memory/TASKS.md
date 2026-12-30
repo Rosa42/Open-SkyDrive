@@ -2,7 +2,7 @@
 
 ## 执行原则
 
-[规格](spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 UTF-8 和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，不合并推送。
+[规格](spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 UTF-8 和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，按更新后的目标分阶段推送至 origin/feat/procedural-memory-v1，保留主分支不动。
 
 ## 任务拆解总览
 
