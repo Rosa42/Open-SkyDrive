@@ -6,7 +6,7 @@ import cv2 as cv
 import numpy as np
 import pytest
 
-from freefall.perception.surfaces import SurfaceStream, observe
+from freefall.perception.surfaces import SurfaceStream, _refine, observe
 
 
 def scene(dx=0, dy=0, markers=False, middle=False):
@@ -97,6 +97,50 @@ def test_an_isolated_line_has_no_supporting_area():
     cv.line(im, (35, 46), (320, 46), (231, 231, 231), 2)
     data = observe(im)
     assert data["surfaces"] == [] and data["gaps"] == []
+
+
+@pytest.mark.parametrize("invert", [False, True])
+@pytest.mark.parametrize("bend", [-1, 1])
+def test_continuous_curves_are_distinct_from_dots_and_distant_parallel_lines(invert, bend):
+    im = scene()
+    cv.line(im, (25, 226), (390, 226), (4, 12, 240), 4)
+    path = np.array(
+        [[round(100 + 200 * t), round(150 + 19 * t - bend * 200 * t * (1 - t))] for t in np.linspace(0, 1, 101)]
+    )
+    dots = im.copy()
+    for point in path[::6]:
+        cv.circle(dots, point, 2, (8, 16, 253), -1)
+    cv.polylines(im, [path], False, (8, 16, 253), 5)
+    (open_gap,) = observe(255 - dots if invert else dots)["gaps"]
+    (covered,) = observe(255 - im if invert else im)["gaps"]
+    assert open_gap["ridge_span"] < 0.8
+    assert covered["ridge_span"] >= 0.9
+
+
+def test_smoothed_edge_must_have_an_actual_step_across_the_strip():
+    im = np.full((70, 130, 3), 180, np.uint8)
+    im[20:, 16:114] = 52
+    dy = np.zeros(im.shape[:2], np.uint8)
+    dy[19, 16:114] = 120
+
+    def row():
+        return dict(box=[16, 20, 114, 48], evidence={}, confidence=0.97)
+
+    actual = row()
+    assert _refine(im, dy, actual, 22)
+    assert actual["evidence"]["step"] == 1
+    # Keep the same apparent row and interior, but break most of the edge.
+    im[14:20, 16:89] = 52
+    assert not _refine(im, dy, row(), 22)
+
+
+@pytest.mark.parametrize("spacing,count,expected", [(45, 3, [3]), (45, 2, [1, 1]), (51, 3, [1, 1, 1])])
+def test_sparse_groups_need_corroboration_and_keep_evidence_when_too_broad(spacing, count, expected):
+    im = scene()
+    im[:130] = 172
+    for x in range(count):
+        cv.rectangle(im, (142 + x * spacing, 76), (157 + x * spacing, 84), (8, 218, 19), -1)
+    assert sorted(len(group["members"]) for group in observe(im)["groups"]) == expected
 
 
 def test_motion_requires_two_non_overlapping_sources():

@@ -122,6 +122,109 @@ def test_ambiguous_empty_frame_cannot_keep_previous_box():
     assert tracker.update(paint([(130, 200), (300, 200)]), (seq + 5) * 50, 0, seq + 5)["target"] is None
 
 
+def test_stable_partial_group_grows_before_indication():
+    points = [(150, 100), (150, 200), (150, 300), (150, 400)]
+    tracker = Constellation()
+    for seq in range(12):
+        shown = points[::2] if seq < 4 else points
+        packet = tracker.update(paint(shown), seq * 60, 0, seq)
+    assert len(packet["tracks"]) == len(points)
+    for seq, shift in enumerate((20, 45, 60, 60), 12):
+        shown = list(points)
+        shown[1] = (150 + shift, 200)
+        packet = tracker.update(paint(shown, [points[1]]), seq * 60, 0, seq)
+    assert center(packet["box"]) == pytest.approx(shown[1], abs=3)
+
+
+def test_multiple_displacements_are_not_an_indication_even_with_one_fragment():
+    points = [(90, 180), (260, 180), (455, 180)]
+    tracker = Constellation()
+    for seq, shift in enumerate((0, 0, 20, 40, 60, 60, 60)):
+        shown = [(90, 180 + shift), (260, 180 - shift), points[2]]
+        packet = tracker.update(paint(shown, [points[0]]), seq * 50, 0, seq)
+        assert not packet["relation"]
+
+
+def test_subsequent_fragments_cannot_replace_a_committed_identity():
+    points = [(90, 180), (260, 180), (455, 180)]
+    tracker, seq, packets = path(points, 2, (0, 55))
+    original = packets[-1]["relation"]
+    assert original
+    for shift in (20, 40, 58, 58, 58):
+        shown = [(90, 180 + shift), *points[1:]]
+        packet = tracker.update(paint(shown, [points[0]]), seq * 50, 0, seq)
+        assert packet["relation"] == original
+        seq += 1
+
+
+def test_remote_occlusion_only_restores_target_after_full_group_recovery():
+    points = [(110, 240), (350, 240), (470, 240), (590, 240)]
+    tracker, seq, packets = path(points, 0, (0, 55))
+    original = packets[-1]["relation"]
+    assert original
+    for shown in [points[:2]] * 6 + [points[:3]] * 3:
+        packet = tracker.update(paint(shown), seq * 50, 0, seq)
+        assert packet["relation"] == original
+        assert packet["reason"] == "unresolved" and packet["stable_ms"] == 0
+        assert not packet["box"] and not packet["target"]
+        seq += 1
+    for _ in range(6):
+        packet = tracker.update(paint(points), seq * 50, 0, seq)
+        seq += 1
+    assert packet["target"] == original["id"] and packet["stable_ms"] >= 180
+    assert len(packet["tracks"]) == len(points)
+    assert center(packet["box"]) == pytest.approx(points[0], abs=3)
+
+
+def test_missing_target_cannot_be_rebound_by_layout_recovery():
+    points = [(110, 240), (350, 240), (470, 240), (590, 240)]
+    tracker, seq, packets = path(points, 0, (0, 55))
+    assert packets[-1]["target"]
+    for shown in [points[1:]] * 6 + [points] * 6:
+        packet = tracker.update(paint(shown), seq * 50, 0, seq)
+        assert not packet["box"] and not packet["target"]
+        seq += 1
+    assert not packet["relation"]
+
+
+def test_lost_neighbor_projected_across_stationary_target_invalidates_identity():
+    points = [(330, 240), (110, 240), (550, 240)]
+    tracker, seq, packets = path(points, 0, (0, 55))
+    assert packets[-1]["target"]
+    for x in (135, 170, 210):
+        packet = tracker.update(paint([points[0], (x, 240), points[2]]), seq * 50, 0, seq)
+        seq += 1
+    assert packet["relation"]
+    for _ in range(6):
+        packet = tracker.update(paint([points[0], points[2]]), seq * 50, 0, seq)
+        seq += 1
+    assert not packet["relation"] and not packet["box"]
+
+
+def test_moving_before_lost_members_rejoin_invalidates_identity():
+    points = [(110, 240), (350, 240), (470, 240)]
+    tracker, seq, packets = path(points, 0, (0, 55))
+    assert packets[-1]["target"]
+    for _ in range(6):
+        packet = tracker.update(paint(points[:2]), seq * 50, 0, seq)
+        seq += 1
+    assert packet["relation"] and packet["reason"] == "unresolved"
+    packet = tracker.update(paint([(130, 240), points[1]]), seq * 50, 0, seq)
+    assert not packet["relation"] and not packet["box"]
+
+
+def test_selection_change_clears_previous_relation_and_layout():
+    tracker, seq, packets = path([(140, 200), (340, 200)], 0, (0, 55))
+    old_ids = {t["id"] for t in packets[-1]["tracks"]}
+    assert packets[-1]["target"]
+    tracker.end_selection()
+    new_points = [(340, 84), (340, 200), (340, 316)]
+    packet = tracker.update(paint(new_points), seq * 50, 0, seq)
+    assert not packet["relation"] and not packet["box"]
+    assert len(packet["tracks"]) == len(new_points)
+    assert not old_ids.intersection(t["id"] for t in packet["tracks"])
+
+
 @pytest.mark.parametrize("ds,de,delay", [(1, 0, 0), (0, 1, 0), (0, 0, 300)])
 def test_gaps_and_source_changes_are_unknown(ds, de, delay):
     points = [(125, 215), (295, 215)]

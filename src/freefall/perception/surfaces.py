@@ -112,7 +112,20 @@ def _refine(im, dy, row, threshold):
     strong = np.flatnonzero(support >= 0.58)
     if len(strong):
         y = start + int(strong[0]) + 1
+    # A steep diagonal, or alternating short edges at different heights,
+    # can fill the smoothed three-row band without a common step. Check
+    # the unsmoothed columns immediately above and below the selected row.
+    height = min(y, im.shape[0] - y, max(2, round(depth / 12)))
+    if height < 1:
+        return False
+    above = cv.reduce(im[y - height : y, left:right], 0, cv.REDUCE_AVG)
+    below = cv.reduce(im[y : y + height, left:right], 0, cv.REDUCE_AVG)
+    step = _maximum(cv.absdiff(above, below))
+    coherent = cv.countNonZero(cv.compare(step, threshold, cv.CMP_GT)) / (right - left)
+    if coherent < 0.55:
+        return False
     row["box"] = [left, y, right, min(im.shape[0], y + depth)]
+    row["evidence"]["step"] = round(coherent, 3)
     row["evidence"]["fill"] = round(fraction, 3)
     row["confidence"] = round(0.75 * row["confidence"] + 0.25 * fraction, 3)
     return True
@@ -243,6 +256,50 @@ def _gaps(surfaces):
     return sorted(choices, key=lambda a: (-a["confidence"], a["width"]))[:48]
 
 
+def _ridge(image, gap):
+    """Report a nearly continuous narrow ridge in the horizontal gap.
+
+    Look for local extrema relative to *both* sides of a band. This
+    distinguishes a thin stroke of either contrast polarity from a step.
+    It is evidence of occupancy, not evidence that a connection succeeded.
+    """
+    left, y = gap["start"]
+    right, z = gap["end"]
+    width = right - left - 1
+    if width < 8:
+        return 0.0
+    margin = max(4, round(0.12 * width))
+    top = max(0, min(y, z) - width - margin)
+    bottom = min(image.shape[0], max(y, z) + round(0.65 * width) + margin + 1)
+    crop = image[top:bottom, left + 1 : right]
+    scale = min(1, 144 / width)
+    if scale < 1:
+        crop = cv.resize(crop, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
+    h, w = crop.shape[:2]
+    border = max(3, round(scale * margin))
+    if h <= 2 * border:
+        return 0.0
+    centre = crop[border : h - border]
+    strength = np.zeros_like(centre)
+    for d in (border, max(2, border // 2)):
+        above = crop[border - d : h - border - d]
+        below = crop[border + d : h - border + d]
+        high = cv.subtract(centre, cv.max(above, below))
+        low = cv.subtract(cv.min(above, below), centre)
+        strength = cv.max(strength, cv.max(high, low))
+    mask = cv.compare(_maximum(strength), 48, cv.CMP_GT)
+    mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    # The ridge may sag into the gap. Near a supporting side, however,
+    # features far below the top edge are unrelated to the open space.
+    cols = np.arange(w)
+    margin = min(0.2 * w, 0.05 * image.shape[0] * scale)
+    baseline = (np.linspace(y, z, w) - top) * scale - border
+    lower = baseline + margin + np.minimum(cols, w - 1 - cols)
+    mask[np.arange(mask.shape[0])[:, None] > lower] = 0
+    contours = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0]
+    return round(max((cv.boundingRect(c)[2] for c in contours), default=0) / w, 3)
+
+
 def _cores(mask, box):
     """Resolve joined halos only if compact, similar centres explain most of a box."""
     x, y, w, h = box
@@ -318,7 +375,22 @@ def _small(im, objects, scale):
     close = (d / (sizes + 1)).max(axis=2) < 1.8
     similar = (np.maximum(spans[:, None], spans) / np.minimum(spans[:, None], spans)).max(axis=2) < 2.8
     color = np.abs(tone[:, None] - tone).max(axis=2) < 48
-    adjacent = close & similar & color
+    local = close & similar & color
+    adjacent = local.copy()
+    # Wider spacing can still describe a group when a third independently
+    # detected member corroborates the spacing, scale and appearance.
+    horizontal = (d[:, :, 1] < sizes[:, :, 1] * 0.8) & (d[:, :, 0] < sizes[:, :, 0] * 3.25)
+    same_size = (sizes / np.minimum(spans[:, None], spans)).max(axis=2) < 1.6
+    aligned = horizontal & same_size & color & ~close
+    for j in np.flatnonzero(aligned.sum(axis=1) >= 2):
+        offsets = centers[:, 0] - centers[j, 0]
+        left = np.flatnonzero(aligned[j] & (offsets < 0))
+        right = np.flatnonzero(aligned[j] & (offsets > 0))
+        if left.size != 1 or right.size != 1:
+            continue
+        a, b = left.item(), right.item()
+        if abs(offsets[a] + offsets[b]) <= 0.25 * min(-offsets[a], offsets[b]) and color[a, b]:
+            adjacent[j, a] = adjacent[a, j] = adjacent[j, b] = adjacent[b, j] = True
     unseen = set(range(len(keep)))
     groups = []
     while unseen:
@@ -336,6 +408,12 @@ def _small(im, objects, scale):
         x, y = members[:, :2].min(axis=0).tolist()
         r, b = members[:, 2:].max(axis=0).tolist()
         if r - x > w * 0.28 or b - y > h * 0.28:
+            indices = np.ix_(comp, comp)
+            if not np.array_equal(adjacent[indices], local[indices]):
+                # Keep the original local evidence if a line of more distant
+                # features looks like a repeating texture across the scene.
+                adjacent[indices] = local[indices]
+                unseen.update(comp)
             continue
         score = np.mean([scores[keep[i]] for i in comp])
         confidence = 0.7 * score + 0.3 * (1 - 1 / len(comp))
@@ -370,7 +448,10 @@ def observe(image, objects=None):
         else:
             row["edge"] = [[x, y], [r - 1, y]]
             row["markers"] = _markers(image, row["box"])
-    return dict(surfaces=surfaces, gaps=_gaps(surfaces), groups=groups, translations=[])
+    gaps = _gaps(surfaces)
+    for gap in gaps:
+        gap["ridge_span"] = _ridge(image, gap)
+    return dict(surfaces=surfaces, gaps=gaps, groups=groups, translations=[])
 
 
 def _samples(image, rows):

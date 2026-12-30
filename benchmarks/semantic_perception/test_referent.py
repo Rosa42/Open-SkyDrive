@@ -37,7 +37,7 @@ def test_motion_and_selection_cue_required():
         stable_ms=400,
     )
     ref = referent.Reference(PLAN, lambda **kw: None)
-    ref.tracker = SimpleNamespace(update=lambda *_: track)
+    ref.tracker = SimpleNamespace(update=lambda *_: track, end_selection=lambda: None)
     assert not ref.observe(None, state(1))
     assert not ref.observe(None, state(2, "Choose a folder"))
     track["relation"] = dict(id=7, seq=4)
@@ -70,3 +70,28 @@ def test_expired_ocr_is_not_an_instruction():
     assert not referent.cue(packet, "sticker")
     packet["ms"] += 2000
     assert not referent.cue(packet, "folder")
+
+
+def test_feedback_under_old_prompt_is_retired_before_tracking_the_next_cycle():
+    ref = referent.Reference(PLAN, lambda **kw: None)
+    calls = []
+    track = dict(
+        target=1, relation=dict(id=1, seq=1), reason="observed", tracks=[{}, {}],
+        confidence=0.9, box=[1, 2, 20, 30], moving=True, stable_ms=0,
+    )
+
+    def observe(_, ms, epoch, seq, regions):
+        calls.append(seq)
+        return track
+
+    def retire():
+        calls.append("retire")
+        track.update(relation=None, target=None, box=None, reason="unmarked")
+
+    ref.tracker = SimpleNamespace(update=observe, end_selection=retire)
+    assert not ref.observe(None, state(1, "Choose a folder"))
+    assert not ref.observe(None, state(2, "Choose a folder"))
+    assert not ref.observe(None, state(3))
+    assert calls == [1, 2, "retire", 3]
+    assert not ref.armed and not ref.seen
+    assert not ref.observe(None, state(4, "Choose a folder"))

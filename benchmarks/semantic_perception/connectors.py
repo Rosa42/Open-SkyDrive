@@ -7,6 +7,7 @@ and the decider chooses among the currently supported intents.
 
 from __future__ import annotations
 
+from collections import Counter
 import math
 import re
 
@@ -88,9 +89,8 @@ def select(decider, plan, options):
     )
 
 
-def _anchor(markers, edge, span):
-    near = [m for m in markers if m["confidence"] >= 0.5 and math.dist(m["center"], edge) < span]
-    return max(near, key=lambda m: m["confidence"])["center"] if len(near) == 1 else None
+def _anchors(markers, edge, span):
+    return [m["center"] for m in markers if m["confidence"] >= 0.5 and math.dist(m["center"], edge) < span]
 
 
 def _waypoint(groups, start, end, offset):
@@ -125,14 +125,23 @@ def _sample(start, mid, end):
     x, y = start
     r, b = end
     # Interpolating parabola with bounded slope. No off-screen extrapolation.
-    s = (mid[0] - x) / (r - x)
-    amplitude = (mid[1] - (1 - s) * y - s * b) / (s * (1 - s))
-    if (abs(amplitude) + abs(b - y)) / (r - x) > 1.8:
+    width = r - x
+    if not x < mid[0] < r:
         return None
-    return [
-        [round(x + (r - x) * t), round((1 - t) * y + t * b + amplitude * t * (1 - t))]
-        for t in (j / 12 for j in range(13))
-    ]
+    s = (mid[0] - x) / width
+    amplitude = (mid[1] - (1 - s) * y - s * b) / (s * (1 - s))
+    if (abs(amplitude) + abs(b - y)) / width > 1.8:
+        return None
+    # Linear interpolation of this quadratic over dt has vertical error
+    # <= |amplitude| * dt**2 / 4. Reserve half a pixel for rounding y.
+    max_step = max(1, int(width * math.sqrt(6 / max(6, abs(amplitude)))))
+    count = math.ceil(width / max_step)
+    points = []
+    for j in range(count + 1):
+        column = round(width * j / count)
+        t = column / width
+        points.append([x + column, round((1 - t) * y + t * b + amplitude * t * (1 - t))])
+    return points
 
 
 def paths(geometry, gap, plan):
@@ -142,23 +151,40 @@ def paths(geometry, gap, plan):
     span = gap["width"]
     if gap["confidence"] < 0.78 or span <= 0 or abs(gap["dy"]) > span * 0.65:
         return {}
-    if gap.get("uncertain"):
+    if gap.get("uncertain") or gap.get("ridge_span", 0) >= 0.90:
         return {}
     if min(s["box"][2] - s["box"][0] for s in (a, b)) < 0.35 * span:
         return {}
     start, end = gap["start"], gap["end"]
-    left = _anchor(gap.get("start_markers", ()), start, 0.68 * span)
-    right = _anchor(gap.get("end_markers", ()), end, 0.68 * span)
-    left = left or [max(a["box"][0], round(start[0] - 0.48 * span)), start[1]]
-    right = right or [min(b["box"][2] - 1, round(end[0] + 0.48 * span)), end[1]]
+    starts = _anchors(gap.get("start_markers", ()), start, 0.68 * span)
+    ends = _anchors(gap.get("end_markers", ()), end, 0.68 * span)
+    if len(starts) > 1 or len(ends) > 1 or bool(starts) != bool(ends):
+        return {}
+    depth = min(s["box"][3] - s["box"][1] for s in (a, b))
+    overlap = max(2, round(min(0.12 * span, 0.25 * depth)))
+
+    def endpoints(inset):
+        left = starts[0] if starts else [max(a["box"][0], start[0] - inset), start[1]]
+        right = ends[0] if ends else [min(b["box"][2] - 1, end[0] + inset), end[1]]
+        return left, right
+
+    # Look over the actual gap, independently of how much approach length
+    # the curve will need. Avoid unrelated objects on the supporting surfaces.
+    mid = _waypoint(geometry["groups"], start, end, plan["offset"])
+    left, right = endpoints(overlap)
     if left[0] >= right[0]:
         return {}
-    mid = _waypoint(geometry["groups"], left, right, plan["offset"])
     out = {}
     if mid:
-        arc = _sample(left, mid, right)
-        if arc and min(y for _, y in arc) > 0:
-            out["curve"] = (plan["curve"], arc)
+        # Increase approach length only as needed to satisfy the slope bound.
+        # Explicit endpoint markers stay fixed throughout.
+        for inset in range(overlap, round(0.6 * span) + 1, max(1, round(span * 0.05))):
+            lpoint, rpoint = endpoints(inset)
+            arc = _sample(lpoint, mid, rpoint)
+            if arc and min(y for _, y in arc) > 0:
+                left, right = lpoint, rpoint
+                out["curve"] = (plan["curve"], arc)
+                break
     if plan["allow_line"]:
         out["line"] = (plan["straight"], [left, right])
     return {key: (description, points[:: plan["sign"]]) for key, (description, points) in out.items()}
@@ -172,6 +198,23 @@ def _aligned(prev, gap):
         and abs(prev["start"][1] - gap["start"][1]) < tol
         and abs(prev["start"][0] - gap["start"][0]) < max(gap["width"] * 0.52, 20)
     )
+
+
+def _consistent(previous, gap, choices, seq):
+    """Confirm the complete menu and its geometry, allowing the scene to scroll."""
+    old_gap, old_choices, seen = previous
+    if seq != seen + 1 or choices.keys() != old_choices.keys():
+        return False
+    dx = gap["start"][0] - old_gap["start"][0]
+    dy = gap["start"][1] - old_gap["start"][1]
+    tolerance = max(5, gap["width"] * 0.12)
+    for name, (_, points) in choices.items():
+        prior = old_choices[name][1]
+        if len(points) != len(prior):
+            return False
+        if any(math.hypot(x - a - dx, y - b - dy) > tolerance for (x, y), (a, b) in zip(points, prior)):
+            return False
+    return True
 
 
 class Paths:
@@ -199,32 +242,32 @@ class Paths:
             geometry = self.stream.feed(
                 image, state["ms"], seq=state["seq"], epoch=state["epoch"], objects=state["regions"]
             )
-        if state.get("reset") or state["epoch"] != self.epoch:
+        if state.get("reset") or geometry.get("reset") or state["epoch"] != self.epoch:
             self.tracks.clear()
             self.epoch = state["epoch"]
         old = self.tracks
         self.dispatched = [(ms, g) for ms, g in self.dispatched if state["ms"] - ms < 4000]
         self.tracks = {}
         candidates = []
-        for gap in geometry["gaps"]:
-            matches = [i for i, (g, _, _) in old.items() if _aligned(g, gap)]
-            if len(matches) > 1 or matches and matches[0] in self.tracks:
+        links = [[i for i, (g, _, _) in old.items() if _aligned(g, gap)] for gap in geometry["gaps"]]
+        counts = Counter(i for matches in links for i in matches)
+        for gap, matches in zip(geometry["gaps"], links):
+            if len(matches) > 1 or matches and counts[matches[0]] > 1:
                 continue
             if not matches:
                 self.serial += 1
                 ident = self.serial
-                count = 1
             else:
                 ident = matches[0]
-                count = old[ident][1] + 1
-            self.tracks[ident] = (gap, count, state["seq"])
-            if count >= 2 and ident not in self.used and not any(_aligned(g, gap) for _, g in self.dispatched):
-                choices = paths(geometry, gap, self.plan)
-                if choices:
-                    candidates.append((ident, gap, choices))
+            choices = paths(geometry, gap, self.plan) if ident not in self.used else {}
+            self.tracks[ident] = (gap, choices, state["seq"])
+            if not matches or not choices or not _consistent(old[ident], gap, choices, state["seq"]):
+                continue
+            if not any(_aligned(g, gap) for _, g in self.dispatched):
+                candidates.append((ident, gap, choices))
         for ident, (gap, _, seen) in old.items():
             if ident not in self.tracks and ident in self.used and state["seq"] - seen < 12:
-                self.tracks[ident] = (gap, 0, seen)
+                self.tracks[ident] = (gap, {}, seen)
         signature = tuple((i, tuple(choices)) for i, _, choices in candidates)
         if self.last != signature:
             self.log(

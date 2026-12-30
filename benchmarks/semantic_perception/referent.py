@@ -137,17 +137,20 @@ class Reference:
         self.previous_cue = False
 
     def observe(self, image, state):
+        prompt = cue(state, self.plan["entity"])
+        if state.get("reset") or (self.previous_cue and not prompt):
+            # A reveal while the old prompt is still visible may belong to
+            # visual feedback. It must not seed the following interaction.
+            self.consumed = self.seen
+            self.tracker.end_selection()
+            self.armed = False
+        self.previous_cue = bool(prompt)
         result = self.tracker.update(image, state["ms"], state["epoch"], state["seq"], state.get("regions"))
         rel = result["relation"]
-        prompt = cue(state, self.plan["entity"])
         token = (state["epoch"], rel["seq"], rel["id"]) if rel else None
         if token != self.seen or state.get("reset"):
             self.armed = False
             self.seen = token
-        if self.previous_cue and not prompt and token:
-            # Once the selection phase has ended a stale relation must not apply again.
-            self.consumed = token
-        self.previous_cue = bool(prompt)
         if token and result["moving"] and not prompt and rel["seq"] < state["seq"]:
             self.armed = True
         signature = token, result["reason"], bool(prompt), result["moving"], len(result["tracks"])

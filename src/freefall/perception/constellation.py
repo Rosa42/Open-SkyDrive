@@ -176,6 +176,7 @@ class _Member:
     velocity: tuple = (0.0, 0.0)
     status: str = "appeared"
     misses: int = 0
+    last_change: float = -float("inf")
 
     def predict(self, ms):
         x, y = _center(self.box)
@@ -197,6 +198,7 @@ class _Member:
         if not box:
             self.misses += 1
             self.status = "unresolved"
+            self.last_change = ms
             return
         dt = ms - self.ms
         raw = tuple((a - b) / dt for a, b in zip(_center(box), _center(self.box)))
@@ -204,6 +206,7 @@ class _Member:
         if self.status == "tracked":
             self.velocity = (0.0, 0.0)
         else:
+            self.last_change = ms
             self.velocity = tuple(0.8 * r + 0.2 * v for r, v in zip(raw, self.velocity))
         self.box, self.ms, self.misses = box, ms, 0
 
@@ -272,6 +275,54 @@ class Constellation:
         self._relation = self._candidate = self._stable = None
         self._prior = []
         self._certainty = 0.0
+        self._support = 0
+        self._scan = -float("inf")
+
+    def end_selection(self):
+        """Retire all evidence from the previous interaction, keeping IDs monotonic."""
+        self._clear()
+
+    def _add(self, image, boxes, ms):
+        for box in boxes:
+            self._serial += 1
+            self._members.append(_Member(self._serial, box, box, _thumb(image, box), _rim(image, box), ms))
+        self._support = max(self._support, len(self._members))
+        self._stable = None
+        self._scan = ms
+
+    def _expand(self, image, boxes, ms):
+        """A partial line can be visible at initialization or after an occlusion."""
+        self._scan = ms
+        group = _aligned_group(image, boxes)
+        if len(group) <= len(self._members) or len(group) < self._support:
+            return
+        # Only a superset with unambiguous support for each survivor can
+        # extend a line. Never transfer an identity to another layout.
+        for member in self._members:
+            matches = [b for b in group if min(_coverage(b, member.box), _coverage(member.box, b)) > 0.68]
+            if len(matches) != 1:
+                return
+            group.remove(matches[0])
+        self._add(image, group, ms)
+        self._prior = boxes
+
+    def _retire(self, expired, ms):
+        """Keep an uninterrupted stationary target outside the lost members' swept bounds."""
+        target = self._relation and next(m for m in self._members if m.id == self._relation["id"])
+        if not target or target.misses or target.last_change > min(m.ms for m in expired):
+            self._clear()
+            return
+        x, y = _center(target.box)
+        for m in expired:
+            a, b = _center(m.box)
+            c, d = m.predict(ms)
+            w, h = (max(u, v) for u, v in zip(_size(target.box), _size(m.box)))
+            if min(a, c) - w <= x <= max(a, c) + w and min(b, d) - h <= y <= max(b, d) + h:
+                self._clear()
+                return
+        lost = {m.id for m in expired}
+        self._members = [m for m in self._members if m.id not in lost]
+        self._stable = None
 
     def _associate(self, image, boxes, ms):
         members = self._members
@@ -315,34 +366,40 @@ class Constellation:
             m.observe(plausible[j] if matched else None, ms)
 
     def _reveal(self, boxes, ms, seq):
-        candidates = []
-        if not any(m.misses for m in self._members):
-            for m in self._members:
-                size = _size(m.base)
-                shift = _distance(_center(m.box), _center(m.base), size)
-                if not 0.26 <= shift <= 1.85:
-                    continue
-                for b in boxes:
-                    if not 0.018 <= _area(b) / _area(m.base) <= 0.42 or _coverage(b, m.base) < 0.68:
-                        continue
-                    if any(_coverage(b, other.box) > 0.18 for other in self._members):
-                        continue
-                    if any(_coverage(b, old) > 0.6 and _coverage(old, b) > 0.5 for old in self._prior):
-                        continue
-                    candidates.append((m.id, b))
-        if len({i for i, _ in candidates}) > 1 or (
-            candidates and any(_coverage(box, candidates[0][1]) < 0.25 for _, box in candidates[1:])
-        ):
-            self._relation = self._candidate = None
-        elif candidates:
-            ident, rect = max(candidates, key=lambda item: _area(item[1]))
-            if self._candidate and self._candidate[0] == ident and _coverage(rect, self._candidate[1]) > 0.62:
-                if not self._relation or self._relation["id"] != ident:
-                    self._relation = dict(id=ident, box=list(rect), seq=seq, ms=ms, kind="revealed")
-                    self._certainty = min(_coverage(rect, self._candidate[1]), _coverage(self._candidate[1], rect))
-            self._candidate = ident, rect
-        else:
+        # A committed reference can only expire or be retired. Fragments
+        # from subsequent overlaps cannot nominate a different identity.
+        if self._relation or any(m.misses for m in self._members):
             self._candidate = None
+            return
+        displaced = []
+        for m in self._members:
+            shift = _distance(_center(m.box), _center(m.base), _size(m.base))
+            if shift >= 0.26:
+                displaced.append((m, shift))
+        if len(displaced) != 1 or displaced[0][1] > 1.85:
+            self._candidate = None
+            return
+        member, _ = displaced[0]
+        if any(m is not member and m.status == "moved" for m in self._members):
+            self._candidate = None
+            return
+        candidates = []
+        for b in boxes:
+            if not 0.018 <= _area(b) / _area(member.base) <= 0.42 or _coverage(b, member.base) < 0.68:
+                continue
+            if any(_coverage(b, other.box) > 0.18 for other in self._members):
+                continue
+            if any(_coverage(b, old) > 0.6 and _coverage(old, b) > 0.5 for old in self._prior):
+                continue
+            candidates.append(b)
+        if not candidates or any(_coverage(box, candidates[0]) < 0.25 for box in candidates[1:]):
+            self._candidate = None
+            return
+        rect = max(candidates, key=_area)
+        if self._candidate and self._candidate[0] == member.id and _coverage(rect, self._candidate[1]) > 0.62:
+            self._relation = dict(id=member.id, box=list(rect), seq=seq, ms=ms, kind="revealed")
+            self._certainty = min(_coverage(rect, self._candidate[1]), _coverage(self._candidate[1], rect))
+        self._candidate = member.id, rect
 
     def update(self, image, ms, epoch, seq, objects=None):
         _validate(image, ms)
@@ -361,20 +418,28 @@ class Constellation:
         reason = "no_group"
         if self._members:
             self._associate(image, boxes, ms)
-            if any(m.misses > 4 or ms - m.ms > self.max_gap for m in self._members):
-                self._clear()
+            expired = [m for m in self._members if m.misses > 4 or ms - m.ms > self.max_gap]
+            if expired:
+                self._retire(expired, ms)
                 reason = "identity_lost"
-        if not self._members:
-            group = _aligned_group(image, boxes)
-            for box in group:
-                self._serial += 1
-                self._members.append(_Member(self._serial, box, box, _thumb(image, box), _rim(image, box), ms))
-            self._prior = boxes
         if self._relation and ms - self._relation["ms"] >= self.ttl:
             self._relation = self._candidate = None
             self._prior = boxes
+        if len(self._members) < self._support and (
+            not self._relation or any(m.id == self._relation["id"] and m.status != "tracked" for m in self._members)
+        ):
+            self._clear()
+        if not self._members:
+            self._add(image, _aligned_group(image, boxes), ms)
+            self._prior = boxes
         self._reveal(boxes, ms, seq)
         moving = any(m.status in ("moved", "unresolved") for m in self._members)
+        if self._members and not moving and not self._candidate and (
+            len(self._members) < self._support or (not self._relation and ms - self._scan >= 180)
+        ):
+            self._expand(image, boxes, ms)
+        incomplete = len(self._members) < self._support
+        moving = moving or incomplete
         if moving or not self._members:
             self._stable = None
         elif self._stable is None:
@@ -397,7 +462,7 @@ class Constellation:
         if self._members:
             reason = "unmarked"
         if self._relation:
-            if any(m.misses for m in self._members):
+            if incomplete or any(m.misses for m in self._members):
                 reason = "unresolved"
             else:
                 selected = next(t for t in tracks if t["id"] == self._relation["id"])
