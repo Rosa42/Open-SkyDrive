@@ -638,7 +638,7 @@ class Transfer:
             self.since = state["ms"]
             return None
         if state["reset"] or state["phase"] == "baseline":
-            if sent and sent.follows(state, speech) and self.pending is None and not self.committed:
+            if sent and sent.follows(state, speech, image=image) and self.pending is None and not self.committed:
                 self.version += 1
                 self.previous = None
                 self.prior_values = {}
@@ -679,7 +679,7 @@ class Transfer:
         if self.recovery:
             proof = self.recovery
             first = proof.first
-            result = proof.check(state, speech, fields, grid)
+            result = proof.check(state, speech, fields, grid, image=image)
             # A single fresh readback may overlap *decision work* with
             # the second sample. Never mark a field verified on this path.
             if (
@@ -758,7 +758,7 @@ class Transfer:
         stable = self.previous == (state["seq"] - 1, key)
         self.previous = (state["seq"], key)
         if stable and proposal:
-            self.preview = expectation(state, speech, fields, proposal)
+            self.preview = expectation(state, speech, fields, proposal, grid=grid, image=image)
         return proposal if stable else None
 
     def receipt(self, offer):
