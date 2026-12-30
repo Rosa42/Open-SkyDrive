@@ -273,11 +273,15 @@ class _Decoder:
             self._gap("discontinuity")
         samples = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
         end = t + 1000 * len(samples) / RATE
+        # Two adjacent PCM packets may have a fractional-sample overlap in
+        # their QPC timestamps. Correct only the onset at that boundary.
+        # Keep the measured endpoint, larger overlaps and all gaps intact.
+        start = self.last_end if self.last_end is not None and 0 < self.last_end - t < 1000 / RATE else t
         self.last_end = end
         if not self.active:
             if np.mean(samples * samples) > 0.004**2:
                 if self.candidate is None:
-                    self.candidate = t
+                    self.candidate = start
                 if end - self.candidate >= 25:
                     self.utterance += 1
                     self.active = True

@@ -44,6 +44,7 @@ if __package__:
     from .visual_bindings import VisualCycle, cue_state
     from .selection import prioritize
     from .shortcut_labels import match_label
+    from .shortcut_guard import ShortcutGuard
     from .interaction import hold, independent_pointer, select_hold
 else:
     import referent
@@ -65,6 +66,7 @@ else:
     from visual_bindings import VisualCycle, cue_state
     from selection import prioritize
     from shortcut_labels import match_label
+    from shortcut_guard import ShortcutGuard
     from interaction import hold, independent_pointer, select_hold
 
 
@@ -346,6 +348,7 @@ class Controller:
         self.issued = {}
         self.cue_wait = None
         self.cycles = {}
+        self.shortcut_guard = ShortcutGuard()
         self.visual_history = VisualHistory()
         self.resolved = {}
         self.answered = set()
@@ -900,6 +903,7 @@ class Controller:
         return None if preview else self.responses.get(key)
 
     def _shortcut(self, state, image):
+        self.shortcut_guard.observe(image, state, self.bindings)
         self.cycles = {k: c for k, c in self.cycles.items() if c.epoch == state["epoch"]}
         for k, c in self.cycles.items():
             before = c.reason, c.away, c.ready
@@ -982,6 +986,8 @@ class Controller:
         if reply["review"] or reply["selection"] == "wait" or now() > state["expires_ms"]:
             return self._wait_cue(state, "pro_wait" if reply["review"] or reply["selection"] == "wait" else "expired")
         e, obj = options[int(reply["selection"])]
+        if self.shortcut_guard.veto(e["key"]):
+            return self._wait_cue(state, "group_disabled")
         ident = (e["key"], self.speech.sentences[-1].id if e["heard"] else (state["epoch"], obj["id"]))
         if not e["heard"]:
             cycle = self.cycles.get(e["key"])
@@ -1073,6 +1079,7 @@ class Controller:
             self.issued[ident] = state["ms"]
             if proposal["cycle"] is not None:
                 self.cycles[ident[0]] = proposal["cycle"]
+                self.shortcut_guard.sent(proposal["cycle"], state)
         if "signature" in proposal:
             self.repeats.add(proposal["signature"])
         if command["op"] == "follow":

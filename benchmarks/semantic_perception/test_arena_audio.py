@@ -68,6 +68,23 @@ class TestAudio(unittest.TestCase):
         self.assertTrue(all(e["utterance_id"] == 1 and e["t0_ms"] == 1000 for e in self.events))
         self.assertEqual(self.events[-1]["text"], "second")
 
+    def test_contiguous_packets_rounding_down_less_than_one_sample(self):
+        for delta, expected in ((-0.021, 1040), (-0.063, 1039.937), (0.02, 1040.02)):
+            events = []
+            decoder = _Decoder(self.model, events.append)
+            for t in [1000, 1010, 1020]:
+                decoder.feed(t, 0, self.pcm, False)
+            self.model.ready, self.model.reply, self.model.endpoint = True, "done", True
+            decoder.feed(1030, 0, self.pcm, False)
+            for t in [1040, 1050, 1060]:
+                decoder.feed(t + delta, 0, self.pcm, False)
+            self.assertEqual([e["kind"] for e in events[-2:]], ["final", "onset"])
+            self.assertAlmostEqual(events[-1]["t0_ms"], expected)
+            context = SpeechContext()
+            context.update(events)
+            self.assertFalse(context.ready)
+            self.assertEqual(context.confirmed_before_onset is not None, expected >= 1040)
+
     def test_glitches_cancel_old_state(self):
         for t in [1000, 1010, 1020]:
             self.d.feed(t, 0, self.pcm, False)

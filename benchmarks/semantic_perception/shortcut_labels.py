@@ -36,10 +36,7 @@ def _seq(obj):
 
 def _same_crop(a, b):
     return bool(
-        a
-        and b
-        and _same_line(a, b)
-        and min(a[2], b[2]) - max(a[0], b[0]) >= 0.90 * max(a[2] - a[0], b[2] - b[0])
+        a and b and _same_line(a, b) and min(a[2], b[2]) - max(a[0], b[0]) >= 0.90 * max(a[2] - a[0], b[2] - b[0])
     )
 
 
@@ -83,6 +80,43 @@ def _same_site(first, second, caption, full):
     return abs(a[0] - b[0]) <= 0.25 * height and a[2] <= b[2] + 0.1 * height and b[0] < a[2]
 
 
+def _repeated_union(word, legend, newest):
+    """Require coexisting tracks and independent reads of an identical combined crop."""
+    if not all(o.get("status") == "tracked" for o in (word, legend)):
+        return False
+    if not all(type(o.get("since")) is int and 0 <= o["since"] <= _seq(o) for o in (word, legend, newest)):
+        return False
+    if max(word["since"], legend["since"]) > min(_seq(word), _seq(legend)):
+        return False
+    times = [_reading(o).get("ms") for o in (word, legend, newest)]
+    if not all(isinstance(t, (float, int)) and isfinite(t) for t in times) or max(times[:2]) >= times[2]:
+        return False
+    return newest["since"] < _seq(newest) and max(_seq(word), _seq(legend)) < _seq(newest)
+
+
+def _clipped_legend(rival, newest, caption, legend, word_box):
+    """Recognize an older crop of the legend including one trailing caption glyph."""
+    parts = _norm(rival["text"]).split()
+    if (
+        rival.get("status") != "observed"
+        or "visual" in rival.get("evidence", {})
+        or not 0 <= _seq(rival) < _seq(newest)
+        or len(parts) != 2
+        or len(parts[0]) != 1
+        or parts[0] not in caption[-2:]
+        or parts[1] != _norm(legend["text"])
+    ):
+        return False
+    box, combined = _box(rival), _box(newest)
+    height = word_box[3] - word_box[1]
+    return (
+        box is not None
+        and _same_line(box, combined)
+        and word_box[2] - 0.6 * height <= box[0] < word_box[2]
+        and abs(box[2] - combined[2]) <= 0.15 * height
+    )
+
+
 def _merged_reading(matches, caption, full, legends, other):
     """Resolve a larger OCR crop using two earlier, jointly observed words.
 
@@ -99,14 +133,15 @@ def _merged_reading(matches, caption, full, legends, other):
         return None
     if any(o.get("status") != "observed" for o in joined):
         return None
-    if _seq(word) < 0 or _reading(word) != _reading(legend):
-        return None
     rows = [word, legend, *joined]
     if any(_seq(o) < 0 or o.get("id") is None or "visual" in o["evidence"] for o in rows):
         return None
     if len({o["id"] for o in rows}) != len(rows):
         return None
     newest = max(joined, key=_seq)
+    repeated = _repeated_union(word, legend, newest)
+    if _reading(word) != _reading(legend) and not repeated:
+        return None
     if _seq(newest) <= _seq(word):
         return None
     earlier, later = _reading(word).get("ms"), _reading(newest).get("ms")
@@ -131,10 +166,13 @@ def _merged_reading(matches, caption, full, legends, other):
             return None
         if abs(padding[1] - padding[3]) > 0.30 * height:
             return None
+    clipped = False
     for rival in other:
         box = _box(rival)
         if not box or (min(c[2], box[2]) > max(c[0], box[0]) and min(c[3], box[3]) > max(c[1], box[1])):
-            return None
+            if clipped or not repeated or not _clipped_legend(rival, newest, caption, legend, a):
+                return None
+            clipped = True
     return newest
 
 

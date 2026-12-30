@@ -47,6 +47,19 @@ def preview(c):
     c.jobs["cue"][0].result()
 
 
+def test_disabled_group_vetoes_even_a_cached_confirmed_choice(control):
+    c, choices = control
+    calls = []
+    c.shortcut_guard = SimpleNamespace(
+        observe=lambda image, state, bindings: calls.append(state["seq"]), veto=lambda key: key == "n"
+    )
+    preview(c)
+    c.speech.update([event("final", "Bo close", revision=2)])
+    c.latest = sample(2, [row(17, "Close")])
+    assert c._shortcut(c.latest, None) is None and c.proposed is None
+    assert c.cue_wait == "group_disabled" and calls == [1, 2] and len(choices) == 1
+
+
 def test_confirmed_urgent_action_preempts_bare_onset_only_once(control):
     c, choices = control
     preview(c)

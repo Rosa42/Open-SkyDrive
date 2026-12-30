@@ -18,6 +18,26 @@ def locate(*objects, instructions="Use Launch."):
 
 
 class TestShortcutLabels(unittest.TestCase):
+    def test_repeated_combined_label_after_an_overlapping_fragment(self):
+        label = dict(row("Launch", [110, 90, 176, 122], 1, seq=7, status="tracked"), since=1)
+        legend = dict(row("Enter", [200, 90, 282, 122], 2, seq=5, status="tracked"), since=1)
+        combined = dict(row("Launch Enter", [101, 81, 291, 129], 3, seq=12), since=9)
+        fragment = row("c Enter", [165, 82, 290, 128], 4, seq=7)
+        self.assertIs(locate(label, legend, combined, fragment), combined)
+        self.assertIs(locate(legend, label, combined), combined)
+        for other in (
+            dict(fragment, text="x Enter"),
+            dict(fragment, text="Cancel Enter"),
+            dict(fragment, status="tracked"),
+            dict(fragment, box=[175, 90, 249, 122]),
+            dict(fragment, box=[113, 82, 290, 128]),
+            row("c Enter", fragment["box"], 4, seq=12),
+        ):
+            self.assertIsNone(locate(label, legend, combined, other))
+        self.assertIsNone(locate(label, legend, dict(combined, since=12), fragment))
+        self.assertIsNone(locate(label, dict(legend, since=6), combined, fragment))
+        self.assertIsNone(locate(label, legend, combined, fragment, row("Abort", [180, 90, 234, 122], 5)))
+
     def test_split_words_corroborate_padding_past_single_word_boundaries(self):
         label = row("Launch", [110, 90, 176, 122], 1, seq=4, status="tracked")
         legend = row("Enter", [200, 90, 282, 122], 2, seq=4, status="tracked")
