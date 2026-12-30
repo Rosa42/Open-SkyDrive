@@ -7,7 +7,10 @@ Never pass that view to a pointer controller or a planner.
 
 from __future__ import annotations
 
+from collections import deque
+
 import cv2 as cv
+import numpy as np
 
 
 def _thumb(image, box):
@@ -43,6 +46,100 @@ def _surround_changed(delta):
     """An isolated adjacent animation cannot rearm an unchanged caption."""
     h, w = delta.shape[:2]
     return all(max(cv.mean(delta[y : y + h // 2, x : x + w // 2])[:3]) > 12 for y in (0, h // 2) for x in (0, w // 2))
+
+
+def _same_dimming(before, after, glyph):
+    """Test a contrast reduction in place, without aligning or searching for the caption."""
+    a, b = before[glyph], after[glyph]
+    gray = cv.cvtColor(a, cv.COLOR_BGR2GRAY)
+    dim = cv.cvtColor(b, cv.COLOR_BGR2GRAY)
+    level, contrast = cv.meanStdDev(gray)
+    current, reduced = cv.meanStdDev(dim)
+    if reduced.item() < 6 or current.item() >= 0.9 * level.item() or reduced.item() >= 0.85 * contrast.item():
+        return False
+    if cv.matchTemplate(gray, dim, cv.TM_CCOEFF_NORMED)[0, 0] < 0.99:
+        return False
+    # A single translucent overlay can change the channel offsets while
+    # retaining the same contours. Check every pixel, including the margins.
+    gain = reduced.item() / contrast.item()
+    offset = np.asarray(cv.mean(b)[:3], np.float32) - gain * np.asarray(cv.mean(a)[:3], np.float32)
+    if offset.min() < -3 or offset.max() > 255 * (1 - gain) + 3:
+        return False
+    error = np.abs(after - (before.astype(np.float32) * gain + offset))
+    if error[glyph].max() > 24:
+        return False
+    if error.max() <= 24:
+        return True
+    # A control can also dim within an entirely unchanged surround.
+    untouched = cv.absdiff(before, after)
+    untouched[glyph] = 0
+    return untouched.max() <= 8
+
+
+class _DimRead:
+    """A provisional OCR reading on a continuously tracked, stationary caption."""
+
+    def __init__(self, image, cycle):
+        x, y, r, b = cycle.site
+        l, t, u, v = _surround(cycle.site, image.shape)
+        self.region = np.s_[t:v, l:u]
+        self.glyph = np.s_[y - t : b - t, x - l : r - l]
+        self.reference = image[self.region].copy()
+        self.frames = deque(maxlen=64)
+        self.since = None
+        self.stamp = None
+        self.restored = False
+
+    def observe(self, cycle, image, state, changed):
+        track = None
+        for obj in state["objects"]:
+            if obj["id"] == cycle.identity:
+                if track is not None:
+                    return False
+                track = obj
+                continue
+            overlap = _overlap(obj["box"], cycle.site)
+            if overlap >= 0.6 or (obj.get("text") and (overlap or _text(obj) == cycle.title)):
+                return False
+        if not track or track.get("status") not in ("tracked", "moved"):
+            return False
+        since = track.get("since")
+        if type(since) is not int or not 0 <= since <= cycle.start or (self.since is not None and since != self.since):
+            return False
+        self.since = since
+        if track.get("text") and track["text"] != cycle.caption:
+            return False
+        box = tuple(track["box"])
+        current = image[self.region]
+        if not changed:
+            if box != cycle.site or cycle.box != cycle.site or cv.norm(current, self.reference, cv.NORM_INF) > 8:
+                return False
+            if self.frames:
+                self.restored = True
+            return True
+        # Thresholding a dimmed edge may shrink its detected box slightly.
+        # Do not follow a translation. Always compare at the original pixels.
+        x, y, r, b = cycle.site
+        if self.restored or not (x <= box[0] and y <= box[1] and r >= box[2] and b >= box[3]):
+            return False
+        if _overlap(box, cycle.site) < 0.97 or not _same_dimming(self.reference, current, self.glyph):
+            return False
+        self.frames.append((cycle.seq, cycle.last))
+        if track.get("text"):
+            evidence = track.get("evidence", {})
+            text = evidence.get("text", {})
+            seq, ms = text.get("seq"), text.get("ms")
+            if "visual" in evidence or type(seq) is not int or (seq, ms) not in self.frames:
+                return False
+            if self.stamp is not None and ms < self.stamp:
+                return False
+            self.stamp = ms
+        return True
+
+    def fresh(self, cycle):
+        return (
+            self.restored and len(self.frames) >= 2 and self.stamp is not None and cycle.last - self.stamp <= cycle.ttl
+        )
 
 
 class VisualCycle:
@@ -86,6 +183,12 @@ class VisualCycle:
         )
         self.can_track = self.valid
         self._last_unmatched = self.ms
+        self._dim = None
+        self._bright_stamp = None
+        if self.valid and not self.ocr_only:
+            candidate = _DimRead(image, self)
+            if candidate.observe(self, image, state, False):
+                self._dim = candidate
         self.reason = "await_change" if self.valid else "invalid_reference"
 
     @property
@@ -155,6 +258,9 @@ class VisualCycle:
             self._discard("identity_lost")
             return
         self.seq, self.last = state["seq"], ms
+        if self._bright_stamp is not None:
+            # Revalidate a held shortcut on every frame until delivery.
+            self.read_ms, self._bright_stamp = self._bright_stamp, None
         self.valid = ms - self.read_ms <= self.ttl
         scene = cv.resize(image, (32, 20), interpolation=cv.INTER_NEAREST)
         similar = cv.inRange(cv.absdiff(self.scene, scene), (0, 0, 0), (22, 22, 22))
@@ -170,13 +276,19 @@ class VisualCycle:
         context = max(cv.mean(delta)[:3])
         if mean > 16 or fraction > 0.20 or (context > 22 and _surround_changed(delta)):
             self.away = True
-        if mean > 6 or fraction > 0.025 or context > 8:
+        changed = mean > 6 or fraction > 0.025 or context > 8
+        if self._dim is not None and not self._dim.observe(self, image, state, changed):
+            self._dim = None
+        if changed:
             self._last_unmatched = ms
             self.reason = "await_visual_return" if self.valid else "await_fresh_text"
             return
         # Repeated use of our own template is never a new semantic observation.
         if self.suspended:
             self._reread(known, state)
+            if self.suspended and not known and self._dim is not None and self._dim.fresh(self):
+                self._bright_stamp, self.read_ms = self.read_ms, self._dim.stamp
+                self.valid = True
             if self.suspended:
                 self.reason = "await_fresh_text"
                 return

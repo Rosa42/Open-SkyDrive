@@ -255,3 +255,152 @@ def test_already_expired_initial_reference_cannot_be_revived():
     cycle.observe(frame(strength=0.2), state(1, ms=4100))
     cycle.observe(frame(), state(2, object_row(stamp=4200), ms=4200))
     assert not cycle.can_track and not cycle.ready
+
+
+def dim_observation(seq=1, stamp=100, **kwargs):
+    item = object_row(stamp=stamp, **kwargs)
+    item["evidence"]["text"]["seq"] = seq
+    return item
+
+
+@pytest.mark.parametrize("inset", [0, 2])
+def test_independent_dim_read_requires_the_original_site_to_return(inset):
+    cycle = begin(ttl_ms=220)
+    unread = object_row(text="", status="moved")
+    read = dim_observation()
+    for track in (unread, read):
+        track["box"][2] -= inset
+    cycle.observe(frame(strength=0.4), state(1, unread))
+    cycle.observe(frame(strength=0.4), state(2, read))
+    assert cycle.read_ms == 0 and cycle.away and not cycle.ready
+    packet = state(3, object_row(text="", status="moved"))
+    cycle.observe(frame(), packet)
+    assert cycle.ready and cycle.valid and cycle.read_ms == 100
+    (row,) = cue_state(packet, {"k": cycle})["objects"]
+    assert row["id"] == read["id"]
+    assert row["evidence"] == {"text": {"ms": 100}, "visual": {"seq": 3, "ms": 300}}
+    # A held proposal cannot refresh itself from further identical frames.
+    cycle.observe(frame(), state(4, object_row(text="")))
+    assert cycle.suspended and not cycle.ready
+
+
+def test_dark_text_is_not_an_action_even_when_old_caption_expires():
+    cycle = begin(ttl_ms=220)
+    cycle.observe(frame(strength=0.45), state(1, object_row(text="")))
+    cycle.observe(frame(strength=0.45), state(2, object_row(text="")))
+    packet = state(3, dim_observation(2, 200))
+    cycle.observe(frame(strength=0.45), packet)
+    assert cycle.suspended and not cycle.ready and cycle.read_ms == 0
+    assert not cue_state(packet, {"k": cycle})["objects"]
+    cycle.observe(frame(), state(4, object_row(text="")))
+    assert cycle.ready and cycle.read_ms == 200
+
+
+def test_dim_read_is_one_use_and_a_held_return_is_checked_again():
+    cycle = begin(ttl_ms=350)
+    cleared = object_row(text="")
+    cycle.observe(frame(strength=0.4), state(1, cleared))
+    cycle.observe(frame(strength=0.4), state(2, cleared))
+    cycle.observe(frame(strength=0.4), state(3, dim_observation(2, 200)))
+    packet = state(4, cleared)
+    cycle.observe(frame(), packet)
+    assert cycle.ready and cycle.read_ms == 200
+    (evidence,) = cue_state(packet, {"k": cycle})["objects"]
+    consumed = VisualCycle(frame(), evidence, packet)
+    consumed.observe(frame(), state(5, cleared))
+    assert not consumed.away and not consumed.ready
+    # In the alternative where delivery was deferred, another visible
+    # caption invalidates the provisional reading before it can be used.
+    cycle.observe(frame(), state(5, cleared, object_row(x=140, y=85, identity=42)))
+    assert cycle.suspended and not cycle.ready
+
+
+def test_dim_read_rejects_impossible_darkening_even_with_the_same_grayscale_contour():
+    cycle = begin(ttl_ms=220)
+    tinted = frame()
+    site = tinted[40:72, 64:160]
+    site[:] = (site * 0.5 + np.array([-10, 28, 0])).astype(np.uint8)
+    cycle.observe(tinted, state(1, object_row(text="")))
+    cycle.observe(tinted, state(2, dim_observation()))
+    cycle.observe(frame(), state(3, object_row(text="")))
+    assert not cycle.ready
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        dim_observation(identity=10),
+        dim_observation(status="observed"),
+        dim_observation(seq=2),
+        dim_observation(stamp=101),
+        dim_observation(3, 300),
+        dim_observation(x=65),
+        dim_observation(text="qX"),
+        object_row(stamp=100),
+        dict(dim_observation(), evidence={"text": {"seq": 1, "ms": 100}, "visual": {"seq": 2, "ms": 200}}),
+    ],
+)
+def test_dim_read_rejects_wrong_source_or_stamp(read):
+    cycle = begin(ttl_ms=220)
+    cycle.observe(frame(strength=0.4), state(1, object_row(text="")))
+    cycle.observe(frame(strength=0.4), state(2, read))
+    cycle.observe(frame(), state(3, object_row(text="")))
+    assert not cycle.ready and not cycle.valid
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "lost_track",
+        "duplicate",
+        "stale",
+        "changed_glyph",
+        "invisible",
+        "cover",
+        "surround",
+        "return_shift",
+        "return_duplicate",
+        "return_lost",
+        "return_surround",
+        "crossing",
+        "two_dim_runs",
+    ],
+)
+def test_dim_read_requires_uninterrupted_unique_evidence(fault):
+    cycle = begin(ttl_ms=220)
+    dim = frame(strength=0.45)
+    first = dim.copy()
+    waiting = [object_row(text="")]
+    current = [dim_observation()]
+    restored = [object_row(text="")]
+    bright = frame()
+    if fault == "lost_track":
+        waiting.clear()
+    if fault == "duplicate":
+        current.append(object_row(x=140, y=85, identity=20))
+    if fault == "changed_glyph":
+        first = frame(strength=0.45, caption="Qy")
+    if fault == "invisible":
+        first = frame(strength=0.01)
+    if fault == "cover":
+        first = frame(strength=0.45, cover=True)
+    if fault == "surround":
+        first[30:35, 85:100] = 142
+    if fault == "return_shift":
+        restored[0]["box"][2] -= 1
+    if fault == "return_duplicate":
+        restored.append(object_row(x=140, y=85, identity=20))
+    if fault == "return_lost":
+        restored.clear()
+    if fault == "return_surround":
+        bright[30:35, 85:100] = 142
+    if fault == "crossing":
+        current.append(object_row(identity=26, text=""))
+    cycle.observe(first, state(1, *waiting))
+    cycle.observe(dim, state(2, *current))
+    if fault == "two_dim_runs":
+        cycle.observe(frame(strength=0.01), state(3, object_row(text=""), ms=240))
+        cycle.observe(dim, state(4, object_row(text=""), ms=280))
+    packet = state(cycle.seq + 1, *restored, ms=321 if fault == "stale" else 300)
+    cycle.observe(bright, packet)
+    assert not cycle.ready and not cycle.valid
