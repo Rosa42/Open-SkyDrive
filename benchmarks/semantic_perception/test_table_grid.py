@@ -402,3 +402,81 @@ def test_only_jointly_compatible_unclassified_fragments_can_be_refined(monkeypat
     a, b = altered[0][2]
     altered[0][2] = (a + 18, b + 18)
     assert not tables.analyze_table(im, state, measurement=(im, view, [*fragments, altered]))["cells"]
+
+
+def _overlapping_fragments(span, *, invert=False, gutter=False):
+    """Two interrupted measurements of a styled block beside a narrow gap."""
+    im, state, xs, ys = _interrupted()
+    for i in range(2, 2 + span):
+        if i == 4:  # Already occupied in the generated sheet.
+            continue
+        x, y = (xs[3] + xs[4]) // 2 - 11, (ys[i] + ys[i + 1]) // 2 + 6
+        cv.putText(im, "P", (x, y), 0, 0.56, (245, 251, 253), 1, cv.LINE_AA)
+        state["objects"].append(dict(id=100 * i + 3, box=[x - 1, y - 14, x + 25, y + 2], text="P"))
+    observed = [ys[2], *ys[2 + span:]]
+    for x in (4, 26):
+        cv.line(im, (x, ys[2]), (x, ys[-1]), (207, 221, 234))
+    for y in observed:
+        cv.line(im, (4, y), (xs[0], y), (207, 221, 234))
+    # Two occupied opposite margins make the wider measurement inconclusive.
+    im[ys[2] + 1:ys[-1], xs[-2] + 1:xs[-1]] = 27
+    for y in ys[2:-1]:
+        for x in (11, xs[-2] + 20):
+            cv.circle(im, (x, y + 19), 4, (193, 164, 188), -1)
+    if span == 2:
+        for j in (2, 4):
+            cv.circle(im, (xs[j] + 20, ys[2] + 20), 5, (219, 161, 159), -1)
+    if gutter:
+        cv.circle(im, (32, ys[2] + 18), 3, (228, 207, 218), -1)
+    if invert:
+        im = 255 - im
+    _, view, _ = measure_grid(im)
+
+    def bands(edges, scale):
+        return [(round(x * scale) - 1, round(x * scale) + 2) for x in edges]
+
+    rx, ry = view.shape[1] / im.shape[1], view.shape[0] / im.shape[0]
+    lines = cv.morphologyEx(view, cv.MORPH_GRADIENT, None)
+    ink = cv.bitwise_not(cv.inRange(lines, (0, 0, 0), (12, 12, 12)))
+    fragments = [
+        (bands(columns, rx), bands(observed, ry), ink, True) for columns in (xs[:-1], [4, 26, *xs])
+    ]
+    return im, state, (im, view, fragments), xs, ys
+
+
+@pytest.mark.parametrize("span", [2, 3])
+@pytest.mark.parametrize("invert", [True, False])
+def test_disjoint_indexed_readings_prove_a_merged_band_in_multiple_fragments(span, invert):
+    im, state, measurement, xs, ys = _overlapping_fragments(span, invert=invert)
+    result = analyze_table(im, state, measurement=measurement)
+    assert not result["ambiguous"] and result["header_rows"] == [0, 1] and result["header_cols"] == [0, 1]
+    assert result["x_edges"] == pytest.approx(xs, abs=3)
+    assert result["y_edges"] == pytest.approx(ys, abs=3)
+    for row in range(2, 2 + span):
+        cell = result["cells"][row * result["cols"] + 3]
+        assert cell["text_ids"] == [100 * row + 3] and not cell["entry"]
+
+
+@pytest.mark.parametrize("conflict", ["gutter", "moved_rule", "missing_body_read", "crossed", "duplicate"])
+def test_partial_classification_cannot_override_a_conflicting_or_unsupported_split(conflict):
+    im, state, measurement, xs, ys = _overlapping_fragments(3, gutter=conflict == "gutter")
+    if conflict == "moved_rule":
+        bands = measurement[2][1][0]
+        a, b = bands[5]
+        bands[5] = a + 18, b + 18
+    elif conflict == "missing_body_read":
+        state["objects"] = [o for o in state["objects"] if o["id"] != 303]
+    elif conflict == "crossed":
+        state["objects"].append(dict(id=5001, text="X", box=[xs[2] + 10, ys[3] - 9, xs[2] + 31, ys[3] + 9]))
+    elif conflict == "duplicate":
+        obj = next(o for o in state["objects"] if o["id"] == 303)
+        state["objects"].append(dict(obj, id=5002, text="R"))
+    result = analyze_table(im, state, measurement=measurement)
+    assert result["ambiguous"] and not result["cells"]
+
+
+def test_competing_overlapping_headers_do_not_use_the_folded_text_when_index_is_missing():
+    im, state, measurement, *_ = _overlapping_fragments(2)
+    state["objects"] = [o for o in state["objects"] if o["id"] >= 100]
+    result = analyze_table(im, state, measurement=measurement)
+    assert result["reason"] == "competing_grids" and result["ambiguous"] and not result["cells"]

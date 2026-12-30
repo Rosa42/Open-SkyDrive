@@ -505,7 +505,7 @@ def _indexed(image, objects):
     return result
 
 
-def _separate_panel(local, indexed):
+def _separate_panel(local, indexed, *, merged=False):
     """Exclude a neighboring panel only beyond an empty, narrow gutter.
 
     Both outside boundaries and multiple internal rulings must be visible
@@ -513,7 +513,7 @@ def _separate_panel(local, indexed):
     """
     edges, wider = indexed["x_edges"], local["x_edges"]
     if (
-        local["reason"] != "unclassified"
+        (local["reason"] != "unclassified" and not (merged and local["reason"] == "ambiguous_headers"))
         or not local["partial"]
         or not indexed["body_box"]
         or min(len(indexed[k]) for k in ("header_cols", "header_rows")) < 2
@@ -539,13 +539,15 @@ def _separate_panel(local, indexed):
     return wider[lo:hi]
 
 
-def _refines(local, indexed):
+def _refines(local, indexed, *, merged=False):
     """Every ruling on the same panel must agree, except an unlabeled terminal sliver."""
     for axis in ("x_edges", "y_edges"):
         old, new = local[axis], indexed[axis]
         offset = 0
         if axis == "x_edges":
-            old = _separate_panel(local, indexed)
+            old = _separate_panel(local, indexed, merged=merged)
+            if merged and local["reason"] == "ambiguous_headers" and len(old) == len(local[axis]):
+                return False
             offset = local[axis].index(old[0])
         pitch = np.median(np.diff(new))
         tolerance = max(3, 0.08 * pitch)
@@ -569,6 +571,53 @@ def _refines(local, indexed):
         if len(matches) < 3 or len(set(matches)) != len(matches):
             return False
     return True
+
+
+def _merged_band(local, indexed):
+    """Prove a single merged body band from independent readings on both axes.
+
+    A tall edge interval alone may be a real header. Each proposed row must
+    have separate ink and OCR in a label column and in a body column. Those
+    readings must account for the same IDs in the local undivided cells.
+    """
+    ys = indexed["y_edges"]
+    tolerance = max(3, 0.08 * np.median(np.diff(ys)))
+    positions = []
+    for y in local["y_edges"]:
+        near = [i for i, edge in enumerate(ys) if abs(y - edge) <= tolerance]
+        if len(near) != 1:
+            return None
+        positions.append(near[0])
+    gaps = [i for i, step in enumerate(np.diff(positions)) if step != 1]
+    if len(gaps) != 1 or (local["header_rows"] and local["header_rows"] != gaps):
+        return None
+    row = gaps[0]
+    first, end = positions[row : row + 2]
+    _, top, _, bottom = indexed["body_box"]
+    if end <= first + 1 or not top <= ys[first] < ys[end] <= bottom:
+        return None
+    if local["reason"] == "observed" and len(local["header_cols"]) != 1:
+        return None
+    prior = [cell for cell in local["cells"] if cell["row"] == row]
+    labels, values = set(), set()
+    left, _, right, _ = indexed["body_box"]
+    for j in range(indexed["cols"]):
+        parts = [indexed["cells"][i * indexed["cols"] + j] for i in range(first, end)]
+        if not all(c["ink"] and c["text"] and len(c["text_ids"]) == 1 for c in parts):
+            continue
+        ids = {c["text_ids"][0] for c in parts}
+        if len(ids) != len(parts):
+            return None
+        same = [c for c in prior if c["ink"] and not c["ambiguous"] and set(c["text_ids"]) == ids]
+        if len(same) != 1:
+            continue
+        if j in indexed["header_cols"]:
+            labels.add(same[0]["col"])
+        elif left <= parts[0]["box"][0] and parts[0]["box"][2] <= right:
+            values.add(same[0]["col"])
+    if not labels or not values or labels & values or not set(local["header_cols"]) <= labels:
+        return None
+    return first, end
 
 
 def measure_grid(image):
@@ -623,7 +672,8 @@ def analyze_table(image, state, *, measurement=None):
     ratios = w / view.shape[1], h / view.shape[0]
     tables = [_describe(view, objects, xs, ys, edges, ratios, partial) for xs, ys, edges, partial in lattices]
     fragments = all(t["partial"] and t["reason"] == "unclassified" for t in tables)
-    if fragments or (len(tables) == 1 and tables[0]["partial"]):
+    mixed = len(tables) > 1 and all(t["partial"] for t in tables) and any(t["reason"] == "observed" for t in tables)
+    if fragments or mixed or (len(tables) == 1 and tables[0]["partial"]):
         indexed = _indexed(image, objects)
         if indexed:
             xs, ys, index = indexed
@@ -642,9 +692,22 @@ def analyze_table(image, state, *, measurement=None):
                     not candidate["body_box"] or min(len(candidate[k]) for k in ("header_cols", "header_rows")) < 2
                 ):
                     return dict(empty, ambiguous=True, reason="competing_grids")
-                if any(not _refines(table, candidate) for table in tables):
+                if mixed:
+                    bands = {_merged_band(table, candidate) for table in tables}
+                    if None in bands or len(bands) != 1 or any(c["ambiguous"] for c in candidate["cells"]):
+                        return dict(empty, ambiguous=True, reason="competing_grids")
+                if any(not _refines(table, candidate, merged=mixed) for table in tables):
                     return dict(empty, ambiguous=True, reason="competing_grids")
                 tables = [candidate]
+        # An unresolved overlapping header conflict must not fall through to
+        # area ranking and turn a composite reading into a new label.
+        if mixed and len(tables) > 1 and any(
+            t["reason"] == "observed"
+            and any(c["header"] and len(c["text_ids"]) > 1 for c in t["cells"])
+            and any(other["ambiguous"] and _intersection(t["box"], other["box"]) for other in tables)
+            for t in tables
+        ):
+            return dict(empty, ambiguous=True, reason="competing_grids")
     if not tables:
         return empty
 
