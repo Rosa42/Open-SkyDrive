@@ -158,3 +158,109 @@ def test_unobserved_remote_occupancy_between_readings_vetoes_a_partial_offer():
     x, y, r, b = grid["cells"][-1]["box"]
     changed[y:b, x:r] = 0
     assert not partial.offer(changed, state(frame))
+
+
+def _expanding_group(fault=None, turns=0):
+    page = form(4, 6, toolbar=False)
+    page = np.pad(page, ((0, 120), (0, 0), (0, 0)), constant_values=244)
+    inks = [(162, 60, 36), (42, 144, 203), (54, 68, 190), (188, 169, 70)]
+    centers = [(142 + j * 84, 418) for j in range(len(inks))]
+    for j, ((x, y), ink) in enumerate(zip(centers, inks)):
+        cv.circle(page, (x, y), 33, ink, -1, cv.LINE_AA)
+        cv.putText(
+            page, str((j + 3) % 6), (x - 15, y + 11), cv.FONT_HERSHEY_SIMPLEX, 1.2, (232, 240, 254), 3, cv.LINE_AA
+        )
+    if fault == "twin":
+        page[383:453, 191:261] = page[383:453, 107:177]
+    after = page.copy()
+    x, y = centers[0]
+    a, b = centers[int(fault == "wrong")]
+    patch = cv.resize(page[b - 34 : b + 34, a - 34 : a + 34], (80, 80))
+    if fault == "moved":
+        x += 8
+    after[y - 40 : y + 40, x - 40 : x + 40] = patch
+    if fault != "no_outline":
+        cv.rectangle(after, (x - 40, y - 40), (x + 39, y + 39), (9, 8, 2), 3)
+    if fault == "other":
+        cv.circle(after, centers[2], 34, (12, 12, 12), 5)
+    if fault == "absent":
+        after[380:456, 270:350] = 244
+    if fault == "intruder":
+        after[380:456, 432:512] = page[380:456, 270:350]
+    before = sample(np.rot90(page, turns).copy())
+    selected = np.rot90(after, turns).copy()
+    grid = measure(before.image)
+    axes = dict(
+        status="observed",
+        times=["01:00", "03:00", "05:00", "07:00"],
+        time_axis="row" if not turns else "col",
+        tag_axis="col" if not turns else "row",
+        tag_boxes=grid["headers"]["col" if not turns else "row"],
+        time_boxes=grid["headers"]["row" if not turns else "col"],
+    )
+    solution = {i: (0, i) for i in range(len(centers))}
+    p = Placement(before, grid, axes, solution, 7)
+    p.receipt(p.offer(before.image, state(before)), state(before))
+    # The generic grouping can fail after scaling changes the relative
+    # spacing. Require fresh evidence for every symbol independently.
+    visible = dict(measure(selected), member_status="unknown", members=[])
+    return p, before, selected, visible, axes
+
+
+@pytest.mark.parametrize("turns", [0, 3])
+def test_expansion_needs_a_complete_group_and_two_stable_observations(turns):
+    p, before, selected, grid, axes = _expanding_group(turns=turns)
+    p.update(sample(selected, 3), grid, axes)
+    assert not p.offer(selected, state(sample(selected, 3)))
+    p.update(sample(selected, 4), grid, axes)
+    current = state(sample(selected, 4))
+    offer = p.offer(selected, current)
+    assert offer and offer["role"] == "assign" and offer["member"] == 0 and offer["cell"] == (0, 0)
+    assert not p.offer(before.image, current)
+    moved = selected.copy()
+    l, t, u, v = p.grid["members"][-1]
+    moved[t:v, l:u] = 10
+    assert not p.offer(moved, current)
+    unexpected = selected.copy()
+    l, t, u, v = p.grid["cells"][-1]["box"]
+    unexpected[t:v, l:u] = 10
+    assert not p.offer(unexpected, current)
+    if not turns:
+        extra = selected.copy()
+        extra[380:456, 432:512] = before.image[380:456, 270:350]
+        assert not p.offer(extra, current)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["wrong", "moved", "no_outline", "other", "absent", "intruder", "twin", "ambiguous", "late", "epoch", "flash"],
+)
+def test_expansion_cannot_resolve_an_ambiguous_or_stale_selection(fault):
+    p, before, selected, grid, axes = _expanding_group(fault)
+    if fault == "ambiguous":
+        grid["member_status"] = "ambiguous"
+    p.update(sample(selected, 3), grid, axes)
+    current = sample(selected, 39 if fault == "late" else 4)
+    if fault == "epoch":
+        current.epoch += 1
+    if fault == "flash":
+        current.image = before.image
+    p.update(current, grid, axes)
+    assert p.stage == "select" and not p.offer(current.image, state(current))
+
+
+def test_partial_selection_still_needs_a_complete_measured_member_list():
+    full, before, selected, grid, axes = _expanding_group()
+    p = Placement(before, full.grid, axes, {0: (0, 0)}, 7, partial=True)
+    p.receipt(p.offer(before.image, state(before)), state(before))
+    for q in (3, 4):
+        p.update(sample(selected, q), grid, axes)
+    assert p.reason == "changed_members" and not p.offer(selected, state(sample(selected, 4)))
+
+
+def test_an_unrelated_cell_changing_blocks_expanded_selection():
+    p, _, selected, grid, axes = _expanding_group()
+    grid["cells"][-1]["occupancy"] = "occupied"
+    for q in (3, 4):
+        p.update(sample(selected, q), grid, axes)
+    assert p.stage == "select" and not p.offer(selected, state(sample(selected, 4)))

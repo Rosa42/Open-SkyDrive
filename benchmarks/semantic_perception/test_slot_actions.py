@@ -480,3 +480,29 @@ def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monke
         speech.discontinuities += 1
         assert not slots.observe(frame.image, dict(state(sample(frame.image, 7)), phase="quiet"), speech)
         assert slots.session is None
+
+
+@pytest.mark.parametrize(
+    "condition", ["clocks", "single", "older", "moved", "other_epoch", "late", "processed", "cleared"]
+)
+def test_in_flight_grid_probe_is_only_a_short_scheduling_hint(condition, monkeypatch):
+    from concurrent.futures import Future
+
+    slots, frame, reading = _remembered_schedule()
+    current = sample(frame.image, 3)
+    delayed = Future()
+    if condition == "other_epoch":
+        current.epoch += 1
+    pool = SimpleNamespace(submit=lambda *args: delayed)
+    rows = [dict(text=t) for t in reading["axes"]["times"]]
+    slots.submit(current, rows[:1] if condition == "single" else rows, pool, audio=0)
+    if condition == "cleared":
+        slots._clear()
+    if condition == "processed":
+        delayed.set_result(dict(clauses=[]))
+        assert not slots.observe(frame.image, dict(state(current), phase="quiet"))
+    ms = current.ms + {"late": 1201, "older": -1}.get(condition, 640)
+    pixels = 255 - frame.image if condition == "moved" else frame.image
+    assert slots.reading_grid(pixels, ms) is (condition == "clocks")
+    assert not slots.session and not slots.grid_view and not slots.seen_grid
+    assert not slots.observe(frame.image, dict(state(current), phase="quiet"))

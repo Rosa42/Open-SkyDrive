@@ -8,6 +8,11 @@ import numpy as np
 from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory, propose_symbols
 
+if __package__:
+    from . import slot_selection
+else:
+    import slot_selection
+
 
 def _close(a, b):
     return len(a) == len(b) and all(abs(x - y) <= 0.1 * min(a[2] - a[0], a[3] - a[1]) for x, y in zip(a, b))
@@ -47,6 +52,7 @@ class Placement:
         self.stage = "select"
         self.selected = None
         self.highlight = None
+        self._outline = self._candidate = None
         self.done = set()
         self.pending = None
         self.reason = None
@@ -140,6 +146,47 @@ class Placement:
             and tuple(ranked[0]["source"]["box"]) == tuple(self.grid["members"][self.selected])
         )
 
+    def _expanded(self, sample, grid, axes):
+        previous, self._candidate = self._candidate, None
+        members = self.grid["members"]
+        if (
+            self.partial
+            or sample.ms <= self.pending[2]
+            or grid.get("member_status") not in ("observed", "unknown")
+            or axes.get("tag_axis") != self.axes.get("tag_axis")
+            or any(
+                len(axes[field]) != len(self.axes[field])
+                or not all(_close(a, b) for a, b in zip(axes[field], self.axes[field]))
+                for field in ("time_boxes", "tag_boxes")
+            )
+        ):
+            return False
+        if (grid["member_status"] == "observed" or grid.get("members")) and (
+            len(grid["members"]) != len(members) or not all(_close(a, b) for a, b in zip(members, grid["members"]))
+        ):
+            return False
+        occupied = {self.solution[i] for i in self.done}
+        for key, cell in _cells(grid).items():
+            expected = "occupied" if key in occupied else self.cells[key]["occupancy"]
+            if cell["occupancy"] != expected:
+                return False
+        outline = slot_selection.observe(self.initial.image, self.source, sample.image, members, self.selected)
+        if not outline:
+            return False
+        self._candidate = sample, outline
+        if not previous:
+            return False
+        prior, mark = previous
+        if (
+            not 0 < sample.ms - prior.ms <= 1250
+            or not _close(mark, outline)
+            or not slot_selection.stable(prior.image, sample.image, members)
+        ):
+            return False
+        self._outline = sample.ms, outline
+        self._candidate = None
+        return True
+
     def update(self, sample, grid, axes, confirm=None):
         if self.reason or sample.seq <= self.frame.seq or sample.ms <= self.frame.ms:
             return
@@ -180,13 +227,16 @@ class Placement:
             dst = cells[self.solution[self.selected]]
             if role == "select":
                 if _delta(self.source, sample.image, src, 0.15) < 0.045:
+                    self._candidate = None
                     return
-                if _delta(self.source, sample.image, src, -0.18) > 0.12:
-                    return
-                if any(
-                    i != self.selected and i not in self.done and _delta(self.source, sample.image, b, 0.12) > 0.04
-                    for i, b in enumerate(self.grid["members"])
-                ):
+                if (
+                    self._candidate
+                    or _delta(self.source, sample.image, src, -0.18) > 0.12
+                    or any(
+                        i != self.selected and i not in self.done and _delta(self.source, sample.image, b, 0.12) > 0.04
+                        for i, b in enumerate(self.grid["members"])
+                    )
+                ) and not self._expanded(sample, grid, axes):
                     return
                 self.stage = "assign"
                 self.highlight = sample.image
@@ -198,6 +248,7 @@ class Placement:
                 self.verified[x, y, r, b] = sample.image[y:b, x:r].copy()
                 self.selected = None
                 self.highlight = None
+                self._outline = self._candidate = None
                 self.stage = "select" if len(self.done) < len(self.solution) else "confirm"
                 if self.partial and self.stage == "confirm":
                     self.stage = "await_constraints"
@@ -245,9 +296,20 @@ class Placement:
             cell = self.solution[member]
             src = self.grid["members"][member]
             dst = self.cells[cell]["box"]
+            if self._outline:
+                stamp, outline = self._outline
+                if (
+                    self.stage != "assign"
+                    or not 0 <= state["ms"] - stamp <= 1250
+                    or not slot_selection.stable(self.highlight, image, self.grid["members"])
+                    or any(_delta(self.highlight, image, c["box"], -0.15) > 0.04 for c in self.cells.values())
+                    or not slot_selection.registered(self.initial.image, image, src, outline)
+                ):
+                    return None
+            elif _delta(self.initial.image, image, src, -0.16) > 0.1:
+                return None
             if (
-                _delta(self.initial.image, image, src, -0.16) > 0.1
-                or self.stage == "assign"
+                self.stage == "assign"
                 and (self.highlight is None or _delta(self.highlight, image, src, 0.15) > 0.04)
                 or _delta(self.frame.image, image, src, 0.10) > 0.05
                 or _delta(self.frame.image, image, dst) > 0.04

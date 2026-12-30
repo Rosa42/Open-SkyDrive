@@ -195,7 +195,7 @@ class Slots:
         self.rebound = False
         self.revision = None
         self.seen_grid = False
-        self.grid_view = None
+        self.grid_view = self.pending_view = None
 
     @staticmethod
     def _preview(image):
@@ -203,9 +203,10 @@ class Slots:
 
     def reading_grid(self, image, ms):
         """A scheduling hint only. A skipped observer cannot authorize output."""
-        if self.grid_view is None:
+        view = self.grid_view or self.pending_view
+        if view is None:
             return False
-        stamp, shape, thumb = self.grid_view
+        stamp, shape, thumb = view
         if shape != image.shape or not 0 < ms - stamp <= 1200:
             return False
         delta = cv.absdiff(thumb, self._preview(image)).max(axis=2)
@@ -280,6 +281,10 @@ class Slots:
             # may advance before the main loop accepts this source sample.
             history = boundary = None
             if self.history.rows and not self.history.fault and _clock_labels(rows):
+                if not self.seen_grid and self.epoch == (sample.stream, sample.epoch):
+                    # A competing full-image scan can itself interrupt the
+                    # stream before the background grid measurement arrives.
+                    self.pending_view = sample.ms, sample.image.shape, self._preview(sample.image)
                 current = self._untouched()
                 if current:
                     boundary = copy(current)
@@ -510,6 +515,7 @@ class Slots:
         if self.job and self.job[0].done():
             job, sample = self.job
             self.job = None
+            self.pending_view = None
             reading = job.result()
             if (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500:
                 self.ingest(sample, reading, audio=audio)
