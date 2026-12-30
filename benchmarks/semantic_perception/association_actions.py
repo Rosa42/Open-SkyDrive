@@ -11,10 +11,10 @@ from freefall.perception.visual_pairs import visual_pairs
 
 if __package__:
     from .action_trace import association_scope
-    from .relation_memory import Memory, terms, interpret
+    from .relation_memory import Memory, _examples, terms, interpret
 else:
     from action_trace import association_scope
-    from relation_memory import Memory, terms, interpret
+    from relation_memory import Memory, _examples, terms, interpret
 
 
 def scope(offer):
@@ -264,9 +264,58 @@ def _table(state, result):
                   tuple(sorted(sites)), frozenset(markers))
 
 
+@dataclass
+class _FreshReads:
+    """Two serial uncached reads, scoped to one post-gap epoch and speech revision."""
+
+    source: tuple
+    voice: tuple
+    until: float
+    expected: tuple | None = None
+    first: tuple | None = None
+    ready: tuple | None = None
+
+    def valid(self, state, speech):
+        return (
+            self.source == (state.get("stream"), state["epoch"])
+            and self.voice == (speech.revision, speech.discontinuities)
+            and speech.ready and not state.get("reset") and state.get("phase") != "baseline"
+            and state["ms"] <= self.until
+        )
+
+
+def _direct_table(image, state, sample, accepted, rows):
+    """Use only live receipts for this capture. A conflicting visible label vetoes the read."""
+    from freefall.perception.records import analyze_records
+
+    if not rows or len(accepted) != len(rows) or len({o["id"] for o in accepted}) != len(rows):
+        return None
+    stamp = dict(seq=sample.seq, ms=sample.ms)
+    for obj in accepted:
+        if obj.get("evidence") != {"text": stamp} or obj.get("status") not in ("observed", "tracked"):
+            return None
+        if sum(o["text"] == obj["text"] and _same_site(o["box"], obj["box"]) for o in rows) != 1:
+            return None
+    for row in [*rows, *(o for o in state["objects"] if o.get("text"))]:
+        if sum(o["text"] == row["text"] and _same_site(o["box"], row["box"]) for o in accepted) != 1:
+            return None
+    view = dict(state, objects=accepted)
+    result = analyze_records(image, view)
+    if result["kind"] != "records" or result["ambiguous"] or not result["stable"] or not result["complete"]:
+        return None
+    table = _table(view, result)
+    if not table or not table.markers or table.stamp != (sample.seq, sample.ms):
+        return None
+    icons = _examples(image, result["records"])
+    if len(icons) != len(table.rows):
+        return None
+    return table, icons, view, result
+
+
 class Associations:
-    def __init__(self, plan, log):
+    def __init__(self, plan, log, *, recover_observations=False):
         self.plan = plan
+        self.recover_observations = recover_observations
         self.log = log
         self.memory = Memory()
         self.learning = False
@@ -281,6 +330,51 @@ class Associations:
         self.markers = frozenset()
         self.offer = None
         self.source = None
+        self._fresh = None
+
+    def begin_fresh(self, state, speech):
+        """The caller uses a new, empty Reader only when this sample is requested."""
+        check = self._fresh
+        if not check or check.expected or check.ready or not check.valid(state, speech):
+            return False
+        check.expected = state["seq"], state["ms"]
+        return True
+
+    def submit_fresh(self, image, state, speech, sample, accepted_text, rows):
+        """Before observe: stage a receipt and request one early follow-up, never learn here."""
+        from freefall.perception.visual_records import verify_icons
+
+        check = self._fresh
+        if not check or check.expected is None:
+            return False
+        if state.get("reset"):
+            return False  # observe clears all evidence and decides whether to resample
+        self._fresh = None
+        if (
+            not check.valid(state, speech) or (sample.stream, sample.epoch) != check.source
+            or (sample.seq, sample.ms) != check.expected or not sample.ms < state["ms"] <= sample.ms + 1200
+        ):
+            return False
+        direct = _direct_table(image, state, sample, accepted_text(sample), rows)
+        if not direct:
+            return False
+        table, icons, view, result = direct
+        check.expected = None
+        if not check.first:
+            check.first = table, icons
+            self._fresh = check
+            self.log(event="relation_resample", capture=sample.seq, **self._snapshot(state))
+            return True
+        previous, examples = check.first
+        if not table.repeats(previous) or table.markers != previous.markers or examples.keys() != icons.keys():
+            return False
+        keys = sorted(icons)
+        left, right = [examples[k] for k in keys], [icons[k] for k in keys]
+        if not all(verify_icons(left, right, i, i) for i in range(len(keys))):
+            return False
+        check.ready = state, view, result
+        self._fresh = check
+        return False
 
     def _gate(self, state, reason, record=None):
         """Log only a transition. Never serialize a query, option, ID or location."""
@@ -306,6 +400,7 @@ class Associations:
         return dict(seq=state["seq"], epoch=state["epoch"], version=self.memory.version, revision=self.memory.revision)
 
     def interrupt(self, state, event):
+        self._fresh = None
         self.offer = None
         if self.stage == "match" and not state.get("reset") and not self.suspended:
             self.memory.observe(state)
@@ -383,6 +478,7 @@ class Associations:
         self.offer = None
 
     def _retire(self, state, speech):
+        self._fresh = None
         had_facts = bool(self.memory.original)
         self._drop_work(speech)
         self.memory.clear()
@@ -434,9 +530,29 @@ class Associations:
         self.offer = None
         source = state.get("stream"), state["epoch"]
         changed = self.source is not None and self.source != source
+        previous_source, check = self.source, self._fresh
         self.source = source
         if state.get("reset") or changed:
+            # Carry only a deadline to look again, never the table, icons, or an earlier sample.
+            prior = self.last_observation
+            retry = (
+                self.recover_observations and state.get("reset") == "time_gap" and changed
+                and source[0] and previous_source[0] == source[0]
+                and speech.ready and not self.pending and not self.suspended
+                and type(getattr(speech, "revision", None)) is int
+                and type(getattr(speech, "discontinuities", None)) is int
+                and (
+                    (self.learning and self.stage == "records" and prior and prior.complete
+                     and self.markers & prior.markers and 0 < state["ms"] - prior.stamp[1] <= 1200
+                     and not self.memory.revision and not self.memory.answered)
+                    or (check and check.voice == (speech.revision, speech.discontinuities)
+                        and state["ms"] < check.until)
+                )
+            )
             self._retire(state, speech)
+            if retry:
+                self._fresh = _FreshReads(source, (speech.revision, speech.discontinuities),
+                                          check.until if check else state["ms"] + 3000)
             self.markers = frozenset()
             self.last_gate = None
             self.learning = False
@@ -448,6 +564,21 @@ class Associations:
             return None
         text = [o["text"] for o in state["objects"] if o.get("text")]
         matching = self.plan["match"] and any(re.search(r"\bmatch(?:ing|es)?\b", s, re.I) for s in text)
+        if check:
+            if matching or not check.valid(state, speech) or self.memory.original or self.pending or self.suspended:
+                self._fresh = None
+            elif check.ready:
+                self._fresh = None
+                delivery, view, record = check.ready
+                if delivery is state:
+                    self.last_gate = self.previous = self.candidate = None
+                    self.stage = "records"
+                    self.last_observation = check.first[0]
+                    self._study(image, view, speech, record)
+                    if self.learning:
+                        self.log(event="relation_reobserved", first=check.first[0].stamp[0],
+                                 second=self.last_observation.stamp[0], **self._snapshot(state))
+                    return None
         if matching and not self.suspended and not speech.ready and any(re.search(r"\b(?:listen|hear)\b", s, re.I) for s in text):
             hit = self.memory.sample_speaker(image, state["ms"])
             if hit:
@@ -493,6 +624,7 @@ class Associations:
             return None
         if kind != "options":
             return None
+        self._fresh = None
         self.previous = None
         self.learning = False
         self.last_observation = None

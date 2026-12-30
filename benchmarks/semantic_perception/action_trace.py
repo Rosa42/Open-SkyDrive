@@ -56,6 +56,14 @@ def _indices(values, size):
     return isinstance(values, (list, tuple)) and len(values) == size and all(type(v) is int and v >= 0 for v in values)
 
 
+def _recovery_current(scope, seq, epoch, revision, final):
+    _check(
+        scope[2][1] == epoch and scope[3] == revision and scope[6] < seq
+        and final == (scope[4], scope[1]),
+        "withdrawn_cue_recovery",
+    )
+
+
 def _validate_association(scope, command, item):
     expected = association_scope(item)
     _check(expected[0] == "association" and item.get("complete") is True, "incomplete_association")
@@ -144,6 +152,16 @@ def validate(grant, command, *, require_association_scope=True, require_allocati
         _check((version, member, cell) == (command["version"], command["member"], command["cell"]), "wrong_slot")
         _check([tuple(p) for p in command["points"]] == [((x + r) // 2, (y + b) // 2)], "wrong_slot_point")
     if source == "cue":
+        if len(scope) != 2 or "cue_recovery" in command or "cue_recovery" in grant:
+            _check(
+                len(scope) == 7 and command.get("cue_recovery") is True
+                and isinstance(scope[1], str) and scope[1].strip()
+                and isinstance(scope[2], (list, tuple)) and len(scope[2]) == 2
+                and isinstance(scope[2][0], str) and scope[2][0]
+                and _indices((scope[2][1], *scope[3:]), 5)
+                and type(command.get("evidence")) is int and command["evidence"] == scope[5],
+                "invalid_cue_recovery",
+            )
         _check(choice.isdecimal() and int(choice) < len(scope[0]), "invalid_cue_slot")
         _check(scope[0][int(choice)][1].casefold() == command["value"].casefold(), "wrong_key")
     if source == "connection":
@@ -189,6 +207,8 @@ class Transport:
     def __init__(self):
         self.serial = 0
         self.held = None
+        self.recovery_ids = set()
+        self.recovery_voices = set()
 
     def propose(self, controller, command):
         state = controller.latest
@@ -200,6 +220,19 @@ class Transport:
             grant = self.held
         else:
             validate(grant, command)
+            if command.get("source") == "cue" and command.get("cue_recovery") is True:
+                voice = controller.speech.current
+                _check(
+                    controller.cue_recovery_enabled and controller.speech.ready and voice
+                    and grant["scope"][2][0] == state["stream"]
+                    and voice.id not in self.recovery_voices
+                    and grant["decision_id"] not in self.recovery_ids,
+                    "invalid_cue_recovery",
+                )
+                _recovery_current(grant["scope"], state["seq"], state["epoch"], controller.speech.revision,
+                                  (voice.id, voice.text))
+                self.recovery_ids.add(grant["decision_id"])
+                self.recovery_voices.add(voice.id)
             if command.get("source") == "comparison" and command["op"] == "click":
                 window = getattr(getattr(controller, "analogies", None), "click_window", None)
                 _check(
@@ -278,15 +311,32 @@ def verify(events, *, require_release=False, require_association_scope=False, re
     click_generation = None
     decision_facts = {}
     answered = set()
+    gap_seen, recovery_final = False, None
+    recovery_candidates = set()
+    recovery_ids = set()
+    recovery_voices = set()
     for row in events:
         event = row["event"]
         _check(not release_due or event == "safety_release", "missing_safety_release")
         if event == "start":
             active = True
+            gap_seen, recovery_final = False, None
+            recovery_candidates.clear()
             relation = None
             click_generation = None
             suspended = False
             retired = None
+        if event == "speech":
+            for packet in row.get("events", ()):
+                # Even an identical transcript delivered again is a new observation.
+                recovery_candidates.clear()
+                kind = packet.get("kind")
+                if kind in ("gap", "error"):
+                    gap_seen = kind == "gap"
+                recovery_final = (
+                    (packet.get("utterance_id"), str(packet.get("text", "")).strip())
+                    if kind == "final" else None
+                )
         if event in ("relation_suspend", "relation_retire"):
             _check(pending is None, "relation_changed_before_dispatch")
             stamp = tuple(row.get(k) for k in _RELATION)
@@ -330,6 +380,8 @@ def verify(events, *, require_release=False, require_association_scope=False, re
             if event == "slot_choice" and require_allocation_scope:
                 _slot_scope(row.get("scope"))
             decisions[n] = row
+            if event == "cue_choice" and row.get("cue_recovery") is True and gap_seen and recovery_final:
+                recovery_candidates.add(n)
             if event == "association_choice" and relation and not suspended:
                 # A late reply can be recorded for diagnosis, but cannot be
                 # authorized from facts that arrived after its publication.
@@ -354,6 +406,12 @@ def verify(events, *, require_release=False, require_association_scope=False, re
                     grant, cmd, require_association_scope=require_association_scope or suspended or retired is not None,
                     require_allocation_scope=require_allocation_scope,
                 )
+                if cmd.get("source") == "cue" and cmd.get("cue_recovery") is True:
+                    _check(n in recovery_candidates and n not in recovery_ids and grant["scope"][4] not in recovery_voices
+                           and grant.get("speculative") is False, "invalid_cue_recovery")
+                    _recovery_current(grant["scope"], seq, row["epoch"], row["revision"], recovery_final)
+                    recovery_ids.add(n)
+                    recovery_voices.add(grant["scope"][4])
                 if cmd.get("source") == "comparison" and cmd["op"] == "click" and (
                     require_comparison_scope or click_generation is not None or "speech_revision" in grant
                 ):
@@ -386,6 +444,10 @@ def verify(events, *, require_release=False, require_association_scope=False, re
             op = pending["command"]["op"]
             _check(row["op"] == op, "wrong_receipt_op")
             if event == "sent":
+                if pending["command"].get("cue_recovery") is True:
+                    _check(row["decision_id"] in recovery_candidates, "withdrawn_cue_recovery")
+                    recovery_candidates.clear()
+                    gap_seen = False
                 if op != "release":
                     _check(pending["observed_ms"] <= row["dispatch_ms"] <= pending["expires_ms"], "expired_action")
                 if op == "follow":

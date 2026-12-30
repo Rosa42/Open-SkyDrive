@@ -367,6 +367,7 @@ def _edit_input(item):
 class Controller:
     def __init__(self, instructions, planner, decider, speech, *, ocr=None, captioner=None, log=None, speculate=False):
         self.stream = SemanticStream("window", max_gap_ms=250, detector=discover)
+        self.recover_observations = False
         self.speech = speech
         self.instructions = instructions
         self.planner = planner
@@ -577,7 +578,9 @@ class Controller:
                 self.reader.contact_labels = self.contacts.enabled
         memory_plan = relation_memory.extract(self.instructions)
         if memory_plan:
-            self.associations = association_actions.Associations(memory_plan, self.log)
+            self.associations = association_actions.Associations(
+                memory_plan, self.log, recover_observations=self.recover_observations
+            )
             self.log(event="memory_plan", plan=memory_plan)
         signal_plan = event_binding.extract(self.instructions, self.bindings)
         if signal_plan:
@@ -1075,6 +1078,8 @@ class Controller:
         return [point]
 
     def _wait_cue(self, state, reason):
+        if reason != "deciding" and (recovery := getattr(self, "_cue_recovery", None)):
+            recovery.veto(self)
         if reason != self.cue_wait:
             self.log(event="cue_wait", seq=state["seq"], reason=reason)
             self.cue_wait = reason
@@ -1095,6 +1100,9 @@ class Controller:
         return None if preview else self.responses.get(key)
 
     def _shortcut(self, state, image):
+        boundary = getattr(self, "_cue_boundary", None)
+        if boundary:
+            boundary.refresh(self, state)
         self.shortcut_guard.observe(image, state, self.bindings)
         if self.label_proof:
             self.label_proof.observe(image, state)
@@ -1114,6 +1122,9 @@ class Controller:
                     age_ms=round(state["ms"] - c.read_ms),
                 )
         self.cycles = {k: c for k, c in self.cycles.items() if c.can_track}
+        recovery = getattr(self, "_cue_recovery", None)
+        if recovery and not recovery.observe(self, state):
+            self._cue_recovery = recovery = None
         if not self.bindings or state["phase"] == "baseline":
             return None
         pending = not self.speech.ready
@@ -1148,6 +1159,8 @@ class Controller:
                 preview=True,
                 proof=self.label_proof,
             )
+            if boundary:
+                previews = boundary.fresh(previews, state, self.speech)
             if previews:
                 self._cue_menu(previews, preview=True)
                 return self._wait_cue(state, "speculative_only")
@@ -1161,6 +1174,8 @@ class Controller:
             confirmed=confirmed,
             proof=self.label_proof,
         )
+        if boundary:
+            options = boundary.fresh(options, state, self.speech)
         if pending:
             options = [
                 (e, o)
@@ -1183,7 +1198,20 @@ class Controller:
                 return self._wait_cue(state, "unbound_spoken_request")
         if not options:
             return self._wait_cue(state, "no_grounded_cue")
-        reply = self._cue_menu(options)
+        restoring = False
+        if recovery:
+            independent = [(e, o) for e, o in options if e["key"].casefold() not in recovery.keys]
+            if independent:
+                recovery.veto(self)
+                options = independent
+            else:
+                restoring = True
+        if restoring:
+            if not recovery.ready(self, state, options):
+                return self._wait_cue(state, "await_cue_recovery")
+            reply = recovery.decide(self, options, select_cue)
+        else:
+            reply = self._cue_menu(options)
         if reply is None:
             return self._wait_cue(state, "uncached_during_speech" if pending else "deciding")
         if reply["review"] or reply["selection"] == "wait" or now() > state["expires_ms"]:
@@ -1212,12 +1240,19 @@ class Controller:
         if confirmed is not None:
             self.log(event="priority_final", seq=state["seq"], uid=confirmed.id, decision_id=reply["decision_id"])
         self.cue_wait = None
-        return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
+        command = dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
+        if restoring:
+            recovery.reserved = state["seq"]
+            command["cue_recovery"] = True
+        return command
 
     def _read(self, image, state):
         self.caption_delivery = None
         self.direct_form = None
         for k, fn in self.readers.items():
+            recovery = (
+                self.associations if k == "text" and getattr(self, "recover_observations", False) else None
+            )
             if k in self.jobs:
                 fut, sample = self.jobs[k]
                 if not fut.done():
@@ -1225,6 +1260,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if recovery and recovery.submit_fresh(image, state, self.speech, sample, self.stream.accepted_text, rows):
+                    self.deadlines[k] = state["ms"]
                 if k == "text" and getattr(self, "gesture", None):
                     self.caption_delivery = sample, self.stream.accepted_text(sample) if n else (), rows
                 if k == "text" and (table := getattr(getattr(self.fields, "recovery", None), "table", None)):
@@ -1261,6 +1298,9 @@ class Controller:
                 )
             if state["ms"] >= self.deadlines.get(k, 0):
                 sample = self.stream.sample(image)
+                if recovery and self.reader is not None and recovery.begin_fresh(state, self.speech):
+                    # The retry must recognize the new image even when the previous crop was identical.
+                    fn = Reader(self.reader.engine).read
                 if self.slots and k == "text":
                     self.slot_capture = (
                         sample, self.speech.discontinuities, self.speech.revision if self.speech.ready else None,
@@ -1485,7 +1525,26 @@ class Controller:
                 )
                 self.pending = None
         if any(e["kind"] in ("gap", "error") for e in events):
-            self.cycles.clear()
+            if getattr(self, "cue_recovery_enabled", False):
+                if __package__:
+                    from .cue_recovery import CueBoundary, Recovery
+                else:
+                    from cue_recovery import CueBoundary, Recovery
+
+                Recovery.cancel(self)
+                self._cue_boundary = CueBoundary(state)
+                if self.label_proof:
+                    self.label_proof = SplitLabelProof.build(self.bindings, self.instructions)
+                self.responses.clear()
+                old = self.jobs.pop("cue", None)
+                if old:
+                    old[0].cancel()
+                if self.cycles:
+                    self._cue_recovery = Recovery(self, state)
+                if any(e["kind"] == "error" for e in events):
+                    self.cycles.clear()
+            else:
+                self.cycles.clear()
             if self.gesture:
                 self.cancelled = True
                 self.released.clear()

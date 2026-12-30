@@ -104,6 +104,11 @@ class DispatchGuard:
         source = command.get("source")
         release = command["op"] == "release"
         guarded = self.enabled and not release and source in ("edit", "field", "completed_form", "allocation")
+        if source == "cue" and command.get("cue_recovery") is True and not release:
+            # A recovered proposal must still be interruptible even if speculative encoding is off.
+            if self.audio is None:
+                raise ValueError("no_live_audio")
+            guarded = True
         if self.visible_copy and source == "field" and command["op"] == "type":
             # Transport already validated the unique grant. The final audio
             # and expiry checks below must also cover time spent submitting.
@@ -246,6 +251,8 @@ def run(args, task, folder, models):
                     log=log,
                     speculate=args.prepare_decisions,
                 )
+                controller.recover_observations = getattr(args, "recover_observations", False)
+                controller.cue_recovery_enabled = controller.recover_observations and not args.silent
                 controller.prepare()
                 context = (
                     nullcontext(None)
@@ -423,6 +430,8 @@ def main():
     parser.add_argument("--silent", action="store_true", help="Diagnostic only")
     parser.add_argument("--snapshots", action="store_true")
     parser.add_argument("--prepare-decisions", action="store_true", help="Prepare likely Pro inputs in task memory")
+    parser.add_argument("--recover-observations", action="store_true",
+                        help="Require fresh observations before resuming interrupted work")
     parser.add_argument("--check-planner", action="store_true", help="Verify a fixed local reply before opening each task")
     parser.add_argument("--prepare-visible-copy", action="store_true",
                         help="Start encoding an independent same-column value before dispatch")
@@ -511,6 +520,7 @@ def main():
         florence=bool(args.florence),
         action_trace_version=5,
         prepare_decisions=args.prepare_decisions,
+        recover_observations=args.recover_observations,
         check_planner=args.check_planner,
         prepare_visible_copy=args.prepare_visible_copy,
         arena=arena,
