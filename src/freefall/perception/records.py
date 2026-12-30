@@ -55,6 +55,85 @@ def _same_site(a, b):
     return all(abs(x - y) < 0.2 * min(w, h) for x, y, w, h in zip(_center(a), _center(b), _size(a), _size(b)))
 
 
+def _repeated_projection(state, parent, objects):
+    """Only suppress a container copy with one independently bound direct OCR line."""
+    projection = parent.get("text_projection")
+    parts = parent.get("text_rows")
+    if not projection or not parts or len(parts) != 1 or parent.get("status") != "tracked":
+        return False
+    row = parts[0]
+    evidence = parent.get("evidence") or {}
+    stamp = evidence.get("moving_text")
+    expiry = state.get("expires_ms")
+    if (
+        not isinstance(stamp, dict)
+        or set(stamp) != {"seq", "ms"}
+        or set(evidence) != {"moving_text", "text"}
+        or evidence["text"] != stamp
+        or not state.get("stream")
+        or type(state.get("epoch")) is not int
+        or not _steady(state, parent)
+        or stamp["seq"] < 0
+        or not 0 <= stamp["ms"] <= state["ms"] <= stamp["ms"] + 1200
+        or type(expiry) not in (float, int)
+        or not isfinite(expiry)
+        or state["ms"] > expiry
+        or not isinstance(row, dict)
+        or not row.get("text")
+        or row["text"] != parent.get("text")
+        or type(row.get("confidence")) not in (int, float)
+        or not 0.8 <= row["confidence"] <= 1
+    ):
+        return False
+    box, surface = row.get("box"), parent["box"]
+    if (
+        not isinstance(box, (tuple, list))
+        or len(box) != 4
+        or not all(type(v) is int for v in box)
+        or not 0 <= box[0] < box[2]
+        or not 0 <= box[1] < box[3]
+        or _area(surface) <= 2 * _area(box)
+        or _intersection(surface, box) < 0.92 * _area(box)
+    ):
+        return False
+    # Never pick a preferred reading among multiple children or parents, even
+    # if their strings coincide. The direct object must stand on its own.
+    peers = [p for p in objects if p is not parent and p.get("text") and _intersection(p["box"], surface)]
+    if len(peers) != 1:
+        return False
+    direct = peers[0]
+    if (
+        direct["id"] == parent["id"]
+        or direct["text"] != row["text"]
+        or direct.get("text_rows")
+        or direct.get("evidence") != {"text": stamp}
+        or not _steady(state, direct)
+    ):
+        return False
+    rect = direct["box"]
+    if projection != dict(
+        stream=state["stream"],
+        epoch=state["epoch"],
+        frame=state["seq"],
+        owner=parent["id"],
+        sample=stamp,
+        child=list(rect) if direct["status"] == "observed" else direct["id"],
+    ):
+        return False
+    if direct["status"] == "observed":
+        return tuple(rect) == tuple(box)
+    # SemanticStream can bind the raw detection to a tighter tracked crop at
+    # IoU >= 0.54. Require containment and matching centers as well.
+    return (
+        _iou(rect, box) >= 0.54
+        and _intersection(rect, box) >= 0.9 * min(_area(rect), _area(box))
+        and all(
+            abs(a - b) <= 0.15 * min(w, h)
+            for a, b, w, h in zip(_center(rect), _center(box), _size(rect), _size(box))
+        )
+    )
+
+
 def _lines(state, objects):
     """Coalesce duplicate OCR detections without selecting between conflicting readings."""
     rows = []
@@ -267,7 +346,8 @@ def analyze_records(image, state):
     if state.get("width", w) != w or state.get("height", h) != h:
         return dict(result, reason="size_mismatch")
     objects = list(_objects(state.get("objects", []), w, h))
-    lines = _lines(state, objects)
+    # Keep the original tracked parent available to _target and _steady.
+    lines = _lines(state, (o for o in objects if not _repeated_projection(state, o, objects)))
     if len(lines) < 2:
         return dict(result, reason="insufficient_text")
     candidates = sorted(_families(_surface_boxes(image), lines), key=lambda p: -p[0])

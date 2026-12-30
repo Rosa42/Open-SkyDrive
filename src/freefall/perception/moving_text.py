@@ -7,6 +7,8 @@ from math import isfinite
 
 import cv2 as cv
 
+from .controls import _iou
+
 
 def _area(box):
     x, y, r, b = box
@@ -137,6 +139,20 @@ class _Group:
     source: tuple
     lines: list
     moved: bool = False
+    child: int | tuple | None = None
+
+
+def _direct_site(lines, regions):
+    """Identify a single raw line's direct site at capture, before reprojection."""
+    if len(lines) != 1:
+        return None
+    rect = lines[0].box
+    # SemanticStream associates rectangles at this IoU. A competing track
+    # makes the origin unsuitable for deduplication, even if one scores higher.
+    tracks = [ident for ident, box in regions if _iou(rect, box) >= 0.54]
+    if len(tracks) > 1:
+        return None
+    return tracks[0] if tracks else rect
 
 
 class MovingText:
@@ -191,6 +207,7 @@ class MovingText:
                 source,
                 matched,
                 moved or bool(previous and previous.moved and track["since"] <= previous.seq),
+                _direct_site(lines, sample.regions),
             )
             count += len(matched)
         return count
@@ -199,6 +216,10 @@ class MovingText:
         """Attach only still-visible lines. Keep direct OCR separate if the container has its own text."""
         self._sync(packet)
         count = 0
+        # A reused object may already have a new direct reading, or the
+        # previous projection may have expired or lost its anchor.
+        for obj in visible.values():
+            obj.pop("text_projection", None)
         for ident, group in list(self._groups.items()):
             obj = visible.get(ident)
             if (
@@ -230,5 +251,14 @@ class MovingText:
             if not obj["text"]:
                 obj["text"] = " ".join(row["text"] for row in rows)[:160]
                 obj["evidence"]["text"] = stamp.copy()
+                if group.child is not None and len(rows) == 1:
+                    obj["text_projection"] = dict(
+                        stream=packet["stream"],
+                        epoch=packet["epoch"],
+                        frame=packet["seq"],
+                        owner=ident,
+                        sample=stamp.copy(),
+                        child=list(group.child) if isinstance(group.child, tuple) else group.child,
+                    )
             count += 1
         return count
