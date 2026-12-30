@@ -13,6 +13,7 @@ from freefall.perception.workarea import analyze_workarea
 if __package__:
     from . import edit_intent, placement, stepper
     from .drag_result import DragProof
+    from .edit_handoff import Handoff
     from .edit_successor import Successor
     from .text_drag import TextDragProof
 else:
@@ -20,6 +21,7 @@ else:
     import placement
     import stepper
     from drag_result import DragProof
+    from edit_handoff import Handoff
     from edit_successor import Successor
     from text_drag import TextDragProof
 
@@ -310,6 +312,7 @@ class Edits:
         self.finished = set()
         self.source = None
         self.handbacks = set()
+        self.handoff = None
         self.pending = None
         self.confirmed = False
         self.successor = self.commit_preview = None
@@ -343,7 +346,7 @@ class Edits:
         self.previous = self.last_seq = None
         self.revision += 1
 
-    def _control(self, messages, sentence, speech):
+    def _control(self, messages, sentence, speech, image, state):
         # Do not splice unrelated captions into a synthetic handback. A return
         # already on screen at takeover cannot release a later pause.
         visible = {words(s) for s in messages if edit_intent.ownership(s) == "return"}
@@ -360,11 +363,23 @@ class Edits:
                     self.confirmed = False
         if command == "pause" or any(edit_intent.ownership(s) == "pause" for s in messages):
             self.handbacks = visible
+            if command == "pause" or not self.paused or not self.handoff or self.handoff.prev:
+                self.handoff = Handoff(state, speech)
             if not self.paused:
                 self._invalidate()
             self.paused = True
-        elif self.paused and speech.ready and (command == "return" or released):
+        elif self.paused and (
+            (speech.ready and (command == "return" or released))
+            or (
+                self.handoff
+                and self.handoff.ready(
+                    state, speech, sentence, self.readings,
+                    lambda: analyze_controls(image, edit_view(state)["objects"]),
+                )
+            )
+        ):
             self.handbacks = visible
+            self.handoff = None
             self.paused = False
             self._invalidate()
             if sentence:
@@ -506,7 +521,7 @@ class Edits:
             self._invalidate()
             if sentence:
                 self.done.add(sentence.id)
-        if self._control(messages, None if blank else sentence, speech):
+        if self._control(messages, None if blank else sentence, speech, image, state):
             return self._wait(state, "reacquire_after_handback")
         if self.paused:
             return self._wait(state, "other_participant")
