@@ -299,6 +299,71 @@ def test_header_change_before_input_requires_a_fresh_pair_and_reauthorization(co
         assert not slots.session or not slots.session.offer(frame.image, state(sample(frame.image, step + 3)))
 
 
+@pytest.mark.parametrize("fault", ["none", "pending", "new_version", "stale_history", "other_axes"])
+def test_overlay_recheck_off_capture_thread_is_scoped_to_an_untouched_grid(fault, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from copy import deepcopy
+    from threading import get_ident
+
+    colors = [(140, 36, 92), (57, 160, 139), (105, 95, 230), (190, 140, 50), (70, 60, 30)]
+    slots, frame, reading = _remembered_schedule(colors)
+    for n in (3, 4):
+        slots.ingest(sample(frame.image, n), reading)
+    original = slots.session
+    offer = original.offer(frame.image, state(sample(frame.image, 4)))
+    changed = frame.image.copy()
+    for l, t, r, _ in reading["axes"]["tag_boxes"]:
+        changed[t : t + 3, l:r] //= 2
+    caller = get_ident()
+    checks, resolutions = [], []
+    check = slot_actions.Placement.may_rebind
+    resolve = slot_rules.resolve
+
+    def checked(*args):
+        checks.append(get_ident())
+        return check(*args)
+
+    def resolved(*args):
+        resolutions.append(get_ident())
+        return resolve(*args)
+
+    monkeypatch.setattr(slot_actions.Placement, "may_rebind", checked)
+    monkeypatch.setattr(slot_actions.slot_rules, "resolve", resolved)
+    monkeypatch.setattr(slot_actions, "read", lambda *args: deepcopy(reading))
+    clock = [dict(text=t) for t in reading["axes"]["times"]]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+
+        def finish(n):
+            slots.submit(sample(changed, n), clock, pool)
+            slots.job[0].result(timeout=5)
+
+        finish(6)
+        assert checks and resolutions and caller not in checks + resolutions
+        assert slots.session is original and original.reason is None
+        if fault == "pending":
+            original.receipt(offer, state(sample(frame.image, 4)))
+        elif fault == "new_version":
+            slots.version += 1
+        elif fault == "stale_history":
+            slots.history.latest = 5, 500
+        assert slots.observe(changed, dict(state(sample(changed, 6)), phase="quiet")) is None
+        if fault not in ("none", "other_axes"):
+            assert not slots.rebinding
+            return
+        assert slots.rebinding and not slots.session
+        if fault == "other_axes":
+            reading = deepcopy(reading)
+            reading["axes"]["times"].reverse()
+        finish(8)
+        current = slots.observe(changed, dict(state(sample(changed, 8)), phase="quiet"))
+        assert caller not in checks + resolutions
+        if fault == "none":
+            assert current and current["scope"][0] > offer["scope"][0]
+            assert len(checks) == len(resolutions) == 2
+        else:
+            assert not current and not slots.session and not slots.rebinding
+
+
 @pytest.mark.parametrize("fault", ["none", "cleared", "older", "expired", "stream", "reset"])
 def test_worker_resolves_on_private_history_and_cannot_resurrect_old_grid(fault, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
+from copy import copy, deepcopy
 import re
 
 import cv2 as cv
@@ -96,10 +96,20 @@ def read(sample, rows, confirm):
     return dict(clauses=clauses, issues=issues, proofs=proofs, revision=revision)
 
 
-def _background(sample, rows, confirm, history, plan, scope):
+def _background(sample, rows, confirm, history, plan, scope, boundary=None):
     reading = read(sample, rows, confirm)
     if history is not None and reading.get("axes", {}).get("status") == "observed":
         grid, axes = reading["grid"], reading["axes"]
+        if boundary is not None:
+            # Both the first mismatch and its independent verification use
+            # a private, unclicked snapshot. No permission crosses the worker.
+            if not boundary.reason and boundary._layout(sample, grid, axes):
+                return reading
+            boundary.reason = "layout_changed"
+            valid = boundary.may_rebind(sample, grid, axes)
+            reading = dict(reading, boundary=(scope, valid))
+            if not valid:
+                return reading
         linked = history.bind(sample, grid, axes)
         result = slot_rules.resolve(plan, axes, grid, linked["records"]) if linked["status"] == "observed" else None
         reading = dict(reading, prepared=(scope, history, linked, result))
@@ -232,17 +242,37 @@ class Slots:
             )
             # bind() advances its observation clock. Only the private copy
             # may advance before the main loop accepts this source sample.
-            history = None
-            if self.history.rows and not self.session and not self.history.fault and _clock_labels(rows):
-                history = deepcopy(self.history)
+            history = boundary = None
+            if self.history.rows and not self.history.fault and _clock_labels(rows):
+                current = self._untouched()
+                if current:
+                    boundary = copy(current)
+                    boundary.done = set()
+                if not self.session or current:
+                    history = deepcopy(self.history)
             self.job = (
-                workers.submit(_background, sample, rows, confirm, history, self.plan, self._scope(sample)),
+                workers.submit(_background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary),
                 sample,
             )
         else:
             self.log(event="slot_overrun", seq=sample.seq)
 
+    def _untouched(self):
+        current = self.rebinding[0] if self.rebinding else self.session
+        if (
+            current
+            and current.stage == "select"
+            and not current.pending
+            and not current.submitted
+            and current.selected is None
+            and not current.done
+            and (self.rebinding or not (self.rebound or current.reason))
+        ):
+            return current
+        return None
+
     def _scope(self, sample):
+        current = self._untouched()
         return (
             self.version,
             self.history.epoch,
@@ -252,6 +282,7 @@ class Slots:
             sample.epoch,
             sample.seq,
             sample.ms,
+            (current.version, current.frame.seq, current.frame.ms, bool(self.rebinding)) if current else None,
         )
 
     def _note(self, sample, reason, **details):
@@ -261,7 +292,16 @@ class Slots:
 
     def ingest(self, sample, reading, *, audio=None):
         prepared = reading.get("prepared")
-        if prepared and (prepared[0] != self._scope(sample) or self.session):
+        boundary = reading.get("boundary")
+        if boundary and (boundary[0] != self._scope(sample) or not self._untouched()):
+            # A click may have landed during the analysis. The observation
+            # can still invalidate that pending click, never rebind its plan.
+            if self.session and self.session.pending:
+                boundary = prepared = None
+            else:
+                self._clear()
+                return self._note(sample, "stale_boundary")
+        if prepared and (prepared[0] != self._scope(sample) or self.session and not boundary):
             self.previous = None
             return self._note(sample, "stale_assignment")
         prior, self.revision = self.revision, None
@@ -307,14 +347,16 @@ class Slots:
                 return
             self.session.update(sample, grid, axes, reading["mark"])
             self._note(sample, self.session.reason or self.session.stage, done=sorted(self.session.done))
-            if self.rebound or not self.previous or not self.session.may_rebind(sample, grid, axes):
+            if self.rebound or not self.previous or self.session.reason != "layout_changed":
+                return
+            if not (boundary[1] if boundary else self.session.may_rebind(sample, grid, axes)):
                 return
             self.version += 1
             self.rebinding = self.session, self.previous
             self.rebound = True
             self.session = self.previous = None
             self._note(sample, "rechecking_headers")
-        elif self.rebinding and not self.rebinding[0].may_rebind(sample, grid, axes):
+        elif self.rebinding and not (boundary[1] if boundary else self.rebinding[0].may_rebind(sample, grid, axes)):
             self._clear()
             return self._note(sample, "recheck_failed")
         if prepared:
