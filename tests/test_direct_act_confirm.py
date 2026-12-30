@@ -93,7 +93,16 @@ EVERY_DECIDER = sorted(set(DECIDERS.values()))
 
 def test_every_decider_kind_is_covered():
     # A decider added later must be added here too (and checked below).
-    assert EVERY_DECIDER == ["fake", "gemini_decisions", "jev", "local", "nemotron", "openai_decisions", "structured"]
+    assert EVERY_DECIDER == [
+        "fake",
+        "gemini_decisions",
+        "jev",
+        "local",
+        "nemotron",
+        "openai_decisions",
+        "sonic",
+        "structured",
+    ]
 
 
 @asynccontextmanager
@@ -164,7 +173,7 @@ def test_direct_element_press_on_send_asks_with_every_decider(kind, monkeypatch)
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("kind", ["local", "nemotron", "failing", "none"])
+@pytest.mark.parametrize("kind", ["local", "nemotron", "sonic", "failing", "none"])
 def test_direct_pixel_click_without_a_table_asks_when_scored_offline(kind, monkeypatch):
     # Drive mode sends no element table: nothing names the target, and a
     # direct command has no task words for the offline check. It asks.

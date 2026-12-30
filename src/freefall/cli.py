@@ -126,6 +126,7 @@ def _key_vendor(spec: str) -> str | None:
         "fake",
         "off",  # push to talk turned off (audio/stt.py OffSTT)
         "nemotron",
+        "sonic",
         "ollama",
         "lmstudio",
         "vllm",
