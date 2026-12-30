@@ -101,9 +101,11 @@ def gap(tick):
     assert not tick(6)
 
 
+@pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("cached", [False, True])
-def test_first_unconsumed_choice_cannot_cross_a_gap_but_new_evidence_can(fresh, cached):
+def test_first_unconsumed_choice_cannot_cross_a_gap_but_new_evidence_can(fresh, cached, enabled):
     c, tick, calls = fresh
+    c.cue_recovery_enabled = enabled
     assert not tick(1) and len(calls) == 1 and not c.cycles
     if cached:
         c.receipt(tick(2), sent=False)
@@ -376,3 +378,45 @@ def test_quarantine_does_not_hide_an_unrelated_visible_shortcut(lab):
     other = [object_row(130, 0, identity=16, text="Zoom", stamp=700)]
     assert not tick(7, extra=other)
     assert tick(8, extra=other)["value"] == "z"
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+@pytest.mark.parametrize("order", ["visual", "visual_first", "simultaneous", "speech"])
+def test_new_identity_cannot_replay_delivered_key_after_break(lab, enabled, order):
+    c, tick, calls = lab
+    c.cue_recovery_enabled = enabled
+    broken = order != "speech"
+    epoch = 2 if broken else 1
+    event = heard("", 1, kind="gap", end=385)
+    first = [event] if order in ("speech", "simultaneous") else []
+    assert not tick(4, *first, phase="baseline" if broken else "changing",
+                    reset="time_gap" if broken else None, epoch=epoch, identity=74)
+    assert not tick(5, *([event] if order == "visual_first" else []), epoch=epoch, identity=74)
+    assert not tick(6, epoch=epoch, identity=74) and not tick(7, epoch=epoch, identity=74)
+    assert len(calls) == 1
+    other = [object_row(130, 0, identity=17, text="Cancel", stamp=800)]
+    assert not tick(8, heard("Ari cancel", end=780), epoch=epoch, identity=74, extra=other)
+    assert tick(9, read=8, epoch=epoch, identity=74, extra=other)["value"] == "x"
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_latest_gap_end_can_be_later_than_frame_midpoint(fresh, enabled):
+    c, tick, calls = fresh
+    c.cue_recovery_enabled = enabled
+    assert not tick(1)
+    assert not tick(2, heard("", 1, kind="gap", end=195), heard("", 2, kind="gap", end=275))
+    other = [object_row(130, 0, identity=17, text="Cancel", stamp=400)]
+    assert not tick(4, heard("Ari cancel", 3, end=360), extra=other)
+    assert not tick(5, extra=other) and len(calls) == 1
+    assert not tick(6, heard("Ari cancel", 4, end=590), extra=other)
+    assert tick(7, extra=other)["value"] == "x"
+
+
+def test_visual_break_discards_unconsumed_choice_and_requires_reread(fresh):
+    c, tick, calls = fresh
+    assert not tick(1)
+    assert not tick(2, phase="baseline", epoch=2, reset="time_gap", read=1)
+    assert "cue" not in c.jobs
+    assert not tick(3, epoch=2, read=1) and len(calls) == 1
+    assert not tick(4, epoch=2, read=3) and len(calls) == 2
+    assert tick(5, epoch=2, read=3)["value"] == "s"

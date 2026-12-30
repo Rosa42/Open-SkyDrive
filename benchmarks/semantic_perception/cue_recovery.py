@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from math import isfinite
 import re
 
 
@@ -34,8 +35,12 @@ def _addressed(bindings, key, utterance):
 class CueBoundary:
     """Invalidate prior observations even if the very first choice has not been sent."""
 
-    def __init__(self, state):
-        self.ms = state["ms"]
+    def __init__(self, state, events, previous):
+        self.ms = max(state["ms"], previous.ms if previous else state["ms"])
+        for event in events:
+            stamp = event.get("end_ms")
+            if event["kind"] in ("gap", "error") and type(stamp) in (int, float) and isfinite(stamp):
+                self.ms = max(self.ms, stamp)
         self.read_ms = self.ms
         self.read_seq = state["seq"]
         self.waiting = True
@@ -51,7 +56,7 @@ class CueBoundary:
                 return
             controller.reader.cache.clear()
             controller.deadlines.pop("text", None)
-            self.read_ms, self.read_seq = state["ms"], state["seq"]
+            self.read_ms, self.read_seq = max(self.ms, state["ms"]), state["seq"]
         self.waiting = False
 
     def fresh(self, options, state, speech):
@@ -75,21 +80,20 @@ class CueBoundary:
 
 
 class Recovery:
-    """One quarantine per audio gap. A visual cycle is evidence, never a grant."""
+    """One quarantine per break. Only the opt-in mode retains recoverable cycles."""
 
     def __init__(self, controller, state):
         self.bindings = deepcopy(controller.bindings)
         self.instructions = controller.instructions
         self.cycles = dict(controller.cycles)
-        previous = getattr(controller, "_cue_recovery", None)
-        self.keys = {key.casefold() for key in self.cycles}
-        if previous:
-            self.keys.update(previous.keys)
+        # Only positive receipts reach issued. Visual identities are (epoch,
+        # id) pairs. Speech ids are integers and remain independently usable.
+        self.keys = {key.casefold() for key, ident in controller.issued if isinstance(ident, tuple)}
         for cycle in self.cycles.values():
             # A departure from the pre-gap history alone cannot arm recovery.
             cycle.away = cycle.ready = False
         self.scope = state["stream"], state["epoch"]
-        self.gap_ms = state["ms"]
+        self.gap_ms = controller._cue_boundary.ms
         self.revision = None
         self.read_after = None
         self.capture = None

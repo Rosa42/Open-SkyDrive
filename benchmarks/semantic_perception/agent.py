@@ -41,6 +41,7 @@ if __package__:
     from .acoustic_stream import AcousticStream
     from .background_speech import continuing_visual
     from .caption_proof import CaptionProof
+    from .cue_recovery import CueBoundary, Recovery
     from .holding_rows import HoldingRows
     from .continuous_target import locate, occluded_request, request_veto
     from .visual_proof import reject_reason
@@ -65,6 +66,7 @@ else:
     from acoustic_stream import AcousticStream
     from background_speech import continuing_visual
     from caption_proof import CaptionProof
+    from cue_recovery import CueBoundary, Recovery
     from holding_rows import HoldingRows
     from continuous_target import locate, occluded_request, request_veto
     from visual_proof import reject_reason
@@ -396,6 +398,7 @@ class Controller:
         self.bindings = []
         self.responses = {}
         self.issued = {}
+        self._cue_boundary = self._cue_recovery = None
         self.cue_wait = None
         self.cycles = {}
         self.shortcut_guard = ShortcutGuard()
@@ -1099,6 +1102,21 @@ class Controller:
             self.jobs["cue"] = self.workers.submit(select_cue, self.decider, options, utterance), key, preview
         return None if preview else self.responses.get(key)
 
+    def _invalidate_cues(self, state, events, *, visual_break):
+        Recovery.cancel(self)
+        self._cue_boundary = CueBoundary(state, events, self._cue_boundary)
+        if self.label_proof:
+            self.label_proof = SplitLabelProof.build(self.bindings, self.instructions)
+        self.responses.clear()
+        old = self.jobs.pop("cue", None)
+        if old:
+            old[0].cancel()
+        if (visual_break or not getattr(self, "cue_recovery_enabled", False)
+                or any(e["kind"] == "error" for e in events)):
+            self.cycles.clear()
+        quarantine = Recovery(self, state)
+        self._cue_recovery = quarantine if quarantine.keys else None
+
     def _shortcut(self, state, image):
         boundary = getattr(self, "_cue_boundary", None)
         if boundary:
@@ -1457,6 +1475,7 @@ class Controller:
         self.recheck_comparison = False
         pairs_job = self.workers.submit(compare.measure, image) if compare is not None else None
         palette_job = self.workers.submit(compare.stream.feed, image, ms) if compare and compare.stream else None
+        prior = self.latest
         state = self.latest = self.stream.feed(image, ms)
         self._begin_frame(state)
         self._read(image, state)
@@ -1524,27 +1543,14 @@ class Controller:
                     latency_ms=state["ms"] - stamp,
                 )
                 self.pending = None
-        if any(e["kind"] in ("gap", "error") for e in events):
-            if getattr(self, "cue_recovery_enabled", False):
-                if __package__:
-                    from .cue_recovery import CueBoundary, Recovery
-                else:
-                    from cue_recovery import CueBoundary, Recovery
-
-                Recovery.cancel(self)
-                self._cue_boundary = CueBoundary(state)
-                if self.label_proof:
-                    self.label_proof = SplitLabelProof.build(self.bindings, self.instructions)
-                self.responses.clear()
-                old = self.jobs.pop("cue", None)
-                if old:
-                    old[0].cancel()
-                if self.cycles:
-                    self._cue_recovery = Recovery(self, state)
-                if any(e["kind"] == "error" for e in events):
-                    self.cycles.clear()
-            else:
-                self.cycles.clear()
+        interrupted = any(e["kind"] in ("gap", "error") for e in events)
+        if self.bindings:
+            visual_break = prior is not None and (
+                bool(state.get("reset")) or (prior["stream"], prior["epoch"]) != (state["stream"], state["epoch"])
+            )
+            if interrupted or visual_break:
+                self._invalidate_cues(state, events, visual_break=visual_break)
+        if interrupted:
             if self.gesture:
                 self.cancelled = True
                 self.released.clear()

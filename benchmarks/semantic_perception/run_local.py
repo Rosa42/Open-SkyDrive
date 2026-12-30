@@ -111,11 +111,11 @@ class DispatchGuard:
         source = command.get("source")
         release = command["op"] == "release"
         guarded = self.enabled and not release and source in ("edit", "field", "completed_form", "allocation")
-        if source == "cue" and command.get("cue_recovery") is True and not release:
-            # A recovered proposal must still be interruptible even if speculative encoding is off.
-            if self.audio is None:
+        if source == "cue" and not release:
+            # Any live shortcut must remain interruptible until dispatch.
+            if self.audio is None and command.get("cue_recovery") is True:
                 raise ValueError("no_live_audio")
-            guarded = True
+            guarded = self.audio is not None
         if self.visible_copy and source == "field" and command["op"] == "type":
             # Transport already validated the unique grant. The final audio
             # and expiry checks below must also cover time spent submitting.

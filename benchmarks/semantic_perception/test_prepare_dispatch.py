@@ -82,7 +82,7 @@ def test_terminal_events_are_not_swallowed_if_no_frame_follows(kind):
         (False, "click", "edit"),
         (False, "click", "allocation"),
         (True, "click", "symbol"),
-        (True, "press", "cue"),
+        (True, "release", "cue"),
         (True, "release", "edit"),
     ],
 )
@@ -91,6 +91,21 @@ def test_unrelated_dispatch_and_release_do_not_poll(monkeypatch, enabled, op, so
     monkeypatch.setattr(run_local, "now", lambda: at)
     guard = run_local.DispatchGuard(Audio(), enabled=enabled)
     assert guard.check(candidate(), dict(op=op, source=source)) == at
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_ordinary_shortcut_can_be_vetoed_by_late_audio_without_recovery(monkeypatch, enabled):
+    monkeypatch.setattr(run_local, "now", lambda: 3750)
+    gap = dict(kind="gap", end_ms=3730)
+    guard = run_local.DispatchGuard(Audio([gap], [], []), enabled=enabled)
+    command = dict(op="press", source="cue")
+    with pytest.raises(ValueError, match="speech_changed"):
+        guard.check(candidate(), command)
+    delivered = []
+    assert guard.events(lambda **row: delivered.append(row)) == [gap]
+    assert not guard.events(lambda **row: delivered.append(row))
+    assert delivered == [dict(event="speech", events=[gap])]
+    assert run_local.DispatchGuard(None, enabled=enabled).check(candidate(), command) == 3750
 
 
 def test_check_uses_clock_after_poll(monkeypatch):
