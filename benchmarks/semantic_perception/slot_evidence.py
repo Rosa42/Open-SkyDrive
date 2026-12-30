@@ -477,6 +477,72 @@ def _parse(clause, image):
     return None
 
 
+def _visible_colon(image, number):
+    """Two aligned marks between two pairs of separated, full-height digit runs."""
+    x, y, r, b = number["box"]
+    patch = image[y:b, x:r]
+    contrast = np.abs((patch - np.median(patch, axis=(0, 1))).mean(axis=2))
+    strength = np.quantile(contrast, 0.99)
+    if strength < 20:
+        return False
+    # Leave the lower-contrast cancellation stroke out of the glyph runs.
+    ink = (contrast > 0.7 * strength).astype(np.uint8)
+    columns = np.flatnonzero(ink.any(axis=0))
+    runs = np.split(columns, np.flatnonzero(np.diff(columns) > 1) + 1)
+    if len(runs) != 5 or columns[0] == 0 or columns[-1] == r - x - 1 or ink[[0, -1]].any():
+        return False
+    height = cv.boundingRect(ink)[3]
+    if any(cv.boundingRect(ink[:, run])[3] < 0.7 * height for j, run in enumerate(runs) if j != 2):
+        return False
+    n, _, stats, _ = cv.connectedComponentsWithStats(ink[:, runs[2]])
+    if n != 3:
+        return False
+    (a, t, w, h, area), (c, u, v, d, other) = sorted(stats[1:], key=lambda s: s[1])
+    return (
+        0.08 * height <= min(w, v)
+        and max(w, v, h, d) <= 0.35 * height
+        and min(h, d) >= 2
+        and min(area, other) >= 0.15 * max(area, other)
+        and u - (t + h) >= 0.12 * height
+        and min(a + w, c + v) - max(a, c) >= 0.5 * max(w, v)
+    )
+
+
+def _verified_clock(image, clause, result, number):
+    """An OCR decimal alone is never a second witness to a clipped clock."""
+    raw = _text(number)
+    if (
+        clause.get("kind") != "bubble"
+        or not clause.get("subject")
+        or clause.get("ambiguous")
+        or clause.get("missing")
+        or number["kind"] != "number"
+        or not re.fullmatch(r"[0-9]{2}\.[0-9]{2}", raw)
+        or result["excluded_times"] != [raw.replace(".", ":")]
+    ):
+        return None
+    adjacent = [p for p in clause["fragments"] if p is not number and _same_cell(p, number)]
+    if len(adjacent) != 1 or adjacent[0]["kind"] != "symbol":
+        return None
+    group = _group_bounds(image, number)
+    dial = _prefix(adjacent[0], number)
+    stroke = number.get("stroke")
+    if (
+        not group
+        or group != _group_bounds(image, adjacent[0])
+        or not dial
+        or not _crosses(stroke, number["box"])
+        or not _visible_colon(image, number)
+    ):
+        return None
+    # Verify the crossing in the source pixels as well as in the fragment
+    # metadata. A line over the dial cannot substitute for independent hands.
+    observed = spanning_stroke(image, group if stroke.get("scope") == "group" else number["box"])
+    if not _crosses(observed, number["box"]) or not _clock(image, dial, number, observed):
+        return None
+    return result["excluded_times"][0]
+
+
 def _clock_source(image, clause, result):
     """Keep a small comparison patch only for a single crossed time in a request."""
     if result["kind"] != "request" or len(result.get("excluded_times", ())) != 1:
@@ -494,7 +560,10 @@ def _clock_source(image, clause, result):
         for p in parts
     )
     patch = cv.resize(image[y:b, x:r], (96, 32), interpolation=cv.INTER_AREA)
-    return dict(raw=_text(number), clipped=clipped, patch=cv.cvtColor(patch, cv.COLOR_BGR2GRAY))
+    proof = dict(raw=_text(number), clipped=clipped, patch=cv.cvtColor(patch, cv.COLOR_BGR2GRAY))
+    if not clipped and (value := _verified_clock(image, clause, result, number)):
+        proof["verified_clock"] = value
+    return proof
 
 
 def read(image, rows, *, issues=None, proofs=None, revision=None, bubble=None):

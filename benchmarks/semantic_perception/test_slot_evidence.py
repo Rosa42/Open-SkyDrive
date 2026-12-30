@@ -95,6 +95,53 @@ def test_line_through_a_circle_is_not_independent_clock_evidence():
     assert not se.parse(clause(BADGE, fragment("number", "13.05", stroke=line)), image)
 
 
+def _dotted_read(fault=None):
+    image = np.full((105, 255, 3), 233, np.uint8)
+    cell = (15, 13, 210, 78)
+    ink = (23, 18, 16)
+    if fault != "no_dial":
+        cv.circle(image, (45, 42), 17, ink, 2, cv.LINE_AA)
+        for end in ((45, 33), (52, 45)):
+            cv.line(image, (45, 42), end, ink, 2)
+    for c, x in zip("1625", (78, 101, 149, 172)):
+        cv.putText(image, c, (x, 57), 0, 1.05, ink, 2, cv.LINE_AA)
+    cv.circle(image, (136, 55), 2, ink, -1)
+    if fault != "decimal":
+        cv.circle(image, (136, 38), 2, ink, -1)
+    if fault not in ("no_line", "stale_line"):
+        cv.line(image, (66, 52), (202, 41), (103, 142, 245), 3, cv.LINE_AA)
+    rect = (73, 28, 196, 63)
+    number = dict(
+        fragment("number", "16.25", box=rect, stroke=se.spanning_stroke(image, rect)),
+        group_box=cell,
+    )
+    if fault == "stale_line":
+        number["stroke"] = dict(coverage=1.0, line=[66, 52, 202, 41])
+    dial = dict(BADGE, group_box=cell)
+    parts = [dial, number]
+    if fault == "two_dials":
+        parts.append(dict(dial))
+    packet = dict(clause(*parts), ambiguous=fault == "ambiguous", missing=["ocr"] if fault == "missing" else [])
+    proofs = []
+    with patch.object(se, "observe_clauses", return_value=dict(status="observed", clauses=[packet])):
+        result = se.read(image, [], proofs=proofs)
+    return result, proofs
+
+
+def test_preserve_dotted_ocr_and_verify_two_visible_marks_inside_a_crossed_clock():
+    result, proofs = _dotted_read()
+    assert result and result[0]["excluded_times"] == ["16:25"]
+    assert proofs[0]["raw"] == "16.25" and not proofs[0]["clipped"]
+    assert proofs[0]["verified_clock"] == "16:25"
+    assert proofs[0]["patch"].shape == (32, 96)
+
+
+@pytest.mark.parametrize("fault", ["decimal", "no_dial", "two_dials", "no_line", "stale_line", "ambiguous", "missing"])
+def test_an_ordinary_decimal_or_incomplete_clock_is_never_a_full_time_witness(fault):
+    _, proofs = _dotted_read(fault)
+    assert not any(p and p.get("verified_clock") for p in proofs)
+
+
 def test_compound_exact_order_and_referenced_object():
     other = fragment("symbol", box=(184, 34, 228, 76))
     src = clause(fragment("text", "Exactly 7 interval(s)"), fragment("text", "AFTER", (78, 64, 142, 88)), other)

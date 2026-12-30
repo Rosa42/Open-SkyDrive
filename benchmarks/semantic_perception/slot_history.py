@@ -124,7 +124,13 @@ def _clipped_read(evidence, grid, axes):
         if other != target or obs.ms - suspect.ms > 2500:
             break
         sibling = obs.proof
-        if not sibling or sibling["clipped"] or sibling["raw"] != full[0]:
+        if not sibling or sibling["clipped"]:
+            continue
+        # Keep the OCR literal. Only a complete, visually checked clock can
+        # corroborate the same axis value despite a misread separator.
+        if sibling["raw"] != full[0] and not (
+            sibling.get("verified_clock") == full[0] and sibling["raw"] == full[0].replace(":", ".")
+        ):
             continue
         patch = sibling["patch"][2:-2, 3:-3]
         if patch.std() < 10 or cv.matchTemplate(proof["patch"], patch, cv.TM_CCOEFF_NORMED).max() < 0.92:

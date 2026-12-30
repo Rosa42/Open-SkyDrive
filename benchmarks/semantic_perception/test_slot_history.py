@@ -67,7 +67,7 @@ def test_stale_or_uncertain_readings_cannot_issue_facts(case):
     assert result["status"] != "observed" and not result["records"]
 
 
-def _readings(fault=None):
+def _readings(fault=None, *, dotted=False):
     log = Callouts()
     rng = np.random.default_rng(311)
     patch = rng.integers(0, 255, (32, 96), dtype=np.uint8)
@@ -87,6 +87,16 @@ def _readings(fault=None):
             clipped=shaky and fault != "unclipped",
             patch=255 - patch if shaky and fault == "different_panel" else patch,
         )
+        if dotted and not shaky:
+            proof["raw"] = numeric.replace(":", ".")
+            if not (n == 3 and fault == "unverified"):
+                proof["verified_clock"] = numeric
+            if n == 3 and fault == "wrong_clock":
+                proof["verified_clock"] = "15:10"
+            if n == 3 and fault == "wrong_raw":
+                proof["raw"] = "16.12"
+            if n == 3 and fault == "short":
+                proof["raw"] = proof["raw"][1:]
         if not (fault == "single" and n == 3):
             log.add(sample, [reading], proofs=[proof])
     grid_frame, members = frame(7, final=True)
@@ -105,6 +115,12 @@ def _readings(fault=None):
 
 def test_only_one_clipped_clock_on_the_same_panel_with_two_full_reads_and_a_complete_axis():
     assert _readings()["records"] == [dict(kind="request", uid=1, excluded_times=["16:10"])]
+    assert _readings(dotted=True)["records"] == _readings()["records"]
+
+
+@pytest.mark.parametrize("fault", ["unverified", "wrong_clock", "wrong_raw", "short"])
+def test_dotted_time_cannot_corroborate_a_fragment_without_its_own_visual_proof(fault):
+    assert not _readings(fault, dotted=True)["records"]
 
 
 @pytest.mark.parametrize(
@@ -123,6 +139,7 @@ def test_only_one_clipped_clock_on_the_same_panel_with_two_full_reads_and_a_comp
 )
 def test_inconsistent_exclusions_cannot_be_discarded_to_force_a_solution(fault):
     assert not _readings(fault)["records"]
+    assert not _readings(fault, dotted=True)["records"]
 
 
 def _growing_label(fault=None):
