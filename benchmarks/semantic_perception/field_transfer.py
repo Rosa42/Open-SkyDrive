@@ -12,9 +12,10 @@ from collections import Counter
 from freefall.perception.table_grid import analyze_table
 
 if __package__:
-    from . import field_pause, spoken_fields, grid_recheck
+    from . import copy_observation, field_pause, spoken_fields, grid_recheck
     from .field_recovery import expectation
 else:
+    import copy_observation
     import field_pause
     import grid_recheck
     import spoken_fields
@@ -256,6 +257,7 @@ class Transfer:
                 self.interrupted.add((scope, _addresses(self.targets)))
         self.version += 1
         self.preview = self.dispatched = self.recovery = None
+        self._copy_start = self._copy_first = None
         self._projection = None
         self.panel = self.paused_panel = None
         self.revalidating = False
@@ -536,7 +538,7 @@ class Transfer:
             token=("finish", self.version),
         )
 
-    def _match(self, fields, rows, cols, external, *, probe=False):
+    def _match(self, fields, rows, cols, external, *, probe=False, _source=None):
         from freefall.perception.aligned_values import locate
 
         seen = locate(external, rows, cols)
@@ -635,6 +637,8 @@ class Transfer:
                     continue
             if probe and kind != "copy":
                 return None
+            if _source is not None and kind == "copy":
+                _source.extend(v for v in seen if (v["row_label"], v["column_label"]) == key)
             return dict(
                 kind=kind,
                 row=row,
@@ -696,6 +700,10 @@ class Transfer:
             self._collect(speech)
 
     def observe(self, image, state, speech, workers, measurement=None):
+        # Consume once even if this frame is stale, interrupted or incomplete.
+        first_copy, self._copy_first = self._copy_first, None
+        if self.recovery is None:
+            self._copy_start = None
         self.early_copy = None
         sent, self.dispatched = self.dispatched, None
         self.preview = None
@@ -783,6 +791,7 @@ class Transfer:
                 self.early_copy = self._match(
                     fields, list(rows), list(cols), outside(state["objects"], grid["box"]), probe=True
                 )
+                self._copy_start = copy_observation.begin(self, speech, proof, self.early_copy)
             if result == "stale":
                 self._clear()
                 self.since = state["ms"]
@@ -797,6 +806,12 @@ class Transfer:
                 # may establish continuity for a later observation gap.
                 if self.fingerprint and not direct and rechecked is None:
                     self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
+                    if self._copy_start and self.panel:
+                        self._copy_first = copy_observation.retain(
+                            self._copy_start, self, image, state, speech, proof, grid, fields,
+                            outside(state["objects"], grid["box"]),
+                        )
+                self._copy_start = None
                 self.log(
                     event="field_verified",
                     token=proof.token,
@@ -844,9 +859,17 @@ class Transfer:
             self.previous = None
             return None
         self.revalidating = False
-        proposal = self._match(fields, rows, cols, external)
+        sources = []
+        if first_copy is None:
+            proposal = self._match(fields, rows, cols, external)
+        else:
+            proposal = self._match(fields, rows, cols, external, _source=sources)
         key = (proposal["token"], tuple(proposal["box"])) if proposal else None
         stable = self.previous == (state["seq"] - 1, key)
+        earlier = not stable and first_copy is not None and copy_observation.confirms(
+            first_copy, self, image, state, speech, grid, fields, proposal, sources
+        )
+        stable = stable or earlier
         self.previous = (state["seq"], key)
         if stable and proposal:
             verified_writes = {
@@ -855,6 +878,10 @@ class Transfer:
             self.preview = expectation(
                 state, speech, fields, proposal, grid=grid, image=image, verified_writes=verified_writes
             )
+            if earlier:
+                if not self.preview:
+                    return None
+                self.log(event="field_copy_observed", seq=state["seq"], first=first_copy.seq)
             self._projection = grid_recheck.Witness.capture(self.preview,state,grid,speech)
         return proposal if stable else None
 

@@ -7,9 +7,11 @@ import re
 if __package__:
     from . import edit_intent
     from .edit_successor import _bound
+    from .placement import _box
 else:
     import edit_intent
     from edit_successor import _bound
+    from placement import _box
 
 
 _NOTICE = re.compile(
@@ -130,6 +132,61 @@ def _repeated_line(state, packet, layout, line, peers, since):
     return echo, (parent["id"], source["id"], fresh["id"], tuple(old), tuple(new))
 
 
+def _superseded_prefix(state, packet, layout, line, since):
+    """An old OCR-only prefix may overlap the start of its complete replacement.
+
+    Keep only whole rows read directly in this packet. The ordinary message,
+    panel, two-sample and spoken checks still have to pass.
+    """
+    from freefall.perception.controls import _area, _intersection
+
+    ids = line.get("text_ids", ())
+    if len(ids) != 3 or len(set(ids)) != 3 or line.get("region") is None or state.get("phase") == "baseline":
+        return None
+    objects = {o["id"]: o for o in state["objects"] if o.get("text") and "id" in o}
+    if any(i not in objects or not _box(objects[i].get("box")) for i in ids):
+        return None
+    head, old, full = rows = [objects[i] for i in ids]
+    seq, ms = packet[2:4]
+    fresh = dict(text=dict(seq=seq, ms=ms))
+    prior = (old.get("evidence") or {}).get("text")
+    if (
+        any(o.get("status") != "observed" or o.get("text_projection") or o.get("text_rows") for o in rows)
+        or head.get("evidence") != fresh or full.get("evidence") != fresh
+        or not isinstance(prior, dict) or set(prior) != {"seq", "ms"} or old["evidence"] != {"text": prior}
+        or type(prior["seq"]) is not int or type(prior["ms"]) not in (int, float)
+        or not (since < prior["ms"] < ms <= prior["ms"] + 1200)
+        or not (0 <= old.get("since", -1) <= prior["seq"] < full.get("since", -1) <= seq)
+        or " ".join(o["text"] for o in rows) != line["text"]
+        or not full["text"].startswith(old["text"] + " ") or len(old["text"].split()) < 2
+    ):
+        return None
+    direct = head["text"] + " " + full["text"]
+    if not _message(direct):
+        return None
+    if any(
+        not any(row["text"] == o["text"] and row["box"] == o["box"] for row in packet[4])
+        for o in (head, full)
+    ):
+        return None
+    a, b = old["box"], full["box"]
+    panel = layout["regions"][line["region"]]
+    if (
+        any(_intersection(r["box"], panel) != _area(r["box"]) for r in rows)
+        or not 0 < _area(a) < _area(b) or a[2] >= b[2]
+        or _intersection(a, b) < 0.95 * _area(a)
+        or max(abs(a[i] - b[i]) for i in (0, 1, 3)) > 0.10 * (b[3] - b[1])
+        or any(_intersection(c["box"], b) for c in layout.get("controls", ()))
+        or any(
+            not _box(o.get("box")) or _intersection(o["box"], b) > 0.5 * min(_area(o["box"]), _area(b))
+            for uid, o in objects.items() if uid not in ids
+        )
+    ):
+        return None
+    cleaned = dict(line, text=direct, text_ids=[head["id"], full["id"]])
+    return cleaned, ("prefix", tuple(ids), tuple(a), tuple(b), prior["seq"], prior["ms"])
+
+
 class Handoff:
     """At most one return per pause. No operation survives the transition."""
 
@@ -178,6 +235,19 @@ class Handoff:
 
     def _observe(self, state, packet, layout):
         options = [(p, v) for p in layout["paragraphs"] if (v := _message(p["text"]))]
+        recovered = [
+            (p, result) for p in layout["paragraphs"]
+            if (result := _superseded_prefix(state, packet, layout, p, self.since))
+        ]
+        if recovered:
+            if options or len(recovered) != 1:
+                return None
+            original, (direct, self.projection) = recovered[0]
+            peers = [p for p in layout["paragraphs"] if p.get("region") == original["region"]]
+            if len(peers) != 2:
+                return None
+            layout = dict(layout, paragraphs=[direct if p is original else p for p in layout["paragraphs"]])
+            options = [(direct, _message(direct["text"]))]
         if len(options) != 1 or options[0][0].get("region") is None:
             return None
         line, message = options[0]

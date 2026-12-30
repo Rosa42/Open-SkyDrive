@@ -170,6 +170,10 @@ class ReturnedPanel:
             return False
         if self.interpretation is None:
             self.interpretation = (check.copy(), supported(check))
+            if not self.interpretation[1]:
+                # A visual revision cannot change this final transcript.
+                # New speech and takeovers are checked before this panel.
+                self.blocked = True
         return self.interpretation == (check, True) and not self.blocked
 
     def observe(self, image, state, speech, layout, packet, commit, pending):

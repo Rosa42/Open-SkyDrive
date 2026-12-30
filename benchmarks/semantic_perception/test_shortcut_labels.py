@@ -88,6 +88,14 @@ class TestSplitLabelProof(unittest.TestCase):
         title = dict(self.title, box=[36, 36, 153, 69])
         key = dict(self.legend, status="tracked", since=1, box=[184, 36, 275, 69])
         old = dict(self.fragment, text="LaunchE", box=[32, 32, 202, 72])
+        if fault.startswith("space"):
+            old["text"] = "Launch E"
+        if fault == "spaces":
+            old["text"] = "Launch  E"
+        if fault == "space_extra":
+            old["text"] = "Launch En"
+        if fault == "space_over":
+            old["box"][2] = 214
         if fault == "other":
             old["text"] = "LaunchZ"
         if fault == "second_letter":
@@ -107,8 +115,12 @@ class TestSplitLabelProof(unittest.TestCase):
         if fault == "reading":
             old["evidence"] = dict(text=dict(seq=1, ms=110))
         instructions = self.instructions + (" LaunchE is different." if fault == "licensed" else "")
+        if fault == "space_licensed":
+            instructions += " Launch E is different."
         proof = shortcut_labels.SplitLabelProof.build(self.entries, instructions)
         for seq in range(1, 9):
+            if seq == 5 and fault == "space_mutate":
+                old = dict(old, text="LaunchE")
             if seq == 5 and fault == "skip":
                 continue
             image = self.picture.copy()
@@ -144,6 +156,10 @@ class TestSplitLabelProof(unittest.TestCase):
 
     def test_separate_tracked_words_and_later_direct_crops_confirm_only_a_clipped_initial(self):
         self.assertIs(self._paired(), self.merged)
+        self.assertIs(self._paired("space"), self.merged)
+        for fault in ("spaces", "space_extra", "space_over", "space_licensed", "space_mutate"):
+            with self.subTest(fault=fault):
+                self.assertIsNone(self._paired(fault))
 
     def test_separate_words_never_remove_other_conflicts_or_refresh_old_evidence(self):
         for fault in ("other", "second_letter", "no_initial", "visual", "unconfirmed", "new", "tracked",

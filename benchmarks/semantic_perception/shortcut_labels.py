@@ -280,13 +280,13 @@ class SplitLabelProof:
             # A stale, clipped caption may veto the union, but can never
             # supply the label. Require that exact rival on every frame.
             word = self.split[0]
-            old = [o for o in state["objects"] if o.get("text") == word["text"] + self.key[0]]
+            old = [o for o in state["objects"] if self._possible_initial(o, word)]
             if len(old) != 1 or not _box(old[0]):
                 self.split = None
                 return
             obj = old[0]
             stamp = _reading(obj).get("ms")
-            signature = obj.get("id"), tuple(obj["box"]), _seq(obj), stamp, obj.get("since")
+            signature = obj.get("id"), tuple(obj["box"]), _seq(obj), stamp, obj.get("since"), obj.get("text")
             if (
                 obj.get("id") is None or obj.get("status") != "observed"
                 or "visual" in obj.get("evidence", {}) or not 0 <= _seq(obj) < _seq(word)
@@ -409,13 +409,19 @@ class SplitLabelProof:
             return None
         return result
 
+    def _possible_initial(self, obj, word):
+        # Different OCR batches can insert a space at a real gutter.
+        # Keep the exact spelling in the signature across all live frames.
+        return obj.get("text") in (word["text"] + self.key[0], word["text"] + " " + self.key[0])
+
     def _initial_only(self, old):
         """Only an older, OCR-only crop ending inside the first isolated ink run."""
         box = _box(old)
         if (
             not box or old.get("status") != "observed" or "visual" in old.get("evidence", {})
-            or (old.get("id"), tuple(box), _seq(old), _reading(old).get("ms"), old.get("since")) != self.fragment
-            or old.get("text") != self.split[0]["text"] + self.key[0]
+            or (old.get("id"), tuple(box), _seq(old), _reading(old).get("ms"), old.get("since"), old.get("text"))
+            != self.fragment
+            or not self._possible_initial(old, self.split[0])
             or " " + _norm(old["text"]) + " " in " " + _norm(self.instructions) + " "
         ):
             return False
