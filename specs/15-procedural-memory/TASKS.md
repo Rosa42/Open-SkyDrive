@@ -12,10 +12,10 @@
 | T015-A2 | 独立采集与学习 | trace.py、mining.py、test_pm_trace.py、test_pm_mining.py | ☑ |
 | T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☑ |
 | T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☑ |
-| T015-B1 | 发布与登记 | release.py、effects.py、test_pm_release.py | ☐ |
+| T015-B1 | 发布与登记 | release.py、effects.py、catalog.py *、test_pm_release.py、test_pm_effects.py | ☑ |
 | T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☐ |
-| T015-B3 | 真实接入与管理 | __main__.py、native.py、test_pm_cli.py、test_pm_native.py | ☐ |
-| T015-C1 | 配对留出 | paired.py、test_pm_paired.py、配对结果 | ☐ |
+| T015-B3 | 真实接入与管理 | __main__.py、native.py、desktop.py、test_pm_cli.py、test_pm_native.py、test_pm_desktop.py | ☐ |
+| T015-C1 | 配对留出 | owned_form.py、paired.py、test_pm_owned.py、test_pm_paired.py、配对结果 | ☐ |
 | T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☐ |
 | T015-C3 | 审查与交付 | spec.md、TASKS.md、acceptance.md、specs/README.md *、使用说明 | ☐ |
 
@@ -59,7 +59,7 @@ AC 落点为 AC-151，scripts/test_pm_windows.py。
 
 AC 落点为 AC-152、AC-154，scripts/test_pm_release.py。
 
-执行记录：待执行。
+执行记录：release、effects 先缺模块，逐项覆盖版本、原子撤回、掉电后重启和对账。过期单项清理先缺 forget，补目录事务和失效测试。增加发前只读审批期限复核，先导入失败，后 release 21 passed、effects 3 passed，catalog 14 passed。外部验证报告仍依赖受信审核人核对事实。
 
 ### T015-B2 计划与执行
 
