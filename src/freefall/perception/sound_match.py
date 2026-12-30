@@ -80,7 +80,14 @@ def _similarity(template, rows):
     return similarity, confidence
 
 
-def _consistent(template, rows):
+def _contrast(profile):
+    """Downweight near-empty bands relative to the observed peak of each cell."""
+    relative = profile - profile.max(axis=2, keepdims=True)
+    soft = 10 * np.log10(10 ** (relative / 10) + 0.006)
+    return soft - soft.mean(axis=2, keepdims=True)
+
+
+def _consistent(template, rows, *, counts=None):
     """A short change in broad-band balance can hide in an excellent mean.
 
     Compare loud intervals under one common alignment. The decision never
@@ -104,7 +111,36 @@ def _consistent(template, rows):
         error = np.mean(np.abs(_aligned(profile, shift) - reference[:, :, 1:-1]), axis=2)
         window = sums(error * shared) / np.maximum(0.65 * width, count)
         worst = np.minimum(worst, window.max(axis=1))
-    return supported & (worst <= 3)
+    direct = supported & (worst <= 3)
+    if direct.all():
+        return direct
+
+    # Interference in very quiet bands can dominate an unweighted dB
+    # difference. Check peak-relative contrasts with no band shift, and
+    # require a single gain adjustment to explain every loud interval.
+    size = np.maximum(1, shared.sum(axis=1))
+    coverage = size >= 0.90 * np.maximum(loud.sum(axis=1), active.sum(axis=1))
+    coverage &= sums(active ^ loud).max(axis=1) < width / 2
+    difference = np.abs(_contrast(profile) - _contrast(reference)).mean(axis=2)
+    residual = env - base
+    gain = (residual * shared).sum(axis=1, keepdims=True) / size[:, None]
+    drift = np.abs(residual - gain)
+
+    def maximum(error):
+        return (sums(error * shared) / np.maximum(0.65 * width, count)).max(axis=1)
+
+    alternative = (
+        supported
+        & coverage
+        & (shared.sum(axis=1) >= width)
+        & ((difference * shared).sum(axis=1) <= 1.15 * size)
+        & (maximum(difference) < 1.5)
+        & (maximum(drift) <= 1.25)
+    )
+    added = int(np.count_nonzero(alternative & ~direct))
+    if counts is not None and added:
+        counts["contrast_only"] = counts.get("contrast_only", 0) + added
+    return direct | alternative
 
 
 class SoundMatch:
@@ -256,7 +292,7 @@ class SoundMatch:
         self._counts["similar"] += int(np.count_nonzero(similarity >= min(0.80, self._threshold)))
         self._counts["eligible"] += int(np.count_nonzero(accepted))
         if self._complete and accepted.any():
-            accepted[accepted] = _consistent(self._template, rows[accepted])
+            accepted[accepted] = _consistent(self._template, rows[accepted], counts=self._counts)
         self._counts["coherent"] += int(np.count_nonzero(accepted))
         j = int(np.argmax(confidence + accepted))
         score = float(similarity[j])

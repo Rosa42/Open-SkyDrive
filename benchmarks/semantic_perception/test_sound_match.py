@@ -121,6 +121,41 @@ def test_mild_filter_and_background_noise():
     assert any(r["matched"] for r in compare(ref, sample))
 
 
+@pytest.mark.parametrize("seed", [53, 92, 107])
+@pytest.mark.parametrize("change", ["none", "reverse", "smooth", "replace", "mute"])
+def test_background_perturbation_of_weak_bands_requires_complete_local_agreement(seed, change):
+    # Irregular filtered noise, independent stationary interference and an
+    # unaligned boundary. All perturbations are confined to a loud interval.
+    source = np.convolve(noise(seed, seconds=1.2), np.hanning(23) / 11, mode="same")
+    source *= 0.5 / np.max(np.abs(source))
+    altered = source.copy()
+    width = len(source) // 7
+    start = int(np.argmax(np.convolve(source**2, np.ones(width), mode="valid")))
+    region = altered[start : start + width]
+    power = np.linalg.norm(region)
+    if change == "reverse":
+        region[:] = region[::-1].copy()
+    if change == "smooth":
+        region[:] = np.convolve(region, np.hanning(41) / 20, mode="same")
+    if change == "replace":
+        region[:] = np.random.default_rng(13 + seed).standard_normal(width)
+    region *= power / np.linalg.norm(region)
+    if change == "mute":
+        region[:] = 0
+    observed = np.r_[np.zeros(65), altered, np.zeros(1280)]
+    observed += np.random.default_rng(300 + seed).normal(0, 0.003, len(observed))
+    matcher = SoundMatch(16000, complete=True)
+    matcher.begin(0)
+    blocks(matcher, source, block=170)
+    assert matcher.end(1200, isolated=True)
+    reports = blocks(matcher, observed, 1200, block=170)
+    if change == "none":
+        assert any(report["matched"] for report in reports)
+        assert 0 < matcher.counts()["contrast_only"] <= matcher.counts()["eligible"]
+    else:
+        assert not any(report["matched"] for report in reports)
+
+
 @pytest.mark.parametrize("rate", [8000, 44100, 48000])
 def test_different_source_rates_and_signed_pcm(rate):
     ref = noise(rate=rate)
