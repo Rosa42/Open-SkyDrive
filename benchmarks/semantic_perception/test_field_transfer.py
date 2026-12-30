@@ -41,6 +41,65 @@ def test_a_partial_rebuild_cannot_claim_all_requested_work_is_done(fault):
 
 
 @pytest.mark.parametrize(
+    "rows, cols, old, can_finish",
+    [
+        (["Oak", "Pine", "Elm", "Total"], ["Mass", "Height"], "copy", False),
+        (["Oak", "Pine", "Total"], ["Mass", "Height", "Width"], "copy", False),
+        (["oak", "Elm"], ["HEIGHT", "Width"], "copy", False),
+        (["Elm", "oak"], ["Width", "HEIGHT"], "unknown", False),
+        (["Elm", "Pine", "Oak", "Total"], ["Mass", "Height"], "committed", True),
+        (["Elm", "Pine", "Oak", "Total"], ["Mass", "Height"], "clean", True),
+        (["Elm", "Total"], ["Mass", "Height"], "unknown", True),
+        (["Pine", "Oak"], ["Length", "Width"], "unknown", True),
+        (["Elm", "Oak"], ["Mass", "Width"], "copy", True),
+    ],
+)
+def test_rebuilt_form_checks_old_addresses_even_when_axes_change(rows, cols, old, can_finish):
+    a = example()
+    a.fingerprint = (["Pine", "Oak", "Total"], ["Mass", "Height"])
+    voice = SimpleNamespace(id=1, text="Copy height")
+    if old != "clean":
+        a._update(dict(copy=["Height"]), voice, *a.fingerprint)
+    if old == "unknown":
+        a._withdraw(voice, "unknown")
+    a.committed = old == "committed"
+    a._clear()
+    a.fingerprint = (rows, cols)
+    change = dict(row_label=rows[0], column_label=cols[0], value="7")
+    a._update(dict(assign=[change]), SimpleNamespace(id=2, text="Enter 7"), rows, cols)
+    fields = {(r, c): field(r, c, "7" if (r, c) in a.targets else "") for r in rows for c in cols}
+    external = [dict(text="Submit", box=[1, 3, 20, 22]), dict(text="Meeting ended", box=[30, 4, 81, 24])]
+    with patch.object(aligned_values, "locate", return_value=[]):
+        offer = a._match(fields, rows, cols, external)
+    assert (offer and offer["kind"]) == ("finish" if can_finish else None)
+
+
+def test_only_receipt_retires_fully_rebuilt_interruption_and_keeps_unrelated_work():
+    a = example()
+    cols = ["Mass", "Height"]
+    external = [dict(text="Submit", box=[1, 3, 20, 22]), dict(text="Meeting ended", box=[30, 4, 81, 24])]
+    for i, rows in enumerate((["Elm"], ["Pine", "Oak"])):
+        a.fingerprint = (rows, cols)
+        a._update(dict(copy=["Height"]), SimpleNamespace(id=i, text="Copy height"), rows, cols)
+        a._clear()
+    rows = ["Oak", "Pine", "Ash"]
+    a.fingerprint = (rows, cols)
+    a._update(dict(copy=["Height"]), SimpleNamespace(id=3, text="Copy height"), rows, cols)
+    finish = a._finish(external, len(a.targets))
+    assert finish and len(a.interrupted) == 2
+    a.receipt(finish)
+    a._clear()
+    rows = ["Oak", "Pine"]
+    a.fingerprint = (rows, cols)
+    a._update(dict(copy=["Mass"]), SimpleNamespace(id=4, text="Copy mass"), rows, cols)
+    assert a._finish(external, len(a.targets))
+    a._clear()
+    a.fingerprint = (["Elm"], cols)
+    a._update(dict(copy=["Mass"]), SimpleNamespace(id=5, text="Copy mass"), *a.fingerprint)
+    assert a._finish(external, len(a.targets)) is None
+
+
+@pytest.mark.parametrize(
     "value", ["", '=RUN("a")', "=sum(D2:D6)", "2;3", "=SUM(C2:D3)", "2(3)", "1\n2", "1e4", "$4", "=SUM(B0:B4)"]
 )
 def test_no_unverified_formula(value):

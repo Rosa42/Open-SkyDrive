@@ -475,7 +475,18 @@ class Transfer:
             rows, columns = _roster(self.fingerprint)
             current = _addresses(self.targets)
             for (names, labels), missing in self.interrupted:
-                if rows <= names and columns <= labels and (missing is None or not missing <= current):
+                if missing is not None and missing <= current:
+                    continue
+                # A partial read can hide addresses. Extra headers do not
+                # establish a new form if a requested address still exists.
+                if rows <= names and columns <= labels:
+                    return None
+                if missing is None:
+                    # Unknown scope can involve any shared data cell. A
+                    # generic summary row alone cannot identify a form.
+                    if columns & labels and any(not _TOTAL.fullmatch(row) for row in rows & names):
+                        return None
+                elif any(row in rows and col in columns for row, col in missing):
                     return None
         label, subject = self.plan["finish"]
         statuses = {
@@ -792,6 +803,12 @@ class Transfer:
         self.sent.add(offer["token"])
         if offer["kind"] == "finish":
             self.committed = True
+            # A preview is not a receipt. Retire only the known scopes
+            # covered by this submission, never unrelated or unknown work.
+            current = _addresses(self.targets)
+            self.interrupted = {
+                (scope, missing) for scope, missing in self.interrupted if missing is None or not missing <= current
+            }
         else:
             self.written[offer["row"], offer["column"]] = offer["token"]
             self.prior_writes.add((offer["row"].casefold(), offer["column"].casefold(), _numeric(offer["value"])))
