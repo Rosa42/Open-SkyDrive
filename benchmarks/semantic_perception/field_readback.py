@@ -225,3 +225,70 @@ class SameTable:
         self.gap = stamp[0], cells
         self.last_fragment = fragment
         return "hold"
+
+
+class ColumnCheck:
+    """Verify a second read missing one unrelated, redundant interior column index.
+
+    This never supplies an address. It consumes direct labels and an unbroken
+    post-write image witness only. It cannot combine with a row exception.
+    """
+
+    def __init__(self, table):
+        self.table = table
+        self.sample = None
+
+    def check(self, state, grid, proof, signature, values):
+        if self.sample is None and (signature != proof.signature or values != proof.expected):
+            return "pending" if proof.first is None else None
+        layout = _layout(grid)
+        if not layout or layout[0] != self.table.box or len(layout[3]) != 2 or len(layout[4]) != 2:
+            return None
+        packet = _publication(state, grid)
+        if not packet or self.table.times.get(packet[0][0]) != packet[0][1]:
+            return None
+        stamp, cells = packet
+        if stamp[0] <= proof.seq or stamp[1] <= proof.ms:
+            return None
+        if self.sample is None:
+            if proof.first is not None or len(signature) != len(values) or any(not v[0] and v[1] for v in cells.values()):
+                return None
+            self.sample = stamp, layout, cells
+            return "pending"
+        first, geometry, prior = self.sample
+        if proof.first != first[0] or layout != geometry or values != proof.expected:
+            return None
+        if stamp == first and cells == prior and signature == proof.signature:
+            return "pending"
+        if stamp[0] <= first[0] or stamp[1] <= first[1] or len(signature) != len(proof.signature):
+            return None
+        missing = [k for k, v in cells.items() if v != prior[k]]
+        if len(missing) != 1:
+            return None
+        i, j = key = missing[0]
+        upper, lower = layout[4]
+        if i != upper or upper + 1 != lower or cells[key] != ("", True, True, False):
+            return None
+        columns = {}
+        for old, new in zip(proof.signature, signature, strict=True):
+            k, _, labels, _, col = old
+            if (
+                len(labels) != 2 or labels[-1] != k[1] or not any(c.isalpha() for c in labels[1])
+                or not labels[0].isascii() or not labels[0].isupper() or len(labels[0]) != 1
+                or columns.setdefault(col, labels) != labels
+                or prior.get((upper, col)) != (labels[0], True, True, False)
+                or prior.get((lower, col)) != (labels[1], True, True, False)
+            ):
+                return None
+            if col == j:
+                if k == proof.token[1:3] or new != (*old[:2], ("", labels[1]), *old[3:]):
+                    return None
+            elif old != new:
+                return None
+        if (
+            not {j - 1, j, j + 1} <= columns.keys() or len(set(columns.values())) != len(columns)
+            or len({ord(v[0]) - col for col, v in columns.items()}) != 1
+            or len({v[1].casefold() for v in columns.values()}) != len(columns)
+        ):
+            return None
+        return "verified"

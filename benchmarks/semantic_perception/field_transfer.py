@@ -534,6 +534,22 @@ class Transfer:
                 complete = False
         totals = [r for r in rows if _TOTAL.fullmatch(r)]
         body = [r for r in rows if not _TOTAL.fullmatch(r)]
+        # A later, explicit total also requests the inputs it depends on.
+        # This ranks *existing* copy work only. Never infer an edit or
+        # substitute the calculation's utterance for the original permission.
+        prerequisites = {
+            col: rule["voice"].id
+            for col, rule in self.sums.items()
+            if rule["explicit"] and not self.unresolved and len(totals) == 1 and body
+            and frozenset(body) == rule["roster"]
+            and all((r, col) in fields for r in rows)
+        }
+
+        def priority(task):
+            (_, column), (op, voice, _) = task
+            latest = max(voice.id, prerequisites.get(column, voice.id)) if op == "copy" else voice.id
+            return op == "sum", op not in ("assign", "adjust"), -latest, -voice.id
+
         for col, rule in () if probe else self.sums.items():
             rule["observed"] |= bool(totals)
             if not rule["explicit"] and not rule["observed"]:
@@ -554,9 +570,7 @@ class Transfer:
             target = totals[0], col
             formula = _sum_formula([fields[r, col] for r in body], fields[target])
             work[target] = ("sum", rule["voice"], formula)
-        for key, (kind, sentence, amount) in sorted(
-            work.items(), key=lambda p: (p[1][0] == "sum", p[1][0] not in ("assign", "adjust"), -p[1][1].id)
-        ):
+        for key, (kind, sentence, amount) in sorted(work.items(), key=priority):
             if kind == "sum" and not complete:
                 continue
             if key not in fields:

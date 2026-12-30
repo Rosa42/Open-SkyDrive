@@ -10,11 +10,11 @@ import numpy as np
 
 if __package__:
     from . import field_index
-    from .field_readback import SameTable
+    from .field_readback import ColumnCheck, SameTable
     from .field_unchanged import Unchanged
 else:
     import field_index
-    from field_readback import SameTable
+    from field_readback import ColumnCheck, SameTable
     from field_unchanged import Unchanged
 
 
@@ -229,6 +229,7 @@ class Checkpoint:
     table: SameTable | None = None
     index: tuple | None = None
     unchanged: Unchanged | None = None
+    column: ColumnCheck | None = None
 
     def follows(self, state, speech, image=None):
         valid = (
@@ -244,24 +245,33 @@ class Checkpoint:
             self.table = None
         if not self.table or state["ms"] > state.get("expires_ms", state["ms"]):
             self.unchanged = None
+        if valid and self.table and not self.unchanged and self.token[0] in ("assign", "copy", "adjust"):
+            self.column = ColumnCheck(self.table)
         return valid
 
     def check(self, state, speech, fields, grid=None, image=None, *, delivered=False):
         if delivered:
-            self.unchanged = None
+            self.unchanged = self.column = None
         if (
             self.identity != _identity(state, speech)
             or state["epoch"] != self.epoch + 1
             or not 0 < state["ms"] - self.ms <= 3600
         ):
-            self.unchanged = None
+            self.unchanged = self.column = None
             return "stale"
         if self.numbers:
             self.numbers.advance(state, image)
         signature = _signature(fields) if fields else ()
         values = _observed(fields) if fields else {}
+        witness = self.table or (self.column and self.column.table)
+        continuous = witness and witness.advance(state, image)
+        if self.column:
+            status = self.column.check(state, grid, self, signature, values) if continuous else None
+            if status == "verified":
+                return status
+            if not status:
+                self.column = None
         if self.table:
-            continuous = self.table.advance(state, image)
             if self.unchanged:
                 if continuous:
                     result = self.unchanged.observe(state, grid, image, fields, self, signature, values, _reading)

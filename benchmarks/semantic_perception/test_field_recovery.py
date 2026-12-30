@@ -301,3 +301,85 @@ def test_partial_publication_never_bridges_a_changed_or_unproven_table(fault):
     assert outcome == "wait"
     assert _read(proof, speech, 6, sample=4 if fault == "third_repeat" else 6,
                  fault=fault.removeprefix("third_") if fault.startswith("third_") else "") == "wait"
+
+
+def _wide(seq, *, missing=None, sample=None, fault=""):
+    state, fields, grid, image = _whole(seq, sample=sample, fault=fault)
+    image = np.pad(image, ((0, 0), (0, 80), (0, 0)))
+    grid.update(box=[0, 0, 400, 160], x_edges=list(range(0, 401, 80)), cols=5)
+    if fault == "edge":
+        grid["x_edges"][1] += 1
+    state["width"] = 400
+    for row, text in enumerate(("E", "Depth", "", "", "")):
+        box = [320, 32 * row, 400, 32 * row + 32]
+        cell = dict(header=row < 2, text=text, text_ids=[], row=row, col=4, box=box, ambiguous=False, ink=bool(text))
+        if text:
+            obj = dict(next(o for o in state["objects"] if o["id"] == row * 10 + 2))
+            x, y, r, b = obj["box"]
+            obj.update(id=row * 10 + 4, text=text, box=[x + 160, y, r + 160, b])
+            cv.putText(image, text, (322, y + 15), 0, 0.5, (250, 230, 240), 1)
+            state["objects"].append(obj)
+            cell["text_ids"] = [obj["id"]]
+        else:
+            name = ("Oak", "Fir", "Ash")[row - 2]
+            cell.update(entry=True, column_labels=["E", "Depth"], row_labels=fields[name, "Price"]["row_labels"])
+            fields[name, "Depth"] = cell
+        grid["cells"].append(cell)
+    if missing is not None:
+        lost = next(c for c in grid["cells"] if (c["row"], c["col"]) == (0, missing))
+        state["objects"] = [o for o in state["objects"] if o["id"] != missing]
+        lost.update(text="", text_ids=[])
+        for c in fields.values():
+            if c["col"] == missing:
+                c["column_labels"][0] = ""
+        if fault == "blank":
+            lost["ink"] = False
+        if fault == "not_header":
+            lost["header"] = False
+        if fault == "two":
+            fields["Oak", "Depth"]["column_labels"][0] = ""
+        if fault == "inconsistent":
+            fields["Oak", "Price"]["column_labels"][0] = "D"
+    return state, fields, grid, image
+
+
+def _column_write():
+    speech = SimpleNamespace(discontinuities=0)
+    state, fields, grid, image = _wide(1)
+    offer = dict(row="Oak", column="Size", kind="assign", value="8", token=("assign", "Oak", "Size", "8", 1))
+    proof = recovery.expectation(state, speech, fields, offer, grid, image)
+    state, _, _, image = _wide(2)
+    assert proof.follows(state, speech, image)
+    return proof, speech
+
+
+def test_column_loss_needs_prior_whole_read_and_unchanged_table():
+    proof, speech = _column_write()
+    for seq in (3, 4, 5):
+        state, fields, grid, image = _wide(seq, sample=2 if seq < 5 else 4, missing=3 if seq == 5 else None)
+        result = proof.check(state, speech, fields, grid, image)
+        assert result == ("verified" if seq == 5 else "wait")
+    assert fields["Oak", "Price"]["column_labels"] == ["", "Price"]
+
+
+@pytest.mark.parametrize("fault", [
+    "blank", "not_header", "two", "inconsistent", "pixel", "edge", "mixed", "time", "interrupted",
+    "unknown", "duplicate", "ambiguous", "skip", "other_stream", "clock", "target", "outer", "missing_first",
+    "same", "not_same", "wrong_value", "not_new", "delivered", "unrelated_observation",
+])
+def test_column_loss_does_not_bridge_a_conflict(fault):
+    proof, speech = _column_write()
+    state, fields, grid, image = _wide(3, sample=2, missing=3 if fault == "missing_first" else None)
+    assert proof.check(state, speech, fields, grid, image) == "wait"
+    missing = 2 if fault == "target" else 4 if fault == "outer" else 3
+    state, fields, grid, image = _wide(5 if fault == "skip" else 4, missing=missing,
+                                       sample=2 if fault == "same" else 3, fault=fault)
+    if fault == "wrong_value":
+        fields["Oak", "Size"]["text"] = "9"
+    if fault == "not_same":
+        fields["Oak", "Size"]["column_labels"][1] = "New"
+    if fault == "not_new":
+        proof.first = 3
+    if fault == "unrelated_observation":
+        fields["Ash", "Price"]["row_labels"] = ["", "Ash"]
+    assert proof.check(state, speech, fields, grid, image, delivered=fault == "delivered") != "verified"

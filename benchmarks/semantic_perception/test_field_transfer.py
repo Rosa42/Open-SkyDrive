@@ -342,3 +342,63 @@ def test_refresh_needs_new_authorization_and_prior_readback():
         assert fix["kind"] == "refresh" and fix["value"] == "8"
         a.receipt(fix)
         assert not a._match(fields, rows, cols, [])
+
+
+@pytest.mark.parametrize("probe", [False, True])
+@pytest.mark.parametrize(
+    "mode, expected",
+    [
+        ("explicit", "Width"), ("implicit", "Depth"), ("absent", "Depth"),
+        ("missing", "Depth"), ("conflicting", "Depth"), ("incomplete", "Depth"),
+        ("unrequested", "Depth"), ("later", "Depth"), ("veto", "Depth"),
+        ("partial", "Depth"), ("ambiguous", "Depth"), ("amendment", "Height"),
+    ],
+)
+def test_recent_calculation_gives_priority_only_to_existing_inputs(mode, expected, probe):
+    t = example()
+    rows = ["Fir", "Ash"] + ([] if mode == "absent" else ["Total"])
+    cols = ["Width", "Depth", "Height"]
+    fields = {(r, c): field(r, c, "", i + 2) for i, r in enumerate(rows) for c in cols}
+
+    def hear(i, text, **result):
+        t._update(result, SimpleNamespace(id=i, text=text), rows, cols)
+
+    if mode != "unrequested":
+        hear(1, "Copy width", copy=["Width"])
+    hear(2, "Copy depth", copy=["Depth"])
+    if mode == "implicit":
+        hear(3, "Copy depth", copy=["Depth"], sum_if_present=["Width"])
+    else:
+        hear(3, "Sum width", sum=["Width"])
+    if mode == "veto":
+        hear(4, "Copy depth. Do not sum width.", copy=["Depth"])
+        assert not t.sums
+    elif mode == "later":
+        hear(4, "Copy depth", copy=["Depth"])
+    elif mode == "amendment":
+        hear(4, "Set ash height to nine", assign=[dict(row_label="Ash", column_label="Height", value="9")])
+    elif mode == "partial":
+        rows = rows[1:]
+        fields = {k: v for k, v in fields.items() if k[0] in rows}
+    elif mode == "ambiguous":
+        rows.append("Grand total")
+    elif mode == "incomplete":
+        fields.pop(("Ash", "Width"))
+    data = [
+        dict(row_label=r, column_label=c, value="4", confidence=0.95)
+        for r in rows if r in ("Fir", "Ash") for c in cols
+        if mode != "missing" or c != "Width"
+    ]
+    if mode == "conflicting":
+        data.extend(dict(x, value="5") for x in list(data) if x["column_label"] == "Width")
+    with patch.object(aligned_values, "locate", return_value=data):
+        offer = t._match(fields, rows, cols, [], probe=probe)
+    if probe and mode == "amendment":
+        assert offer is None
+        return
+    assert offer["column"] == expected
+    if expected == "Width":
+        assert offer["voice"] == 1 and offer["utterance"] == "Copy width"
+    if mode == "unrequested":
+        assert ("Fir", "Width") not in t.targets
+    assert not t.sent and not t.verified
