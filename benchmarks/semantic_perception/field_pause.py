@@ -36,7 +36,7 @@ def _register(grid):
     )
 
 
-def _sample(state, grid, fields, fingerprint):
+def _sample(state, grid, fields, fingerprint, *, receipt=None):
     rows, cols = fingerprint
     if state["ms"] > state.get("expires_ms", state["ms"]):
         return None
@@ -66,7 +66,8 @@ def _sample(state, grid, fields, fingerprint):
                 or type(seq) is not int
                 or not 0 <= obj.get("since", 0) <= seq <= state["seq"]
                 or type(ms) not in (float, int)
-                or not (0 <= ms <= state["ms"] <= ms + 1200)
+                or not (0 <= ms <= state["ms"])
+                or (state["ms"] > ms + 1200 and (seq, ms) != receipt)
             ):
                 return None
             stamps.add((seq, ms))
@@ -189,7 +190,10 @@ class Panel:
             old = {box: text for box, text, _, _ in self.register}
             if any(text and box in old and old[box] != text for box, text, _, _ in _register(grid)):
                 return "stale"
-        stamp = _sample(state, grid, fields, self.fingerprint)
+        # An unchanged, previously verified publication can age out while
+        # awaiting OCR. It can neither start a proof nor count as a second
+        # read. The entire register, pixels and original deadline still apply.
+        stamp = _sample(state, grid, fields, self.fingerprint, receipt=self.first)
         if not stamp or not (self.seq < stamp[0] and self.ms < stamp[1]):
             self.first = None
             return "wait"

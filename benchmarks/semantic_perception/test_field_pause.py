@@ -232,6 +232,36 @@ def test_never_resume_uncertain_input_or_finished_work(fault):
     assert not s.form.targets
 
 
+@pytest.mark.parametrize("intervening", ["unchanged", "incomplete", "new_stale", "mixed", "expired"])
+def test_aging_of_an_existing_receipt_cannot_create_or_replace_a_read(intervening):
+    s = Study()
+    s.interrupt()
+    assert not s.tick(8, stamp=3)
+    assert s.form.paused_panel.first == (3, 600)
+    assert not s.tick(9, stamp=3)
+    # The worker has not yet delivered a second publication. Only the exact
+    # receipt previously checked while fresh may remain as historical proof.
+    kw = {
+        "unchanged": dict(stamp=3),
+        "expired": dict(stamp=3),
+        "incomplete": dict(missing=True),
+        "new_stale": dict(stamp=4, ms=2010),
+        "mixed": dict(stamp=4, mixed=True),
+    }[intervening]
+    assert not s.tick(10, **kw)
+    same = intervening in ("unchanged", "expired")
+    assert s.form.paused_panel.first == ((3, 600) if same else None)
+    if intervening == "expired":
+        assert not s.tick(11, ms=2801)
+        assert not s.form.targets
+        return
+    assert not s.tick(11, stamp=9)
+    assert (s.form.paused_panel is None) == same
+    if same:
+        assert not s.tick(12)
+        assert s.tick(13)["kind"] == "assign"
+
+
 def test_stale_and_mixed_readings_do_not_verify_a_table():
     s = Study()
     s.interrupt()
