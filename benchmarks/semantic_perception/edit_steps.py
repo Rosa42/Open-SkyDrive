@@ -11,10 +11,13 @@ from freefall.perception.controls import analyze_controls
 from freefall.perception.workarea import analyze_workarea
 
 if __package__:
-    from . import edit_intent, placement
+    from . import edit_intent, placement, stepper
+    from .drag_result import DragProof
 else:
     import edit_intent
     import placement
+    import stepper
+    from drag_result import DragProof
 
 _VERB = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,48}?)\s+after\s+(?:each|every)\s+\w+", re.I)
 _NEG = re.compile(r"\b(?:don't|don’t|not|never|avoid|without|unless|instead of|except|pause|cancel)\b", re.I)
@@ -35,7 +38,11 @@ def extract(text):
     ends = [m[1].strip() for line in clauses for m in _END.finditer(line) if not _NEG.search(line)]
     if len(commits) != 1 or len(ends) > 1 or len(commits[0].split()) > 5:
         return None
-    return dict(confirm=commits[0], finish=ends[0] if ends else "")
+    plan = dict(confirm=commits[0], finish=ends[0] if ends else "")
+    adjust = stepper.extract(text)
+    if adjust:
+        plan["stepper"] = adjust
+    return plan
 
 
 def _unique(controls, label):
@@ -100,7 +107,7 @@ def placement_proposal(layout, plan, sentence, image, state):
     if not request or not commit or any(edit_intent.ownership(p["text"]) == "pause" for p in layout["paragraphs"]):
         return None
     area = analyze_workarea(image, state)
-    observed = placement.place(plan["placement"], request, area)
+    observed = placement.place(plan["placement"], request, area, layout=layout, state=state)
     if not observed:
         return None
     item = dict(uid=sentence.id, request=request, option=observed["option"], reason=observed["reason"])
@@ -112,7 +119,13 @@ def placement_proposal(layout, plan, sentence, image, state):
     ]
     if len(elements) != 1 or elements[0].get("id") in (None, commit["id"]):
         return None
-    item["binding"] = dict(kind="placement", id=elements[0]["id"], box=tuple(area["box"]))
+    item["binding"] = dict(
+        kind="placement",
+        id=elements[0]["id"],
+        box=tuple(area["box"]),
+        region=tuple(elements[0]["box"]),
+        inspector=observed.get("inspector"),
+    )
     if observed["satisfied"]:
         return dict(item, action="confirm", label=commit["text"], target=commit["id"], box=commit["box"])
     return dict(
@@ -123,6 +136,37 @@ def placement_proposal(layout, plan, sentence, image, state):
         box=elements[0]["box"],
         points=observed["points"],
     )
+
+
+def level_proposal(plan, request, state, layout, sentence, previous):
+    if previous:
+        if previous["action"] != "adjust" or previous["uid"] != sentence.id or previous["request"] != request:
+            return None
+        reading = stepper.readback(previous["stepper"], state, layout)
+    else:
+        reading = stepper.propose(plan["stepper"], request, state, layout)
+    commit = _unique(layout["controls"], plan["confirm"])
+    if not reading or not commit or commit["id"] == reading["id"]:
+        return None
+    done = reading["satisfied"]
+    target = commit if done else reading
+    return dict(
+        uid=sentence.id,
+        request=request,
+        reason=reading["reason"],
+        option=f"{reading['owner']} {reading['attribute']} to {reading['goal']}",
+        action="confirm" if done else "adjust",
+        label=commit["text"] if done else reading["label"],
+        target=target["id"],
+        box=target["box"],
+        stepper=reading,
+        binding=dict(kind="level", site=reading["site"], goal=reading["goal"], current=reading["current"]),
+    )
+
+
+def _sent_key(proposal):
+    key = proposal["uid"], proposal["action"]
+    return (*key, proposal["stepper"]["current"]) if proposal["action"] == "adjust" else key
 
 
 def decide(decider, proposal):
@@ -138,6 +182,8 @@ def decide(decider, proposal):
         menu["drag"] = "Drag the unique visible object as requested. " + proposal["option"]
     if proposal["action"] == "finish":
         menu["click"] = "Click " + proposal["label"] + " to finish the completed work"
+    if proposal["action"] == "adjust":
+        menu["click"] = "Use " + proposal["label"] + " once to move toward the requested value and recheck the reading"
     evidence = "Request: " + proposal["request"] + "\n" + proposal["reason"] + "\nCurrent control: " + proposal["label"]
     answer = decider.choose(evidence, menu)
     return dict(
@@ -167,6 +213,7 @@ class Edits:
         self.confirmed = False
         self.revision = 0
         self.wait_reason = None
+        self.drag_proof = self.preview = None
 
     def _wait(self, state, reason):
         if self.previous is not None:
@@ -178,6 +225,7 @@ class Edits:
 
     def _invalidate(self):
         self.pending = None
+        self.drag_proof = self.preview = None
         self.confirmed = False
         self.previous = self.last_seq = None
         self.revision += 1
@@ -215,23 +263,32 @@ class Edits:
             self.done.add(sentence.id)
         return False
 
-    def _readback(self, proposal):
+    def _readback(self, proposal, image=None, state=None):
         sent = self.pending
         if not sent:
             return True
+        if sent["action"] == "adjust":
+            # Only level_proposal can produce a validated subsequent reading.
+            return (
+                proposal.get("stepper") is not None
+                and all(proposal[k] == sent[k] for k in ("uid", "request", "option"))
+                and proposal["stepper"]["current"] == sent["stepper"]["next_value"]
+                and proposal["stepper"]["goal"] == sent["stepper"]["goal"]
+            )
         if proposal["action"] != "confirm" or any(proposal[k] != sent[k] for k in ("uid", "request", "option")):
             return False
         old, new = sent["binding"], proposal["binding"]
         if old["kind"] != new["kind"]:
             return False
         if old["kind"] == "placement":
-            return old == new
+            if old["id"] == new["id"]:
+                return old["box"] == new["box"] and old.get("inspector") == new.get("inspector")
+            return bool(self.drag_proof and self.drag_proof.reacquired(image, state, new))
         # Selecting an option can redraw the control and change its OCR ID.
         # Keep the unique caption and require the same physical site as well.
         a, b = old["box"], new["box"]
         return all(
-            min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i])
-            for i in (0, 1)
+            min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i]) for i in (0, 1)
         )
 
     def observe(self, image, state, speech):
@@ -279,18 +336,24 @@ class Edits:
             if sentence.id in self.done:
                 return self._wait(state, "await_next_request")
             layout = analyze_controls(image, state["objects"])
-            if not _request(layout, sentence.text):
+            request = _request(layout, sentence.text)
+            if not request:
                 return self._wait(state, "request_mismatch")
             if not _unique(layout["controls"], self.plan["confirm"]):
                 return self._wait(state, "confirmation_unbound")
-            proposal = propose(layout, self.plan, sentence)
+            if self.plan.get("stepper"):
+                proposal = level_proposal(self.plan, request, state, layout, sentence, self.pending)
+                if self.pending and self.pending["action"] == "adjust" and not proposal:
+                    return self._wait(state, "await_level_readback")
+            if not proposal:
+                proposal = propose(layout, self.plan, sentence)
             if not proposal and self.plan.get("placement"):
                 proposal = placement_proposal(layout, self.plan, sentence, image, state)
         if not proposal:
             return self._wait(state, "unresolved_target_or_state")
-        if not self._readback(proposal):
+        if not self._readback(proposal, image, state):
             return self._wait(state, "await_readback")
-        if (sentence.id, proposal["action"]) in self.sent:
+        if _sent_key(proposal) in self.sent:
             return self._wait(state, "already_dispatched")
         key = tuple(proposal[k] for k in ("uid", "request", "option", "action", "label", "target")) + (
             tuple(proposal["box"]),
@@ -310,15 +373,20 @@ class Edits:
         self.previous = key
         self.last_seq = state["seq"]
         self.wait_reason = None
+        self.preview = None
+        if stable and image is not None and proposal["action"] == "place" and proposal["binding"].get("inspector"):
+            self.preview = DragProof(image, state, proposal["binding"], proposal["points"][-1])
         return dict(proposal, revision=self.revision) if stable else None
 
     def receipt(self, proposal):
-        self.sent.add((proposal["uid"], proposal["action"]))
+        self.sent.add(_sent_key(proposal))
         self.previous = self.last_seq = None
-        if proposal["action"] in ("choose", "place"):
+        if proposal["action"] in ("choose", "place", "adjust"):
             self.pending = proposal
+            self.drag_proof = self.preview if proposal["action"] == "place" else None
         if proposal["action"] == "confirm":
             self.pending = None
+            self.drag_proof = None
             self.confirmed = True
             self.done.add(proposal["uid"])
         if proposal["action"] == "finish":

@@ -39,7 +39,7 @@ def _same_cell(a, b):
     return a.get("group") is not None and a["group"] == b.get("group")
 
 
-def _clock(image, piece, number):
+def _clock(image, piece, number, stroke):
     """Verify a separate circular dial with thin, center-connected hands."""
     if image is None or not _near(piece, number):
         return False
@@ -68,9 +68,18 @@ def _clock(image, piece, number):
             continue
         n, components = cv.connectedComponents(ink.astype(np.uint8))
         for i in range(1, n):
-            arm = distance[components == i]
-            if arm.min() < 0.18 and arm.max() > 0.4:
-                return True
+            component = components == i
+            arm = distance[component]
+            if arm.min() >= 0.18 or arm.max() <= 0.4:
+                continue
+            if stroke:
+                # A cancellation line cutting through a ring can create the
+                # only apparent "hand". Require ink independent of that line.
+                a, c, d, e = stroke["line"]
+                offset = yy[component] + top - c - (xx[component] + left - a) * (e - c) / (d - a)
+                if np.max(np.abs(offset)) < radius * 0.25:
+                    continue
+            return True
     return False
 
 
@@ -104,11 +113,11 @@ def _time(number, match, pieces, image):
         return None
     verified = False
     for item in prefix:
-        if _clock(image, item, number):
+        if _clock(image, item, number, stroke):
             verified = True
             pieces.remove(item)
         elif (
-            item["kind"] == "symbol" and separator == ":" and len(prefix) == 1
+            image is None and item["kind"] == "symbol" and separator == ":" and len(prefix) == 1
             and not any(w["kind"] == "text" and _same_cell(w, item) for w in pieces if w is not number)
         ):
             pieces.remove(item)
@@ -130,7 +139,7 @@ def _time(number, match, pieces, image):
 def _request(subject, parts, image):
     out = dict(kind="request", subject=subject)
     tags = [p for p in parts if p["kind"] == "tag"]
-    if len(tags) > 1:
+    if len(tags) > 1 or any(t.get("stroke") for t in tags):
         return None
     if tags:
         out["tag"] = tags[0]["box"]

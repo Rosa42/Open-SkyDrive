@@ -37,6 +37,14 @@ def test_time_and_tag_reusable_without_mutation():
     assert src == saved
 
 
+def test_do_not_weaken_a_crossed_tag_or_unexplained_icon_to_a_positive_request():
+    number = fragment("number", "7:35")
+    assert se.parse(clause(number, dict(TAG, stroke=STRIKE))) is None
+    image = np.full((96, 250, 3), 220, np.uint8)
+    cv.rectangle(image, (32, 30), (58, 54), (43, 36, 38), -1)
+    assert se.parse(clause(BADGE, number), image) is None
+
+
 def test_blocked_times_can_coexist_with_a_positive_time():
     parts = [fragment("number", text, stroke=STRIKE) for text in ("11:05", "14:50")]
     positive = fragment("number", "09:45", box=(205, 28, 284, 56), group=3)
@@ -66,6 +74,14 @@ def test_decimal_requires_dial_hands_and_independent_line_crossing_the_separator
     assert not se.parse(clause(BADGE, dict(number, stroke=None)), image)
     low = dict(STRIKE, line=[74, 56, 169, 56])
     assert not se.parse(clause(BADGE, dict(number, stroke=low)), image)
+
+
+def test_line_through_a_circle_is_not_independent_clock_evidence():
+    image = np.full((96, 250, 3), 220, np.uint8)
+    cv.circle(image, (45, 42), 17, (43, 36, 38), 2, cv.LINE_AA)
+    cv.line(image, (24, 42), (179, 42), (12, 39, 31), 2)
+    line = dict(STRIKE, line=[24, 42, 179, 42])
+    assert not se.parse(clause(BADGE, fragment("number", "13.05", stroke=line)), image)
 
 
 def test_compound_exact_order_and_referenced_object():

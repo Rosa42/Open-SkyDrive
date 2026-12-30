@@ -7,6 +7,7 @@ No model runs in place(), and a proposal is never a completion receipt.
 from __future__ import annotations
 
 import re
+from math import isfinite
 
 if __package__:
     from . import local_planner
@@ -200,7 +201,185 @@ def _box(value):
     )
 
 
-def _target(plan, request, area):
+_RATIO = re.compile(r"(?<!\S)(\d{1,6})\s*/\s*(\d{1,6})$")
+_DELTA = (
+    {"-", "−", "–", "decrease", "reduce", "smaller", "less", "minus"},
+    {"+", "increase", "enlarge", "larger", "bigger", "more", "plus"},
+)
+_PANEL_TTL_MS = 1200
+
+
+def _overlap(a, b):
+    return all(min(a[i + 2], b[i + 2]) > max(a[i], b[i]) for i in (0, 1))
+
+
+def _near_pair(title, a, b):
+    """The label must be immediately beside the pair and span both sites."""
+    for axis in (0, 1):
+        j = 1 - axis
+        if any(title[axis] >= box[axis + 2] or title[axis + 2] <= box[axis] for box in (a, b)):
+            continue
+        gap = max(min(a[j], b[j]) - title[j + 2], title[j] - max(a[j + 2], b[j + 2]))
+        if 0 <= gap <= 0.75 * min(box[j + 2] - box[j] for box in (a, b)):
+            return True
+    return False
+
+
+def _readout(plan, item, rows, bounds):
+    """Bind a unique title and fraction, whether read together or separately."""
+    names = [_norm(o["name"]) for o in plan["objects"] if o["style"] == "graphic" and o != item]
+    if any(_contains(_norm(row["text"]), name) for name in names for row in rows):
+        return None
+    external = [o for o in rows if not _overlap(o["box"], bounds)]
+    meters = [(o, m) for o in external if (m := _RATIO.search(_norm(o["text"])))]
+    if len(meters) != 1:
+        return None
+    meter, match = meters[0]
+    if int(match[1]) > int(match[2]) or not int(match[2]):
+        return None
+    # No vocabulary of property titles. The authorized noun must itself
+    # modify a single attribute in the measured row, not occur in a request.
+    name = _norm(item["name"])
+    titles = []
+    for row in external:
+        text = _RATIO.sub("", _norm(row["text"])).rstrip(" :")
+        descriptor = text.removeprefix(name + " ")
+        if (
+            descriptor != text
+            and descriptor.isalpha()
+            and not _BLOCK.search(text)
+            and descriptor not in _DIRECTION
+            and descriptor not in _CENTER
+            and descriptor not in _LINK
+        ):
+            titles.append(row)
+    if len(titles) != 1:
+        return None
+    title = titles[0]
+    a, b = title["box"], meter["box"]
+    if title is not meter:
+        h = min(a[3] - a[1], b[3] - b[1])
+        if match.start() or abs(a[1] + a[3] - b[1] - b[3]) > 0.7 * h or not 0 <= b[0] - a[2] <= 2 * h:
+            return None
+    header = [a[0], min(a[1], b[1]), b[2], max(a[3], b[3])]
+    if _overlap(header, bounds) or any(o is not meter and o is not title and _overlap(header, o["box"]) for o in rows):
+        return None
+    return header, title, meter, f"{name} {int(match[1])}/{int(match[2])}"
+
+
+def _at_button(text, button):
+    """Check marks both inside the surface and in its immediate caption strip."""
+    if _overlap(text, button):
+        return True
+    for i in (0, 1):
+        j = 1 - i
+        offset = abs(text[i] + text[i + 2] - button[i] - button[i + 2]) / 2
+        gap = max(text[j] - button[j + 2], button[j] - text[j + 2])
+        if offset < 0.3 * (button[i + 2] - button[i]) and 0 <= gap <= (button[j + 2] - button[j]) / 6:
+            return True
+    return False
+
+
+def _paired_controls(header, layout, rows, by_id, bounds):
+    """Verify opposite signs and reject any contradictory adjacent caption."""
+    groups = {}
+    for c in layout["controls"]:
+        if c.get("group") is not None:
+            groups.setdefault(c["group"], []).append(c)
+    pairs = [
+        g
+        for g in groups.values()
+        if len(g) == 2 and all(_box(c.get("box")) for c in g) and _near_pair(header, g[0]["box"], g[1]["box"])
+    ]
+    if len(pairs) != 1:
+        return None
+    first, second = pairs[0]
+    if first.get("id") == second.get("id") or _overlap(first["box"], second["box"]):
+        return None
+    evidence = []
+    signs = set()
+    for control in pairs[0]:
+        ids = control.get("text_ids")
+        surface = by_id.get(control.get("id"))
+        if (
+            not surface
+            or surface.get("status") not in ("observed", "tracked")
+            or not _box(surface.get("box"))
+            or not _overlap(surface["box"], control["box"])
+            or not control.get("score", 0) >= 0.65
+            or _overlap(control["box"], bounds)
+            or not ids
+        ):
+            return None
+        label = _norm(control["text"])
+        sign = next((i for i, words in enumerate(_DELTA) if label in words), None)
+        captions = [o for o in rows if _at_button(o["box"], control["box"])]
+        if sign is None or not set(ids).issubset({o["id"] for o in captions if _norm(o["text"]) == label}):
+            return None
+        signs.add(sign)
+        if any(_norm(o["text"]) not in _DELTA[sign] for o in captions):
+            return None
+        evidence.extend(captions)
+    return evidence if signs == {0, 1} else None
+
+
+def _panel_owner(plan, item, shape, area, layout, state):
+    """Return a current scalar inspector reading, never a persistent object ID."""
+    if not layout or not state or state.get("reset") or state.get("phase") == "baseline":
+        return None
+    for key in ("stream", "epoch", "seq", "ms", "expires_ms"):
+        if state.get(key) is None or state[key] != (area.get("source") or {}).get(key):
+            return None
+    now = state["ms"]
+    if any(type(state[k]) not in (int, float) or not isfinite(state[k]) for k in ("ms", "expires_ms")):
+        return None
+    if not 0 <= now <= state["expires_ms"] or type(state["seq"]) is not int:
+        return None
+    objects = state.get("objects", [])
+    by_id = {o.get("id"): o for o in objects}
+    track = by_id.get(shape.get("id"))
+    if (
+        None in by_id
+        or len(by_id) != len(objects)
+        or not track
+        or track.get("status") != "tracked"
+        or not _box(track.get("box"))
+        or not _box(shape.get("box"))
+        or not _overlap(track["box"], shape["box"])
+        or track.get("text")
+        or shape.get("text_ids")
+    ):
+        return None
+    rows = [o for o in objects if o.get("text") and _box(o.get("box"))]
+    readout = _readout(plan, item, rows, area["box"])
+    if not readout:
+        return None
+    header, title, meter, reading = readout
+    captions = _paired_controls(header, layout, rows, by_id, area["box"])
+    if not captions:
+        return None
+    # A sparse OCR packet can cover several camera frames. Never splice
+    # stale readings, visual guesses or captions from different packets.
+    clock = (meter.get("evidence") or {}).get("text") or {}
+    seq, ms = clock.get("seq"), clock.get("ms")
+    if (
+        type(seq) is not int
+        or not 0 <= seq <= state["seq"]
+        or type(track.get("since")) is not int
+        or not 0 <= track["since"] <= seq
+        or type(ms) not in (int, float)
+        or not 0 <= ms <= now
+        or now - ms > _PANEL_TTL_MS
+    ):
+        return None
+    for row in [title, meter, *captions]:
+        proof = row.get("evidence") or {}
+        if row.get("status") not in ("observed", "tracked") or proof.get("text") != clock or "visual" in proof:
+            return None
+    return reading
+
+
+def _target(plan, request, area, layout, state):
     named = [p for p in plan["objects"] if _contains(_norm(request), _norm(p["name"]))]
     if len(named) != 1:
         return None
@@ -209,18 +388,23 @@ def _target(plan, request, area):
     if not axes or item["style"] not in ("text", "graphic"):
         return None
     choices = [o for o in area["elements"] if o.get("text_like") is (item["style"] == "text")]
+    panel = None
     if len(choices) > 1 or sum(p["style"] == item["style"] for p in plan["objects"]) > 1:
-        # An object's own visible caption can distinguish it from a peer.
-        # A name elsewhere in the UI or a lone anonymous shape cannot.
-        choices = [o for o in choices if _norm(o.get("text") or "") == _norm(item["name"])]
+        if len(choices) == 1 and item["style"] == "graphic" and not choices[0].get("text"):
+            panel = _panel_owner(plan, item, choices[0], area, layout, state)
+            if not panel:
+                return None
+        else:
+            # Only an object's own label can disambiguate multiple visible peers.
+            choices = [o for o in choices if _norm(o.get("text") or "") == _norm(item["name"])]
     if len(choices) != 1 or choices[0].get("draggable") is not True or choices[0].get("control_like"):
         return None
     if item["style"] == "graphic" and choices[0].get("text") and _norm(choices[0]["text"]) != _norm(item["name"]):
         return None
-    return item, axes, choices[0].get("box")
+    return item, axes, choices[0].get("box"), panel
 
 
-def place(plan, request, area):
+def place(plan, request, area, *, layout=None, state=None):
     """Propose one drag or report the currently observed placement as satisfied.
 
     The feasible range for each center is derived from the object's full measured
@@ -236,10 +420,10 @@ def place(plan, request, area):
         or not area.get("elements")
     ):
         return None
-    target = _target(plan, request, area)
+    target = _target(plan, request, area, layout, state)
     if not target:
         return None
-    item, axes, rect = target
+    item, axes, rect, panel = target
     bounds = area["box"]
     if not _box(rect) or any(rect[i] < bounds[i] or rect[i + 2] > bounds[i + 2] for i in (0, 1)):
         return None
@@ -274,9 +458,13 @@ def place(plan, request, area):
         end = start.copy()
     position = "center" if axes == {0: 0, 1: 0} else "-".join(reversed(directions))
     label = item["name"] + " at the " + position
+    reason = "Observed " + label + "." if satisfied else "The observed position does not match the request."
+    if panel:
+        reason += f" One graphic is visible and the paired property controls show {panel}."
     return dict(
         option="Place " + label,
         points=[start, end],
         satisfied=satisfied,
-        reason=("Observed " + label + "." if satisfied else "The observed position does not match the request."),
+        reason=reason,
+        **({"inspector": panel} if panel else {}),
     )

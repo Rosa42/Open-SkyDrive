@@ -8,8 +8,9 @@ from unittest.mock import Mock, patch
 import pytest
 
 if __package__:
-    from . import placement
+    from . import edit_steps, placement
 else:
+    import edit_steps
     import placement
 
 
@@ -232,3 +233,221 @@ def test_only_graphics_own_exact_label_can_disambiguate():
     assert placement.place(plan, "Move the emblem left", s)["points"][0] == [383, 245]
     s["elements"].append(dict(graphic, box=[130, 230, 190, 300]))
     assert placement.place(plan, "Move the emblem left", s) is None
+
+
+def panel_case():
+    clause = "Drag the emblem or the badge"
+    plan = dict(objects=[dict(name=n, style="graphic", clause=clause) for n in ("emblem", "badge")])
+    area = snapshot()
+    area["source"] = dict(stream="sample", epoch=1, seq=10, ms=1800, expires_ms=2000)
+    area["elements"][1]["id"] = 7
+    objects = [dict(id=7, box=area["elements"][1]["box"], status="tracked", since=5)]
+    layout = dict(controls=[], paragraphs=[])
+    for i, (text, box) in enumerate(
+        [
+            ("Emblem diameter", [580, 80, 700, 100]),
+            ("2/8", [710, 80, 740, 100]),
+            ("−", [580, 115, 650, 170]),
+            ("+", [665, 115, 735, 170]),
+        ],
+        10,
+    ):
+        objects.append(dict(id=i, text=text, box=box, status="observed", evidence=dict(text=dict(seq=8, ms=1560))))
+        if i >= 12:
+            layout["controls"].append(dict(id=i, text=text, text_ids=[i], box=box, group=0, score=0.95))
+    return dict(
+        plan=plan,
+        request="Move the emblem left",
+        area=area,
+        layout=layout,
+        state=dict(**area["source"], objects=objects, phase="quiet"),
+    )
+
+
+def test_only_a_current_property_reading_can_disambiguate_an_anonymous_graphic():
+    case = panel_case()
+    original = deepcopy(case)
+    result = placement.place(**case)
+    assert case == original
+    assert not result["satisfied"] and result["points"][0] == [383, 245]
+    assert "2/8" in result["reason"]
+    assert placement.place(**dict(case, request="Move the badge left")) is None
+    assert placement.place(**dict(case, request="Move the anchor left")) is None
+    assert placement.place(**dict(case, request="Do not move the emblem left")) is None
+    a, b = result["points"]
+    rect = case["area"]["elements"][1]["box"]
+    rect[:] = [v + b[i % 2] - a[i % 2] for i, v in enumerate(rect)]
+    assert placement.place(**case)["satisfied"]
+    case["state"]["objects"][1]["text"] = "Badge diameter"
+    assert placement.place(**case) is None
+
+
+def test_merged_reading_and_opposite_captions_in_a_reflected_layout():
+    case = panel_case()
+    objects = case["state"]["objects"]
+    title = objects[1]
+    title.update(text="Emblem opacity 2 / 8", box=[580, 187, 740, 208])
+    objects.pop(2)
+    for control, word in zip(case["layout"]["controls"], ("Less", "More")):
+        control["text"] = next(o for o in objects if o["id"] == control["id"])["text"] = word
+    assert placement.place(**case)["points"][0] == [383, 245]
+
+
+def test_the_sign_and_external_caption_must_agree():
+    case = panel_case()
+    objects = case["state"]["objects"]
+    extra = dict(objects[-1], id=89, text="Increase", box=[670, 175, 730, 190])
+    objects.append(extra)
+    assert placement.place(**case)
+    extra["text"] = "Decrease"
+    assert not placement.place(**case)
+
+
+def test_offered_for_review_and_read_back_only_after_a_stable_same_track_measurement():
+    case = panel_case()
+    area, layout, state = case["area"], case["layout"], case["state"]
+    layout["paragraphs"] = [dict(text=case["request"])]
+    layout["controls"].append(dict(id=99, box=[15, 55, 63, 95], text="Accept", score=0.9, group=None))
+    for control in layout["controls"]:
+        control["selected"] = None
+    speech = SimpleNamespace(
+        ready=True, sentences=[SimpleNamespace(id=23, text=case["request"], final=True, end_ms=1400)]
+    )
+    edits = edit_steps.Edits(dict(confirm="Accept", placement=case["plan"]), lambda **kwargs: None)
+
+    def observe(seq):
+        state.update(seq=seq, ms=1800 + (seq - 10) * 40, expires_ms=1950 + (seq - 10) * 40)
+        area["source"].update({k: state[k] for k in area["source"]})
+        with (
+            patch.object(edit_steps, "analyze_controls", return_value=layout),
+            patch.object(edit_steps, "analyze_workarea", return_value=area),
+        ):
+            return edits.observe(None, state, speech)
+
+    assert not observe(10)
+    offered = observe(11)
+    assert offered["action"] == "place" and offered["target"] == 7
+    decider = Mock()
+    decider.choose.return_value = SimpleNamespace(
+        choice="wait", needs_review=True, confidence=0.5, route="mock", latency_ms=1
+    )
+    assert edit_steps.decide(decider, offered)["selection"] == "wait" and not edits.pending
+    decider.choose.return_value.choice = "drag"
+    assert edit_steps.decide(decider, offered)["selection"] == "drag"
+    edits.receipt(offered)
+    assert not observe(12) and not observe(13)
+    a, b = offered["points"]
+    shape = area["elements"][1]
+    shape["box"][:] = [v + b[i % 2] - a[i % 2] for i, v in enumerate(shape["box"])]
+    shape["id"] = state["objects"][0]["id"] = 53
+    assert not observe(14) and not observe(15)
+    shape["id"] = state["objects"][0]["id"] = 7
+    state["objects"][1]["text"] = "Badge diameter"
+    assert not observe(16) and not observe(17)
+    state["objects"][1]["text"] = "Emblem diameter"
+    assert not observe(18)
+    assert observe(19)["action"] == "confirm"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "other_graphic",
+        "name_conflict",
+        "ambiguous_track",
+        "newer_track",
+        "no_id",
+        "detached_readout",
+        "mixed_samples",
+        "stale",
+        "future",
+        "reset",
+        "wrong_epoch",
+        "wrong_frame",
+        "expired",
+        "visual",
+        "missing_evidence",
+        "extra_readout",
+        "wrong_owner",
+        "negation",
+        "no_property",
+        "impossible",
+        "zero_max",
+        "bad_ratio",
+        "rival_header",
+        "ungrouped",
+        "same_polarity",
+        "unbound",
+        "low_score",
+        "separate_group",
+        "caption_conflict",
+        "orphan",
+        "other_group_nearby",
+        "extra_sibling",
+        "inside_canvas",
+    ],
+)
+def test_unverified_property_never_identifies_a_graphic(fault):
+    case = panel_case()
+    area, state, layout = case["area"], case["state"], case["layout"]
+    objects = state["objects"]
+    shape, title, reading, minus, plus = objects
+    first, second = layout["controls"]
+    if fault == "other_graphic":
+        area["elements"].append(dict(area["elements"][1], id=16, box=[100, 215, 160, 290]))
+    elif fault == "name_conflict":
+        area["elements"][1]["text"] = "badge"
+    elif fault == "ambiguous_track":
+        shape["status"] = "ambiguous"
+    elif fault == "newer_track":
+        shape["since"] = 9
+    elif fault == "no_id":
+        area["elements"][1].pop("id")
+    elif fault == "detached_readout":
+        reading["box"] = [710, 340, 740, 360]
+    elif fault == "mixed_samples":
+        title["evidence"]["text"]["seq"] -= 1
+    elif fault in ("stale", "future"):
+        for o in objects[1:]:
+            o["evidence"]["text"]["ms"] = 10 if fault == "stale" else 1820
+    elif fault == "reset":
+        state["reset"] = "stream"
+    elif fault == "wrong_epoch":
+        area["source"]["epoch"] += 1
+    elif fault == "wrong_frame":
+        state["seq"] += 1
+    elif fault == "expired":
+        state["expires_ms"] = area["source"]["expires_ms"] = 1700
+    elif fault == "visual":
+        minus["evidence"]["visual"] = {}
+    elif fault == "missing_evidence":
+        reading.pop("evidence")
+    elif fault == "extra_readout":
+        objects.append(dict(reading, id=999, text="4/8"))
+    elif fault in ("wrong_owner", "negation", "no_property"):
+        title["text"] = dict(wrong_owner="Badges diameter", negation="Emblem not", no_property="Emblem")[fault]
+    elif fault in ("impossible", "zero_max", "bad_ratio"):
+        reading["text"] = dict(impossible="9/8", zero_max="0/0", bad_ratio="2 of ?")[fault]
+    elif fault == "rival_header":
+        objects.append(dict(title, id=999, text="Badge diameter"))
+    elif fault == "ungrouped":
+        first["group"] = second["group"] = None
+    elif fault == "same_polarity":
+        first["text"] = minus["text"] = "+"
+    elif fault == "unbound":
+        second["id"] = None
+    elif fault == "low_score":
+        first["score"] = 0.2
+    elif fault == "separate_group":
+        first["group"] = 1
+    elif fault == "caption_conflict":
+        objects.append(dict(plus, id=999, text="Decrease"))
+    elif fault == "orphan":
+        second["text_ids"] = [990]
+    elif fault == "other_group_nearby":
+        layout["controls"] += [dict(c, group=2) for c in layout["controls"]]
+    elif fault == "extra_sibling":
+        layout["controls"].append(dict(first, id=66))
+    elif fault == "inside_canvas":
+        area["box"][2] = 800
+    assert placement.place(**case) is None
