@@ -13,17 +13,20 @@ from freefall.perception.workarea import analyze_workarea
 if __package__:
     from . import edit_intent, placement, stepper
     from .drag_result import DragProof
+    from .edit_successor import Successor
     from .text_drag import TextDragProof
 else:
     import edit_intent
     import placement
     import stepper
     from drag_result import DragProof
+    from edit_successor import Successor
     from text_drag import TextDragProof
 
 _VERB = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,48}?)\s+after\s+(?:each|every)\s+\w+", re.I)
 _NEG = re.compile(r"\b(?:don't|don’t|not|never|avoid|without|unless|instead of|except|pause|cancel)\b", re.I)
 _END = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,40}?)\s+at\s+the\s+end\b", re.I)
+_CONDITIONAL_END = re.compile(r"\b(?:if|until|before|only|after|when|while|once|provided|depending)\b", re.I)
 
 
 def words(text):
@@ -37,10 +40,18 @@ def stated(text, label):
 def extract(text):
     clauses = re.split(r"[.!?\n;]", text)
     commits = [m[1].strip() for line in clauses for m in _VERB.finditer(line) if not _NEG.search(line)]
-    ends = [m[1].strip() for line in clauses for m in _END.finditer(line) if not _NEG.search(line)]
-    if len(commits) != 1 or len(ends) > 1 or len(commits[0].split()) > 5:
+    ends = [(line, m) for line in clauses for m in _END.finditer(line)]
+    if len(commits) != 1 or sum(not _NEG.search(line) for line, _ in ends) > 1 or len(commits[0].split()) > 5:
         return None
-    plan = dict(confirm=commits[0], finish=ends[0] if ends else "")
+    finish = ""
+    if len(ends) == 1:
+        line, match = ends[0]
+        blocked = any(_NEG.search(other) and stated(other, match[1]) for other in clauses)
+        if not (blocked or _CONDITIONAL_END.search(line) or line[match.end() :].strip()) and words(match[1]) != words(
+            commits[0]
+        ):
+            finish = match[1].strip()
+    plan = dict(confirm=commits[0], finish=finish)
     adjust = stepper.extract(text)
     if adjust:
         plan["stepper"] = adjust
@@ -301,6 +312,7 @@ class Edits:
         self.handbacks = set()
         self.pending = None
         self.confirmed = False
+        self.successor = self.commit_preview = None
         self.revision = 0
         self.wait_reason = None
         self.drag_proof = self.preview = None
@@ -327,6 +339,7 @@ class Edits:
         self.pending = None
         self.drag_proof = self.preview = None
         self.confirmed = False
+        self.successor = self.commit_preview = None
         self.previous = self.last_seq = None
         self.revision += 1
 
@@ -453,8 +466,30 @@ class Edits:
             for i in ids
         )
 
+    def _successor(self, state, layout, messages, speech, prior):
+        watch = self.successor
+        if not watch:
+            return None
+        if watch.invalid(state, speech, messages):
+            self.successor = None
+            self.confirmed = False
+            return None
+        status = watch.observe(state, layout, self.plan, self.readings, prior, _unique)
+        if not status:
+            self.confirmed = False
+            return None
+        if not self.confirmed:
+            self.log(event="edit_successor", kind=status[0], seq=state["seq"], source=watch.seq)
+        self.confirmed = True
+        if status[0] == "changed":
+            self.successor = None
+        elif speech.ready and watch.uid not in self.finished:
+            return watch.finish(status, speech, self.plan)
+        return None
+
     def observe(self, image, state, speech):
         self.early_confirmation = None
+        self.commit_preview = None
         prior, self.prior_readings = self.prior_readings, None
         messages = [o["text"] for o in state["objects"] if o.get("text")]
         sentence = speech.sentences[-1] if speech.sentences else None
@@ -477,42 +512,27 @@ class Edits:
             return self._wait(state, "other_participant")
         if state["phase"] == "baseline" or state.get("reset") or discontinuity:
             return self._wait(state, "discontinuity")
+        terminal = layout = None
+        if self.successor:
+            state = edit_view(state)
+            layout = analyze_controls(image, state["objects"])
+            terminal = self._successor(state, layout, messages, speech, prior)
         if not speech.ready:
             self._observe_sent_text(image, state, speech)
             return self._wait(state, "await_final")
         if not sentence or not sentence.final:
             return self._wait(state, "await_final")
-        if blank and (not self.pending or self.pending["uid"] != sentence.id):
+        if not terminal and blank and (not self.pending or self.pending["uid"] != sentence.id):
             return self._wait(state, "await_next_request")
         if not 0 <= state["ms"] - sentence.end_ms <= 25000:
             return self._wait(state, "expired_request")
-        state = edit_view(state)
-        proposal = None
-        final = self.plan.get("finish")
-        if (
-            not blank
-            and final
-            and self.confirmed
-            and any(edit_intent.completed(s) for s in messages)
-            and sentence.id not in self.finished
-        ):
-            layout = analyze_controls(image, state["objects"])
-            control = _unique(layout["controls"], final)
-            if control and not any(words(c["text"]) == words(self.plan["confirm"]) for c in layout["controls"]):
-                proposal = dict(
-                    uid=sentence.id,
-                    request=final,
-                    option=final,
-                    action="finish",
-                    label=control["text"],
-                    reason="The final control and completion message are visible.",
-                    target=control["id"],
-                    box=control["box"],
-                )
-        if not proposal:
+        proposal = terminal
+        if not terminal:
             if sentence.id in self.done:
                 return self._wait(state, "await_next_request")
-            layout = analyze_controls(image, state["objects"])
+            if layout is None:
+                state = edit_view(state)
+                layout = analyze_controls(image, state["objects"])
             request = _request(layout, sentence.text)
             if not request:
                 layout = edit_intent.regroup(layout, state, self.readings, sentence.text)
@@ -545,7 +565,7 @@ class Edits:
             return self._wait(state, "unresolved_target_or_state")
         if not self._readback(proposal, image, state):
             return self._wait(state, "await_readback")
-        if blank and not self._after_blank(proposal, layout, state, sentence, self.readings):
+        if not terminal and blank and not self._after_blank(proposal, layout, state, sentence, self.readings):
             # annotate() runs after feed(). Its packet first appears in the
             # next state. Never bridge a partial or conflicting new reading.
             if not (
@@ -581,6 +601,8 @@ class Edits:
         self.last_seq = state["seq"]
         self.wait_reason = None
         self.preview = None
+        if stable and proposal["action"] == "confirm":
+            self.commit_preview = Successor.begin(state, layout, proposal, speech, sentence, self.plan.get("finish"))
         if stable and image is not None and proposal["action"] == "place":
             site = proposal["binding"]
             if site.get("caption"):
@@ -592,14 +614,18 @@ class Edits:
     def receipt(self, proposal):
         self.sent.add(_sent_key(proposal))
         self.previous = self.last_seq = None
+        self.successor = None
+        self.confirmed = False
         if proposal["action"] in ("choose", "place", "adjust"):
             self.pending = proposal
             self.drag_proof = self.preview if proposal["action"] == "place" else None
         if proposal["action"] == "confirm":
             self.pending = None
             self.drag_proof = None
-            self.confirmed = True
+            preview = self.commit_preview
+            if preview and preview.accepts(proposal):
+                self.successor = preview
+            self.commit_preview = None
             self.done.add(proposal["uid"])
         if proposal["action"] == "finish":
-            self.confirmed = False
             self.finished.add(proposal["uid"])

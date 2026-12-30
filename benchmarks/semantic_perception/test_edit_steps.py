@@ -334,7 +334,7 @@ def test_no_replay_after_source_change_or_change_of_mind():
     assert not tick(7, epoch=2) and not tick(8, epoch=2) and not tick(9, epoch=2)
 
 
-def test_finish_requires_visible_terminal_transition_and_two_observations():
+def test_a_loose_completion_caption_while_the_old_request_remains_cannot_finish():
     edits, d, _, _, tick = session()
     d["controls"][0]["selected"], d["controls"][1]["selected"] = True, False
     assert not tick(1)
@@ -343,11 +343,7 @@ def test_finish_requires_visible_terminal_transition_and_two_observations():
     assert not tick(3, "All done") and not tick(4, "All done")
     d["controls"].pop(2)
     assert not tick(5, "Not all done") and not tick(6, "Not all done")
-    assert not tick(7, "All done")
-    finish = tick(8, "All done")
-    assert finish["action"] == "finish" and finish["target"] == 88
-    edits.receipt(finish)
-    assert not tick(9, "All done") and not tick(10, "All done")
+    assert not tick(7, "All done") and not tick(8, "All done")
 
 
 def endpoint(uid, text, ms):
