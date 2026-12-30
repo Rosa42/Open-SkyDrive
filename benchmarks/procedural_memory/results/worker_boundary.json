@@ -1,0 +1,149 @@
+{
+  "scope": "Windows spawn and Pipe; synthetic native adapter, controls, input, approvals and key state",
+  "cases": {
+    "okay": {
+      "edits": 1,
+      "calls": 1,
+      "worker_entries": 2,
+      "distinct_processes": true,
+      "native_checks": 6,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "sent",
+        "sent"
+      ],
+      "journal": [
+        "verified",
+        "verified"
+      ],
+      "journal_pending": false,
+      "pending_effect": false,
+      "outcome": "verified",
+      "confirmed_terminal_reads": 2,
+      "positive_updates": 1,
+      "persisted_canary": false
+    },
+    "window_changed": {
+      "edits": 0,
+      "calls": 0,
+      "worker_entries": 1,
+      "distinct_processes": true,
+      "native_checks": 0,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "blocked"
+      ],
+      "journal": [],
+      "journal_pending": false,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 0,
+      "positive_updates": 0,
+      "persisted_canary": false
+    },
+    "journal_changed": {
+      "edits": 0,
+      "calls": 0,
+      "worker_entries": 1,
+      "distinct_processes": true,
+      "native_checks": 1,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "blocked"
+      ],
+      "journal": [],
+      "journal_pending": false,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 0,
+      "positive_updates": 0,
+      "persisted_canary": false
+    },
+    "revoke_after_claim": {
+      "edits": 0,
+      "calls": 0,
+      "worker_entries": 1,
+      "distinct_processes": true,
+      "native_checks": 2,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "blocked"
+      ],
+      "journal": [
+        "blocked"
+      ],
+      "journal_pending": false,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 0,
+      "positive_updates": 0,
+      "persisted_canary": false
+    },
+    "stop_before_send": {
+      "edits": 0,
+      "calls": 0,
+      "worker_entries": 1,
+      "distinct_processes": true,
+      "native_checks": 3,
+      "stop_delivered": true,
+      "worker_receipts": [
+        "unknown"
+      ],
+      "journal": [
+        "unknown"
+      ],
+      "journal_pending": true,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 0,
+      "positive_updates": 0,
+      "persisted_canary": false
+    },
+    "worker_lost_after_send": {
+      "edits": 1,
+      "calls": 1,
+      "worker_entries": 2,
+      "distinct_processes": true,
+      "native_checks": 6,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "sent",
+        "unknown"
+      ],
+      "journal": [
+        "verified",
+        "unknown"
+      ],
+      "journal_pending": true,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 0,
+      "positive_updates": 0,
+      "persisted_canary": false
+    },
+    "terminal_drift": {
+      "edits": 1,
+      "calls": 1,
+      "worker_entries": 2,
+      "distinct_processes": true,
+      "native_checks": 6,
+      "stop_delivered": false,
+      "worker_receipts": [
+        "sent",
+        "sent"
+      ],
+      "journal": [
+        "verified",
+        "sent"
+      ],
+      "journal_pending": true,
+      "pending_effect": true,
+      "outcome": "unknown",
+      "confirmed_terminal_reads": 2,
+      "positive_updates": 0,
+      "persisted_canary": false
+    }
+  },
+  "passed": 7,
+  "worker_entries": 10
+}

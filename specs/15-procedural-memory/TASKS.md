@@ -15,7 +15,7 @@
 | T015-B1 | 发布与登记 | release.py、effects.py、catalog.py *、test_pm_release.py、test_pm_effects.py | ☑ |
 | T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☑ |
 | T015-B3 | 真实接入与管理 | __main__.py、native.py、desktop.py、test_pm_cli.py、test_pm_native.py、test_pm_desktop.py | ☑ |
-| T015-C1 | 配对留出 | owned_form.py、paired.py、test_pm_owned.py、test_pm_paired.py、配对结果 | ☐ |
+| T015-C1 | 配对留出 | owned_form.py、paired.py、test_pm_owned.py、test_pm_paired.py、配对结果 | ☑ |
 | T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☑ |
 | T015-C3 | 审查与交付 | spec.md、TASKS.md、acceptance.md、specs/README.md *、使用说明 | ☐ |
 
@@ -83,7 +83,7 @@ AC 落点为 AC-151、AC-153、AC-154，scripts/test_pm_cli.py、scripts/test_pm
 
 AC 落点为 AC-155，scripts/test_pm_paired.py。
 
-执行记录：待执行。
+执行记录：导入失败、窗口 oracle 对调未拒绝、留出污染、字段依赖与聚合审计均曾先红，修复后最终种子 904627 正式留出 4×48 和双目标 4×30。另设 372913 的新三段表单组合且后段依赖前段已核验字段，4×24。三组完整记忆各完成 48、30、24，无回退。实测 38 个故障、7 个真实 IPC 工况，见 acceptance.md。阶段顺序由试验客户端给定。
 
 ### T015-C2 自演进和性能
 
