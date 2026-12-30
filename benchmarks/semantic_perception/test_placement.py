@@ -463,3 +463,37 @@ def test_unverified_property_never_identifies_a_graphic(fault):
     elif fault == "inside_canvas":
         area["box"][2] = 800
     assert placement.place(**case) is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Only the emblem: move it to the lower right", "Just the emblem, drag it to the bottom right", "Only emblem put it on the lower right"],
+)
+def test_focused_pronoun_must_refer_to_the_only_explicit_object(text):
+    expected = placement.place(PLAN, "Move the emblem to the lower right", snapshot())
+    assert expected and placement.place(PLAN, text, snapshot()) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Only if the emblem: move it right",
+        "Only the emblem, do not move it right",
+        "Only the emblem: drag them right",
+        "Only the emblem: move it below the caption",
+        "Only the emblem: move it to the right if visible",
+        "Just the emblem. Now drag it down",
+        "The emblem or caption: move it up",
+        "Only the emblem: move it to the left and right",
+    ],
+)
+def test_a_focus_marker_does_not_authorize_an_unresolved_pronoun(text):
+    assert placement.place(PLAN, text, snapshot()) is None
+
+
+def test_request_panel_must_never_supply_the_draggable_element():
+    data = snapshot()
+    request = "Place the emblem at the top"
+    panel = dict(text=request, box=[92, 58, 267, 96], region=0)
+    layout = dict(paragraphs=[panel], controls=[], regions=[list(data["box"])])
+    assert placement.place(PLAN, request, data, layout=layout) is None

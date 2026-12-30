@@ -64,6 +64,19 @@ def test_embedded_diagram_excludes_background_and_toolbar():
             assert e["center"] == pytest.approx([334, 201], abs=2)
 
 
+@pytest.mark.parametrize("turn", [False, True])
+def test_measure_dim_inset_when_its_edges_and_interior_stay_distinct(turn):
+    im, _ = diagram()
+    surface = im[65:390, 79:449]
+    surface[(surface == [116, 145, 186]).all(axis=2)] = (78, 90, 80)
+    if turn:
+        im = cv.rotate(im, cv.ROTATE_90_CLOCKWISE)
+    result = analyze_workarea(im, {})
+    assert result["reason"] == "observed"
+    assert result["box"] == pytest.approx([90, 79, 415, 449] if turn else [79, 65, 449, 390], abs=3)
+    assert len(result["elements"]) == 2
+
+
 @pytest.mark.parametrize("rotation", [cv.ROTATE_90_CLOCKWISE, cv.ROTATE_180, cv.ROTATE_90_COUNTERCLOCKWISE])
 def test_rotation_and_appearance_change_need_no_template(rotation):
     im, _ = diagram()

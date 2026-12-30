@@ -166,6 +166,14 @@ def _directions(request, name):
         return None
     prefix, suffix = parts
     prefix = re.sub(r"^(?:(?:could|can|would) you |please )+", "", prefix)
+    if re.fullmatch(r"(?:only|just) (?:the )?", prefix):
+        # A fronted subject and a local pronoun in the same command.
+        # No previous speech, relative target, or second noun can resolve it.
+        tail = re.sub(r"^\s*[:,]?\s*", "", suffix)
+        motion = _MOTION.match(tail)
+        if not motion or not tail[motion.end() :].startswith("it "):
+            return None
+        prefix, suffix = "", tail[motion.end() + 3 :]
     prefix = re.sub(r"^(?:raise|lift) ", "up ", prefix)
     prefix = _MOTION.sub("", prefix)
     prefix = re.sub(r"(?:^| )(?:the|a|an) $", " ", prefix).strip()
@@ -430,6 +438,13 @@ def place(plan, request, area, *, layout=None, state=None):
         or not area.get("elements")
     ):
         return None
+    # An instruction panel may itself contain a portrait and a few lines
+    # of text. Neither that panel nor its parent can be the working canvas.
+    if layout:
+        for line in layout.get("paragraphs", ()):
+            box = line.get("box")
+            if _box(box) and _contains(_norm(line["text"]), _norm(request)) and _overlap(box, area["box"]):
+                return None
     target = _target(plan, request, area, layout, state)
     if not target:
         return None

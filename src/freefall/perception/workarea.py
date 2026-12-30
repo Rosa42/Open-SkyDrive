@@ -45,15 +45,25 @@ def _frames(image):
     low = cv.resize(image, (max(1, round(W * scale)), max(1, round(H * scale))), interpolation=cv.INTER_LINEAR)
     h, w = low.shape[:2]
     grad = cv.morphologyEx(low, cv.MORPH_GRADIENT, None)
-    smooth = cv.inRange(grad, (0, 0, 0), (13, 13, 13))
     proposals = []
-    for c in cv.findContours(smooth, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)[0]:
-        x, y, a, d = cv.boundingRect(c)
-        if not 0.04 <= a * d / (w * h) <= 0.72 or cv.contourArea(c) < 0.74 * a * d:
-            continue
-        rect = [round(x * W / w), round(y * H / h), round((x + a) * W / w), round((y + d) * H / h)]
-        if min(_size(rect)) >= 32 and min(rect[0], rect[1], W - rect[2], H - rect[3]) > 0:
-            proposals.append(rect)
+    # Retain a dim inset only if the same rectangle survives both finer
+    # segmentations. Every proposal still needs all four full-size edges.
+    weaker = []
+    for threshold in (13, 10, 8):
+        smooth = cv.inRange(grad, (0, 0, 0), (threshold,) * 3)
+        for c in cv.findContours(smooth, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)[0]:
+            x, y, a, d = cv.boundingRect(c)
+            if not 0.04 <= a * d / (w * h) <= 0.72 or cv.contourArea(c) < 0.74 * a * d:
+                continue
+            rect = [round(x * W / w), round(y * H / h), round((x + a) * W / w), round((y + d) * H / h)]
+            if min(_size(rect)) < 32 or min(rect[0], rect[1], W - rect[2], H - rect[3]) <= 0:
+                continue
+            if threshold == 13:
+                proposals.append(rect)
+            elif threshold == 10:
+                weaker.append(rect)
+            elif any(_iou(rect, p) >= 0.96 for p in weaker) and not any(_iou(rect, p) >= 0.96 for p in proposals):
+                proposals.append(rect)
     seen = []
     for rect in sorted(proposals, key=_area, reverse=True)[:24]:
         edges = _edges(image, rect, round(2.5 / scale) + 2)
