@@ -1,11 +1,30 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
+
 if __package__:
     from . import analogy, agent
 else:
     import analogy
     import agent
+
+
+def test_inactive_comparison_reprobes_on_scene_change_deadline_or_other_proposal():
+    match = analogy.Analogies({"drag": "match"}, lambda **k: None)
+    screen = np.zeros((240, 320, 3), np.uint8)
+    empty = dict(matches=[], ambiguous=[], dropped=0)
+    assert match.due(screen, 100)
+    match.observe(screen, frame(1), empty)
+    assert not match.due(screen, 200)
+    assert match.due(screen, 900)
+    assert match.due(screen[:200], 200)
+    assert match.due(np.full_like(screen, 110), 200)
+    match.wake()
+    assert match.due(screen, 210)
+    source = dict(source=[1, 1, 5, 5], destination=[20, 20, 30, 30], score=0.99, reason="reciprocal")
+    match.observe(screen, frame(3), dict(empty, matches=[source]))
+    assert match.due(screen, 400)
 
 
 def test_only_positive_matching_operations_are_authorized():
@@ -102,3 +121,28 @@ def test_unrelated_observer_does_not_steal_or_override_control():
         c.contacts.propose = lambda *args: None
         assert not c.tick(None, 100, [])
     c.close()
+
+
+def test_unmeasured_comparison_cannot_grant_an_uncontested_action():
+    speech = SimpleNamespace(ready=True, sentences=[], update=lambda events: None)
+    c = agent.Controller("Watch for changes.", None, None, speech)
+    screen = np.zeros((240, 320, 3), np.uint8)
+    empty = dict(matches=[], ambiguous=[], dropped=0)
+    c.analogies = analogy.Analogies({"drag": "match"}, lambda **k: None)
+    c.analogies.observe(screen, frame(1), empty)
+    c.analogies.measure = lambda _: empty
+    c.slots = object()
+    c.stream = SimpleNamespace(feed=lambda image, ms: frame(ms // 100))
+
+    def slot(*args):
+        c.proposed = dict(slot=1)
+        return dict(op="click", source="allocation")
+
+    c._slots = slot
+    try:
+        with patch.object(agent, "now", return_value=201):
+            assert not c.tick(screen, 200, [])
+            assert c.proposed is None
+            assert c.tick(screen, 300, [])["source"] == "allocation"
+    finally:
+        c.close()

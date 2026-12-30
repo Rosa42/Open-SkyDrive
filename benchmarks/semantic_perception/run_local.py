@@ -58,6 +58,10 @@ def dispatch(host, command):
                 # events can each cost a display refresh and invalidate the
                 # next observation while the surface itself is moving.
                 steps = max(1, int(np.ceil(np.hypot(u - x, v - y) / 96)))
+                if len(points) == 2 and command.get("source") in ("comparison", "edit"):
+                    # Placement requires a drag start and a destination.
+                    # Keep freehand paths and every explicit vertex intact.
+                    steps = min(2, steps)
                 for i in range(1, steps + 1):
                     host.move(round(x + (u - x) * i / steps), round(y + (v - y) * i / steps))
         finally:
@@ -125,6 +129,8 @@ def run(args, task, folder, models):
                         host.start()
                         begin = now()
                         capture_until = -1
+                        previous_ms = None
+                        previous_cycle = None
                         summary["status"] = "deadline"
                         log(event="start")
                         try:
@@ -180,6 +186,24 @@ def run(args, task, folder, models):
                                         log(event="sent", dispatch_ms=dispatched, ms=round(now() - t2, 2), **receipt)
                                         summary["dispatched"] += 1
                                 times.append([t1 - t0, t2 - t1, now() - t0])
+                                interval = None if previous_ms is None else round(state["ms"] - previous_ms, 2)
+                                cycle = dict(
+                                    capture_ms=round(t1 - t0, 2),
+                                    tick_ms=round(t2 - t1, 2),
+                                    dispatch_and_log_ms=round(times[-1][2] - (t2 - t0), 2),
+                                    comparison=controller.compare_sample,
+                                )
+                                if state["reset"] or controller.compare_sample is not None:
+                                    log(
+                                        event="timing",
+                                        seq=state["seq"],
+                                        epoch=state["epoch"],
+                                        reset=state["reset"],
+                                        interval_ms=interval,
+                                        previous=previous_cycle if state["reset"] else None,
+                                        **cycle,
+                                    )
+                                previous_ms, previous_cycle = state["ms"], cycle
                                 if state["seq"] % args.interval == 0:
                                     log(
                                         event="frame",

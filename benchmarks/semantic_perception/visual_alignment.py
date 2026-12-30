@@ -134,16 +134,47 @@ class Alignment:
         self.motion = LocalMotion(max_gap_ms=250)
         self.sent = set()
         self.last = None
+        self.prior = None
+
+    def receipt(self, offer):
+        self.sent.add(offer["token"])
+        self.prior = offer
+
+    def ready(self, offer):
+        """Require a visible response. A change of track ID alone is not a new request."""
+        old = self.prior
+        if not old:
+            return True
+        if old["token"][0] != offer["token"][0] or old["view"] != offer["view"]:
+            return False
+        dt = (offer["ms"] - old["ms"]) / 1000
+        if dt <= 0:
+            return False
+        start, end = old["points"]
+        origin, target = offer["points"]
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        length = math.hypot(dx, dy)
+        along = (origin[0] - start[0]) * dx + (origin[1] - start[1]) * dy
+        if length <= 0 or along < max(2, length * 0.08) * length:
+            return False
+        x, y, r, b = old["area"]
+        size = math.hypot(r - x, b - y)
+        prediction = [z + dt * v for z, v in zip(end, old["velocity"])]
+        # An unrelated motion can briefly become the only visible track.
+        # The prediction only vetoes an inconsistent offer; it never supplies a point.
+        return dt > 1.5 or math.dist(prediction, target) < size
 
     def observe(self, image, state, clock):
         from freefall.perception.viewports import analyze_views
         from freefall.perception.reticles import detect
 
         if not self.enabled or state.get("reset") or state["phase"] == "baseline":
+            self.prior = None
             return None
         view = select_view(analyze_views(image, state), self.plan)
         signature = tuple(view["box"]) if view else None
         if signature != self.last:
+            self.prior = None
             self.log(event="aim_view", seq=state["seq"], box=signature)
             self.last = signature
         if view is None:
@@ -165,6 +196,7 @@ class Alignment:
         if result:
             token = state["epoch"], result["id"]
             if token not in self.sent:
-                result["token"] = token
-                return result
+                result.update(token=token, view=signature, ms=state["ms"], velocity=data["tracks"][0]["velocity"])
+                if self.ready(result):
+                    return result
         return None

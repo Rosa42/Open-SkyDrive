@@ -98,6 +98,33 @@ def test_unsupported_or_contradictory_instruction_abstains(words):
     assert slot_rules.extract(words)["status"] == "unknown"
 
 
+@pytest.mark.parametrize(
+    "words",
+    [
+        "Select a slot only after confirmation.",
+        "Choose a position when permitted.",
+        "Once authorized, assign each item to a cell.",
+        "Wait until approved before choosing a slot.",
+        "Example: choose a slot for each entry.",
+        "Could you choose a slot?",
+        "Do not click the member icons. " + BASE,
+        "Never tap a label. " + BASE,
+        BASE + " Avoid clicking members.",
+        BASE + " Tap items only when invited.",
+        BASE + " Do not press ✓.",
+        BASE + " Confirmation requires approval.",
+        BASE + " Wait for approval.",
+        BASE + " Do not click ✓ when done.",
+        "Do not click ✓ when done. Choose a slot, then ✓ when finished.",
+        "Select a slot, then ✓ after approval.",
+        "Choose a spot, then tap ✓ when complete and approved.",
+        "Choose a cell, then ✓ when instructed.",
+    ],
+)
+def test_unresolved_authority_cannot_become_a_free_placement(words):
+    assert slot_rules.extract(words + " Sort chronologically.")["status"] == "unknown"
+
+
 @pytest.mark.parametrize("transposed", [False, True])
 def test_changes_preserve_untouched_fields_and_offset_uses_the_clock_axis(transposed):
     rows = [

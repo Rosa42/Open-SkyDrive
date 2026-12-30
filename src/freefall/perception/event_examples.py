@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections import OrderedDict, deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import hypot, isfinite
 
 import cv2 as cv
 import numpy as np
 
 from .visual_change import _validate
+
+_MAX_EXAMPLE_AGE_MS = 15_000
 
 
 def _max_channel(image):
@@ -146,14 +148,32 @@ class _Clip:
     ms: float = 0
     samples: deque = field(default_factory=lambda: deque(maxlen=10))
     shift: list = field(default_factory=list)
-    label: str | None = None
+    legend: tuple | None = None
     invalid: bool = False
+
+
+@dataclass(frozen=True)
+class _Example:
+    key: object
+    label: str
+    ms: float
+    features: np.ndarray
+    legend: tuple | None
+
+
+@dataclass
+class _Suspended:
+    legend: tuple
+    histogram: np.ndarray
+    deadline: float
+    examples: list
+    verified: bool = False
 
 
 def _score(query, example):
     """One vote per observed step, preserving temporal order within one step."""
-    a, b = query.samples, example.samples
-    similarity = cv.gemm(np.vstack([s[1] for s in a]), np.vstack([s[1] for s in b]), 1, None, 0, flags=cv.GEMM_2_T)
+    a, b = query.samples, example.features
+    similarity = cv.gemm(np.vstack([s[1] for s in a]), b.reshape(-1, b.shape[-1]), 1, None, 0, flags=cv.GEMM_2_T)
     # Each step stores at most three disjoint local motions.
     values = similarity.reshape(len(a), 3, len(b), 3).max(axis=(1, 3))
     # An onset transition may be absent from one clip. Permit a one-step
@@ -184,6 +204,7 @@ class EventExamples:
 
     def reset(self):
         self._stream = self._previous = None
+        self._legend = self._histogram = self._suspended = None
         self._active = {}
         self._ended = OrderedDict()
         self._examples = OrderedDict()
@@ -193,8 +214,50 @@ class EventExamples:
         if len(target) > self.capacity:
             target.popitem(last=False)
 
-    def update(self, image, *, ms, epoch, seq, active, excluded=()):
-        """Return current retrievals by ID. Passing no active IDs ends all live clips."""
+    def _transition(self, image, ms, epoch, seq, stream, reset, legend):
+        identity = (epoch, image.shape, stream)
+        if reset or self._stream != identity:
+            held = None
+            if (
+                reset == "time_gap" and stream and self._legend and self._stream
+                and identity[1:] == self._stream[1:] and epoch == self._stream[0] + 1
+                and seq == self._seq + 1 and 0 < ms - self._ms <= 500
+            ):
+                # Never transfer an ID, source box, frame or unfinished clip.
+                # Only locally taught examples can cross a single interruption.
+                examples = [
+                    replace(e, key=None, legend=None) for e in self._examples.values()
+                    if e.legend == self._legend and ms - e.ms <= _MAX_EXAMPLE_AGE_MS
+                ]
+                if examples:
+                    held = _Suspended(self._legend, self._histogram, ms + 1200, examples)
+            self.reset()
+            self._stream, self._suspended = identity, held
+        self._legend = legend
+        self._histogram = None
+        if legend or self._suspended:
+            # Translation-tolerant scene evidence, with no saved pixels.
+            hist = cv.calcHist([image], [0, 1, 2], None, [4, 4, 4], [0, 256] * 3)
+            self._histogram = hist / hist.sum()
+        if held := self._suspended:
+            held.examples = [e for e in held.examples if ms - e.ms <= _MAX_EXAMPLE_AGE_MS]
+            if (
+                not held.examples or np.abs(held.histogram - self._histogram).sum() > 0.16
+                or (not held.verified and ms > held.deadline)
+                or ((held.verified or legend is not None) and legend != held.legend)
+            ):
+                self._suspended = None
+            elif legend == held.legend:
+                held.verified = True
+
+    def update(self, image, *, ms, epoch, seq, active, excluded=(), stream=None, reset=None, legend=None):
+        """Return current retrievals by ID. Passing no active IDs ends all live clips.
+
+        Optional stream and reset identify a capture boundary. The immutable
+        legend must be independently verified in each frame, including exact
+        positions. None denotes absent evidence, an empty tuple a conflict.
+        Without this evidence no prior epoch is used.
+        """
         _validate(image, ms)
         if type(seq) is not int or seq < 0:
             raise ValueError("expected nonnegative sequence")
@@ -202,12 +265,10 @@ class EventExamples:
         if any(type(k) not in (int, str) for k in anchors) or len(anchors) > 32:
             raise ValueError("expected at most 32 integer or string IDs")
         current = _thumbnail(image, [*excluded, *(a for a in anchors.values() if a is not None)])
-        stream = (epoch, image.shape)
-        if self._stream != stream:
-            self.reset()
-            self._stream = stream
+        self._transition(image, ms, epoch, seq, stream, reset, legend)
         gap = self._previous is not None and (seq != self._seq + 1 or not 0 < ms - self._ms <= self.max_gap)
         if gap:
+            self._suspended = None
             for clip in self._active.values():
                 clip.invalid = True
         for key, prior in self._active.items():
@@ -224,7 +285,9 @@ class EventExamples:
                 owned[key].append(motion)
         live = {}
         for key in anchors:
-            clip = self._active.get(key) or _Clip(key, seq, ms)
+            clip = self._active.get(key) or _Clip(key, seq, ms, legend=legend)
+            if clip.legend != legend:
+                clip.legend = None
             clip.invalid |= key in self._examples or key in self._ended
             clip.seq, clip.ms, clip.shift = seq, ms, shift
             if owned[key] and not clip.invalid:
@@ -248,8 +311,14 @@ class EventExamples:
             or not label.strip()
         ):
             return False
-        clip.label = label.strip()
-        self._store(self._examples, self._ended.pop(key))
+        legend = clip.legend if clip.legend == self._legend else None
+        example = _Example(key, label.strip(), clip.ms, np.stack([s[1] for s in clip.samples]), legend)
+        self._ended.pop(key)
+        self._store(self._examples, example)
+        if held := self._suspended:
+            excess = len(held.examples) + len(self._examples) - self.capacity
+            if excess > 0:
+                del held.examples[:excess]
         return True
 
     def query(self, key):
@@ -269,17 +338,21 @@ class EventExamples:
             boxes=[list(b) for b in clip.samples[-1][2]] if clip.samples else [],
         )
         row = dict(id=key, label=None, score=0.0, evidence=evidence)
+        examples = list(self._examples.values())
+        held = self._suspended
+        if held and held.verified and clip.legend == held.legend:
+            examples.extend(held.examples)
         if clip.invalid:
             evidence["reason"] = "discontinuous"
         elif len(clip.samples) < 2:
             evidence["reason"] = "insufficient_motion"
         elif key in self._active and clip.seq - clip.samples[-1][0] > 1:
             evidence["reason"] = "stale_motion"
-        elif not self._examples:
+        elif not examples:
             evidence["reason"] = "no_examples"
         else:
             best = {}
-            for example in self._examples.values():
+            for example in examples:
                 score, support = _score(clip, example)
                 if example.label not in best or score > best[example.label][0]:
                     best[example.label] = (score, support, example)

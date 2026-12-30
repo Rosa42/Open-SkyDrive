@@ -367,6 +367,7 @@ class Controller:
         self.fields = None
         self.field_choices = {}
         self.analogies = None
+        self.compare_sample = None
         self.comparison_choices = {}
         self.slots = None
         self.slot_choices = {}
@@ -644,6 +645,11 @@ class Controller:
 
     def _event(self, image, state):
         binding = self.signal_actions
+        if state.get("reset"):
+            self.event_choices.clear()
+            stale = self.jobs.pop("event", None)
+            if stale:
+                stale[0].cancel()
         candidates = binding.observe(image, state)
         if "event" in self.jobs:
             job, pair = self.jobs["event"]
@@ -1023,7 +1029,7 @@ class Controller:
         if "contact" in proposal:
             self.contacts.sent.add(proposal["contact"])
         if "alignment" in proposal:
-            self.alignment.sent.add(proposal["alignment"])
+            self.alignment.receipt(proposal["alignment"])
         if "comparison" in proposal:
             self.analogies.receipt(proposal["comparison"])
         if "slot" in proposal:
@@ -1054,18 +1060,25 @@ class Controller:
         # before dispatch. No queue of prior screen states can build up.
         surface_job = self.workers.submit(measure_surfaces, image) if self.paths is not None else None
         grid_job = self.workers.submit(measure_grid, image) if self.fields is not None else None
-        pairs_job = self.workers.submit(self.analogies.measure, image) if self.analogies is not None else None
-        palette_job = (
-            self.workers.submit(self.analogies.stream.feed, image, ms)
-            if self.analogies and self.analogies.stream
-            else None
-        )
+        compare = self.analogies
+        if compare is not None and self.slots is not None and not compare.due(image, ms):
+            compare = None
+        pairs_job = self.workers.submit(compare.measure, image) if compare is not None else None
+        palette_job = self.workers.submit(compare.stream.feed, image, ms) if compare and compare.stream else None
         state = self.latest = self.stream.feed(image, ms)
         self._read(image, state)
         geometry = None if surface_job is None else surface_job.result()
         measurement = None if grid_job is None else grid_job.result()
         pairs = None if pairs_job is None else pairs_job.result()
         report = None if palette_job is None else palette_job.result()
+        self.compare_sample = None
+        if self.analogies is not None:
+            measured = self.analogies.measurements
+            self.compare_sample = dict(
+                scanned=compare is not None,
+                examined=len(measured.values) if compare else 0,
+                reused=measured.hits if compare else 0,
+            )
         if not any(
             (
                 self.gesture,
@@ -1118,7 +1131,7 @@ class Controller:
             (self.edits, self._edit, ()),
             (self.signal_actions, self._event, ()),
             (self.associations, self._association, ()),
-            (self.analogies, self._compare, (pairs, report)),
+            (compare, self._compare, (pairs, report)),
             (self.slots, self._slots, ()),
             (self.fields, self._fields, (measurement,)),
         ]
@@ -1153,7 +1166,7 @@ class Controller:
                     grounded.append(
                         (
                             dict(op="drag", source="alignment", points=offer["points"]),
-                            dict(alignment=offer["token"], area=offer["area"], grant=self.standing.get("alignment")),
+                            dict(alignment=offer, area=offer["area"], grant=self.standing.get("alignment")),
                         )
                     )
             if self.sounds:
@@ -1171,6 +1184,11 @@ class Controller:
                         )
                     )
             if self.edits is not None and self.edits.paused:
+                return None
+            if grounded and self.analogies is not None and compare is None:
+                # Revalidate all observers together on a fresh frame. Never
+                # treat a deferred measurement as evidence of no conflict.
+                self.analogies.wake()
                 return None
             if len(grounded) == 1 and now() <= state["expires_ms"]:
                 action, self.proposed = grounded[0]

@@ -28,7 +28,40 @@ def test_local_clause_requires_positive_verbatim_authority():
         extract.assert_not_called()
         plan = slot_actions.extract(TEXT)
         assert plan["confirm"] and plan["clause"] == ORDER
+        assert set(extract.call_args.args[0].schema["properties"]["clause"]["enum"]) == {ORDER[:-1], ""}
         assert not slot_actions.extract("Pick an empty position. Sort chronologically.")
+
+
+@pytest.mark.parametrize(
+    ("source", "quote"),
+    [
+        (ORDER, "Select a slot"),
+        (ORDER, "Select a slot for each delivery"),
+        ("Choose a slot only after approval.", "Choose a slot"),
+        ("Only a reviewer may select a position.", "select a position"),
+        ("An example follows: select a slot.", "select a slot."),
+        ("Choose a slot, then ✓ after approval.", "Choose a slot, then ✓ after approval."),
+        ("Select an empty position. Choose any slot.", "Select an empty position."),
+    ],
+)
+def test_the_model_cannot_remove_conditions_or_borrow_another_commands_permission(source, quote):
+    with patch.object(slot_actions, "_complete", return_value=json.dumps(dict(clause=quote))):
+        assert slot_actions.extract(source + " Sort chronologically.") is None
+
+
+@pytest.mark.parametrize(
+    ("order", "confirm"),
+    [
+        ("Select a cell for each item", False),
+        ("Choose a position in any lane, then ✓ when done", True),
+        ("Select a cell for each item, then click ✔ once completed", True),
+        ("Please choose an available space, then tap ✓ after finishing", True),
+    ],
+)
+def test_completion_must_be_observable_from_the_placements(order, confirm):
+    with patch.object(slot_actions, "_complete", return_value=json.dumps(dict(clause=order))):
+        plan = slot_actions.extract("Tap Open once. 1. Sort chronologically.\n2. " + order + ".")
+        assert plan["confirm"] is confirm
 
 
 def test_two_separate_grid_reads_after_recalled_observations_then_real_transport_check(monkeypatch):

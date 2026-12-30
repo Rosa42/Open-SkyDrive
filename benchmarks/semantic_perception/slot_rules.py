@@ -22,6 +22,20 @@ _LATEST = r"\b(?:latest|last|newest|most recent|updated)\b"
 _UPDATE = r"\b(?:changes?|updates?|corrections?|amendments?|newer|revised)\b"
 _REPLACE = r"\b(?:overrides?|replaces?|supersedes?|takes? (?:precedence|priority))\b"
 _ANY = r"\bany (?:(?:open|empty|available|valid|allowed|free|suitable) )*"
+_CONTROL = re.compile(
+    r"\b(?:click(?:ing)?|tap(?:ping)?|press(?:ing)?|select(?:ing)?|pick(?:ing)?|choos(?:e|ing)|"
+    r"assign(?:ing)?|allocat(?:e|ing)|confirm(?:ation|ing)?)\b"
+)
+_GATE = re.compile(
+    r"\b(?:when|whenever|after|before|until|once(?= )|only|while|pending|requires?|approval|permission|consent)\b"
+)
+# The executor can prove completed placements, but cannot observe external
+# permission, readiness or an arbitrary condition following a check mark.
+_COMPLETION = re.compile(
+    r"\b(?:then\s+(?:(?:click|tap|select)\s+)?|(?:click|tap|select)\s+)[✓✔]\ufe0f?\s+"
+    r"(?:(?:when|once)\s+(?:done|finished|complete|completed)|after\s+(?:finishing|completion))\s*[.!]?\s*$",
+    re.I,
+)
 _FLAGS = (
     "allow_empty",
     "exclude_crossed",
@@ -33,6 +47,10 @@ _FLAGS = (
     "any_tag",
     "any_slot",
 )
+
+
+def completion_authorized(clause):
+    return bool(_COMPLETION.search(clause))
 
 
 def extract(instructions):
@@ -48,8 +66,11 @@ def extract(instructions):
     text = re.sub(r"n['’]t\b", " not", text)
     # Keep qualifiers attached. Split coordinated commands only at an
     # independent instruction, so a closure cannot mask a placement prohibition.
-    for part in re.split(r"[.!?;\n]|\band\s+(?=(?:leave|keep|avoid|skip|exclude|never|do not)\b)", text):
-        line = " ".join(re.findall(r"[a-z0-9]+", part))
+    for part in re.split(r"[.!;\n]|(?<=\?)|\band\s+(?=(?:leave|keep|avoid|skip|exclude|never|do not)\b)", text):
+        body = _COMPLETION.sub("", part)
+        if re.search(r"[✓✔]", body):
+            return unknown("unclear_confirmation")
+        line = " ".join(re.findall(r"[a-z0-9]+", body))
         if not line:
             continue
         deny = re.search(_DENY, line)
@@ -57,6 +78,13 @@ def extract(instructions):
         command = re.search(_PLACE + r"(?: \w+){0,7} " + _SLOT, line)
         crossed = re.search(_CROSSED, line)
         closed = re.search(_CLOSED, line)
+        # The first operation selects a member. Its prohibition can appear
+        # separately from the grant to choose a location.
+        control = _CONTROL.search(line) or body != part
+        if re.search(r"\b(?:wait|ask|obtain|seek|request|require|need)\b.*\b(?:approval|permission|consent)\b", line):
+            return unknown("unclear_permission")
+        if (command or control) and ("?" in body or _GATE.search(line) or conditional or (deny and control)):
+            return unknown("unclear_permission")
         if crossed or closed:
             if conditional or re.search(
                 r"\b(?:never|not) (?:avoid|exclude|skip|ignore|leave|keep|forbidden|excluded|prohibited|unavailable)\b",
@@ -76,6 +104,7 @@ def extract(instructions):
             if (
                 deny
                 or conditional
+                or not re.fullmatch(r"(?:please )?(?:you (?:can|may|must|should) )?", line[: command.start()])
                 or re.search(r"\b(?:that|which|where|whose|matching|marked)\b", line[command.end() :])
             ):
                 return unknown("unclear_permission")

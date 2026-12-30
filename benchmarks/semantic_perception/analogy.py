@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import re
 
-from freefall.perception.ghost_pairs import ghost_pairs
+import cv2 as cv
+import numpy as np
+
+from freefall.perception.ghost_pairs import Measurements, ghost_pairs
 from freefall.perception.palettes import PaletteStream
 
 _NEG = re.compile(r"\b(?:cannot|never|not|avoid|don't|don’t|unless|until|before|if|after|only when|except)\b", re.I)
@@ -72,11 +75,31 @@ class Analogies:
         self.tones = {}
         self.last = None
         self.last_event = None
+        self.measurements = Measurements()
+        self.idle = None
+
+    @staticmethod
+    def _sample(image):
+        return cv.resize(image, (96, 60), interpolation=cv.INTER_AREA)
+
+    def due(self, image, ms):
+        """Skip only inactive probes. A skipped probe can never support dispatch."""
+        if self.idle is None:
+            return True
+        last, shape, thumb = self.idle
+        if shape != image.shape or not 0 < ms - last < 400:
+            return True
+        changed = np.max(cv.absdiff(thumb, self._sample(image)), axis=2) > 18
+        return np.count_nonzero(changed) >= max(4, changed.size // 100)
+
+    def wake(self):
+        self.idle = None
 
     def measure(self, image):
-        return ghost_pairs(image) if "drag" in self.plan else None
+        return ghost_pairs(image, cache=self.measurements) if "drag" in self.plan else None
 
     def observe(self, image, state, pairs, report=None):
+        self.wake()
         epoch, seq = state["epoch"], state["seq"]
         continuity = self.last == (epoch, seq - 1) and not state.get("reset")
         self.last = (epoch, seq)
@@ -126,6 +149,14 @@ class Analogies:
                             reason="Two aligned arrays are visible. The measured control color differs from the corresponding example.",
                         )
                     )
+        if (
+            image is not None
+            and not offers
+            and not state.get("reset")
+            and not (pairs and (pairs["matches"] or pairs["ambiguous"] or pairs["dropped"]))
+            and not (report and (report.get("comparisons") or report.get("reset")))
+        ):
+            self.idle = state["ms"], image.shape, self._sample(image)
         if not offers or not continuity or state["phase"] == "baseline":
             return None
         if len({x["op"] for x in offers}) > 1:

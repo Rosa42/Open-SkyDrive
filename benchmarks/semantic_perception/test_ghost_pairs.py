@@ -10,6 +10,35 @@ import pytest
 from freefall.perception.ghost_pairs import ghost_pairs
 
 
+def test_only_identical_padded_pixels_can_skip_measurement(monkeypatch):
+    from freefall.perception import ghost_pairs as gp
+
+    frame = canvas()
+    boxes = [draw(frame, 15, 15, faded=True), draw(frame, 320, 162)]
+    report = ghost_pairs(frame, boxes)
+    original = gp._measure
+    calls = []
+
+    def count(image, box):
+        calls.append(tuple(box))
+        return original(image, box)
+
+    monkeypatch.setattr(gp, "_measure", count)
+    cache = gp.Measurements()
+    first = ghost_pairs(frame, boxes, cache=cache)
+    assert first == report
+    first["regions"][0]["glyph_box"][0] += 1
+    assert ghost_pairs(frame.copy(), boxes, cache=cache) == report
+    assert len(calls) == 2
+    frame[22, 14] ^= 64
+    ghost_pairs(frame, boxes, cache=cache)
+    assert calls[2:] == [tuple(boxes[0])]
+    ghost_pairs(frame, [], cache=cache)
+    calls.clear()
+    ghost_pairs(frame, boxes[::-1], cache=cache)
+    assert calls == list(map(tuple, boxes[::-1]))
+
+
 def canvas():
     return np.full((354, 536, 3), 22, np.uint8)
 

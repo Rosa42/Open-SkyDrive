@@ -138,7 +138,26 @@ def _compatible(a, b):
     return (saturation >= 0.10 and strength >= 0.65) or (saturation >= -0.06 and strength >= 1.35)
 
 
-def ghost_pairs(image, candidates=None, *, limit=32):
+class Measurements:
+    """One previous frame per observer. No assignments or action state."""
+
+    def __init__(self):
+        self.image = None
+        self.values = {}
+        self.hits = 0
+
+    def read(self, image, box):
+        if self.image is not None and image.shape == self.image.shape and tuple(box) in self.values:
+            x, y, r, b = box
+            pad = round(0.08 * min(r - x, b - y))
+            region = np.s_[max(0, y - pad) : b + pad, max(0, x - pad) : r + pad]
+            if np.array_equal(image[region], self.image[region]):
+                self.hits += 1
+                return self.values[tuple(box)]
+        return _measure(image, box)
+
+
+def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
     """Return reciprocal, unambiguous cross-appearance pairs in a single BGR image.
 
     Pass an analyze_controls layout, control rows, or half-open XYXY boxes.
@@ -154,7 +173,9 @@ def ghost_pairs(image, candidates=None, *, limit=32):
     if isinstance(candidates, dict):
         candidates = candidates["controls"]
     H, W = image.shape[:2]
-    rows, features = [], {}
+    rows, features, observed = [], {}, {}
+    if cache is not None:
+        cache.hits = 0
     for i, item in enumerate(candidates[:limit]):
         if not isinstance(item, dict):
             item = dict(box=item)
@@ -171,10 +192,15 @@ def ghost_pairs(image, candidates=None, *, limit=32):
         row.update(box=list(box), reason="insufficient")
         if item.get("status") in ("missing", "ambiguous", "reappeared"):
             continue
-        measured = _measure(image, box)
+        measured = cache.read(image, box) if cache is not None else _measure(image, box)
+        observed[tuple(box)] = measured
         if measured is not None:
             features[i], details = measured
             row.update(details, reason="unmatched")
+            row["glyph_box"] = list(details["glyph_box"])
+    if cache is not None:
+        cache.image = image.copy() if observed else None
+        cache.values = observed
     sources = [i for i in features if rows[i]["role"] == "solid"]
     destinations = [i for i in features if rows[i]["role"] == "outline"]
     scores = {}

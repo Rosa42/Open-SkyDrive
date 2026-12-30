@@ -16,6 +16,7 @@ from freefall.perception.visual_signals import VisualSignals
 _QUOTE = r"""\s+(?:at|on|for|when)\s+["“‘']([^”’"']{1,48})[”’"']"""
 _PRE = re.compile(r"\b(?:watch|prepare|wait|look)" + _QUOTE, re.I)
 _ACT = re.compile(r"\b(?:press|tap|respond|act|click)" + _QUOTE, re.I)
+_REPORT_WINDOW_MS = 1550
 
 
 def extract(text, bindings):
@@ -83,6 +84,36 @@ def legend(layout, objects, allowed):
     if len({key for key, _ in matches.values()}) != len(matches):
         return {}
     return matches
+
+
+def _verified_group(layout, current, state, floor, floor_ms, allowed):
+    """Independently ground a complete legend in this epoch's fresh readings."""
+    if not current or not state.get("stream"):
+        return None
+    boxes = {tuple(box) for _, box in current.values()}
+    groups = [
+        group for group in layout["groups"]
+        if len(group) == len(current) and {tuple(layout["controls"][i]["box"]) for i in group} == boxes
+    ]
+    if len(current) < 2 or len(groups) != 1:
+        return ()
+    fresh = []
+    for obj in state["objects"]:
+        stamps = obj.get("evidence", {})
+        required = ["text"] if obj.get("text") else []
+        if obj.get("text_rows"):
+            required.append("moving_text")
+        if required and all(
+            isinstance(stamp := stamps.get(k), dict)
+            and type(stamp.get("seq")) is int and type(stamp.get("ms")) in (int, float)
+            and max(floor, obj.get("since", 0)) <= stamp["seq"] <= state["seq"]
+            and floor_ms <= stamp["ms"] <= state["ms"] <= stamp["ms"] + 1200
+            for k in required
+        ):
+            fresh.append(obj)
+    if legend(dict(layout, groups=groups), fresh, allowed) != current:
+        return ()
+    return tuple(sorted((key, name, tuple(box)) for name, (key, box) in current.items()))
 
 
 def reread(image, rows, allowed, engine):
@@ -180,37 +211,67 @@ class EventBinding:
         self.pending = deque()
         self.previous = set()
         self.issued = set()
-        self.labels = deque()
+        self._surface = None
+        self._floor = 0
+        self._floor_ms = 0
+        self._recheck = False
 
     def _teach(self, state):
         now = state["ms"]
-        while self.pending and now - self.pending[0][1] > 1550:
+        # An event which expired during OCR may still have competed for
+        # the same report at capture. Retain it as a blocker for one window.
+        while self.pending and now - self.pending[0][1] > 2 * _REPORT_WINDOW_MS:
             self.pending.popleft()
-        status = {label for o in state["objects"] if (label := _feedback(o, self.legend))}
-        recent = status - self.previous
-        self.previous = status
-        while self.labels and now - self.labels[0][1] > 450:
-            self.labels.popleft()
-        self.labels.extend((label, now) for label in sorted(recent))
-        if len(self.labels) != 1 or len(self.pending) != 1:
+        reports = [(label, o) for o in state["objects"] if (label := _feedback(o, self.legend))]
+        previous, self.previous = self.previous, {label for label, _ in reports}
+        if len(reports) != 1:
             return
-        label, _ = self.labels.popleft()
-        ident, stamp = self.pending.popleft()
+        label, obj = reports[0]
+        if label in previous or obj.get("status") in ("ambiguous", "reappeared", "missing", "lost", "disappeared"):
+            return
+        # Capture and delivery can straddle several cue transitions. A
+        # pre-existing caption is never a label for a later disappearance.
+        evidence = obj.get("evidence", {}).get("text", {})
+        seq, stamp = evidence.get("seq"), evidence.get("ms")
+        if type(seq) is not int or not obj.get("since", 0) <= seq <= state["seq"]:
+            return
+        if type(stamp) not in (int, float) or not 0 <= now - stamp <= _REPORT_WINDOW_MS:
+            return
+        eligible = [
+            item for item in self.pending if item[2] <= seq and 0 <= stamp - item[1] <= _REPORT_WINDOW_MS
+        ]
+        if len(eligible) != 1:
+            return
+        ident, end_ms, end_seq = eligible[0]
+        if now - end_ms > _REPORT_WINDOW_MS:
+            return
+        self.pending.remove(eligible[0])
         if ident not in self.issued and self.bank.teach(ident, label):
-            self.log(event="event_example", seq=state["seq"], id=ident, label=label, delay_ms=round(now - stamp))
+            self.log(
+                event="event_example", seq=state["seq"], id=ident, label=label,
+                end_seq=end_seq, report_seq=seq, delay_ms=round(now - end_ms),
+            )
 
     def observe(self, image, state):
         from freefall.perception.controls import analyze_controls
 
-        if state.get("reset"):
+        surface = (state.get("stream"), state["epoch"], image.shape)
+        if state.get("reset") or surface != self._surface:
+            self._surface = surface
+            self._floor = state["seq"]
+            self._floor_ms = state["ms"]
+            self._recheck = state.get("reset") == "time_gap"
             self.legend = {}
             self.layout = None
             self.expiry = 0
             self.pending.clear()
             self.previous.clear()
-            self.labels.clear()
+            self.issued.clear()
         now = state["ms"]
-        if self.layout is None or now >= self.expiry:
+        # The baseline can precede the first fresh reading by several frames.
+        # Do not let cached rectangles prove that a control has stayed put.
+        fresh_text = self._recheck and any(o.get("text") or o.get("text_rows") for o in state["objects"])
+        if self.layout is None or now >= self.expiry or fresh_text:
             # Multi-line captions turn a surface into a text region in the
             # general layout analyzer. Detect sibling outlines first, then
             # independently bind their current badge and caption readings.
@@ -220,6 +281,8 @@ class EventBinding:
         if current != self.legend:
             self.log(event="live_legend", seq=state["seq"], observed=current)
         self.legend = current
+        if current or now - self._floor_ms > 1200:
+            self._recheck = False
         if not current:
             self.expiry = min(self.expiry, now + 410)
         rows = self.signals.update(image, state)
@@ -234,11 +297,17 @@ class EventBinding:
             if r["phase"] != "trigger":
                 continue
             if r["event"] == "disappeared":
-                if not r.get("reason") == "reset" and r["id"] not in self.issued:
-                    self.pending.append((r["id"], now))
+                if r.get("reason") != "reset":
+                    # Issued events also compete for a visible report. They
+                    # cannot supply examples for a different unanswered cue.
+                    self.pending.append((r["id"], now, state["seq"]))
             else:
                 active[r["id"]] = r["anchor"]
-        hits = self.bank.update(image, ms=now, epoch=state["epoch"], seq=state["seq"], active=active, excluded=excluded)
+        context = _verified_group(self.layout, current, state, self._floor, self._floor_ms, self.plan["allowed"])
+        hits = self.bank.update(
+            image, ms=now, epoch=state["epoch"], seq=state["seq"], active=active, excluded=excluded,
+            stream=state.get("stream"), reset=state.get("reset"), legend=context,
+        )
         self._teach(state)
         candidates = []
         for ident, result in hits.items():

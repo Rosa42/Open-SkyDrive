@@ -25,6 +25,31 @@ def test_no_positional_fallback():
     assert not aim.select_view(dict(views=[dict(title="Rear display", labels=[])], ambiguous=False), plan)
 
 
+def test_next_drag_requires_actual_reticle_response_and_no_rival_motion():
+    records = []
+    a = aim.Alignment({}, dict(selection="align", review=False), lambda **e: records.append(e))
+    data = dict(
+        token=(2, 8),
+        points=[[88, 71], [130, 71]],
+        area=[115, 61, 135, 81],
+        velocity=[30, 0],
+        ms=400,
+        view=(20, 20, 320, 240),
+    )
+    a.receipt(data)
+
+    def repeat(origin, target, ms=800):
+        return a.ready(dict(data, token=(2, 9), points=[origin, target], ms=ms))
+
+    assert not repeat([88, 71], [144, 71])
+    assert not repeat([87, 56], [144, 71])
+    assert not repeat([98, 71], [42, 71])
+    assert repeat([98, 71], [144, 71])
+    assert not repeat([98, 71], [42, 71])
+    assert not repeat([88, 71], [144, 71], ms=1400)
+    assert not a.ready(dict(data, token=(3, 9), points=[[105, 71], [144, 71]], ms=800))
+
+
 @pytest.mark.parametrize("velocity", [[55.0, 0.0], [-28.0, 0.0], [0.0, 34.0], [0.0, -33.0]])
 def test_bounded_lead_and_competition(velocity):
     region = dict(box=[50, 30, 230, 180])
