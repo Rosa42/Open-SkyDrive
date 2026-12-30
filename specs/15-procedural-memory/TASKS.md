@@ -8,7 +8,7 @@
 
 | 编号 | 模块 | 涉及文件 | 状态 |
 |---|---|---|---|
-| T015-A1 | 共享类型 | contract.py *、test_pm_contract.py | ☐ |
+| T015-A1 | 共享类型 | contract.py *、test_pm_contract.py | ☑ |
 | T015-A2 | 独立采集与学习 | trace.py、mining.py、test_pm_trace.py、test_pm_mining.py | ☐ |
 | T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☐ |
 | T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☐ |
@@ -27,7 +27,7 @@
 
 AC 落点为 AC-151，scripts/test_pm_contract.py。
 
-执行记录：待执行。
+执行记录：scripts/test_pm_contract.py 先因无包收集失败，加入冻结公共类型后 2 passed。断言覆盖枚举、序号、重名、拒绝秘密字段与序列化。下文测试解释器实际为主树只读 .venv 的 Python 3.13.13，另用系统 3.12 验证可移植部分。
 
 ### T015-A2 独立采集与学习
 
