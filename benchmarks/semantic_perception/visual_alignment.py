@@ -292,7 +292,8 @@ class Alignment:
         view = select_view(analyze_views(image, state), self.plan)
         signature = tuple(view["box"]) if view else None
         if signature != self.last:
-            self.prior = None
+            # Losing a caption is not positive feedback. The old drag remains
+            # a veto only, never an input location for another view.
             self.log(event="aim_view", seq=state["seq"], box=signature)
             self.last = signature
         if view is None:

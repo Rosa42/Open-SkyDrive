@@ -179,6 +179,22 @@ def test_another_view_cannot_supply_drag_feedback_or_request_a_follow_up(monkeyp
     assert [r["reason"] for r in log if r["event"] == "aim_feedback"] == ["different_view"]
 
 
+def test_reappearing_view_cannot_bypass_unconfirmed_motion(monkeypatch):
+    from freefall.perception import viewports
+
+    actor, step, _, data, anchors, log = _observer(monkeypatch)
+    actor.receipt(step(1))
+    data["tracks"][0]["id"] += 1
+    assert not step(2)
+    with monkeypatch.context() as temp:
+        temp.setattr(viewports, "analyze_views", lambda *_: dict(ambiguous=True, views=[]))
+        assert not step(3)
+    assert not step(4)
+    assert any(row.get("reason") == "insufficient_response" for row in log)
+    anchors[0]["center"][0] += 17
+    assert step(5)
+
+
 def test_quote_required():
     text = "Drag in the north or rear panel. Aim just ahead of the cursor. Look at the reticle."
     p = aim.extract(text)
