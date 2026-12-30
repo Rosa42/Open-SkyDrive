@@ -46,6 +46,50 @@ def _similar(a, b):
     return max(abs(x - y) for x, y in zip(a, b)) < 21
 
 
+def _same_site(a, b):
+    """Allow detector jitter only to veto a repeat, never to grant an action."""
+    x, y, r, d = a
+    l, t, u, v = b
+    common = max(0, min(r, u) - max(x, l)) * max(0, min(d, v) - max(y, t))
+    return common >= 0.85 * max((r - x) * (d - y), (u - l) * (v - t))
+
+
+def _same_reading(current, prior):
+    if _similar(current, prior):
+        return True
+    # A common brightness change scales the reference and control together.
+    scale = max(current) / max(1, max(prior))
+    return _similar(current, tuple(scale * v for v in prior))
+
+
+def _structure(image, box):
+    """Local contrast pattern, independent of brightness and global background."""
+    x, y, r, b = box
+    patch = cv.resize(image[y:b, x:r], (12, 12), interpolation=cv.INTER_AREA).astype(np.float32)
+    patch -= patch.mean(axis=(0, 1))
+    return cv.normalize(patch, None).ravel(), float(patch.std())
+
+
+def _surface_sites(matches, report, previous):
+    """Use positive evidence of another kind of comparison, never mere absence."""
+    if report and (report.get("reset") or report.get("status") == "ambiguous"):
+        return None
+    rows = report.get("comparisons") if report else None
+    if matches and not rows:
+        # An individual pair may disappear when placed. It does not end the layout.
+        prior = previous[1] if previous and previous[0] == "drag" else None
+        return "drag", prior if prior in matches else min(matches)
+    if not rows or matches or report["status"] != "observed":
+        return None
+    if any(row["status"] not in ("match", "mismatch") for row in rows):
+        return None
+    members = (report.get("reference") or {}).get("members", ())
+    sites = tuple(tuple(m["box"]) for m in members)
+    if len(set(sites)) == len(rows) and len(sites) >= 2:
+        return "click", sites
+    return None
+
+
 def choose(decider, instruction, item):
     op = item["op"]
     proposal = (
@@ -77,6 +121,60 @@ class Analogies:
         self.last_event = None
         self.measurements = Measurements()
         self.idle = None
+        self.generation = 0
+        self._surface = self._probe = None
+
+    def _observe_surface(self, image, state, pairs, matches, report, continuity):
+        """Retire receipts only after a verified replacement of the comparison surface."""
+        previous, self._probe = self._probe if continuity else None, None
+        if (
+            image is None
+            or state.get("reset")
+            or state["phase"] == "baseline"
+            or (pairs and (pairs["dropped"] or pairs["ambiguous"]))
+        ):
+            return
+        sites = _surface_sites(matches, report, previous)
+        if not sites or sites[0] not in self.plan:
+            return
+        kind, boxes = sites
+        if self._surface:
+            old_kind, shape, prior_markers = self._surface
+            if kind == old_kind or shape != image.shape:
+                return
+            # A second panel can coexist elsewhere. Its mere presence cannot
+            # unlock a control if any old reference is still visibly in place.
+            residual = max(abs(float(prior @ _structure(image, rect)[0])) for rect, prior in prior_markers)
+            if residual >= 0.65:
+                return
+        signatures = [_structure(image, rect) for rect in boxes]
+        if any(contrast < 8 for _, contrast in signatures):
+            return
+        markers = [(rect, pattern) for rect, (pattern, _) in zip(boxes, signatures)]
+        self._probe = (kind, boxes, markers)
+        if not previous or previous[:2] != sites:
+            return
+        agreement = min(float(a @ b) for (_, a), (_, b) in zip(previous[2], markers))
+        if agreement < 0.8:
+            return
+        if self._surface:
+            self.generation += 1
+            self.log(
+                event="comparison_surface",
+                seq=state["seq"],
+                generation=self.generation,
+                previous=old_kind,
+                current=kind,
+                sites=boxes,
+                previous_sites=[site for site, _ in prior_markers],
+                old_max_similarity=round(residual, 4),
+                new_min_similarity=round(agreement, 4),
+                retired=len(self.consumed) + sum(map(len, self.tones.values())),
+            )
+            self.consumed.clear()
+            self.tones.clear()
+            self.last_event = None
+        self._surface = (kind, image.shape, markers)
 
     @staticmethod
     def _sample(image):
@@ -104,38 +202,51 @@ class Analogies:
         continuity = self.last == (epoch, seq - 1) and not state.get("reset")
         self.last = (epoch, seq)
         offers = []
-        now = set()
+        matched = {}
+        if self.stream:
+            if report is None:
+                report = self.stream.feed(image, state["ms"])
+            if report.get("ms") != state["ms"]:
+                self._probe = None
+                self.previous.clear()
+                return None
         if pairs and not pairs["ambiguous"] and not pairs["dropped"]:
             for row in pairs["matches"]:
                 if row["reason"] != "reciprocal":
                     continue
                 signature = (tuple(row["source"]), tuple(row["destination"]))
-                now.add(signature)
-                if continuity and signature in self.previous and signature not in self.consumed:
-                    offers.append(
-                        dict(
-                            op="drag",
-                            points=[_middle(b) for b in signature],
-                            box=row["source"],
-                            signature=signature,
-                            confidence=row["score"],
-                            reason="Unique reciprocal shape match. One solid source and a corresponding dashed empty outline are still visible.",
-                        )
-                    )
+                matched[signature] = row
+        now = set(matched)
+        self._observe_surface(image, state, pairs, now, report, continuity)
+        for signature, row in matched.items():
+            if not continuity or signature not in self.previous:
+                continue
+            if any(_same_site(signature[0], a) and _same_site(signature[1], b) for a, b in self.consumed):
+                continue
+            offers.append(
+                dict(
+                    op="drag",
+                    points=[_middle(b) for b in signature],
+                    box=row["source"],
+                    signature=signature,
+                    confidence=row["score"],
+                    reason="Unique reciprocal shape match. One solid source and a corresponding dashed empty outline are still visible.",
+                )
+            )
         self.previous = now
         if self.stream:
-            if report is None:
-                report = self.stream.feed(image, state["ms"])
-            if report.get("ms") != state["ms"]:
-                return None
-            if report["status"] == "observed" and not report["reset"]:
+            if (
+                report["status"] == "observed"
+                and not report["reset"]
+                and all(row["status"] in ("match", "mismatch") for row in report["comparisons"])
+            ):
                 for row in report["comparisons"]:
                     if row["status"] != "mismatch" or row["stable_frames"] < 2:
                         continue
                     ref = tuple(row["reference_bgr"])
                     signature = tuple(row["box"])
-                    prior = self.tones.get(signature, [])
-                    if any(_similar(ref, r) and _similar(_tone(row), c) for r, c in prior):
+                    prior = (p for site, reads in self.tones.items() if _same_site(signature, site) for p in reads)
+                    if any(_same_reading(ref + _tone(row), r + c) for r, c in prior):
                         continue
                     offers.append(
                         dict(
@@ -162,6 +273,9 @@ class Analogies:
         if len({x["op"] for x in offers}) > 1:
             return None
         offer = max(offers, key=lambda x: x["confidence"])
+        if self._surface and offer["op"] != self._surface[0]:
+            return None
+        offer["generation"] = self.generation
         key = offer["op"], offer["signature"], offer.get("tone")
         if self.last_event != key:
             self.log(event="comparison", seq=seq, offer=offer)
@@ -169,6 +283,8 @@ class Analogies:
         return offer
 
     def receipt(self, item):
+        if item.get("generation", self.generation) != self.generation:
+            return
         if item["op"] == "drag":
             self.consumed.add(item["signature"])
         else:

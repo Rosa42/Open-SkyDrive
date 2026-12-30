@@ -64,6 +64,17 @@ def validate(grant, command):
         _check(choice == required, "wrong_selection")
     if source in ("comparison", "edit"):
         _check(op in ("click", "drag") and choice == op, "wrong_operation")
+    if source == "comparison":
+        # Older five-field scopes predate visual surface generations.
+        _check(len(scope) in (5, 6) and scope[1] == op, "wrong_comparison")
+        if len(scope) == 6 or "generation" in command:
+            _check(
+                len(scope) == 6 and type(command.get("generation")) is int and scope[5] == command["generation"],
+                "changed_surface",
+            )
+        boxes = [scope[2]] if op == "click" else scope[2]
+        centers = [[(x + r) // 2, (y + b) // 2] for x, y, r, b in boxes]
+        _check(command["points"] == centers and len(centers) == (1 if op == "click" else 2), "wrong_comparison_points")
     if source == "allocation":
         version, _, role, member, cell, (x, y, r, b) = scope
         _check(choice == role == command["role"] and role in ("select", "assign", "confirm"), "wrong_slot_role")

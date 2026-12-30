@@ -52,6 +52,20 @@ def cue():
     return dict(op="press", value="z", source="cue")
 
 
+@pytest.mark.parametrize("op", ["click", "drag"])
+def test_comparison_surface_and_measured_points_cannot_be_reused(op):
+    a, b = [12, 18, 46, 72], [89, 25, 100, 102]
+    scope = [1, op, a if op == "click" else (a, b), None, None, 4]
+    grant = decision("comparison_choice", op, scope)
+    command = dict(op=op, source="comparison", generation=4, points=[[29, 45]] + ([[94, 63]] if op == "drag" else []))
+    assert verify(sample(grant, [command]))["sent"]["first_use"] == 1
+    legacy = decision("comparison_choice", op, scope[:5])
+    validate(legacy, {k: v for k, v in command.items() if k != "generation"})
+    for alt in (dict(generation=3), dict(points=[[29, 44]]), dict(points=command["points"] * 2)):
+        with pytest.raises(ValueError):
+            validate(grant, dict(command, **alt))
+
+
 def test_field_authorization_is_specific_to_the_current_value_and_row():
     grant = decision("field_choice", "apply", ["copy", "Size", 4, "copy size", 6, "Elm", "52", ""])
     cmd = dict(op="type", source="field", row="Elm", column="Size", value="52", instruction=4)

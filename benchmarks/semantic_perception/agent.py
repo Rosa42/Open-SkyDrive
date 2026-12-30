@@ -613,7 +613,7 @@ class Controller:
             return None
         op = item["op"]
         # A different measured object, reference or state requires a new choice.
-        key = (state["epoch"], op, item["signature"], item.get("tone"), item.get("reference"))
+        key = (state["epoch"], op, item["signature"], item.get("tone"), item.get("reference"), match.generation)
         if key not in self.comparison_choices:
             self.jobs["comparison"] = self.workers.submit(analogy.choose, self.decider, match.plan[op], item), key
             return None
@@ -621,7 +621,13 @@ class Controller:
         if choice["review"] or choice["selection"] != op:
             return None
         self.proposed = dict(comparison=item, area=item["box"], grant=choice)
-        return dict(op=op, points=item["points"], source="comparison", confidence=item["confidence"])
+        return dict(
+            op=op,
+            points=item["points"],
+            source="comparison",
+            generation=match.generation,
+            confidence=item["confidence"],
+        )
 
     def _association(self, image, state):
         facts = self.associations

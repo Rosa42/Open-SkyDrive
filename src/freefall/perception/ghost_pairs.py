@@ -123,7 +123,7 @@ def _measure(image, box):
     )
 
 
-def _compatible(a, b):
+def _geometry(a, b):
     if a["group"] is not None and b["group"] is not None and a["group"] != b["group"]:
         return False
     x, y, r, d = a["box"]
@@ -131,11 +131,30 @@ def _compatible(a, b):
     if min(r, u) > max(x, l) and min(d, v) > max(y, t):
         return False
     ratio = (r - x) * (v - t) / ((d - y) * (u - l))
-    if not 0.65 <= ratio <= 1.55:
+    return 0.65 <= ratio <= 1.55
+
+
+def _compatible(a, b):
+    if not _geometry(a, b):
         return False
     saturation = a["saturation"] - b["saturation"]
     strength = a["contrast"] / b["contrast"]
     return (saturation >= 0.10 and strength >= 0.65) or (saturation >= -0.06 and strength >= 1.35)
+
+
+def _edges(image, row):
+    x, y, r, b = row["glyph_box"]
+    if min(r - x, b - y) < 10:
+        return None
+    crop = cv.resize(image[y:b, x:r], (48, 48), interpolation=cv.INTER_AREA)
+    gradient = cv.morphologyEx(crop, cv.MORPH_GRADIENT, None).max(axis=2)
+    return cv.GaussianBlur(gradient, (3, 3), 0.8)
+
+
+def _correlation(a, b):
+    if a is None or b is None or min(a[3:-3, 3:-3].std(), b[3:-3, 3:-3].std()) < 3:
+        return 0.0
+    return min(float(cv.matchTemplate(x, y[3:-3, 3:-3], cv.TM_CCOEFF_NORMED).max()) for x, y in ((a, b), (b, a)))
 
 
 class Measurements:
@@ -203,16 +222,32 @@ def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
         cache.values = observed
     sources = [i for i in features if rows[i]["role"] == "solid"]
     destinations = [i for i in features if rows[i]["role"] == "outline"]
-    scores = {}
+    scores, silhouettes, texture, gradients = {}, {}, {}, {}
     for i, j in product(sources, destinations):
-        if _compatible(rows[i], rows[j]):
-            scores[i, j] = max(0.0, min(1.0, float(np.sum(features[i] * features[j]))))
+        a, b = rows[i], rows[j]
+        if not _geometry(a, b):
+            continue
+        score = max(0.0, min(1.0, float(np.sum(features[i] * features[j]))))
+        silhouettes[i, j] = score
+        if _compatible(a, b):
+            scores[i, j] = score
+        elif score >= 0.94 and a["saturation"] <= 0.2 and a["contrast"] >= 1.25 * b["contrast"]:
+            # A neutral source may gain a tint on a different background.
+            # Require a separate check of the contours inside the silhouette.
+            for k in (i, j):
+                if k not in gradients:
+                    gradients[k] = _edges(image, rows[k])
+            correlation = _correlation(gradients[i], gradients[j])
+            if correlation >= 0.90:
+                scores[i, j] = score
+                texture[i, j] = round(correlation, 4)
     dropped = len(candidates) - len(rows)
     matches, ambiguous = [], []
     for (i, j), score in scores.items():
         if score < 0.92:
             continue
-        other = max((s for (u, v), s in scores.items() if (u == i) != (v == j)), default=0)
+        rivals = silhouettes if (i, j) in texture else scores
+        other = max((s for (u, v), s in rivals.items() if (u == i) != (v == j)), default=0)
         reason = "truncated" if dropped else "competing" if score - other < 0.055 else "reciprocal"
         a, b = rows[i], rows[j]
         evidence = dict(
@@ -224,6 +259,8 @@ def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
             contrast=[a["contrast"], b["contrast"]],
             runner_up=round(other, 4),
         )
+        if (i, j) in texture:
+            evidence["edge_correlation"] = texture[i, j]
         pair = dict(
             source=a["box"],
             destination=b["box"],

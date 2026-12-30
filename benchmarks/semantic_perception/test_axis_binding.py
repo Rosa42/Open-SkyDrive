@@ -52,6 +52,32 @@ def sample(color, glyph=None):
 
 
 @pytest.mark.parametrize("transpose", [False, True])
+def test_gradual_shading_with_visible_margins_does_not_replace_an_inner_tag(transpose):
+    image = np.zeros((80, 380, 3), np.uint8)
+    boxes = [[10, 10, 180, 70], [210, 10, 370, 70]]
+    for box, glyph in zip(boxes, ("cross", "disc")):
+        draw_mark(image, box, PAINT[0], glyph)
+        x, y, r, b = box
+        cell = image[y:b, x:r]
+        cell[cell[:, :, 0] > 200] = np.array(PAINT[0]) + 31
+        delta = np.linspace(27, -27, b - y)[:, None, None]
+        cell[:] = np.clip(cell + delta, 0, 255)
+    if transpose:
+        image = image.transpose(1, 0, 2).copy()
+        boxes = [[y, x, b, r] for x, y, r, b in boxes]
+    axes = dict(status="observed", tag_boxes=boxes)
+    for index, glyph in enumerate(("cross", "disc")):
+        ref, rect = sample(PAINT[0], glyph)
+        ref[ref[:, :, 0] > 220] = np.array(PAINT[0]) + 31
+        if transpose:
+            ref = ref.transpose(1, 0, 2).copy()
+            x, y, r, b = rect
+            rect = [y, x, b, r]
+        assert match_tag(ref, rect, image, axes) == index
+    assert match_tag(*sample(PAINT[0]), image, axes) is None
+
+
+@pytest.mark.parametrize("transpose", [False, True])
 def test_clock_and_tags_are_measured_in_visual_order_across_midnight(transpose):
     page, objects = board()
     if transpose:

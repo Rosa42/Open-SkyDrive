@@ -145,3 +145,31 @@ def test_input_validation_and_automatic_empty_discovery():
         ghost_pairs(image, limit=0)
     with pytest.raises(ValueError):
         ghost_pairs(image[:, :, 0])
+
+
+def test_neutral_glyph_requires_independent_edges_and_uncontested_correspondence():
+    image = canvas()
+    a = draw(image, 27, 135)
+    b = draw(image, 322, 40, faded=True)
+
+    def patch(box, pad=0):
+        x, y, r, d = box
+        return image[y + pad : d - pad, x + pad : r - pad]
+
+    source = patch(a)
+    source[source[:, :, 0] > 160] = 236
+    target = patch(b, 10)
+    target[target[:, :, 0] > 70] = (103, 118, 101)
+    (hit,) = ghost_pairs(image, [a, b])["matches"]
+    assert hit["evidence"]["edge_correlation"] > 0.9
+    assert not ghost_pairs(image, [dict(box=a, group=1), dict(box=b, group=2)])["matches"]
+    # A duplicate source with a competing shape must block a choice.
+    c = draw(image, 158, 65)
+    patch(c)[:] = source
+    result = ghost_pairs(image, [a, b, c])
+    assert not result["matches"] and result["ambiguous"]
+    # Preserve the silhouette but change the internal structure.
+    for y in range(0, len(target), 4):
+        stripe = target[y : y + 2]
+        stripe[stripe[:, :, 0] > 70] = (62, 73, 65)
+    assert not ghost_pairs(image, [a, b])["matches"]

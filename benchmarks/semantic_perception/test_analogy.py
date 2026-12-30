@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import cv2 as cv
 import numpy as np
+import pytest
 
 if __package__:
     from . import analogy, agent
@@ -45,6 +47,127 @@ def frame(n, epoch=1):
     return dict(
         epoch=epoch, seq=n, ms=n * 100, phase="quiet", expires_ms=n * 100 + 150, objects=[], recent=[], reset=None
     )
+
+
+def _panel(mode, *, background=23, retain=False):
+    image = np.full((260, 420, 3), background, np.uint8)
+    rows = []
+    refs = []
+    pairs = dict(matches=[], ambiguous=[], dropped=0)
+    for i, x in enumerate((40, 170, 300)):
+        if mode == "click" or retain:
+            cv.circle(image, (x, 40), 16, (192, 137, 102), -1)
+            cv.circle(image, (x, 110), 24, (86, 178, 231), -1)
+        if mode == "click":
+            refs.append(dict(box=[x - 17, 23, x + 17, 57]))
+            rows.append(
+                dict(
+                    box=[x - 25, 85, x + 25, 135],
+                    point=[x, 110],
+                    reference_bgr=[192, 137, 102],
+                    bgr=[86, 178, 231],
+                    status="mismatch" if i == 0 else "match",
+                    confidence=0.9,
+                    stable_frames=3,
+                )
+            )
+        if mode == "drag" or (retain and mode == "click"):
+            a, b = [x - 20, 172, x + 20, 221], [x + 44, 172, x + 84, 221]
+            for l, t, r, h in (a, b):
+                cv.rectangle(image, (l + 8, t + 8), (r - 8, h - 8), (132, 167, 251), -1)
+            if mode == "drag" and i == 0:
+                pairs["matches"].append(dict(source=a, destination=b, score=0.99, reason="reciprocal"))
+    report = dict(comparisons=rows, status="observed" if rows else "unknown", reset=None, reference=dict(members=refs))
+    return image, pairs, report
+
+
+def _step(observer, n, mode, *, cause=None, epoch=1, **options):
+    image, pairs, report = _panel(mode, **options)
+    state = frame(n, epoch)
+    if cause == "reset":
+        state["reset"] = "time_gap"
+    elif cause == "dim":
+        image = image // 6
+    elif cause == "stale":
+        report["ms"] = state["ms"] - 100
+    elif cause == "ambiguous":
+        pairs["ambiguous"] = [{}]
+    elif cause == "unknown" and report["comparisons"]:
+        report["comparisons"][-1]["status"] = "unknown"
+    report.setdefault("ms", state["ms"])
+    return observer.observe(image, state, pairs, report)
+
+
+@pytest.mark.parametrize("mode,other", [("click", "drag"), ("drag", "click")])
+def test_verified_replacement_allows_repeated_site_in_a_new_surface_only(mode, other):
+    log = []
+    a = analogy.Analogies(dict(click="compare", drag="match"), lambda **kw: log.append(kw))
+    assert not _step(a, 1, mode)
+    offer = _step(a, 2, mode)
+    a.receipt(offer)
+    assert not _step(a, 3, mode)
+    _step(a, 4, other)
+    second = _step(a, 5, other)
+    assert second and second["op"] == other
+    a.receipt(second)
+    assert not _step(a, 6, other)
+    assert not _step(a, 7, mode)
+    a.receipt(offer)  # a delayed receipt from the earlier surface
+    third = _step(a, 8, mode)
+    assert third and third["signature"] == offer["signature"]
+    assert [item["generation"] for item in (offer, second, third)] == [0, 1, 2]
+    a.receipt(third)
+    assert not _step(a, 9, mode)
+    assert a.generation == 2
+    events = [r for r in log if r["event"] == "comparison_surface"]
+    assert [(r["seq"], r["generation"]) for r in events] == [(5, 1), (8, 2)]
+
+
+@pytest.mark.parametrize(
+    "cause", ["reset", "dim", "background", "missing", "transient", "retained", "stale", "ambiguous", "unknown"]
+)
+def test_non_evidence_never_releases_a_consumed_surface(cause):
+    a = analogy.Analogies(dict(click="compare", drag="match"), lambda **kw: None)
+    mode, other = ("drag", "click") if cause == "unknown" else ("click", "drag")
+    _step(a, 1, mode)
+    a.receipt(_step(a, 2, mode))
+    for n in (3, 4, 5):
+        midway = other
+        if cause in ("missing", "dim", "reset") or (cause == "transient" and n != 4):
+            midway = None
+        if cause == "background":
+            midway = mode
+        _step(a, n, midway, cause=cause, background=54, retain=cause == "retained", epoch=2 if cause == "reset" else 1)
+    for n in (6, 7, 8):
+        assert not _step(a, n, mode, epoch=2 if cause == "reset" else 1)
+
+
+@pytest.mark.parametrize("mode,cause", [("click", "dimmer"), ("click", "jitter"), ("drag", "jitter")])
+def test_changed_exposure_or_slight_reboxing_alone_is_not_a_new_control(mode, cause):
+    a = analogy.Analogies(dict(click="compare", drag="match"), lambda **kw: None)
+    _step(a, 1, mode)
+    a.receipt(_step(a, 2, mode))
+    for n in (3, 4, 5):
+        image, pairs, report = _panel(mode)
+        if cause == "dimmer":
+            image = image // 2
+            for row in report["comparisons"]:
+                for field in ("reference_bgr", "bgr"):
+                    row[field] = [v // 2 for v in row[field]]
+        else:
+            for pair in pairs["matches"]:
+                pair["source"][0] += 1
+                pair["destination"][2] -= 1
+            for row in report["comparisons"]:
+                row["box"][2] += 1
+        report["ms"] = n * 100
+        assert not a.observe(image, frame(n), pairs, report)
+
+
+def test_incomplete_comparison_reference_cannot_propose_or_clear_a_receipt():
+    a = analogy.Analogies(dict(click="compare", drag="match"), lambda **kw: None)
+    assert not _step(a, 1, "click", cause="unknown")
+    assert not _step(a, 2, "click", cause="unknown")
 
 
 def test_only_unambiguous_current_pair_can_be_consumed():

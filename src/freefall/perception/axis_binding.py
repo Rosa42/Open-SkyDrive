@@ -177,6 +177,26 @@ class _Tag:
     ink: np.ndarray | None
 
 
+def _background_distance(crop, tone):
+    """Measure ink against a smooth gradient supported at both opposite margins."""
+    flat = np.max(np.abs(crop - tone), axis=2)
+    profiles = []
+    for axis in (1, 0):
+        profile = np.median(crop, axis=axis)
+        extent = np.ptp(profile, axis=0)
+        dominant = int(np.argmax(extent))
+        if extent[dominant] < 9 or np.max(np.abs(np.diff(profile, axis=0))) > 7:
+            continue
+        if abs(profile[-1, dominant] - profile[0, dominant]) < 0.85 * extent[dominant]:
+            continue
+        residual = np.max(np.abs(crop - np.expand_dims(profile, axis=axis)), axis=2)
+        direction = residual if axis else residual.T
+        margin = max(2, round(0.12 * direction.shape[1]))
+        if max(np.percentile(side, 90) for side in (direction[:, :margin], direction[:, -margin:])) < 9:
+            profiles.append(residual)
+    return profiles[0] if len(profiles) == 1 else flat
+
+
 def _describe(image, box):
     bounds = _box(image, box)
     if not bounds:
@@ -192,7 +212,7 @@ def _describe(image, box):
     if scale < 1:
         crop = cv.resize(crop, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
     tone = np.median(crop, axis=(0, 1))
-    distance = np.max(np.abs(crop.astype(np.float32) - tone), axis=2)
+    distance = _background_distance(crop, tone)
     threshold = max(14, min(40, np.percentile(distance, 98) * 0.22))
     mask = (distance > threshold).astype(np.uint8)
     if mask.mean() > 0.50:
