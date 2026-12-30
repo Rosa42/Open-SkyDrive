@@ -264,6 +264,18 @@ def panel_case():
     )
 
 
+def test_only_small_padding_overlap_in_a_same_sample_property_row():
+    case = panel_case()
+    title, meter = case["state"]["objects"][1:3]
+    meter["box"][0] = title["box"][2] - 6
+    assert placement.place(**case)
+    meter["evidence"]["text"]["seq"] -= 1
+    assert not placement.place(**case)
+    meter["evidence"]["text"]["seq"] += 1
+    meter["box"][0] = title["box"][2] - 14
+    assert not placement.place(**case)
+
+
 def test_only_a_current_property_reading_can_disambiguate_an_anonymous_graphic():
     case = panel_case()
     original = deepcopy(case)

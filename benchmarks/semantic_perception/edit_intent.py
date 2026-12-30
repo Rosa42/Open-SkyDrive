@@ -62,3 +62,62 @@ def request(layout, utterance):
     visible = [_latest(p["text"]) for p in layout["paragraphs"]]
     matches = [line for line in visible if _tokens(line) == spoken]
     return matches[0] if len(matches) == 1 else None
+
+
+def regroup(layout, state, packet, utterance):
+    """Recover a multi-line instruction from one verified set of OCR crops.
+
+    Tracking rectangles and UI outlines may split text at different places.
+    A raw reading is never sufficient. All its words must still be bound to
+    distinct objects, with no nearby correction, sibling control or negation.
+    """
+    from freefall.perception.controls import _intersection, _iou, _paragraphs
+
+    if not packet or not layout.get("regions") or state.get("reset"):
+        return layout
+    stream, epoch, seq, ms, rows = packet
+    if (stream, epoch) != (state["stream"], state["epoch"]) or not (
+        0 <= seq < state["seq"] and 0 <= state["ms"] - ms <= 1200
+    ):
+        return layout
+    lines = [dict(text=r["text"], box=r["box"], text_ids=[i]) for i, r in enumerate(rows)]
+    groups = _paragraphs(lines, layout["regions"])
+    wanted = request(dict(paragraphs=groups), utterance)
+    if not wanted:
+        return layout
+    group = next(g for g in groups if _latest(g["text"]) == wanted)
+    if group["region"] is None or not 2 <= len(group["text_ids"]) <= 6:
+        return layout
+    ids = set()
+    for i in group["text_ids"]:
+        r = rows[i]
+        matches = [
+            o
+            for o in state["objects"]
+            if o.get("text") == r["text"]
+            and o.get("status") in ("observed", "tracked")
+            and o.get("since", 0) <= seq
+            and o.get("evidence", {}).get("text") == {"ms": ms, "seq": seq}
+            and _iou(o["box"], r["box"]) >= 0.54
+        ]
+        if len(matches) != 1 or matches[0]["id"] in ids:
+            return layout
+        ids.add(matches[0]["id"])
+    if any(c.get("group") is not None and ids.intersection(c.get("text_ids", ())) for c in layout["controls"]):
+        return layout
+    bounds = layout["regions"][group["region"]]
+    for obj in state["objects"]:
+        text = obj.get("text")
+        if not text or obj.get("id") in ids or not _intersection(bounds, obj["box"]):
+            continue
+        if _intersection(group["box"], obj["box"]) or not _latest(text) or _REPAIR.search(text):
+            return layout
+    keep = []
+    for p in layout["paragraphs"]:
+        sources = set(p.get("text_ids", ()))
+        if ids.intersection(sources):
+            if not sources.issubset(ids):
+                return layout
+        else:
+            keep.append(p)
+    return dict(layout, paragraphs=[*keep, dict(group, text_ids=sorted(ids))])

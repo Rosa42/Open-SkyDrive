@@ -52,6 +52,45 @@ def _unique(controls, label):
     return matches[0]
 
 
+def edit_view(state):
+    """Retire superseded OCR-only rectangles, leaving the source and all tracks intact."""
+    groups = {}
+    for obj in state["objects"]:
+        proof = obj.get("evidence") or {}
+        if (
+            obj.get("status") != "observed"
+            or not obj.get("text")
+            or not placement._box(obj.get("box"))
+            or set(proof) != {"text"}
+            or not isinstance(proof["text"], dict)
+        ):
+            continue
+        sample = proof["text"]
+        seq, ms = sample.get("seq"), sample.get("ms")
+        if type(seq) is not int or type(ms) not in (float, int):
+            continue
+        if not obj.get("since", 0) <= seq <= state["seq"] or not 0 <= ms <= state["ms"]:
+            continue
+        groups.setdefault(obj["text"].strip().casefold(), []).append((seq, ms, obj))
+    superseded = set()
+    for readings in groups.values():
+        for seq, ms, obj in readings:
+            a = obj["box"]
+            for later, stamp, new in readings:
+                if later <= seq or not ms < stamp or state["ms"] - stamp > placement._PANEL_TTL_MS:
+                    continue
+                b = new["box"]
+                if all(
+                    min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.82 * max(a[i + 2] - a[i], b[i + 2] - b[i])
+                    for i in (0, 1)
+                ):
+                    superseded.add(obj["id"])
+                    break
+    if not superseded:
+        return state
+    return dict(state, objects=[o for o in state["objects"] if o["id"] not in superseded])
+
+
 def _request(layout, utterance):
     return edit_intent.request(layout, utterance)
 
@@ -214,6 +253,12 @@ class Edits:
         self.revision = 0
         self.wait_reason = None
         self.drag_proof = self.preview = None
+        self.readings = None
+
+    def submit_text(self, sample, rows, accepted):
+        self.readings = None
+        if rows and len(rows) == accepted and all(r.get("text") and placement._box(r.get("box")) for r in rows):
+            self.readings = sample.stream, sample.epoch, sample.seq, sample.ms, rows
 
     def _wait(self, state, reason):
         if self.previous is not None:
@@ -311,6 +356,7 @@ class Edits:
             return self._wait(state, "await_final")
         if not 0 <= state["ms"] - sentence.end_ms <= 25000:
             return self._wait(state, "expired_request")
+        state = edit_view(state)
         proposal = None
         final = self.plan.get("finish")
         if (
@@ -338,6 +384,21 @@ class Edits:
             layout = analyze_controls(image, state["objects"])
             request = _request(layout, sentence.text)
             if not request:
+                layout = edit_intent.regroup(layout, state, self.readings, sentence.text)
+                request = _request(layout, sentence.text)
+            if not request:
+                if self.wait_reason != "request_mismatch":
+                    self.log(
+                        event="request_evidence",
+                        seq=state["seq"],
+                        uid=sentence.id,
+                        paragraphs=[(p["text"], p.get("box")) for p in layout["paragraphs"]],
+                        readings=[
+                            (o["text"], o.get("box"), o.get("evidence", {}).get("text"))
+                            for o in state["objects"]
+                            if o.get("text")
+                        ],
+                    )
                 return self._wait(state, "request_mismatch")
             if not _unique(layout["controls"], self.plan["confirm"]):
                 return self._wait(state, "confirmation_unbound")

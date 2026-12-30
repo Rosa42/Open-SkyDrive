@@ -225,6 +225,18 @@ def _near_pair(title, a, b):
     return False
 
 
+def _adjacent_meter(a, b):
+    """Allow OCR padding on distinct crops. Callers verify one source packet."""
+    height = min(a[3] - a[1], b[3] - b[1])
+    width = min(a[2] - a[0], b[2] - b[0])
+    return (
+        a[0] < b[0] < b[2]
+        and a[2] < b[2]
+        and abs(a[1] + a[3] - b[1] - b[3]) <= 0.7 * height
+        and -min(0.4 * height, 0.2 * width) <= b[0] - a[2] <= 2 * height
+    )
+
+
 def _readout(plan, item, rows, bounds):
     """Bind a unique title and fraction, whether read together or separately."""
     names = [_norm(o["name"]) for o in plan["objects"] if o["style"] == "graphic" and o != item]
@@ -257,10 +269,8 @@ def _readout(plan, item, rows, bounds):
         return None
     title = titles[0]
     a, b = title["box"], meter["box"]
-    if title is not meter:
-        h = min(a[3] - a[1], b[3] - b[1])
-        if match.start() or abs(a[1] + a[3] - b[1] - b[3]) > 0.7 * h or not 0 <= b[0] - a[2] <= 2 * h:
-            return None
+    if title is not meter and (match.start() or not _adjacent_meter(a, b)):
+        return None
     header = [a[0], min(a[1], b[1]), b[2], max(a[3], b[3])]
     if _overlap(header, bounds) or any(o is not meter and o is not title and _overlap(header, o["box"]) for o in rows):
         return None

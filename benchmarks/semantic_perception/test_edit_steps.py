@@ -18,6 +18,36 @@ def layout():
     )
 
 
+def test_edit_view_removes_only_old_ocr_duplicates_of_current_readings():
+    def row(i, text="3/7", x=55, seq=7, status="observed"):
+        return dict(
+            id=i,
+            text=text,
+            box=[x, 32, x + 60, 55],
+            status=status,
+            since=seq,
+            evidence={"text": dict(seq=seq, ms=100 * seq)},
+        )
+
+    new = row(9, seq=14)
+    frame = dict(seq=16, ms=1600, objects=[row(1, x=53), new, row(5, text="More", x=140)])
+    assert steps.edit_view(frame)["objects"] == [new, frame["objects"][2]]
+    assert len(frame["objects"]) == 3
+    for other in (
+        row(2, text="4/7"),
+        row(2, x=88),
+        row(2, seq=14),
+        row(2, status="tracked"),
+        row(2, seq=19),
+        dict(row(2), evidence={}),
+        dict(row(2), evidence={"visual": {}}),
+    ):
+        current = dict(frame, objects=[new, other])
+        assert steps.edit_view(current)["objects"] == [new, other]
+    ancient = dict(frame, ms=9200)
+    assert steps.edit_view(ancient)["objects"] == frame["objects"]
+
+
 def test_scope_extraction():
     assert not steps.extract("Do not click Apply after each change.")
     assert not steps.extract("Click Apply after the talk.")

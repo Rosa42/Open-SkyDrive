@@ -89,6 +89,15 @@ def test_separate_authorizations_and_json_round_trip():
     assert not stepper.propose(**panel(1, request="Make the badge smaller"))
 
 
+def test_padding_in_the_reading_but_not_overprinted_values():
+    case = panel()
+    title, meter = case["state"]["objects"][:2]
+    meter["box"][0] = title["box"][2] - 7
+    assert stepper.propose(**case)["next_value"] == 3
+    meter["box"][0] -= 8
+    assert not stepper.propose(**case)
+
+
 def test_changed_header_set_and_cross_source_evidence_cannot_advance():
     case = panel(3, seq=12)
     first = stepper.propose(**panel())

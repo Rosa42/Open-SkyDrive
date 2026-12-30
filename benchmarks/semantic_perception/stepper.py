@@ -129,8 +129,7 @@ def _header(rules, rows):
     title, owner, attribute, rule = matches[0]
     a, b = title["box"], meter["box"]
     if title is not meter:
-        h = min(a[3] - a[1], b[3] - b[1])
-        _require(not ratio.start() and abs(a[1] + a[3] - b[1] - b[3]) <= 0.7 * h and 0 <= b[0] - a[2] <= 2 * h)
+        _require(not ratio.start() and ui._adjacent_meter(a, b))
     box = [a[0], min(a[1], b[1]), b[2], max(a[3], b[3])]
     _require(not any(ui._overlap(box, o["box"]) for o in rows if o is not title and o is not meter))
     return box, title, meter, owner, attribute, rule, current, maximum

@@ -1020,6 +1020,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if self.edits and k == "text":
+                    self.edits.submit_text(sample, rows, n)
                 if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):
                     self.slots.submit(sample, rows, self.workers)
                 self.log(
