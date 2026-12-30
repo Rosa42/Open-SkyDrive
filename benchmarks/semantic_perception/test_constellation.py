@@ -105,6 +105,45 @@ def test_momentary_overlap_no_emitted_predictions():
     assert center(packet["box"]) == pytest.approx((270, 215), abs=3)
 
 
+@pytest.mark.parametrize("length", [7, 9, 13])
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_opposite_trajectories_cross_a_stationary_member(length, index):
+    points = [(190, 225), (310, 225), (430, 225)]
+    tracker, seq, history = path(points, index, (0, -55))
+    original = history[-1]["target"]
+    assert original
+    hidden = False
+    for i in range(1, length + 5):
+        t = min(i / length, 1)
+        dx = round(120 * (1 - np.cos(t * np.pi)))
+        lift = round(9 * np.sin(t * np.pi))
+        shown = [(190 + dx, 225 - lift), points[1], (430 - dx, 225 + lift)]
+        packet = tracker.update(paint(shown), (seq - 1) * 50 + i * 70, 0, seq - 1 + i)
+        if packet["reason"] == "overlap":
+            hidden = True
+            assert not packet["target"] and not packet["box"] and not packet["confidence"]
+            assert not any(m["box"] for m in packet["tracks"])
+    assert hidden
+    assert packet["target"] == original and packet["stable_ms"] >= 180
+    assert center(packet["box"]) == pytest.approx(points[2 - index], abs=3)
+
+
+def test_merged_tracks_do_not_survive_missing_screen_or_unbounded_overlap():
+    points = [(180, 220), (300, 220), (420, 220)]
+    for hidden in ([], [points[1]]):
+        tracker, seq, history = path(points, 0, (0, 55))
+        assert history[-1]["target"]
+        for distance in (18, 48, 82):
+            shown = [(180 + distance, 220), points[1], (420 - distance, 220)]
+            tracker.update(paint(shown), seq * 50, 0, seq)
+            seq += 1
+        for _ in range(12):
+            packet = tracker.update(paint(hidden), seq * 50, 0, seq)
+            seq += 1
+        packet = tracker.update(paint(points), seq * 50, 0, seq)
+        assert not packet["target"] and not packet["relation"]
+
+
 def test_unmarked_motion_and_nonunique_indications_are_unknown():
     tracker = Constellation()
     starts = [(120, 240), (260, 240), (420, 240)]

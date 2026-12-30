@@ -220,6 +220,68 @@ def _rim(image, box):
     return cv.resize(image[y - v : b + v, x - u : r + u], (28, 28), interpolation=cv.INTER_LINEAR)
 
 
+def _converging(members, ms):
+    """A moving group is about to overlap. A single disappearance is insufficient."""
+    movers = [m for m in members if m.status == "moved"]
+    if len(movers) < 2 or any(m.misses for m in members):
+        return False
+    for m in movers:
+        size = _size(m.base)
+        for other in members:
+            if other is m:
+                continue
+            before = _distance(_center(m.box), _center(other.box), size)
+            after = _distance(m.predict(ms), other.predict(ms), size)
+            if after < 1.10 and before - after > 0.12:
+                return True
+    return False
+
+
+def _resume_cost(m, box, patch, ms):
+    """Score a reappearing object against pre-occlusion evidence, allowing speed changes."""
+    size = _size(m.base)
+    dx, dy = ((p - q) / s for p, q, s in zip(_center(box), _center(m.box), size))
+    vx, vy = (v * (ms - m.ms) / s for v, s in zip(m.velocity, size))
+    radius = hypot(vx, vy)
+    appearance = _appearance(patch, m.patch)
+    if appearance > 0.25 or _scale(box, size) > 0.20:
+        return 10.0
+    if radius < 0.16:
+        error = hypot(dx, dy)
+        if error > 0.40:
+            return 10.0
+    else:
+        along = (dx * vx + dy * vy) / radius
+        transverse = abs(dx * vy - dy * vx) / radius
+        if along < 0.32 * radius or along > 2.0 * radius + 0.30 or transverse > 0.45 + 0.16 * radius:
+            return 10.0
+        error = transverse + 0.55 * abs(along - radius) / max(1.0, radius)
+    return error + appearance + 0.65 * _scale(box, size)
+
+
+def _reunite(members, image, boxes, ms):
+    """Require a complete and separated observation. Never fit a contour fragment as a track."""
+    candidates = [b for b in boxes if _scale(b, _size(members[0].base)) <= 0.30]
+    if len(candidates) < len(members):
+        return None
+    patches = [_thumb(image, b) for b in candidates]
+    costs = [[_resume_cost(m, b, p, ms) for b, p in zip(candidates, patches)] for m in members]
+    order, best = _assign(costs)
+    resolved = []
+    for row, col in zip(costs, order):
+        box, score = candidates[col], row[col]
+        if score > 0.90 or any(_coverage(box, prior) > 0.08 for prior in resolved):
+            return None
+        if any(other != col and val < score + 0.25 for other, val in enumerate(row)):
+            row[col] = 10.0
+            _, alternative = _assign(costs)
+            row[col] = score
+            if alternative - best <= 0.25:
+                return None
+        resolved.append(box)
+    return resolved
+
+
 def _local(image, member, ms):
     """A local screen template can recover still-visible parts of a merged contour."""
     h, w = image.shape[:2]
@@ -277,6 +339,7 @@ class Constellation:
         self._certainty = 0.0
         self._support = 0
         self._scan = -float("inf")
+        self._merged = None
 
     def end_selection(self):
         """Retire all evidence from the previous interaction, keeping IDs monotonic."""
@@ -326,6 +389,25 @@ class Constellation:
 
     def _associate(self, image, boxes, ms):
         members = self._members
+        if self._relation and (self._merged is not None or _converging(members, ms)):
+            # Fitting a merged silhouette to a single member can reverse its
+            # velocity and steal the identity of a stationary neighbor. Retain
+            # the whole last clean observation during a short, *observed*
+            # collision. A stream discontinuity still clears it immediately.
+            if not boxes or self._merged is not None and ms - self._merged > min(450, 1.8 * self.max_gap):
+                self._clear()
+                return
+            restored = _reunite(members, image, boxes, ms)
+            if restored:
+                if self._merged is not None:
+                    self._certainty = min(self._certainty, 0.80)
+                self._merged = None
+                for member, box in zip(members, restored):
+                    member.observe(box, ms)
+                return
+            if self._merged is None:
+                self._merged = ms
+            return
         plausible = [box for box in boxes if _scale(box, _size(members[0].base)) <= 0.6]
         for member in members:
             if any(
@@ -418,6 +500,21 @@ class Constellation:
         reason = "no_group"
         if self._members:
             self._associate(image, boxes, ms)
+            if self._merged is not None:
+                if ms - self._relation["ms"] >= self.ttl:
+                    self._clear()
+                else:
+                    self._stable = None
+                    return dict(
+                        tracks=[dict(id=m.id, box=None, status="unresolved", velocity=None) for m in self._members],
+                        target=None,
+                        box=None,
+                        confidence=0.0,
+                        reason="overlap",
+                        moving=True,
+                        relation=dict(self._relation),
+                        stable_ms=0,
+                    )
             expired = [m for m in self._members if m.misses > 4 or ms - m.ms > self.max_gap]
             if expired:
                 self._retire(expired, ms)
@@ -434,8 +531,11 @@ class Constellation:
             self._prior = boxes
         self._reveal(boxes, ms, seq)
         moving = any(m.status in ("moved", "unresolved") for m in self._members)
-        if self._members and not moving and not self._candidate and (
-            len(self._members) < self._support or (not self._relation and ms - self._scan >= 180)
+        if (
+            self._members
+            and not moving
+            and not self._candidate
+            and (len(self._members) < self._support or (not self._relation and ms - self._scan >= 180))
         ):
             self._expand(image, boxes, ms)
         incomplete = len(self._members) < self._support
