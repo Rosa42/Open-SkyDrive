@@ -190,17 +190,27 @@ def _superseded_prefix(state, packet, layout, line, since):
 class Handoff:
     """At most one return per pause. No operation survives the transition."""
 
-    def __init__(self, state, speech):
+    def __init__(self, state, speech, *, log=None):
         self.scope = _scope(state, speech)
         self.since = state["ms"]
         self.prev = self.confirmed = None
         self.last_sample = -1
         self.projection = self.previous_projection = None
+        self._log = log
+        self._last_reason = None
+        self._read_reason = "await_read"
+
+    def _wait(self, state, reason):
+        """Only fixed gate names and frame numbers leave this observer."""
+        if self._log is not None and self._last_reason != reason:
+            self._log(event="edit_handoff_wait", seq=state["seq"], reason=reason)
+        self._last_reason = reason
+        return False
 
     def ready(self, state, speech, sentence, packet, layout_fn):
         if not self.scope[0] or state.get("reset") or self.scope != _scope(state, speech):
             self.prev = self.confirmed = None
-            return False
+            return self._wait(state, "scope_changed")
         if packet and packet[:2] == self.scope[:2]:
             _, _, seq, stamp, _ = packet
             if (
@@ -215,25 +225,40 @@ class Handoff:
                 self.projection = None
                 match = self._observe(state, packet, layout_fn())
                 if match:
-                    if (
-                        self.prev and self.prev[0] == match and self.previous_projection == self.projection
-                        and 0 < stamp - self.prev[2] <= 1200
-                    ):
+                    if not self.prev:
+                        self._read_reason = "need_second_read"
+                    elif self.prev[0] != match:
+                        self._read_reason = "panel_changed"
+                    elif self.previous_projection != self.projection:
+                        self._read_reason = "projection_changed"
+                    elif not 0 < stamp - self.prev[2] <= 1200:
+                        self._read_reason = "read_spacing"
+                    else:
                         self.confirmed = match, self.prev[2], stamp
                     self.prev = match, seq, stamp
                     self.previous_projection = self.projection
+            elif seq > self.last_sample and (stamp <= self.since or not 0 <= state["ms"] - stamp <= 1200):
+                self._read_reason = "read_timing"
+        else:
+            self._read_reason = "await_read"
         current = getattr(speech, "current", None)
-        if current is None or current != sentence or not self.confirmed or current.onset_ms is None:
-            return False
+        if not self.confirmed:
+            return self._wait(state, self._read_reason)
+        if current is None or current != sentence or current.onset_ms is None:
+            return self._wait(state, "await_final")
         (message, _, _), start, finish = self.confirmed
-        return bool(
+        if not (
             self.since < current.onset_ms <= start < finish <= current.end_ms
             and 0 <= state["ms"] - current.end_ms <= 1200
             and state["ms"] - start <= 6000
-            and _spoken(current.text) == message
-        )
+        ):
+            return self._wait(state, "voice_timing")
+        if _spoken(current.text) != message:
+            return self._wait(state, "voice_mismatch")
+        return True
 
     def _observe(self, state, packet, layout):
+        self._read_reason = "panel_conflict"
         options = [(p, v) for p in layout["paragraphs"] if (v := _message(p["text"]))]
         recovered = [
             (p, result) for p in layout["paragraphs"]
@@ -248,6 +273,9 @@ class Handoff:
                 return None
             layout = dict(layout, paragraphs=[direct if p is original else p for p in layout["paragraphs"]])
             options = [(direct, _message(direct["text"]))]
+        if not options:
+            self._read_reason = "notice_missing"
+            return None
         if len(options) != 1 or options[0][0].get("region") is None:
             return None
         line, message = options[0]
@@ -266,4 +294,5 @@ class Handoff:
             return None
         if _bound(state, packet, peers, [panel]):
             return message, tuple(panel), tuple(labels)
+        self._read_reason = "panel_unbound"
         return None

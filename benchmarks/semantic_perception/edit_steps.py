@@ -74,7 +74,7 @@ def _unique(controls, label):
     return matches[0]
 
 
-def _projected_duplicate(obj, groups, now):
+def _projected_duplicate(obj, groups, tracked, state):
     """A set of OCR lines may also be projected on its moving parent surface."""
     from freefall.perception.controls import _area, _intersection, _iou
 
@@ -97,17 +97,40 @@ def _projected_duplicate(obj, groups, now):
         box = row["box"]
         if _intersection(box, obj["box"]) < 0.9 * _area(box):
             return False
+        key = _reading_key(row["text"])
+        handback = key.endswith(" —") and edit_intent.ownership(key[:-1]) == "return"
+        peers = groups.get(key, ())
+        if handback:
+            # Another direct track at this site is a conflict, never a replacement
+            # for an independently observed line. Preserve other paragraph rules.
+            peers = (*peers, *tracked.get(key, ()))
         matches = [
-            peer["id"]
-            for _, ms, peer in groups.get(row["text"].strip().casefold(), ())
+            peer
+            for _, ms, peer in peers
             if peer["evidence"]["text"] == stamp
-            and peer["text"] == row["text"]
-            and now - ms <= placement._PANEL_TTL_MS
+            and (handback or peer["text"] == row["text"])
+            and state["ms"] - ms <= placement._PANEL_TTL_MS
             and _iou(box, peer["box"]) >= 0.86
         ]
-        if len(matches) != 1 or matches[0] in matched:
+        if len(matches) != 1 or matches[0]["id"] in matched:
             return False
-        matched.add(matches[0])
+        peer = matches[0]
+        # A common index only finds candidates. Require the literal line as
+        # well as its exact rectangle, after checking for conflicting variants.
+        if handback and (
+            obj.get("status") != "tracked" or set(evidence) != {"text", "moving_text"}
+            or peer["id"] == obj.get("id") or peer["status"] != "observed"
+            or peer.get("text_rows") or peer.get("text_projection")
+            or peer["text"] != row["text"] or tuple(peer["box"]) != tuple(box)
+            # Two parents must not silently claim the same direct row.
+            or any(
+                other is not obj and (other.get("evidence") or {}).get("moving_text") == stamp
+                and any(tuple(line.get("box") or ()) == tuple(box) for line in other.get("text_rows") or ())
+                for other in state["objects"]
+            )
+        ):
+            return False
+        matched.add(peer["id"])
     return True
 
 
@@ -162,7 +185,7 @@ def edit_view(state):
     for obj in state["objects"]:
         if obj.get("id") in superseded:
             continue
-        if _projected_duplicate(obj, groups, state["ms"]):
+        if _projected_duplicate(obj, groups, tracked, state):
             # Preserve the tracked container and its measured lines. Use
             # the tighter direct crop only once for paragraph layout.
             obj = dict(obj, text="", evidence={k: v for k, v in obj["evidence"].items() if k != "text"})
@@ -399,7 +422,7 @@ class Edits:
         if command == "pause" or any(edit_intent.ownership(s) == "pause" for s in messages):
             self.handbacks = visible
             if command == "pause" or not self.paused or not self.handoff or self.handoff.prev:
-                self.handoff = Handoff(state, speech)
+                self.handoff = Handoff(state, speech, log=self.log)
             if not self.paused:
                 self._invalidate()
             self.paused = True
