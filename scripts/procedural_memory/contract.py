@@ -57,14 +57,16 @@ class Profile:
             not isinstance(self.scope, str)
             or not re.fullmatch(r"[\w. -]{1,96}\.exe/[\w.#:-]{1,96}", self.scope)
             or self.scope != normalize(self.scope)
-            or not all(isinstance(x, str) and re.fullmatch(r"[\w-][\w.-]{0,47}", x)
-                       for x in (self.version, self.goal))
+            or not all(isinstance(x, str) and re.fullmatch(r"[\w-][\w.-]{0,47}", x) for x in (self.version, self.goal))
         ):
             raise ValueError("profile must specify one application, class, version and goal")
         if (
-            type(self.fields) is not tuple or type(self.buttons) is not tuple or not self.buttons
+            type(self.fields) is not tuple
+            or type(self.buttons) is not tuple
+            or not self.buttons
             or len(self.fields) + len(self.buttons) > 12
-            or not isinstance(self.states, Mapping) or set(self.states) != set(STATES[:-1])
+            or not isinstance(self.states, Mapping)
+            or set(self.states) != set(STATES[:-1])
         ):
             raise ValueError("invalid control or state vocabulary")
         labels = self.fields + self.buttons + tuple(self.states.values())
@@ -73,8 +75,14 @@ class Profile:
         object.__setattr__(self, "states", MappingProxyType(dict(self.states)))
 
     def as_dict(self):
-        return dict(scope=self.scope, version=self.version, goal=self.goal, fields=self.fields,
-                    buttons=self.buttons, states=dict(self.states))
+        return dict(
+            scope=self.scope,
+            version=self.version,
+            goal=self.goal,
+            fields=self.fields,
+            buttons=self.buttons,
+            states=dict(self.states),
+        )
 
     @property
     def key(self):
@@ -115,7 +123,8 @@ class Pattern:
             or type(self.fields) is not tuple
             or not all(type(i) is int and 0 <= i < 11 for i in self.fields)
             or len(self.fields) != len(set(self.fields))
-            or type(self.button) is not int or not 0 <= self.button < 12
+            or type(self.button) is not int
+            or not 0 <= self.button < 12
             or self.wait_for not in ("valid", "none")
             or self.when not in ("any", "checking", "invalid", "valid", "idle")
         ):

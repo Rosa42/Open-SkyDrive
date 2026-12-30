@@ -9,9 +9,9 @@
 | 编号 | 模块 | 涉及文件 | 状态 |
 |---|---|---|---|
 | T015-A1 | 共享类型 | contract.py *、test_pm_contract.py | ☑ |
-| T015-A2 | 独立采集与学习 | trace.py、mining.py、test_pm_trace.py、test_pm_mining.py | ☐ |
-| T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☐ |
-| T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☐ |
+| T015-A2 | 独立采集与学习 | trace.py、mining.py、test_pm_trace.py、test_pm_mining.py | ☑ |
+| T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☑ |
+| T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☑ |
 | T015-B1 | 发布与登记 | release.py、effects.py、test_pm_release.py | ☐ |
 | T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☐ |
 | T015-B3 | 真实接入与管理 | __main__.py、native.py、test_pm_cli.py、test_pm_native.py | ☐ |
@@ -35,7 +35,7 @@ AC 落点为 AC-151，scripts/test_pm_contract.py。
 
 AC 落点为 AC-151、AC-152，scripts/test_pm_trace.py、scripts/test_pm_mining.py。
 
-执行记录：待执行。
+执行记录：定向 pytest trace、mining 先报缺模块，后 25 passed。补误合并、时间及容量反例先出现 5 例、4 例和存储故障失败，修复重放与来源、满库复用、纠错边界、撤销轮询后 41 passed。
 
 ### T015-A3 经验库和动态评分
 
@@ -43,7 +43,7 @@ AC 落点为 AC-151、AC-152，scripts/test_pm_trace.py、scripts/test_pm_mining
 
 AC 落点为 AC-153，scripts/test_pm_catalog.py、scripts/test_pm_ranking.py。
 
-执行记录：待执行。
+执行记录：定向 pytest catalog、ranking 先为收集错误。删除测试先失败 2 例，修复后暴露墓碑属性访问，改为物理删除与墓碑并存。独立探针发现改评重写过去以及新版本无预览机会，先红后增加时点评价表和只读轮转冷门候选。18 passed。
 
 ### T015-A4 独立原生观察
 
@@ -51,7 +51,7 @@ AC 落点为 AC-153，scripts/test_pm_catalog.py、scripts/test_pm_ranking.py。
 
 AC 落点为 AC-151，scripts/test_pm_windows.py。
 
-执行记录：待执行。
+执行记录：定向 pytest windows 先缺模块，修复 stat/fstat 时间、静态文字透传、禁用控件、乱序和撤回后 23 passed。native_observation.py 30 会话 180 事件，50 次 WM_COMMAND 应用主动通知、30 次密码拒绝。早期 BM_CLICK 触发前台事件，放弃该方式。无实际交互桌面验收。
 
 ### T015-B1 发布与登记
 
