@@ -1121,6 +1121,8 @@ class Controller:
             self.alignment.receipt(proposal["alignment"])
         if "comparison" in proposal:
             self.analogies.receipt(proposal["comparison"])
+            if self.slots and command["op"] == "drag" and command["points"] == proposal["comparison"]["points"]:
+                self.slots.moved(proposal["comparison"], state, self.speech)
         if "slot" in proposal:
             self.slots.session.receipt(proposal["slot"], state)
         if "sound" in proposal:

@@ -11,12 +11,13 @@ from freefall.perception.axis_binding import bind_axes
 from freefall.perception.slot_grid import measure
 
 if __package__:
-    from . import slot_evidence, slot_revision, slot_rules
+    from . import slot_evidence, slot_move, slot_revision, slot_rules
     from .slot_dispatch import Placement
     from .slot_history import Callouts
     from .local_planner import Request, _complete, loads
 else:
     import slot_evidence
+    import slot_move
     import slot_revision
     import slot_rules
     from slot_dispatch import Placement
@@ -145,6 +146,7 @@ class Slots:
             self.history.reset()
         self.continued_audio = continued_audio
         self.anchor = self.initial_audio = None
+        self.last_image = self.drag = None
         self.session = self.previous = self.status = None
         self.rebinding = None
         self.rebound = False
@@ -166,7 +168,18 @@ class Slots:
         delta = cv.absdiff(thumb, self._preview(image)).max(axis=2)
         return bool(delta.mean() < 7 and (delta > 28).mean() < 0.04)
 
-    def _resume(self, image, state, epoch, audio):
+    def moved(self, item, state, speech):
+        """A transport receipt cannot establish continuity by itself."""
+        if (
+            self.anchor
+            and self.anchor[:2] == (state["seq"], state["ms"])
+            and self.epoch == (state["stream"], state["epoch"])
+            and item["op"] == "drag"
+            and speech.ready
+        ):
+            self.drag = item, speech.revision
+
+    def _resume(self, image, state, epoch, audio, speech=None):
         """A brief capture pause during a separate activity can retain earlier facts.
 
         Require scene and audio continuity. Never carry a grid, pending action,
@@ -199,6 +212,13 @@ class Slots:
             return False
         # Empty, replaced and substantially changed views do not prove continuity.
         delta = cv.absdiff(thumb, self._preview(image)).max(axis=2)
+        if self.drag:
+            item, revision = self.drag
+            if self.last_image is None or not speech or not speech.ready or speech.revision != revision:
+                return False
+            delta = slot_move.residual(self.last_image, image, item, delta)
+            if delta is None:
+                return False
         if thumb.std(axis=(0, 1)).max() < 12 or delta.mean() > 4 or (delta > 32).mean() > 0.02:
             return False
         if cv.resize(delta, (24, 15), interpolation=cv.INTER_AREA).max() > 60:
@@ -325,11 +345,13 @@ class Slots:
         epoch = (state["stream"], state["epoch"])
         audio = getattr(speech, "discontinuities", None)
         if self.epoch != epoch or state.get("reset"):
-            resume = self._resume(image, state, epoch, audio)
+            resume = self._resume(image, state, epoch, audio, speech)
+            moved = bool(self.drag)
             self._clear(continued_audio=audio if resume else None)
             self.epoch = epoch
             if resume:
-                self.log(event="slot_continuity", seq=state["seq"], version=self.version)
+                self.log(event="slot_continuity", seq=state["seq"], version=self.version, moved=moved)
+        self.drag = self.last_image = None
         if self.continued_audio is not None and audio != self.continued_audio:
             self._clear()
         if self.job and self.job[0].done():
@@ -342,6 +364,7 @@ class Slots:
             if self.anchor is None:
                 self.initial_audio = audio
             self.anchor = state["seq"], state["ms"], audio, image.shape, self._preview(image)
+            self.last_image = image
         else:
             self.anchor = None
         if self.session and state["phase"] != "baseline":
