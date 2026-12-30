@@ -1,8 +1,12 @@
 from types import SimpleNamespace
+from unittest.mock import patch as intercept
+import json
 
 if __package__:
+    from . import relation_memory as relation
     from .relation_memory import Memory, extract
 else:
+    import relation_memory as relation
     from relation_memory import Memory, extract
 
 
@@ -69,3 +73,74 @@ def test_unresolved_change_cannot_reuse_previous_answer():
     assert m.current == {"r1": None, "r2": "memo"}
     assert not extract("Memorize the location and wait.")
     assert extract("Remember pairs of departments and files. Click a matching seal. Select the assigned file.")["match"]
+
+
+def test_interpret_uses_only_grounded_arity_and_permitted_operations():
+    recorded = []
+
+    def infer(request, timeout):
+        recorded.append(request)
+        return json.dumps(dict(operation="unknown", subjects=[], value=""))
+
+    with intercept.object(relation, "_complete", infer):
+        relation.interpret("Please go back to my initial setting", ("rack",))
+        relation.interpret("Trade these.", ("rack", "shelf"))
+        relation.interpret("Give me a folder", ("rack",))
+    options = [r.schema["properties"]["operation"]["enum"] for r in recorded]
+    assert [set(x) for x in options] == [{"restore", "unknown"}, {"swap", "unknown"}, {"assign", "unknown"}]
+
+
+def test_explicit_restore_cannot_be_reinterpreted_as_a_direct_assignment():
+    m = memory()
+    result = dict(operation="assign", subjects=["r1"], value="initial setting")
+    assert not m.apply(m.version, voice(1, "Go back to the initial setting"), ("r1",), result)
+    assert m.current["r1"] is None
+
+
+def test_repeated_in_window_icons_only_supplement_missing_first_person_references():
+    m = memory()
+    q = voice(3, "Change mine to a draft")
+    m.speakers = ("roster",)
+    with intercept.object(relation.speaker_icons, "identify", return_value=dict(key="R1")):
+        m.sample_speaker(None, 200)
+        m.sample_speaker(None, 590)
+        assert not m.subjects(q)
+        m.sample_speaker(None, 670)
+        assert not m.subjects(q)
+        m.sample_speaker(None, 900)
+        assert m.subjects(q) == ("r1",)
+        assert not m.subjects(voice(4, "Change this entry"))
+        assert m.subjects(voice(5, "Switch R2 to a draft")) == ("r2",)
+    m.seen_icons.append((1200, "r2"))
+    assert not m.subjects(q)
+    m.clear()
+    assert not m.seen_icons and not m.speakers
+
+
+def test_quantity_needs_language_evidence_and_one_exact_visible_complement():
+    utterance = voice(1, "Give me a roll of ribbon")
+    output = dict(operation="assign", subjects=["r1"], value="roll of ribbon")
+    record = dict(
+        kind="options",
+        stable=True,
+        query="R1",
+        ambiguous=False,
+        complete=True,
+        options=[dict(text="Ribbon", point=[42, 33], stable=True, box=[11, 12, 50, 45])],
+    )
+    for reading in ["unknown", "other", "amount"]:
+        m = memory()
+        with intercept.object(
+            relation, "_complete", side_effect=[json.dumps(output), json.dumps(dict(reading=reading))]
+        ):
+            result = relation.interpret(utterance.text, ("r1",))
+        assert m.apply(m.version, utterance, ("r1",), result)
+        offer = m.query(record)
+        if reading == "amount":
+            assert offer["value"] == "roll of ribbon" and offer["observed_value"] == "Ribbon"
+            assert not m.query(dict(record, complete=False))
+            assert not m.query(
+                dict(record, options=record["options"] + [dict(record["options"][0], text="Silk ribbon")])
+            )
+        else:
+            assert not offer

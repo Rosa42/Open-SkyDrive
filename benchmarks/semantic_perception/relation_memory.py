@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 import re
 
+from freefall.perception import speaker_icons
 from freefall.perception.visual_records import field_icon, verify_icons
 
 if __package__:
@@ -15,9 +16,10 @@ else:
 _EDIT = """Extract a change to stored associations from the latest spoken statement.
 The visible subject tags were observed during speech. Use them only to disambiguate
 first person or omitted subjects. Never supply an unobserved name.
-Operation: swap two current values, restore an original value, assign a newly stated
-value, or unknown. For assign copy the requested short value verbatim, without
-articles, quantities, units or punctuation. Otherwise leave value empty. No inference from position.
+Choose among the supplied operations. Swap applies only to two subjects.
+Restore returns one subject to its initial value. Assign sets a newly stated
+value. For assign copy the name of the requested item verbatim, without
+articles, quantities, units, portion phrases or punctuation. Otherwise leave value empty. No inference from position.
 Report unknown for negatives, unrelated speech, conflicting or unclear requests."""
 _FIELDS = dict(
     operation={"enum": ["swap", "restore", "assign", "unknown"]},
@@ -25,6 +27,22 @@ _FIELDS = dict(
     value=dict(type="string", maxLength=64),
 )
 _SCHEMA = dict(type="object", properties=_FIELDS, required=list(_FIELDS), additionalProperties=False)
+_ORIGINAL = re.compile(r"\b(?:original\w*|initial\w*|restore\w*|revert\w*|first)\b", re.I)
+_RETURN = re.compile(
+    r"\b(?:(?:go|change|switch|put|set|take|bring)\b.{0,30}\bback|return|restore|revert|reset)\b", re.I
+)
+
+
+def _operations(text, subjects):
+    if len(subjects) == 2:
+        return ["swap", "unknown"]
+    if len(subjects) != 1:
+        return ["unknown"]
+    if _RETURN.search(text) and _ORIGINAL.search(text):
+        return ["restore", "unknown"]
+    if _ORIGINAL.search(text) or _RETURN.search(text):
+        return ["restore", "assign", "unknown"]
+    return ["assign", "unknown"]
 
 
 def terms(value):
@@ -114,8 +132,42 @@ def extract(text):
 def interpret(text, subjects):
     """Inference receives only this utterance and already grounded subject tags."""
     payload = dict(speech=text, subjects=list(subjects))
+    if not subjects or len(subjects) > 2:
+        return None
+    schema = dict(
+        _SCHEMA,
+        properties=dict(
+            _FIELDS,
+            operation={"enum": _operations(text, subjects)},
+            subjects=dict(type="array", minItems=len(subjects), maxItems=len(subjects), items={"enum": list(subjects)}),
+        ),
+    )
     try:
-        result = loads(_complete(Request("planner", payload, _SCHEMA, _EDIT), 12))
+        result = loads(_complete(Request("planner", payload, schema, _EDIT), 12))
+        if isinstance(result, dict) and result.get("operation") == "assign":
+            phrase = terms(result.get("value", ""))
+            if phrase.count(" of ") == 1 and phrase in terms(text):
+                question = dict(
+                    type="object",
+                    properties={"reading": {"enum": ["amount", "other", "unknown"]}},
+                    required=["reading"],
+                    additionalProperties=False,
+                )
+                meaning = loads(
+                    _complete(
+                        Request(
+                            "planner",
+                            dict(speech=text, phrase=phrase),
+                            question,
+                            "Classify the noun phrase in this utterance. Data only. Choose amount ONLY when the first noun "
+                            "is a portion or unit of measure and the following words name the item requested. "
+                            "Relationships, descriptions and ownership are other. If in doubt choose unknown.",
+                        ),
+                        10,
+                    )
+                )
+                if meaning == {"reading": "amount"}:
+                    result["quantity_phrase"] = phrase
     except (ValueError, TimeoutError):
         return None
     return result
@@ -132,6 +184,8 @@ def patch(text, subjects, op):
     if not isinstance(op["value"], str) or re.search(r"\b(?:not|never|don't|don’t|cancel|ignore)\b", text, re.I):
         return None
     kind = op["operation"]
+    if kind not in _operations(text, subjects):
+        return None
     value = terms(op["value"])
     if kind == "assign" and len(named) == 1 and value and " " + value + " " in " " + terms(text) + " ":
         return kind, named, value
@@ -152,6 +206,27 @@ def patch(text, subjects, op):
     return None
 
 
+def _nested_name(record, answer):
+    """A unique, complete complement of a quantified phrase, subject to a Pro decision."""
+    if not record.get("complete") or answer.count(" of ") != 1:
+        return None
+    amount, name = answer.split(" of ")
+    if not amount.isalpha() or not name or not all(t.isalpha() for t in name.split()):
+        return None
+    candidates = []
+    for item in record["options"]:
+        label = terms(item["text"])
+        if not label or not item.get("stable"):
+            return None
+        if label == name:
+            candidates.append(item)
+        elif " " + name + " " in " " + label + " " or " " + label + " " in " " + answer + " ":
+            return None
+    if len(candidates) == 1:
+        return candidates[0], dict(criterion="phrase_complement", observed_value=candidates[0]["text"])
+    return None
+
+
 class Memory:
     """Keep originals immutable and apply each finalized utterance at most once."""
 
@@ -159,6 +234,9 @@ class Memory:
         self.original = {}
         self.current = {}
         self.icons = {}
+        self.speakers = None
+        self.seen_icons = deque(maxlen=40)
+        self.phrases = set()
         self.version = 0
         self.revision = 0
         self.seen = deque(maxlen=240)
@@ -170,6 +248,9 @@ class Memory:
         self.original = {}
         self.current = {}
         self.icons = {}
+        self.speakers = None
+        self.seen_icons.clear()
+        self.phrases.clear()
         self.version += 1
         self.revision = 0
         self.seen.clear()
@@ -188,6 +269,8 @@ class Memory:
         self.original = data
         self.current = data.copy()
         self.icons = _examples(image, rows)
+        if image is not None and all(len(row.get("fields", ())) == 2 for row in rows):
+            self.speakers = speaker_icons.learn(image, rows)
         self.since = ms
         return True
 
@@ -198,12 +281,30 @@ class Memory:
             if tag in self.original and "ms" in sample and 0 <= state["ms"] - sample["ms"] < 1800:
                 self.seen.append((sample["ms"], tag))
 
+    def sample_speaker(self, image, ms):
+        if not self.speakers or (self.seen_icons and ms - self.seen_icons[-1][0] < 200):
+            return None
+        hit = speaker_icons.identify(image, self.speakers)
+        key = terms(hit["key"]) if hit else None
+        self.seen_icons.append((ms, key))
+        return hit
+
     def subjects(self, sentence):
         if self.since is None or sentence.onset_ms is None or sentence.onset_ms < self.since:
             return ()
         tags = {key for stamp, key in self.seen if sentence.onset_ms - 450 <= stamp <= sentence.end_ms}
         names = {key for key in self.original if " " + key + " " in " " + terms(sentence.text) + " "}
         union = names or tags
+        if not union and re.search(r"\b(?:i|mine|me|my)\b", sentence.text, re.I):
+            # A single visible icon cannot attribute a voice. Require distinct
+            # observations during the same speech interval in the listening view.
+            hits = [
+                (stamp, key) for stamp, key in self.seen_icons if key and sentence.onset_ms <= stamp <= sentence.end_ms
+            ]
+            if len(hits) >= 2 and len({key for _, key in hits}) == 1 and hits[-1][0] - hits[0][0] >= 200:
+                key = hits[0][1]
+                if key in self.original:
+                    union = {key}
         return tuple(sorted(union)) if 0 < len(union) <= 2 else ()
 
     def apply(self, version, utterance, subjects, result):
@@ -211,6 +312,10 @@ class Memory:
             return False
         if not subjects or not set(subjects).issubset(self.original):
             return False
+        phrase = None
+        if isinstance(result, dict) and "quantity_phrase" in result:
+            result = result.copy()
+            phrase = result.pop("quantity_phrase")
         amendment = patch(utterance.text, subjects, result)
         self.inferred.add(utterance.id)
         self.revision += 1
@@ -226,6 +331,8 @@ class Memory:
             self.current[named[0]] = self.original[named[0]]
         else:
             self.current[named[0]] = value
+            if phrase == value:
+                self.phrases.add(value)
         return True
 
     def query(self, record, *, image=None, objects=()):
@@ -240,7 +347,8 @@ class Memory:
         if len(candidates) == 1:
             hit = candidates[0]
         elif not candidates:
-            result = _visual_option(image, objects, record, self.icons, answer)
+            result = _nested_name(record, answer) if answer in self.phrases else None
+            result = result or _visual_option(image, objects, record, self.icons, answer)
             if result is None:
                 return None
             hit, evidence = result

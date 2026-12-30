@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import re
+from math import isfinite
+
+import cv2 as cv
 from freefall.perception.visual_pairs import visual_pairs
 
 if __package__:
@@ -56,7 +59,13 @@ def counterpart(image, state):
 def choose(decider, instruction, offer):
     if offer["source"] == "association":
         context = f"Current request: {offer['key']}. Confirmed associated value: {offer['value']}. "
-        if offer.get("criterion") == "visual_and_text":
+        if offer.get("criterion") == "phrase_complement":
+            context += (
+                "The request states a quantity. Its item name matches exactly one visible label: "
+                + offer["observed_value"]
+                + ". Choose only if this names the requested item."
+            )
+        elif offer.get("criterion") == "visual_and_text":
             context += (
                 f"The visible label '{offer['observed_value']}' differs by one character. "
                 "Its icon and the stored example for the value are unique mutual matches."
@@ -79,6 +88,105 @@ def choose(decider, instruction, offer):
     )
 
 
+def _chip(image, box, *, inset=False):
+    x, y, r, b = box
+    if inset:
+        # Ignore pointer highlights on the border of the control.
+        dx, dy = (r - x) // 5, (b - y) // 5
+        x, y, r, b = x + dx, y + dy, r - dx, b - dy
+    return cv.resize(image[y:b, x:r], (32, 32), interpolation=cv.INTER_AREA)
+
+
+def _difference(a, b):
+    return cv.norm(a, b, cv.NORM_L1) / (255 * a.size)
+
+
+def _similarity(a, b):
+    return cv.matchTemplate(a, b, cv.TM_CCOEFF_NORMED).item()
+
+
+def _same_site(a, b):
+    return all(
+        min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.75 * max(a[i + 2] - a[i], b[i + 2] - b[i]) for i in (0, 1)
+    )
+
+
+class _ConsumedReference:
+    """A sent control remains consumed until a distinct visual occurrence."""
+
+    def __init__(self, image, state, hit):
+        self.source = state["stream"], state["epoch"], image.shape
+        self.seq, self.ms = state["seq"], state["ms"]
+        self.sent_seq = self.seq
+        self.box, self.ref = hit["box"], hit["reference"]
+        self.control = _chip(image, self.box, inset=True)
+        self.mark = _chip(image, self.ref)
+        self.interrupt()
+        self.present = True
+
+    def interrupt(self):
+        self.present = False
+        self.away = None
+        self.departure = self.returned = None
+
+    def transition(self, image, state, hit):
+        seq, ms = state["seq"], state["ms"]
+        continuous = seq == self.seq + 1 and 0 < ms - self.ms <= 250
+        self.seq, self.ms = seq, ms
+        if not continuous or self.source != (state["stream"], state["epoch"], image.shape):
+            self.interrupt()
+            return None
+
+        patch = _chip(image, self.ref)
+        similarity = _similarity(patch, self.mark)
+        if hit and not _same_site(hit["box"], self.box):
+            self.interrupt()
+            # Moving the buttons or the same reference is not a new input.
+            if similarity < 0.8 and _similarity(_chip(image, hit["reference"]), self.mark) < 0.8:
+                return dict(kind="changed_reference", previous_seq=self.sent_seq)
+            return None
+
+        # Loss of the whole view, a missing control or a relocated target
+        # breaks the proof. A failed matcher alone never proves departure.
+        anchored = any(
+            _same_site(o["box"], self.box) and o.get("status") not in ("missing", "ambiguous", "reappeared")
+            for o in state["regions"]
+        )
+        anchor = _chip(image, self.box, inset=True)
+        if not anchored or _difference(anchor, self.control) > 0.05 or _similarity(anchor, self.control) < 0.90:
+            self.interrupt()
+            return None
+        if not hit:
+            if (
+                not self.present
+                or self.returned is not None
+                or abs(similarity) >= 0.45
+                or _difference(patch, self.mark) < 0.06
+            ):
+                self.interrupt()
+            elif self.away is None:
+                self.away, self.departure = patch, seq
+            elif _difference(self.away, patch) > 0.05:
+                self.interrupt()
+            return None
+        if not _same_site(hit["reference"], self.ref) or similarity < 0.85:
+            self.interrupt()
+            return None
+        if self.departure is None or seq - self.departure < 2:
+            self.interrupt()
+            self.present = True
+            return None
+        if self.returned is None:
+            self.returned = seq
+            return None
+        return dict(
+            kind="returned_reference",
+            previous_seq=self.sent_seq,
+            departure_seq=self.departure,
+            return_seq=self.returned,
+        )
+
+
 class Associations:
     def __init__(self, plan, log):
         self.plan = plan
@@ -89,8 +197,7 @@ class Associations:
         self.pending = None
         self.handled = set()
         self.previous = None
-        self.offered = False
-        self.vacant = 0
+        self.candidate = None
         self.last_observation = None
 
     def _speech(self, state, speech, workers):
@@ -118,17 +225,31 @@ class Associations:
                 return
 
     def _match(self, image, state):
+        self.candidate = None
+        expiry = state.get("expires_ms", state.get("ms"))
+        if (
+            state.get("reset")
+            or state.get("phase") == "baseline"
+            or not state.get("stream")
+            or type(state.get("epoch")) is not int
+            or type(state.get("seq")) is not int
+            or type(state.get("ms")) not in (float, int)
+            or type(expiry) not in (float, int)
+            or not isfinite(expiry)
+            or not 0 <= state["ms"] <= expiry
+        ):
+            if self.previous:
+                self.previous.interrupt()
+            return None
         hit = counterpart(image, state)
-        if not hit:
-            self.vacant += 1
+        transition = self.previous.transition(image, state, hit) if self.previous else None
+        if not hit or (self.previous and not transition):
             return None
-        if self.previous is None or max(abs(x - y) for x, y in zip(self.previous, hit["box"])) > 12:
-            self.previous = hit["box"]
-            self.offered = False
-        self.vacant = 0
-        if self.offered:
-            return None
-        return dict(source="symbol", **hit)
+        offer = dict(source="symbol", **hit)
+        if transition:
+            offer["transition"] = transition
+        self.candidate = offer, _ConsumedReference(image, state, hit)
+        return offer
 
     def observe(self, image, state, speech, workers):
         from freefall.perception.records import analyze_records
@@ -136,18 +257,25 @@ class Associations:
         if state.get("reset"):
             self.memory.clear()
             self.learning = False
-            self.previous = None
+            self.candidate = None
+            if self.previous:
+                self.previous.interrupt()
             self.last_observation = None
             self.stage = None
             return None
-        self._speech(state, speech, workers)
         text = [o["text"] for o in state["objects"] if o.get("text")]
         matching = self.plan["match"] and any(re.search(r"\bmatch(?:ing|es)?\b", s, re.I) for s in text)
+        if matching and not speech.ready and any(re.search(r"\b(?:listen|hear)\b", s, re.I) for s in text):
+            hit = self.memory.sample_speaker(image, state["ms"])
+            if hit:
+                self.log(event="speaking_view", seq=state["seq"], observation=hit)
+        self._speech(state, speech, workers)
         if matching:
             self.learning = False
             self.last_observation = None
             self.stage = "match"
             return self._match(image, state)
+        self.candidate = None
         if len(text) < 2:
             return None
         result = analyze_records(image, state)
@@ -194,6 +322,8 @@ class Associations:
 
     def receipt(self, offer):
         if offer["source"] == "symbol":
-            self.offered = True
+            if self.candidate and self.candidate[0] == offer:
+                self.previous = self.candidate[1]
+                self.candidate = None
         else:
             self.memory.answered.add(offer["key"])
