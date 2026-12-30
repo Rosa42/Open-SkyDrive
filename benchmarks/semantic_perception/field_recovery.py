@@ -1,12 +1,19 @@
 """Reacquire a labeled form after an acknowledged, slow keyboard transaction.
 
-Only non-target index cells may be retained for exact pixel continuity.
-They never supply an address, field value, input location or authorization.
+Pixel continuity can preserve an observation but never supplies a field
+value, address, input location or authorization.
 """
 
 from dataclasses import dataclass
 
 import numpy as np
+
+if __package__:
+    from . import field_index
+    from .field_readback import SameTable
+else:
+    import field_index
+    from field_readback import SameTable
 
 
 def _signature(fields):
@@ -217,6 +224,8 @@ class Checkpoint:
     first: int | None = None
     observed_signature: tuple | None = None
     numbers: _NumberContinuity | None = None
+    table: SameTable | None = None
+    index: tuple | None = None
 
     def follows(self, state, speech, image=None):
         valid = (
@@ -228,6 +237,8 @@ class Checkpoint:
         )
         if self.numbers:
             self.numbers.advance(state, image if valid else None, baseline=True)
+        if self.table and (not valid or not self.table.advance(state, image, baseline=True)):
+            self.table = None
         return valid
 
     def check(self, state, speech, fields, grid=None, image=None):
@@ -240,9 +251,22 @@ class Checkpoint:
         if self.numbers:
             self.numbers.advance(state, image)
         signature = _signature(fields) if fields else ()
+        values = _observed(fields) if fields else {}
+        if self.table:
+            same = self.table.advance(state, image) and self.table.observe(state, grid, self, signature, values)
+            if same == "hold":
+                return "wait"
+            if not same:
+                if self.table.gap:
+                    self.first = None
+                self.table = None
         extra = None if signature == self.signature else _reappeared_index(self.signature, signature, grid)
+        if self.index and not extra and signature != self.signature and values == self.expected:
+            extra = field_index.restored(
+                self.index, self.signature, signature, _headers(grid), state, _reading, fields[self.token[1:3]]
+            )
         lost_number = signature != self.signature and not extra
-        if not fields or (lost_number and not self.numbers) or _observed(fields) != self.expected:
+        if not fields or (lost_number and not self.numbers) or values != self.expected:
             self.first = None
             return "wait"
         if self.observed_signature != signature:
@@ -303,7 +327,11 @@ def expectation(state, speech, fields, offer, grid=None, image=None):
             return None
         expected = str(sum(map(int, nums)))
     before[key] = (expected, False)
+    signature = _signature(fields)
     return Checkpoint(
-        offer["token"], _identity(state, speech), state["epoch"], state["seq"], state["ms"], _signature(fields), before,
+        offer["token"], _identity(state, speech), state["epoch"], state["seq"], state["ms"], signature, before,
         numbers=_capture_numbers(state, image, grid, fields, key) if offer["kind"] != "sum" else None,
+        table=SameTable.prepare(grid) if offer["kind"] != "sum" else None,
+        index=field_index.capture(signature, _headers(grid), state, _reading, fields[key]["row"])
+        if offer["kind"] != "sum" and grid else None,
     )

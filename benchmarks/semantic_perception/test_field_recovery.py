@@ -191,3 +191,113 @@ def test_formula_readback_cannot_borrow_a_lost_row_number():
     offer = dict(row="Oak", column="Size", token=("sum", "Oak", "Size", "8", 1), kind="sum", value="=SUM(C15:C16)")
     proof = recovery.expectation(state, SimpleNamespace(discontinuities=0), fields, offer, grid=grid, image=image)
     assert proof.numbers is None
+
+
+def _whole(seq, *, sample=None, absent=(), fault=""):
+    state, fields, grid, image = _numbered(seq, sample=sample)
+    objects = state["objects"]
+    stamp = objects[0]["evidence"]["text"].copy()
+    entries = []
+    for row, names in enumerate((("", "B", "C", "D"), ("1", "Name", "Size", "Price"))):
+        for col, text in enumerate(names):
+            x, y, uid = col * 80, row * 32, 10 * row + col
+            entries.append(dict(row=row, col=col, box=[x, y, x + 80, y + 32], text=text, ink=bool(text),
+                                header=True, text_ids=[uid] if text else [], ambiguous=False))
+            if text:
+                cv.putText(image, text, (x + 8, y + 22), 0, 0.5, (240, 210, 220), 1)
+                objects.append(dict(id=uid, box=[x + 5, y + 5, x + 63, y + 24], text=text, status="observed",
+                                    evidence=dict(text=stamp)))
+    cells = entries + grid["cells"]
+    source = {key: state[key] for key in ("stream", "epoch", "seq", "ms")}
+    grid.update(cells=cells, box=[0, 0, 320, 160], rows=5, cols=4, source=source,
+                x_edges=list(range(0, 321, 80)), y_edges=list(range(0, 161, 32)))
+    for row in absent:
+        header = cells[row * 4 + 1]
+        del fields[header["text"], "Size"]
+        del fields[header["text"], "Price"]
+        objects.remove(next(o for o in objects if o["id"] == header["text_ids"][0]))
+        header.update(text="", text_ids=[])
+    if fault == "pixel":
+        image[-1, -1, 1] ^= 1
+    if fault == "edge":
+        grid["x_edges"][1] += 1
+    if fault == "other_stream":
+        grid["source"]["stream"] = "remote"
+    if fault == "stale_grid":
+        grid["source"]["seq"] -= 1
+    if fault == "duplicate":
+        objects.append(dict(objects[0]))
+    if fault == "missing_index":
+        cells[3].update(text="", text_ids=[])
+    if fault == "new_name":
+        cells[4 * 4 + 1].update(text="New", text_ids=[41])
+    if fault == "hidden_value":
+        cells[4 * 4 + 2].update(text="5", text_ids=[42], ink=True, entry=False)
+    if fault == "mixed":
+        objects[-1]["evidence"] = dict(text=dict(seq=stamp["seq"] - 1, ms=stamp["ms"] - 100))
+    if fault == "ambiguous":
+        cells[-1]["ambiguous"] = True
+    if fault == "no_ink":
+        cells[4 * 4 + 1]["ink"] = False
+    if fault == "time":
+        state["ms"] += 4000
+    if fault == "interrupted":
+        state["reset"] = "time_gap"
+    if fault == "clock":
+        for obj in objects:
+            obj["evidence"]["text"]["ms"] -= 1
+    if fault == "unknown":
+        objects.append(dict(id=555, text="!", status="observed", box=[90, 133, 120, 149],
+                            evidence=dict(text=stamp)))
+    return state, fields, grid, image
+
+
+def _write():
+    state, fields, grid, image = _whole(1)
+    offer = dict(row="Oak", column="Size", kind="assign", value="8", token=("assign", "Oak", "Size", "8", 1))
+    speech = SimpleNamespace(discontinuities=0)
+    proof = recovery.expectation(state, speech, fields, offer, grid=grid, image=image)
+    state, _, _, image = _whole(2)
+    assert proof.follows(state, speech, image=image)
+    return proof, speech
+
+
+def _read(proof, speech, seq, **kwargs):
+    state, fields, grid, image = _whole(seq, **kwargs)
+    return proof.check(state, speech, fields, grid=grid, image=image)
+
+
+def test_one_partial_publication_can_only_separate_two_complete_readings():
+    proof, speech = _write()
+    assert _read(proof, speech, 3, sample=2) == "wait"
+    for seq in (4, 5, 6):
+        assert _read(proof, speech, seq, sample=4, absent=(3, 4)) == "wait"
+    assert _read(proof, speech, 7, sample=6) == "verified"
+    assert proof.first == 2
+
+
+@pytest.mark.parametrize("fault", [
+    "pixel", "edge", "new_name", "hidden_value", "mixed", "ambiguous", "no_ink", "unknown",
+    "interrupted", "skip", "clock", "target", "two_batches", "older", "time", "third_mixed",
+    "third_pixel", "third_clock", "third_repeat", "audio", "epoch", "other_stream", "stale_grid",
+    "third_other_stream", "duplicate", "missing_index",
+])
+def test_partial_publication_never_bridges_a_changed_or_unproven_table(fault):
+    proof, speech = _write()
+    assert _read(proof, speech, 3, sample=2) == "wait"
+    missing = (2,) if fault == "target" else (4,)
+    if fault != "skip":
+        assert _read(proof, speech, 4, sample=4, absent=missing) == "wait"
+    source = {"two_batches": 5, "older": 2}.get(fault, 4)
+    state, fields, grid, image = _whole(5, sample=source, absent=missing, fault=fault)
+    if fault == "epoch":
+        state["epoch"] += 1
+    if fault == "audio":
+        speech.discontinuities += 1
+    outcome = proof.check(state, speech, fields, grid=grid, image=image)
+    if fault in ("audio", "epoch", "time"):
+        assert outcome == "stale"
+        return
+    assert outcome == "wait"
+    assert _read(proof, speech, 6, sample=4 if fault == "third_repeat" else 6,
+                 fault=fault.removeprefix("third_") if fault.startswith("third_") else "") == "wait"
