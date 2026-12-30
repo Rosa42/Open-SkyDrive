@@ -9,9 +9,18 @@ import cv2 as cv
 from freefall.perception.visual_pairs import visual_pairs
 
 if __package__:
+    from .action_trace import association_scope
     from .relation_memory import Memory, terms, interpret
 else:
+    from action_trace import association_scope
     from relation_memory import Memory, terms, interpret
+
+
+def scope(offer):
+    """Text decisions expire with their facts. A symbol is a standing instruction."""
+    if offer["source"] == "association":
+        return association_scope(offer)
+    return tuple(offer.get(k) for k in ("source", "key", "value", "observed_value", "criterion"))
 
 
 def _slot(glyph, regions):
@@ -221,12 +230,15 @@ class Associations:
             multiple_publications=repeated,
         )
 
+    def _snapshot(self, state):
+        return dict(seq=state["seq"], epoch=state["epoch"], version=self.memory.version, revision=self.memory.revision)
+
     def interrupt(self, state, event):
         if self.stage == "match" and not state.get("reset"):
             self.memory.observe(state)
             affected = self.memory.interrupt(event)
             if affected:
-                self.log(event="relation_gap", seq=state["seq"], uid=event["utterance_id"], subjects=affected)
+                self.log(event="relation_gap", uid=event["utterance_id"], subjects=affected, **self._snapshot(state))
 
     def _speech(self, state, speech, workers):
         m = self.memory
@@ -238,7 +250,14 @@ class Associations:
             self.pending = None
             result = job.result()
             changed = m.apply(version, sentence, subjects, result)
-            self.log(event="relation_update", uid=sentence.id, subjects=subjects, amendment=result, applied=changed)
+            self.log(
+                event="relation_update",
+                uid=sentence.id,
+                subjects=subjects,
+                amendment=result,
+                applied=changed,
+                **self._snapshot(state),
+            )
         if not m.original:
             return
         for sentence in speech.sentences:
@@ -351,7 +370,10 @@ class Associations:
                 if self.memory.learn(rows, state["ms"], image=image):
                     self.learning = True
                     self.log(
-                        event="learn", seq=state["seq"], facts=self.memory.original, exemplars=len(self.memory.icons)
+                        event="learn",
+                        facts=self.memory.original,
+                        exemplars=len(self.memory.icons),
+                        **self._snapshot(state),
                     )
             return None
         if kind != "options":
@@ -362,10 +384,13 @@ class Associations:
         if self.pending or not speech.ready:
             self._gate(state, "await_amendment" if self.pending else "await_speech", result)
             return None
+        if result.get("complete") is not True:
+            self._gate(state, "incomplete_options", result)
+            return None
         proposal = self.memory.query(result, image=image, objects=state["objects"])
         if proposal:
             self._gate(state, "offered", result)
-            return dict(source="association", **proposal)
+            return dict(source="association", epoch=state["epoch"], speech_revision=speech.revision, **proposal)
         key = terms(result.get("query") or "")
         if key in self.memory.answered:
             reason = "already_answered"

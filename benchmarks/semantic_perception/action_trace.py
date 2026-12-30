@@ -43,7 +43,37 @@ def _digest(value):
     return hashlib.sha256(raw.encode("utf8")).hexdigest()
 
 
-def validate(grant, command):
+_RELATION = ("epoch", "version", "revision")
+_ASSOCIATION = ("source", "key", "value", "observed_value", "criterion", *_RELATION, "speech_revision")
+
+
+def association_scope(item):
+    """Bind the semantic choice, including revisions, without freezing its location."""
+    return tuple(item.get(k) for k in _ASSOCIATION)
+
+
+def _indices(values, size):
+    return isinstance(values, (list, tuple)) and len(values) == size and all(type(v) is int and v >= 0 for v in values)
+
+
+def _validate_association(scope, command, item):
+    expected = association_scope(item)
+    _check(expected[0] == "association" and item.get("complete") is True, "incomplete_association")
+    labels = expected[1:3] if expected[3:5] == (None, None) else expected[1:5]
+    _check(all(isinstance(v, str) and v.strip() for v in labels), "wrong_evidence")
+    _check(_indices(expected[5:], 4) and _indices(scope[5:], 4) and tuple(scope) == expected, "wrong_association_scope")
+    box, point, clicks = item.get("box"), item.get("point"), command.get("points")
+    _check(_indices(box, 4) and _indices(point, 2), "invalid_association_geometry")
+    _check(
+        box[0] <= point[0] < box[2]
+        and box[1] <= point[1] < box[3]
+        and clicks == [point]
+        and _indices(clicks[0], 2),
+        "wrong_association_point",
+    )
+
+
+def validate(grant, command, *, require_association_scope=True):
     """Reject missing choices, observers, review flags and mismatched action bindings."""
     _check(isinstance(grant, dict) and grant.get("review") is False, "missing_or_unapproved_decision")
     _check(re.fullmatch("zeroshot|expert:[0-4]", grant["route"]), "unknown_decider_route")
@@ -106,6 +136,15 @@ def validate(grant, command):
             _check(scope[6] == command["target"], "changed_edit_target")
     if source in ("association", "symbol"):
         item = command["evidence_record"]
+        if source == "association":
+            _check(isinstance(item, dict) and isinstance(scope, (list, tuple)), "wrong_association")
+        if source == "association" and (
+            require_association_scope
+            or len(scope) not in (3, 5)
+            or any(k in item for k in ("epoch", "speech_revision", "complete"))
+        ):
+            _validate_association(scope, command, item)
+            return
         _check(tuple(scope[:3]) == (source, item.get("key"), item.get("value")), "wrong_association")
         if len(scope) == 5:
             _check(tuple(scope[3:]) == (item.get("observed_value"), item.get("criterion")), "wrong_evidence")
@@ -127,6 +166,21 @@ class Transport:
             grant = self.held
         else:
             validate(grant, command)
+            if command.get("source") == "association":
+                item = command["evidence_record"]
+                observer = controller.associations
+                facts = observer.memory
+                stamp = (state["epoch"], facts.version, facts.revision)
+                _check(
+                    proposal.get("association") == item
+                    and controller.speech.ready
+                    and getattr(observer, "pending", None) is None
+                    and item["speech_revision"] == controller.speech.revision
+                    and tuple(item[k] for k in _RELATION) == stamp
+                    and facts.current.get(item["key"]) == item["value"]
+                    and item["key"] not in facts.answered,
+                    "withdrawn_association",
+                )
         self.serial += 1
         return dict(
             proposal_id=self.serial,
@@ -146,23 +200,56 @@ class Transport:
             self.held = controller.proposed["grant"]
 
 
-def verify(events, *, require_release=False):
+def _relation_snapshot(row, previous):
+    """A late amendment may finish after a reset. Only learning can open a new set."""
+    stamp = tuple(row.get(k) for k in _RELATION)
+    seq = row.get("seq")
+    _check(_indices((*stamp, seq), 4), "invalid_relation_version")
+    if previous:
+        _check(previous[0] <= stamp and previous[1] <= seq, "old_relation_snapshot")
+    if row["event"] == "learn":
+        _check(stamp[2] == 0 and (not previous or previous[0][:2] < stamp[:2]), "old_learning_snapshot")
+    elif not previous or stamp[0] != previous[0][0]:
+        return None
+    elif row["event"] == "relation_gap":
+        _check(stamp[1] > previous[0][1] and stamp[2] > previous[0][2], "unversioned_relation_gap")
+    elif stamp[1] != previous[0][1]:
+        return None
+    return stamp, seq
+
+
+def verify(events, *, require_release=False, require_association_scope=False):
     """Replay ID, decision, binding, deadline and receipt checks. Never infer success."""
     decisions, used, sent = {}, set(), Counter()
     serial, last_seq, held, pending = 0, -1, None, None
     active = False
     safety_releases = 0
     release_due = False
+    relation = None
+    decision_facts = {}
+    answered = set()
     for row in events:
         event = row["event"]
         _check(not release_due or event == "safety_release", "missing_safety_release")
         if event == "start":
             active = True
+            relation = None
+        if event in ("learn", "relation_update", "relation_gap") and (
+            require_association_scope or all(k in row for k in _RELATION)
+        ):
+            _check(pending is None, "relation_changed_before_dispatch")
+            relation = _relation_snapshot(row, relation)
+            if event == "learn":
+                answered.clear()
         if event in _EVENTS and "selection" in row:
             n = row["decision_id"]
             _check(type(n) is int and n == len(decisions) + 1, "decision_order")
             _check(event == row["decision_event"] and (active or event in _STANDING), "wrong_decision_event")
             decisions[n] = row
+            if event == "association_choice" and relation:
+                # A late reply can be recorded for diagnosis, but cannot be
+                # authorized from facts that arrived after its publication.
+                decision_facts[n] = relation[0]
         if event == "proposed":
             serial += 1
             seq, n, cmd = row["seq"], row["decision_id"], row["command"]
@@ -178,7 +265,18 @@ def verify(events, *, require_release=False):
                     _check((row["epoch"], row["revision"]) == held[1:], "old_hold")
                 mode = "release" if cmd["op"] == "release" else "continuation"
             else:
-                validate(grant, cmd)
+                validate(grant, cmd, require_association_scope=require_association_scope)
+                if cmd.get("source") == "association" and len(grant["scope"]) == len(_ASSOCIATION):
+                    item = cmd["evidence_record"]
+                    _check(
+                        relation is not None
+                        and decision_facts.get(n) == relation[0] == tuple(item[k] for k in _RELATION)
+                        and relation[1] <= seq
+                        and item["epoch"] == row["epoch"]
+                        and item["speech_revision"] == row["revision"]
+                        and item["key"] not in answered,
+                        "withdrawn_association",
+                    )
                 if cmd.get("source") == "allocation":
                     _check(grant["scope"][1] == row["epoch"], "wrong_slot_epoch")
                 mode = "standing" if grant["event"] in _STANDING else ("reused" if n in used else "first_use")
@@ -196,6 +294,8 @@ def verify(events, *, require_release=False):
                     held = (row["decision_id"], pending["epoch"], pending["revision"])
                 if op == "release":
                     held = None
+                if pending["command"].get("source") == "association" and len(grant["scope"]) == len(_ASSOCIATION):
+                    answered.add(pending["command"]["evidence_record"]["key"])
                 used.add(row["decision_id"])
                 sent[mode] += 1
             else:

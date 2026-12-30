@@ -19,7 +19,7 @@ def test_association_gates_are_content_free_and_only_log_transitions():
     events = []
     observer = actions.Associations({"match": ""}, lambda **event: events.append(event))
     observer.memory.current = {"name one": "value one", "name two": "value one"}
-    speech = SimpleNamespace(ready=True, sentences=())
+    speech = SimpleNamespace(ready=True, sentences=(), revision=12)
     option = dict(
         id=17,
         text="Value One",
@@ -30,6 +30,7 @@ def test_association_gates_are_content_free_and_only_log_transitions():
     )
     layout = dict(
         kind="options",
+        complete=True,
         stable=False,
         ambiguous=False,
         query="Name One",
@@ -40,7 +41,7 @@ def test_association_gates_are_content_free_and_only_log_transitions():
     track = dict(id=17, text="Value One", status="moved")
 
     def observe(n):
-        state = dict(seq=n, ms=100 * n, objects=[track, dict(text=layout["query"])])
+        state = dict(seq=n, ms=100 * n, epoch=7, objects=[track, dict(text=layout["query"])])
         with patch.object(records, "analyze_records", return_value=layout):
             return observer.observe(None, state, speech, None)
 
@@ -52,23 +53,65 @@ def test_association_gates_are_content_free_and_only_log_transitions():
     speech.ready = True
     first = observe(7)
     assert first and first == observe(8)
+    assert actions.scope(first)[5:] == (7, observer.memory.version, observer.memory.revision, 12)
     layout["query"] = "Name Two"
     second = observe(9)
     assert second and second["key"] == "name two" and second["value"] == "value one"
     observer.receipt(second)
     assert not observe(10) and not observe(11)
+    layout.update(complete=False, query="Name One")
+    assert not observe(12) and not observe(13)
     assert [(e["seq"], e["reason"]) for e in events] == [
         (3, "option_moved"),
         (5, "await_speech"),
         (7, "offered"),
         (9, "offered"),
         (10, "already_answered"),
+        (12, "incomplete_options"),
     ]
     assert events[0]["unstable"] == 1 and events[0]["multiple_publications"] == 1
     for e in events:
         assert e["event"] == "association_gate"
         assert set(e) == {"event", "seq", "reason", "unstable", "multiple_publications"}
         assert not any(s in json.dumps(e).lower() for s in ("name one", "name two", "value one"))
+
+
+def test_association_key_changes_when_identical_words_return_after_an_amendment():
+    offer = dict(
+        source="association",
+        key="inbox",
+        value="notes",
+        criterion=None,
+        observed_value=None,
+        epoch=7,
+        version=10,
+        revision=0,
+        speech_revision=5,
+    )
+    original = actions.scope(offer)
+    for field in ("epoch", "version", "revision", "speech_revision"):
+        assert original != actions.scope(dict(offer, **{field: offer[field] + 1}))
+    assert actions.scope(dict(source="symbol")) == ("symbol", None, None, None, None)
+
+
+def test_gap_and_inconclusive_amendment_publish_post_change_versions():
+    events = []
+    observer = actions.Associations({}, lambda **event: events.append(event))
+    facts = observer.memory
+    assert facts.learn([dict(key="R", value="next"), dict(key="S", value="previous")], 100)
+    state = dict(seq=6, epoch=3, ms=600, objects=[])
+    job = Mock()
+    job.done.return_value = True
+    job.result.return_value = None
+    observer.pending = job, facts.version, SimpleNamespace(id=4, text="unclear", final=True), ("r",)
+    observer._speech(state, SimpleNamespace(sentences=()), None)
+    assert events[0]["event"] == "relation_update" and not events[0]["applied"]
+    assert (events[0]["version"], events[0]["revision"]) == (facts.version, facts.revision) == (1, 1)
+    observer.stage = "match"
+    observer.interrupt(dict(state, seq=7), dict(utterance_id=5, t0_ms=450, end_ms=600))
+    assert events[1]["event"] == "relation_gap"
+    assert (events[1]["version"], events[1]["revision"]) == (facts.version, facts.revision) == (2, 2)
+    assert [(e["epoch"], e["seq"]) for e in events] == [(3, 6), (3, 7)]
 
 
 def surface(ref="a", *, offset=0, hide=False):

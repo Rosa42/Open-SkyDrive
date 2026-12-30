@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 if __package__:
-    from .action_trace import Transport, validate, verify
+    from .action_trace import Transport, _digest, validate, verify
 else:
-    from action_trace import Transport, validate, verify
+    from action_trace import Transport, _digest, validate, verify
 
 
 def decision(event="cue_choice", choice="0", scope=((("Apply", "z", "Apply", ""),), "")):
@@ -50,6 +50,180 @@ def sample(grant, commands):
 
 def cue():
     return dict(op="press", value="z", source="cue")
+
+
+def association():
+    offer = dict(
+        source="association",
+        key="tray",
+        value="paper",
+        point=[10, 6],
+        box=[4, 2, 16, 10],
+        complete=True,
+        epoch=1,
+        version=7,
+        revision=0,
+        speech_revision=5,
+    )
+    grant = decision("association_choice", "select", ("association", "tray", "paper", None, None, 1, 7, 0, 5))
+    cmd = dict(op="click", source="association", points=[[10, 6]], evidence_record=offer)
+    controller = SimpleNamespace(
+        proposed=dict(grant=grant, association=offer),
+        latest=dict(seq=10, ms=100, expires_ms=200, epoch=1),
+        speech=SimpleNamespace(revision=5, ready=True),
+        associations=SimpleNamespace(
+            memory=SimpleNamespace(version=7, revision=0, current={"tray": "paper"}, answered=set()),
+        ),
+    )
+    return controller, grant, cmd
+
+
+def association_chain():
+    controller, grant, cmd = association()
+    proof = Transport().propose(controller, cmd)
+    receipt = {k: proof[k] for k in ("decision_id", "proposal_id", "command_sha256")}
+    events = [
+        dict(event="start"),
+        dict(event="learn", seq=1, epoch=1, version=7, revision=0),
+        grant,
+        dict(event="proposed", command=cmd, seq=10, **proof),
+        dict(event="sent", seq=10, dispatch_ms=115, op="click", **receipt),
+    ]
+    return json.loads(json.dumps(events))
+
+
+def test_association_grant_binds_evidence_and_point_not_a_historical_target():
+    _, grant, command = association()
+    validate(grant, command)
+    item = command["evidence_record"]
+    for change in (
+        dict(epoch=2),
+        dict(version=8),
+        dict(revision=1),
+        dict(revision=False),
+        dict(speech_revision=6),
+        dict(complete=False),
+        dict(source="symbol"),
+        dict(observed_value="other"),
+        dict(criterion="other"),
+        dict(point=[11, 6]),
+        dict(box=[40, 50, 52, 56]),
+    ):
+        with pytest.raises(ValueError):
+            validate(grant, dict(command, evidence_record=dict(item, **change)))
+    with pytest.raises(ValueError):
+        validate(grant, dict(command, points=[[9, 6]]))
+    with pytest.raises(ValueError):
+        validate(dict(grant, scope=grant["scope"][:5]), command)
+    # A new location is valid only with the corresponding fresh observation.
+    moved = dict(item, box=[20, 4, 36, 26], point=[28, 15])
+    validate(grant, dict(command, evidence_record=moved, points=[[28, 15]]))
+
+
+@pytest.mark.parametrize(
+    "fault", ["epoch", "version", "revision", "speech", "busy", "value", "answered", "checking", "moved"]
+)
+def test_live_transport_rejects_pairwise_consistent_but_withdrawn_evidence(fault):
+    controller, _, cmd = association()
+    facts = controller.associations.memory
+    if fault == "epoch":
+        controller.latest["epoch"] += 1
+    if fault == "version":
+        facts.version += 1
+    if fault == "revision":
+        facts.revision += 1
+    if fault == "speech":
+        controller.speech.revision += 1
+    if fault == "busy":
+        controller.speech.ready = False
+    if fault == "value":
+        facts.current["tray"] = None
+    if fault == "answered":
+        facts.answered.add("tray")
+    if fault == "checking":
+        controller.associations.pending = object()
+    if fault == "moved":
+        cmd["evidence_record"] = dict(cmd["evidence_record"], point=[20, 6], box=[14, 2, 26, 10])
+        cmd["points"] = [[20, 6]]
+    with pytest.raises(ValueError):
+        Transport().propose(controller, cmd)
+
+
+def test_association_audit_replays_state_instead_of_only_checking_digests():
+    chain = association_chain()
+    assert verify(chain, require_association_scope=True)["sent"] == {"first_use": 1}
+    for event, version, revision in (("learn", 9, 0), ("relation_update", 7, 1), ("relation_gap", 8, 1)):
+        rows = deepcopy(chain)
+        rows.insert(3, dict(event=event, seq=9, epoch=1, version=version, revision=revision))
+        with pytest.raises(ValueError):
+            verify(rows, require_association_scope=True)
+    for field in ("epoch", "revision"):
+        rows = deepcopy(chain)
+        rows[3][field] += 1
+        with pytest.raises(ValueError):
+            verify(rows, require_association_scope=True)
+    with pytest.raises(ValueError):
+        verify(chain[:1] + chain[2:], require_association_scope=True)
+    swapped = deepcopy(chain)
+    swapped[1], swapped[2] = swapped[2], swapped[1]
+    with pytest.raises(ValueError):
+        verify(swapped, require_association_scope=True)
+
+
+def test_replaying_an_older_snapshot_cannot_restore_a_withdrawn_grant():
+    rows = association_chain()
+    rows.insert(3, dict(event="relation_update", seq=8, epoch=1, version=7, revision=1))
+    rows.insert(4, dict(event="relation_update", seq=9, epoch=1, version=7, revision=0))
+    with pytest.raises(ValueError):
+        verify(rows, require_association_scope=True)
+
+
+def test_association_key_consumed_only_after_dispatch_and_until_fresh_learning():
+    rows = association_chain()
+    proposal, sent = rows[-2:]
+    rows.extend([dict(proposal, seq=11, proposal_id=2), dict(sent, seq=11, proposal_id=2)])
+    with pytest.raises(ValueError):
+        verify(rows, require_association_scope=True)
+    rows[4] = dict(sent, event="denied", reason="expired")
+    assert verify(rows, require_association_scope=True)["sent"] == {"first_use": 1}
+
+
+def test_new_grant_after_gap_and_amendment_binds_current_semantics():
+    rows = association_chain()
+    controller, grant, cmd = association()
+    grant.update(decision_id=2, scope=("association", "tray", "paper", None, None, 1, 10, 2, 8))
+    cmd["evidence_record"].update(version=10, revision=2, speech_revision=8)
+    controller.associations.memory.version = 10
+    controller.associations.memory.revision = 2
+    controller.speech.revision = 8
+    proof = Transport().propose(controller, cmd)
+    rows += [
+        dict(event="learn", epoch=1, version=9, revision=0, seq=11),
+        dict(event="relation_gap", epoch=1, version=10, revision=1, seq=12),
+        dict(event="relation_update", epoch=1, version=10, revision=2, seq=13),
+        grant,
+        dict(proof, event="proposed", seq=14, proposal_id=2, command=cmd),
+        dict(rows[-1], seq=14, proposal_id=2, decision_id=2, command_sha256=proof["command_sha256"]),
+    ]
+    assert verify(rows, require_association_scope=True)["sent"] == {"first_use": 2}
+
+
+@pytest.mark.parametrize("width", [3, 5])
+def test_historical_association_audit_is_not_live_permission(width):
+    start, _, grant, proposal, sent = association_chain()
+    grant["scope"] = grant["scope"][:width]
+    item = proposal["command"]["evidence_record"]
+    for k in ("epoch", "speech_revision", "complete"):
+        del item[k]
+    proposal["scope_sha256"] = _digest(grant["scope"])
+    proposal["command_sha256"] = sent["command_sha256"] = _digest(proposal["command"])
+    rows = [start, grant, proposal, sent]
+    for release in (False, True):
+        assert verify(rows, require_release=release)["sent"] == {"first_use": 1}
+    with pytest.raises(ValueError):
+        verify(rows, require_association_scope=True)
+    with pytest.raises(ValueError):
+        validate(grant, proposal["command"])
 
 
 @pytest.mark.parametrize("op", ["click", "drag"])

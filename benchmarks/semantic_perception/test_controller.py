@@ -18,6 +18,33 @@ def controller():
     return c
 
 
+@pytest.mark.parametrize("field", ["epoch", "version", "revision", "speech_revision"])
+def test_delayed_association_decision_cannot_authorize_identical_relearned_words(field):
+    c = controller()
+    c.decision_count = 0
+    item = dict(
+        source="association", key="place", value="library", box=[1, 2, 25, 20], point=[13, 11],
+        epoch=1, version=1, revision=1, speech_revision=1,
+    )
+    c.associations = SimpleNamespace(plan=dict(answer="Use current pairings."), observe=lambda *args: dict(item))
+    c.decider = SimpleNamespace(
+        choose=lambda *args: SimpleNamespace(choice="select", needs_review=False, confidence=0.8, route="test", latency_ms=1)
+    )
+    state = dict(epoch=1, expires_ms=float("inf"))
+    try:
+        assert c._association(None, state) is None
+        c.jobs["association"][0].result()
+        item[field] += 1
+        state["epoch"] = item["epoch"]
+        c.speech.revision = item["speech_revision"]
+        assert c._association(None, state) is None and not c.proposed
+        c.jobs["association"][0].result()
+        assert c._association(None, state)["evidence_record"] == item
+        assert c.proposed["grant"]["decision_id"] == 2
+    finally:
+        c.close()
+
+
 def test_denial_cannot_be_a_receipt():
     c = controller()
     before = list(c.history)
@@ -76,9 +103,11 @@ def test_speculation_can_only_reuse_an_identical_confirmed_menu():
     assert c._shortcut(frame, None) is None
     assert c.proposed is None
     latest.final = c.speech.ready = True
+    c.speech.current = latest
     latest.text = "Rae do not open"
     assert c._shortcut(frame, None) is None
     c.speech.sentences = [SimpleNamespace(id=2, text="Rae, open.", final=True, end_ms=99)]
+    c.speech.current = c.speech.sentences[-1]
     assert c._shortcut(frame, None)["value"] == "n"
     assert len(calls) == 1
     c.close()
@@ -110,10 +139,12 @@ def test_cancellation_does_not_expire_into_an_action():
     )
     c.gesture = dict(targets=("library",), release=("all clear",), avoid=())
     c.speech.sentences = [SimpleNamespace(text="all clear", end_ms=490, id=1)]
+    c.speech.current = c.speech.sentences[-1]
     assert c._locate(state) is None
     state["ms"] = 10000
     assert c._locate(state) is None
     c.speech.sentences = [SimpleNamespace(text="select library", end_ms=9999, id=2)]
+    c.speech.current = c.speech.sentences[-1]
     assert c._locate(state)["target"] == 30
     c.close()
 

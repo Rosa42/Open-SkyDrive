@@ -48,6 +48,20 @@ def _manifest(tmp_path):
     return manifest
 
 
+@pytest.mark.parametrize("version", [1, 2, 3])
+def test_trace_schema_enforces_only_its_recorded_checks(monkeypatch, tmp_path, version):
+    manifest = _manifest(tmp_path)
+    _put(tmp_path / "manifest.json", dict(manifest, action_trace_version=version))
+    for task in ledger.TASKS:
+        (tmp_path / task / "trace.jsonl").write_text("{}\n", encoding="utf8")
+    checks = []
+    monkeypatch.setattr(ledger, "check_one", lambda f, t, *args: (0, t, t, 1))
+    monkeypatch.setattr(ledger, "check_actions", lambda rows, **flags: checks.append(flags))
+    report = ledger.audit(tmp_path)
+    assert report["issues"] == ["incomplete_model_provenance"] and report["individual_count"] == len(ledger.TASKS)
+    assert checks == [dict(require_release=version >= 2, require_association_scope=version >= 3)] * len(ledger.TASKS)
+
+
 @pytest.mark.parametrize("delta,success", [(-1, False), (0, True), (1, True)])
 def test_only_full_run_can_cross_threshold(monkeypatch, tmp_path, delta, success):
     _manifest(tmp_path)

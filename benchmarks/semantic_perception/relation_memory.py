@@ -364,29 +364,35 @@ class Memory:
     def query(self, record, *, image=None, objects=()):
         if record["kind"] != "options" or not record["stable"] or record["ambiguous"] or not record["query"]:
             return None
+        # Layout stability describes only the named options. Even an exact
+        # match is ambiguous if an unread alternative can name the same thing.
+        if record.get("complete") is not True:
+            return None
+        options = record["options"]
+        labels = [terms(o.get("text") or "") for o in options]
+        if not labels or not all(labels) or len(set(labels)) != len(labels):
+            return None
+        if any(not o.get("stable") or not o.get("point") for o in options):
+            return None
         key = terms(record["query"])
         answer = self.current.get(key)
         if not answer or key in self.answered:
             return None
-        candidates = [o for o in record["options"] if terms(o["text"]) == answer]
         evidence = {}
-        if len(candidates) == 1:
-            hit = candidates[0]
-        elif not candidates:
+        if answer in labels:
+            hit = options[labels.index(answer)]
+        else:
             result = _nested_name(record, answer) if answer in self.phrases else None
             result = result or _visual_option(image, objects, record, self.icons, answer)
             if result is None:
                 return None
             hit, evidence = result
-        else:
-            return None
-        if not hit["point"] or not hit["stable"]:
-            return None
         return dict(
             key=key,
             value=answer,
             box=hit["box"],
             point=hit["point"],
+            complete=True,
             version=self.version,
             revision=self.revision,
             **evidence,

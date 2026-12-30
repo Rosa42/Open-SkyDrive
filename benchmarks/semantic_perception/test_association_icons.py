@@ -139,8 +139,9 @@ def test_no_transfer_to_unseen_values_or_unstable_options():
 
 
 def test_one_ocr_publication_is_not_a_second_reading():
-    controller = Associations({"match": ""}, lambda **kw: None)
-    speech = SimpleNamespace(sentences=(), ready=True)
+    events = []
+    controller = Associations({"match": ""}, lambda **kw: events.append(kw))
+    speech = SimpleNamespace(sentences=(), ready=True, revision=4)
     image, packet = study()
     assert controller.observe(image, packet, speech, None) is None
     packet.update(seq=9, ms=270)
@@ -156,6 +157,9 @@ def test_one_ocr_publication_is_not_a_second_reading():
     state.update(seq=16, ms=480)
     result = controller.observe(choices, state, speech, None)
     assert result["source"] == "association" and result["criterion"] == "visual_and_text"
+    learned = next(e for e in events if e["event"] == "learn")
+    assert all(result[k] == learned[k] for k in ("epoch", "version", "revision"))
+    assert result["speech_revision"] == 4 and result["complete"] is True
     controller.receipt(result)
     assert not controller.observe(choices, state, speech, None)
     controller.observe(image, dict(packet, reset="resize"), speech, None)

@@ -223,7 +223,7 @@ def audit(root):
     manifest, manifest_hash = parse(raw), digest(raw)
     requested, run_id = manifest["tasks"], manifest.get("run_id")
     version = manifest.get("action_trace_version")
-    require(version is None or (type(version) is int and version in (1, 2)), "unknown_action_trace")
+    require(version is None or (type(version) is int and version in (1, 2, 3)), "unknown_action_trace")
     require(isinstance(requested, list) and requested and set(requested) <= set(TASKS), "invalid_tasks")
     require(len(requested) == len(set(requested)), "repeated_task")
     if "run_id" in manifest:
@@ -265,7 +265,9 @@ def audit(root):
             actions = None
             if version:
                 lines = read(root / task, "trace.jsonl").decode("utf-8-sig").splitlines()
-                actions = check_actions((parse(line) for line in lines), require_release=version >= 2)
+                actions = check_actions(
+                    (parse(line) for line in lines), require_release=version >= 2, require_association_scope=version >= 3
+                )
             if expected is not None:
                 require(prompt == expected[task], "wrong_archived_prompt")
             require(identity not in identities and prompt not in prompts, "reused_export_or_instruction")

@@ -363,7 +363,7 @@ def main():
         speech=not args.silent,
         render_requested=args.render,
         florence=bool(args.florence),
-        action_trace_version=2,
+        action_trace_version=3,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,

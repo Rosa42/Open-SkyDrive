@@ -655,6 +655,7 @@ class Controller:
     def _association(self, image, state):
         facts = self.associations
         offer = facts.observe(image, state, self.speech, self.workers)
+        key = association_actions.scope(offer) if offer else None
         if "association" in self.jobs:
             job, old = self.jobs["association"]
             if not job.done():
@@ -662,10 +663,10 @@ class Controller:
             self.jobs.pop("association")
             result = job.result()
             self._record("association_choice", result, old)
-            self.association_choices[old] = result
+            if old == key or old[0] == "symbol":
+                self.association_choices[old] = result
         if not offer:
             return None
-        key = tuple(offer.get(k) for k in ("source", "key", "value", "observed_value", "criterion"))
         if key not in self.association_choices:
             instruction = facts.plan["answer" if offer["source"] == "association" else "match"]
             self.jobs["association"] = (

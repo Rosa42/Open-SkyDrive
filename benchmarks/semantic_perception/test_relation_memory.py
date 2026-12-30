@@ -75,6 +75,7 @@ def test_assignment_requires_support_and_explicit_current_choice():
         query="R2",
         ambiguous=False,
         stable=True,
+        complete=True,
         options=[dict(text="Letter", box=[2, 5, 22, 15], point=[12, 10], stable=True)],
     )
     assert m.query(d)["value"] == "letter"
@@ -85,6 +86,18 @@ def test_assignment_requires_support_and_explicit_current_choice():
     assert not m.apply(
         old, voice(10, "switch these"), ("r1", "r2"), dict(operation="swap", subjects=["r1", "r2"], value="")
     )
+
+
+def test_exact_option_still_needs_all_alternatives_resolved():
+    m = memory()
+    first = dict(text="Invoice", box=[2, 5, 22, 15], point=[12, 10], stable=True)
+    second = dict(text="Memo", box=[42, 5, 62, 15], point=[52, 10], stable=True)
+    panel = dict(kind="options", query="R1", ambiguous=False, stable=True, options=[first, second])
+    assert not m.query(panel)
+    assert not m.query(dict(panel, complete=False))
+    assert m.query(dict(panel, complete=True))["value"] == "invoice"
+    for change in (dict(text=""), dict(text="  "), dict(stable=False), dict(point=None), dict(text="Invoice!")):
+        assert not m.query(dict(panel, complete=True, options=[first, dict(second, **change)]))
 
 
 def test_unresolved_change_cannot_reuse_previous_answer():
