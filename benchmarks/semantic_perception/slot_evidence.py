@@ -416,7 +416,7 @@ def _clock_source(image, clause, result):
     return dict(raw=_text(number), clipped=clipped, patch=cv.cvtColor(patch, cv.COLOR_BGR2GRAY))
 
 
-def read(image, rows, *, issues=None, proofs=None):
+def read(image, rows, *, issues=None, proofs=None, revision=None):
     """Interpret already-available OCR observations paired with their source frame."""
     lines = rows["objects"] if isinstance(rows, dict) else rows
     unique = {
@@ -428,6 +428,13 @@ def read(image, rows, *, issues=None, proofs=None):
     results = []
     for clause in observed["clauses"]:
         result = parse(clause, image)
+        if (
+            revision is not None
+            and len(observed["clauses"]) == 1
+            and not clause.get("ambiguous")
+            and any(_UPDATE.fullmatch(_text(p)) for p in clause["fragments"])
+        ):
+            revision.extend(clause["fragments"])
         if result:
             results.append(result)
             if proofs is not None:

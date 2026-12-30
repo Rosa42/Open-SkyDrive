@@ -10,12 +10,13 @@ from freefall.perception.axis_binding import bind_axes
 from freefall.perception.slot_grid import measure
 
 if __package__:
-    from . import slot_evidence, slot_rules
+    from . import slot_evidence, slot_revision, slot_rules
     from .slot_dispatch import Placement
     from .slot_history import Callouts
     from .local_planner import Request, _complete, loads
 else:
     import slot_evidence
+    import slot_revision
     import slot_rules
     from slot_dispatch import Placement
     from slot_history import Callouts
@@ -85,9 +86,9 @@ def read(sample, rows, confirm):
                     ],
                 )
             return dict(grid=grid, axes=axes, mark=mark)
-    issues, proofs = [], []
-    clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs)
-    return dict(clauses=clauses, issues=issues, proofs=proofs)
+    issues, proofs, revision = [], [], []
+    clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs, revision=revision)
+    return dict(clauses=clauses, issues=issues, proofs=proofs, revision=revision)
 
 
 def choose(decider, plan, item):
@@ -133,6 +134,7 @@ class Slots:
         self.session = self.previous = self.status = None
         self.rebinding = None
         self.rebound = False
+        self.revision = None
         self.seen_grid = False
         self.grid_view = None
 
@@ -158,6 +160,8 @@ class Slots:
         """
         if (
             not self.anchor
+            or self.revision
+            and self.revision.pending
             or state.get("reset") != "time_gap"
             or self.seen_grid
             or self.session
@@ -201,8 +205,17 @@ class Slots:
             self.status = reason
             self.log(event="slot_observation", seq=sample.seq, version=self.version, reason=reason, **details)
 
-    def ingest(self, sample, reading):
-        if reading.get("issues"):
+    def ingest(self, sample, reading, *, audio=None):
+        prior, self.revision = self.revision, None
+        conflict = bool(reading.get("issues"))
+        if prior and prior.pending:
+            conflict = not prior.verify(sample, reading, audio, conflict=False)
+        elif conflict and prior and not self.seen_grid and not self.history.fault:
+            if prior.verify(sample, reading, audio, conflict=True):
+                self.revision = prior
+                self._note(sample, "checking_revision")
+                return
+        if conflict:
             # An identifiable but incomplete revision invalidates the old
             # plan. Later unrelated evidence cannot repair the missing fact.
             self._clear()
@@ -216,6 +229,10 @@ class Slots:
                 if self.seen_grid:
                     self._clear()
                 n = self.history.add(sample, clauses, proofs=reading.get("proofs"))
+                if n and not self.history.fault:
+                    self.revision = slot_revision.anchor(sample, reading, audio)
+                    if prior and prior.pending:
+                        self._note(sample, "revision_rechecked")
                 self.log(event="slot_evidence", seq=sample.seq, stored=n, clauses=clauses)
             return
         grid, axes = reading["grid"], reading["axes"]
@@ -277,7 +294,7 @@ class Slots:
             self.job = None
             reading = job.result()
             if (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500:
-                self.ingest(sample, reading)
+                self.ingest(sample, reading, audio=audio)
         if self.history.rows and not self.seen_grid and self.continued_audio is None:
             if self.anchor is None:
                 self.initial_audio = audio
