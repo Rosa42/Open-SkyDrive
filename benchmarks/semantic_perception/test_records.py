@@ -293,3 +293,98 @@ def test_embedded_details_must_not_override_stale_or_competing_sources(fault):
         # A different pictogram is a second plausible owner of this caption.
         cv.circle(im, (574, 225), 5, (213, 222, 225), -1)
     assert not analyze_records(im, state)["options"]
+
+
+def pictorial_pairs():
+    image, state = screen()
+    for i in range(4):
+        left = 20 + i * 184
+        region(image, state, 10 + i, left, 100, 158, 230)
+        cx = left + 79
+        for j in range(2):
+            y = 134 + 105 * j
+            cv.circle(image, (cx, y), 21, (198, 181, 60), -1)
+            cv.circle(image, (cx, y), 10, (50, 114, 220), -1)
+            caption(image, state, ("Alt" if not j else "Box") + str(i), cx, y + 35)
+            state["objects"][-1]["box"][1] -= 2
+    state["objects"].append(dict(
+        id=60, box=[261, 217, 306, 284], status="tracked", text="Q", since=1,
+        velocity=[0, 0], evidence=dict(text=dict(seq=3, ms=100))
+    ))
+    return image, state
+
+
+def test_independent_pair_reading_after_stale_mark_spanning_icon_and_caption():
+    image, state = pictorial_pairs()
+    original = deepcopy(state)
+    result = analyze_records(image, state)
+    assert result["kind"] == "records"
+    assert result["complete"] and result["stable"]
+    assert state == original
+    assert [(r["key"], r["value"]) for r in result["records"]] == [(f"Alt{i}", f"Box{i}") for i in range(4)]
+    assert all(field["sources"][0]["seq"] == 5 for r in result["records"] for field in r["fields"])
+
+
+@pytest.mark.parametrize("fault", [
+    "untracked", "newer", "same", "same_time", "number", "long", "moving", "rows", "stale",
+    "gap", "reset", "single", "hollow", "offset", "unpaired", "unsteady", "prefix", "missing",
+    "split", "far", "second", "duplicate", "invalid_region", "same_column", "monochrome", "flat",
+])
+def test_pictorial_pair_never_completes_an_unproven_record(fault):
+    image, state = pictorial_pairs()
+    mark = state["objects"][-1]
+    if fault == "untracked":
+        mark["status"] = "observed"
+    if fault == "newer":
+        mark["evidence"]["text"] = dict(seq=6, ms=190)
+    if fault == "same":
+        mark["evidence"]["text"] = dict(seq=5, ms=150)
+    if fault == "same_time":
+        mark["evidence"]["text"] = dict(seq=4, ms=150)
+    if fault == "number":
+        mark["text"] = "7"
+    if fault == "long":
+        mark["text"] = "or"
+    if fault == "moving":
+        mark["velocity"] = [0, 1]
+    if fault == "rows":
+        mark["text_rows"] = [dict(text="extra")]
+    if fault == "stale":
+        state.update(ms=1401, expires_ms=1500)
+    if fault == "gap":
+        state["phase"] = "baseline"
+    if fault == "reset":
+        state["reset"] = "time_gap"
+    if fault == "single":
+        image[213:264, 435:496] = (82, 108, 145)
+    if fault == "hollow":
+        image[213:264, 249:313] = (82, 108, 145)
+        cv.line(image, (260, 218), (298, 258), (250, 250, 250), 2)
+    if fault in ("monochrome", "flat"):
+        cv.circle(image, (283, 239), 21, (240, 240, 240), -1)
+        if fault == "monochrome":
+            cv.circle(image, (283, 239), 10, (52, 52, 52), -1)
+    if fault == "offset":
+        mark["box"][0] += 16
+    if fault == "unpaired":
+        mark["box"][3] = 262
+    if fault == "unsteady":
+        state["objects"][1]["since"] = state["seq"]
+    if fault == "prefix":
+        mark["box"][1] -= 40
+    if fault == "missing":
+        state["objects"].pop(2)
+    if fault == "split":
+        state["objects"][1]["evidence"]["text"] = dict(seq=6, ms=185)
+    if fault == "far":
+        mark["box"] = [210, 201, 240, 254]
+    if fault == "second":
+        state["objects"].append(dict(mark, id=62, box=[444, 216, 491, 280]))
+    if fault == "duplicate":
+        state["objects"].append(dict(mark, id=62))
+    if fault == "invalid_region":
+        mark["box"][1] = 84
+    if fault == "same_column":
+        state["objects"][5]["evidence"]["text"] = dict(seq=6, ms=185)
+    result = analyze_records(image, state)
+    assert not (result["kind"] == "records" and result["stable"] and result["complete"])

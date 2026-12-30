@@ -109,6 +109,187 @@ def choose(decider, instruction, item):
     )
 
 
+class CycleFeedback:
+    """Post-dispatch telemetry only. Nothing here grants a click or clears a receipt."""
+
+    def __init__(self, log):
+        self.log = log
+        self.current = self.pending = None
+
+    @staticmethod
+    def _rows(report):
+        refs = (report.get("reference") or {}).get("members", ())
+        controls = (report.get("candidate") or {}).get("members", ())
+        rows = report["comparisons"]
+        if not len(refs) == len(controls) == len(rows) or len(rows) < 2:
+            return None
+        sites = []
+        for i, row in enumerate(rows):
+            j = row["candidate_index"]
+            if (
+                row["index"] != i
+                or not 0 <= j < len(rows)
+                or row["status"] not in ("match", "mismatch")
+                or tuple(row["box"]) != tuple(controls[j]["box"])
+                or tuple(row["reference_bgr"]) != _tone(refs[i])
+                or _tone(row) != _tone(controls[j])
+            ):
+                return None
+            sites.append((j, tuple(refs[i]["box"]), tuple(row["box"]), row["status"], _tone(refs[i]), _tone(row)))
+        return tuple(sites) if len({s[0] for s in sites}) == len(rows) else None
+
+    def receipt(self, item):
+        if not self.current or self.pending or item.get("op") != "click":
+            return
+        scope, seq, ms, rows = self.current
+        indices = [i for i, r in enumerate(rows) if r[2] == tuple(item["signature"]) and r[3] == "mismatch"]
+        if len(indices) != 1 or scope[2] != item["generation"] or item["points"] != [_middle(item["signature"])]:
+            return
+        self.pending = scope, seq, ms, rows, indices[0]
+        self.last = seq, ms
+        self.changed = None
+        self.settled = self.pulses = 0
+        self.expanded = False
+
+    def _finish(self, state, reason, outcome="unverified"):
+        _, source, ms, _, _ = self.pending
+        self.pending = None
+        self.log(
+            event="cycle_feedback",
+            source=source,
+            seq=state["seq"],
+            elapsed_ms=round(state["ms"] - ms, 1),
+            outcome=outcome,
+            reason=reason,
+            layout_resets=self.pulses,
+        )
+
+    def observe(self, state, report, pairs, generation):
+        self.current = None
+        if not self.pending and (not report or report.get("stable_frames", 0) < 2):
+            return
+        scope = state.get("stream"), state["epoch"], generation
+        n, now = state["seq"], state["ms"]
+        valid = (
+            scope[0]
+            and not state.get("reset")
+            and state["phase"] != "baseline"
+            and report
+            and report["ms"] == now
+            and report["status"] == "observed"
+            and report.get("reset") in (None, False, "layout")
+            and not (pairs and (pairs["matches"] or pairs["ambiguous"] or pairs["dropped"]))
+        )
+        rows = self._rows(report) if valid else None
+        if rows and not report.get("reset") and report["stable_frames"] >= 2:
+            self.current = scope, n, now, rows
+        if not self.pending:
+            return
+        original, _, start, prior, target = self.pending
+        seq, ms = self.last
+        self.last = n, now
+        if original != scope or n != seq + 1 or not 0 < now - ms <= 250 or now - start > 1200:
+            return self._finish(state, "continuity")
+        if not rows or len(rows) != len(prior):
+            return self._finish(state, "unresolved_group")
+        for i, (old, new) in enumerate(zip(prior, rows)):
+            if old[0] != new[0] or not _same_site(old[1], new[1]) or not _similar(old[4], new[4]):
+                return self._finish(state, "reference_changed")
+            if i != target and (not _same_site(old[2], new[2]) or old[3] != new[3] or not _similar(old[5], new[5])):
+                return self._finish(state, "peer_changed")
+        old, new = prior[target], rows[target]
+        a, b = old[2], new[2]
+        expanded = not _same_site(a, b)
+        if not all(
+            abs(a[i] + a[i + 2] - b[i] - b[i + 2]) <= 0.12 * (a[i + 2] - a[i])
+            and 0.95 <= (b[i + 2] - b[i]) / (a[i + 2] - a[i]) <= 1.4
+            for i in (0, 1)
+        ):
+            return self._finish(state, "target_moved")
+        # A temporary enlargement of this one control can be observed for
+        # diagnostics. It still invalidates all pending model authorizations.
+        if report.get("reset"):
+            if not (expanded or self.expanded):
+                return self._finish(state, "layout_changed")
+            self.pulses += 1
+        self.expanded = expanded
+        if self.changed is None:
+            if _same_reading(old[5], new[5]):
+                return
+            self.changed = new
+        if new[3] != self.changed[3] or not _similar(new[5], self.changed[5]):
+            return self._finish(state, "transient_change")
+        self.settled = 0 if expanded else self.settled + 1
+        if self.settled >= 2 and report["stable_frames"] >= 2 and not report.get("reset"):
+            self._finish(state, "isolated_change", "now_matches" if new[3] == "match" else "still_differs")
+
+
+class ClickWindow:
+    """One visual comparison per uninterrupted request. Never clears sent receipts."""
+
+    def __init__(self, log):
+        self.log = log
+        self.generation = 0
+        self.last = self.key = None
+        self.requested = None
+        self.declined = set()
+
+    @staticmethod
+    def _identity(state, speech, report, pairs, item):
+        if (
+            not item
+            or item["op"] != "click"
+            or not speech.ready
+            or type(speech.revision) is not int
+            or not state.get("stream")
+            or state.get("reset")
+            or state["phase"] == "baseline"
+            or not report
+            or report.get("ms") != state["ms"]
+            or report.get("reset")
+            or report["status"] != "observed"
+            or report.get("stable_frames", 0) < 2
+            or (pairs and (pairs["matches"] or pairs["ambiguous"] or pairs["dropped"]))
+        ):
+            return None
+        sites = CycleFeedback._rows(report)
+        if not sites or any(r["stable_frames"] < 2 for r in report["comparisons"]):
+            return None
+        return (
+            state["stream"],
+            state["epoch"],
+            speech.revision,
+            item["generation"],
+            item["signature"],
+            item["tone"],
+            item["reference"],
+            tuple(sites),
+        )
+
+    def update(self, state, speech, report, pairs, item):
+        identity = self._identity(state, speech, report, pairs, item)
+        if self.last:
+            previous, seq, ms = self.last
+            if previous != identity or seq + 1 != state["seq"] or not 0 < state["ms"] - ms <= 250:
+                self.generation += 1
+                self.log(event="comparison_retire", seq=state["seq"], generation=self.generation)
+        self.last = self.key = None
+        if identity:
+            self.last = identity, state["seq"], state["ms"]
+            self.key = state["epoch"], "click", item["signature"], item["tone"], item["reference"], self.generation
+        return self.key
+
+    def current(self, scope, state, speech):
+        if self.last is None or self.key != scope or not speech.ready:
+            return False
+        identity, seq, ms = self.last
+        return (
+            identity[:3] == (state["stream"], state["epoch"], speech.revision)
+            and (seq, ms) == (state["seq"], state["ms"])
+            and not state.get("reset")
+        )
+
+
 class Analogies:
     def __init__(self, plan, log):
         self.plan = plan
@@ -123,6 +304,8 @@ class Analogies:
         self.idle = None
         self.generation = 0
         self._surface = self._probe = None
+        self.click_window = ClickWindow(log)
+        self.feedback = CycleFeedback(log)
 
     def _observe_surface(self, image, state, pairs, matches, report, continuity):
         """Retire receipts only after a verified replacement of the comparison surface."""
@@ -226,6 +409,8 @@ class Analogies:
                 matched[signature] = row
         now = set(matched)
         self._observe_surface(image, state, pairs, now, report, continuity)
+        if self.stream:
+            self.feedback.observe(state, report, pairs, self.generation)
         for signature, row in matched.items():
             if not continuity or signature not in self.previous:
                 continue
@@ -296,4 +481,5 @@ class Analogies:
         if item["op"] == "drag":
             self.consumed.add(item["signature"])
         else:
+            self.feedback.receipt(item)
             self.tones.setdefault(item["signature"], []).append((item["reference"], item["tone"]))

@@ -9,8 +9,11 @@ import pytest
 from freefall.perception import visual_clauses as vc
 
 if __package__:
+    from . import slot_actions as actions, slot_subject as subject
     from .slot_subject import capture, recover
 else:
+    import slot_actions as actions
+    import slot_subject as subject
     from slot_subject import capture, recover
 
 
@@ -170,3 +173,134 @@ def test_missing_is_not_permission_to_guess(fault):
     if fault == "changed_shading":
         frame[167:255, 171:339] = 0
     assert recover(frame, new, hint) is None
+
+
+def weak_scene(turn=0, flip=False, fault=None):
+    image, clause, box = scene(0, missing=True, fault="gone")
+    x, y, r, b = box
+    cx, cy = (x + r) // 2, (y + b) // 2
+    fill = (39, 35, 26)
+    cv.circle(image, (cx, cy), 38, fill, -1)
+    cv.rectangle(image, (cx - 18, cy - 17), (cx + 10, cy - 10), (145, 201, 223), -1)
+    cv.line(image, (cx - 19, cy + 15), (cx + 13, cy - 8), (128, 205, 142), 4)
+    if fault == "duplicate":
+        image[y:b, x + 89 : r + 89] = image[y:b, x:r]
+
+    def transform(rect):
+        for _ in range(turn):
+            x, y, r, b = rect
+            rect = y, image.shape[1] - r, b, image.shape[1] - x
+        return rect
+
+    clause["box"] = transform(clause["box"])
+    clause["pointer"] = transform(clause["pointer"])
+    clause["fragments"][0]["box"] = transform(clause["fragments"][0]["box"])
+    if flip:
+        image = image[:, :, ::-1]
+    return np.ascontiguousarray(np.rot90(image, turn)), clause, transform(box)
+
+
+@pytest.mark.parametrize("turn", range(4))
+@pytest.mark.parametrize("flip", [False, True])
+def test_weak_independent_pair_is_rediscovered_only_in_current_pixels(turn, flip):
+    image, clause, box = weak_scene(turn, flip)
+    saved = deepcopy(clause)
+    before = image.copy()
+    found = subject.discover(image, clause)
+    assert found and subject._iou(found.box, box) > 0.80
+    assert clause == saved and np.array_equal(before, image)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "direct",
+        "duplicate",
+        "blank",
+        "ambiguous",
+        "text",
+        "crossout",
+        "second",
+        "no_pointer",
+        "no_tag",
+        "wrong_side",
+        "low",
+        "other_missing",
+    ],
+)
+def test_weak_independent_pair_never_bypasses_primary_evidence(fault):
+    image, clause, box = weak_scene(fault=fault)
+    if fault == "direct":
+        image, clause, box = scene(missing=True)
+    if fault == "blank":
+        l, t, r, b = box
+        image[t:b, l:r] = 50
+    if fault == "ambiguous":
+        clause["ambiguous"] = True
+    if fault == "text":
+        clause["fragments"][0]["text"] = "only"
+    if fault == "crossout":
+        clause["fragments"][0]["stroke"] = {"scope": "group"}
+    if fault == "second":
+        clause["fragments"] *= 2
+    if fault == "no_pointer":
+        clause["pointer"] = None
+    if fault == "no_tag":
+        clause["fragments"][0]["kind"] = "unread"
+    if fault == "wrong_side":
+        clause["pointer"] = (20, 22, 28, 46)
+    if fault == "low":
+        clause["confidence"] = 0.22
+    if fault == "other_missing":
+        clause["missing"].append("ocr")
+    assert subject.discover(image, clause) is None
+
+
+@pytest.mark.parametrize("fault", ["missing", "second", "shift", "nested"])
+def test_distinct_projections_must_agree_on_the_only_outline(monkeypatch, fault):
+    image, clause, box = weak_scene()
+    original = subject.symbol_memory.propose_symbols
+    calls = []
+
+    def disturbed(crop):
+        result = original(crop)
+        calls.append(True)
+        if len(calls) != 3 or len(result) != 1:
+            return result
+        x, y, r, b = result[0]
+        if fault == "missing":
+            return []
+        if fault == "second":
+            return result + [(x - 14, y, r - 14, b)]
+        if fault == "nested":
+            return result + [(x + 4, y + 4, r - 4, b - 4)]
+        return [(x + 4, y, r + 4, b)]
+
+    monkeypatch.setattr(subject.symbol_memory, "propose_symbols", disturbed)
+    assert subject.discover(image, clause) is None
+    assert len(calls) >= 3
+
+
+@pytest.mark.parametrize("fault", [None, "hint", "epoch", "audio", "revision", "issues", "stale"])
+def test_current_detection_never_becomes_a_reusable_hint(fault):
+    from types import SimpleNamespace
+
+    image, clause, _ = weak_scene()
+    reading = dict(clauses=[], issues=[], revision=[], proofs=[], bubble=clause)
+    sample = SimpleNamespace(stream="local", epoch=1, seq=11, ms=570, image=image)
+    holder = actions.Slots({}, lambda **kw: None)
+    key = holder._subject_scope(sample, 3)
+    hint = (key, 8, 220, object()) if fault == "hint" else None
+    probe = actions._find_subject(sample, reading, key, hint)
+    reading["subject_probe"] = holder._scope(sample), key, hint, probe
+    if fault == "epoch":
+        sample.epoch += 1
+    if fault == "stale":
+        sample.seq += 1
+    if fault == "revision":
+        reading["revision"].append({})
+    if fault == "issues":
+        reading["issues"].append("unresolved_revision")
+    out = holder._resolve_subject(sample, reading, 4 if fault == "audio" else 3, hint)
+    assert bool(out["clauses"]) is (fault is None)
+    assert holder.subject_hint is None

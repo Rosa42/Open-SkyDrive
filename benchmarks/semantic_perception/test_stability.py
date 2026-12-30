@@ -119,3 +119,12 @@ def test_never_drop_failed_or_repeated_attempts(runs, problem):
     report = stability.compare(roots)
     assert len(report["runs"]) == len(roots) and report["issues"] and not report["comparable"]
     assert "reached" not in report and "mean_total" not in report
+
+
+def test_all_v5_runs_are_comparable_but_cannot_mix_with_v4(runs):
+    roots, _ = runs
+    for i, root in enumerate(roots):
+        path = root / "manifest.json"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), action_trace_version=5)))
+        report = stability.compare(roots)
+        assert report["comparable"] == (i == 2)

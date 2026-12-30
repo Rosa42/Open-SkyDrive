@@ -52,6 +52,7 @@ def offline():
     model._heads = Head()
     model._labels = ()
     model._menu = None
+    model._embeddings = None
     return model
 
 
@@ -124,6 +125,65 @@ class TestSonic(unittest.TestCase):
         ]:
             with self.assertRaises(MalformedDecision):
                 asyncio.run(self.model.decide(invalid))
+
+
+
+class TestBatchEmbeddings(unittest.TestCase):
+    def test_response_recomputed_even_with_same_query_and_label_tokens(self):
+        m = offline()
+        with m.embedding_session(), patch.object(m._heads, "run", wraps=m._heads.run) as head:
+            first = m.choose("x", {"one": "idle", "two": "xray"})
+            self.assertEqual(first.choice, "two")
+            m._heads.route = 3
+            m._heads.sims[3] = 0.96
+            second = m.choose("x", {"left": "idle", "right": "xray"})
+            self.assertEqual((second.choice, second.route), ("right", "expert:3"))
+            self.assertEqual(first.probabilities["two"], second.probabilities["right"])
+            self.assertEqual(m._backbone.calls, 2)
+            self.assertEqual(m.choose("x", {"left": "xray", "right": "idle"}).choice, "left")
+            self.assertEqual(m._backbone.calls, 3)
+            self.assertEqual(head.call_count, 3)
+            m._heads.route = -1
+            with self.assertRaises(MalformedDecision):
+                m.choose("x", {"left": "idle", "right": "xray"})
+        self.assertIsNone(m._embeddings)
+        self.assertIsNone(m._menu)
+        self.assertEqual(m._labels, ())
+
+    def test_attention_length_limits_and_eviction(self):
+        m = offline()
+        with m.embedding_session():
+            m._encode(["x"], 4)
+            m._encode(["x"], 4)
+            self.assertEqual(m._backbone.calls, 1)
+            masked = SimpleNamespace(ids=[1], attention_mask=[0])
+            with patch.object(m._tokenizer, "encode_batch", return_value=[masked]):
+                m._encode(["x"], 4)
+            self.assertEqual(m._backbone.calls, 2)
+            m._encode(["x", "x"], 8)
+            self.assertEqual(m._encode(["xx"], 8).shape, (1, 768))
+            self.assertEqual(m._backbone.calls, 4)
+            with self.assertRaises(MalformedDecision):
+                m._encode(["xx"], 1)
+            for length in range(3, 33):
+                m._encode(["x" * length], 63)
+            self.assertEqual(len(m._embeddings), 16)
+            m._encode(["x"], 8)
+            self.assertEqual(m._backbone.calls, 35)
+
+    def test_nesting_and_failure_do_not_leak_vectors_into_the_next_session(self):
+        m = offline()
+        with self.assertRaisesRegex(ValueError, "probe"):
+            with m.embedding_session():
+                with self.assertRaises(RuntimeError):
+                    with m.embedding_session():
+                        self.fail("overlapping cache lifetimes")
+                m.choose("x", {"a": "x", "b": "y"})
+                raise ValueError("probe")
+        self.assertIsNone(m._embeddings)
+        with m.embedding_session():
+            m.choose("x", {"a": "x", "b": "y"})
+        self.assertEqual(m._backbone.calls, 4)
 
 
 if __name__ == "__main__":

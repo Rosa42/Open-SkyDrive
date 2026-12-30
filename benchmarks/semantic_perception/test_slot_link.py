@@ -89,8 +89,9 @@ def test_only_live_request_can_recover_its_subject(monkeypatch, fault):
     moved = (36, 59, 97, 120)
     log = []
     slots = slot_actions.Slots(dict(confirm=False), lambda **row: log.append(row))
-    reader = SimpleNamespace(capture=lambda *a: object(), recover=lambda *a: moved if fault != "no_match" else None)
-    monkeypatch.setattr(slot_actions, "slot_subject", reader, raising=False)
+    # Keep the independent current-frame detector live on the empty image.
+    monkeypatch.setattr(slot_actions.slot_subject, "capture", lambda *a: object())
+    monkeypatch.setattr(slot_actions.slot_subject, "recover", lambda *a: moved if fault != "no_match" else None)
     slots.ingest(_frame(1), _reading(subject=source), audio=0)
     assert len(slots.history.rows) == 1
     frame = _frame(3)

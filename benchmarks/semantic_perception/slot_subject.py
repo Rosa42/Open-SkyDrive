@@ -188,3 +188,68 @@ def recover(image, clause, hint):
         if max(abs(i - j) for i, j in zip(old, current)) > max(2, 0.06 * span):
             return None
     return _locate(image, pane, pointer, hint)
+
+
+@dataclass(frozen=True)
+class Detection:
+    """A current box only, never a cross-frame hint."""
+
+    box: tuple
+
+
+def discover(image, clause):
+    """Measure one missing subject from two independent transforms of current pixels."""
+    site = _site(image, clause, missing=True)
+    if not site or len(clause["fragments"]) != 1:
+        return None
+    pane, pointer, side, _ = site
+    part = clause["fragments"][0]
+    if part["kind"] != "tag" or part.get("text") or part.get("stroke"):
+        return None
+    tag = tuple(part["box"])
+    group = _box(image, part.get("group_box", tag))
+    if not group or vc._inside(tag, group) != 1 or vc._inside(group, pane) != 1:
+        return None
+    unit = pane[3] - pane[1]
+    radius = round(2.3 * unit)
+    x, y = max(0, pointer[0] - radius), max(0, pointer[1] - radius)
+    crop = image[y : pointer[3] + radius, x : pointer[2] + radius]
+
+    def hits(view):
+        # Treat even nested competitors as distinct observations.
+        result = []
+        for l, t, r, b in symbol_memory.propose_symbols(view):
+            box = x + l, y + t, x + r, y + b
+            if vc._subjects(pointer, side, [box], unit):
+                result.append(box)
+        return result
+
+    if hits(crop):
+        return None
+    enhanced = cv.addWeighted(crop, 2, cv.GaussianBlur(crop, (5, 5), 1), -1, 0)
+    first = hits(enhanced)
+    if len(first) != 1:
+        return None
+    second = hits(cv.cvtColor(crop, cv.COLOR_BGR2HSV))
+    if len(second) != 1:
+        return None
+    a, b = first[0], second[0]
+    if max(abs(u - v) for u, v in zip(a, b)) > 1 or _iou(a, b) < 0.90:
+        return None
+    if any(symbol_memory.spanning_stroke(image, rect) for rect in {tag, group}):
+        return None
+    # Reuse the raw search and gradient. A competing peak anywhere in the
+    # pointer neighborhood invalidates either projection.
+    edges = _edges(crop)
+    for rect in dict.fromkeys((a, b)):
+        patch = vc._crop(image, rect)
+        if vc._inside(rect, pane) or min(patch.shape[:2]) < 10 or max(patch.shape[:2]) > 2.3 * unit:
+            return None
+        edge = _edges(patch)
+        peak = rect[0] - x, rect[1] - y
+        if edge.std() < 6 or _peak(crop, patch, 0.90) != peak or _peak(edges, edge, 0.80) != peak:
+            return None
+    lhs, rhs = (symbol_memory._describe(image, rect) for rect in (a, b))
+    if lhs and rhs and symbol_memory._score(lhs, rhs) >= 0.90:
+        return Detection(a)
+    return None

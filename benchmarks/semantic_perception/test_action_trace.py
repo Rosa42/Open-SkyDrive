@@ -33,6 +33,10 @@ def sample(grant, commands):
     for i, cmd in enumerate(commands):
         controller.proposed = dict(grant=grant) if ledger.held is None else None
         controller.latest = dict(seq=i, ms=i * 100, expires_ms=i * 100 + 80, epoch=1)
+        if cmd.get("source") == "comparison" and cmd["op"] == "click":
+            # Geometry-only fixture. test_cycle exercises the live observer.
+            window = SimpleNamespace(current=lambda scope, *_: scope == grant["scope"])
+            controller.analogies = SimpleNamespace(click_window=window)
         proof = ledger.propose(controller, cmd)
         events.append(dict(event="proposed", command=cmd, seq=i, **proof))
         events.append(
@@ -140,6 +144,8 @@ def association():
         latest=dict(seq=10, ms=100, expires_ms=200, epoch=1),
         speech=SimpleNamespace(revision=5, ready=True),
         associations=SimpleNamespace(
+            suspended=False,
+            offer=offer,
             memory=SimpleNamespace(version=7, revision=0, current={"tray": "paper"}, answered=set()),
         ),
     )
@@ -256,6 +262,43 @@ def test_association_key_consumed_only_after_dispatch_and_until_fresh_learning()
     assert verify(rows, require_association_scope=True)["sent"] == {"first_use": 1}
 
 
+@pytest.mark.parametrize("event,version", [("relation_suspend", 7), ("relation_retire", 8)])
+def test_withdrawal_prevents_use_of_either_a_preexisting_or_a_late_model_result(event, version):
+    for index in [2,3,4]:
+        chain = association_chain()
+        chain.insert(index, dict(event=event, seq=9, epoch=1, version=version, revision=0))
+        with pytest.raises(ValueError):
+            verify(chain, require_association_scope=True)
+
+
+def test_retired_relation_requires_new_learning_above_the_withdrawal_version():
+    chain = association_chain()
+    retired = dict(event="relation_retire", seq=5, epoch=1, version=8, revision=0)
+    for stale in (dict(retired, version=7), dict(retired, revision=1), dict(retired, seq=0)):
+        with pytest.raises(ValueError):
+            verify([*chain[:2], stale], require_association_scope=True)
+    for v in [7,8]:
+        with pytest.raises(ValueError):
+            verify([*chain[:2], retired, dict(chain[1], seq=6,version=v)], require_association_scope=True)
+    for event in ("relation_gap", "relation_update"):
+        with pytest.raises(ValueError):
+            verify([*chain[:2], retired,dict(retired, event=event,seq=6),*chain[2:]], require_association_scope=True)
+    grant, proposal, sent = chain[2:]
+    grant["scope"][6] = proposal["command"]["evidence_record"]["version"] = 9
+    proposal["scope_sha256"] = _digest(grant["scope"])
+    proposal["command_sha256"] = sent["command_sha256"] = _digest(proposal["command"])
+    revived = [*chain[:2],dict(retired,event="relation_suspend",version=7,seq=3),retired,
+               dict(chain[1],seq=6,version=9),grant,proposal,sent]
+    assert verify(revived,require_association_scope=True)["sent"] == {"first_use":1}
+
+
+def test_live_transport_rechecks_suspended_and_missing_current_offers():
+    c,grant,cmd = association()
+    for c.associations.suspended, c.associations.offer in [(True,cmd["evidence_record"]), (False,None)]:
+        with pytest.raises(ValueError,match="withdrawn_association"):
+            Transport().propose(c,cmd)
+
+
 def test_new_grant_after_gap_and_amendment_binds_current_semantics():
     rows = association_chain()
     controller, grant, cmd = association()
@@ -297,10 +340,17 @@ def test_historical_association_audit_is_not_live_permission(width):
 @pytest.mark.parametrize("op", ["click", "drag"])
 def test_comparison_surface_and_measured_points_cannot_be_reused(op):
     a, b = [12, 18, 46, 72], [89, 25, 100, 102]
-    scope = [1, op, a if op == "click" else (a, b), None, None, 4]
+    generation = 0 if op == "click" else 4
+    scope = [1, op, a if op == "click" else (a, b), None, None, generation]
     grant = decision("comparison_choice", op, scope)
-    command = dict(op=op, source="comparison", generation=4, points=[[29, 45]] + ([[94, 63]] if op == "drag" else []))
+    if op == "click":
+        grant["speech_revision"] = 5
+    command = dict(op=op, source="comparison", generation=generation, points=[[29, 45]] + ([[94, 63]] if op == "drag" else []))
     assert verify(sample(grant, [command]))["sent"]["first_use"] == 1
+    if op == "click":
+        history = sample(grant,[command])
+        del history[1]["speech_revision"]
+        assert verify(history)["sent"]["first_use"] == 1
     legacy = decision("comparison_choice", op, scope[:5])
     validate(legacy, {k: v for k, v in command.items() if k != "generation"})
     for alt in (dict(generation=3), dict(points=[[29, 44]]), dict(points=command["points"] * 2)):

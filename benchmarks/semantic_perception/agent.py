@@ -632,20 +632,37 @@ class Controller:
     def _compare(self, image, state, pairs, report):
         match = self.analogies
         item = match.observe(image, state, pairs, report)
+        current = match.click_window.update(state, self.speech, report, pairs, item)
         if "comparison" in self.jobs:
             future, key = self.jobs["comparison"]
             if not future.done():
                 return None
             self.jobs.pop("comparison")
             reply = future.result()
-            self.comparison_choices[key] = reply
+            if key[1] == "click":
+                visual, revision = match.click_window.requested
+                match.click_window.requested = None
+                reply["speech_revision"] = revision
+                if reply["review"] or reply["selection"] != "click":
+                    match.click_window.declined.add((*key[:5], visual))
             self._record("comparison_choice", reply, key)
+            if key[1] != "click" or key == current:
+                self.comparison_choices[key] = reply
         if not item or now() > state["expires_ms"] or not self.speech.ready:
             return None
         op = item["op"]
         # A different measured object, reference or state requires a new choice.
-        key = (state["epoch"], op, item["signature"], item.get("tone"), item.get("reference"), match.generation)
+        if op == "click":
+            if not current:
+                return None
+            key = current
+            if (*key[:5], match.generation) in match.click_window.declined:
+                return None
+        else:
+            key = (state["epoch"], op, item["signature"], item.get("tone"), item.get("reference"), match.generation)
         if key not in self.comparison_choices:
+            if op == "click":
+                match.click_window.requested = match.generation, self.speech.revision
             self.jobs["comparison"] = self.workers.submit(analogy.choose, self.decider, match.plan[op], item), key
             return None
         choice = self.comparison_choices[key]
@@ -656,7 +673,7 @@ class Controller:
             op=op,
             points=item["points"],
             source="comparison",
-            generation=match.generation,
+            generation=key[-1],
             confidence=item["confidence"],
         )
 

@@ -391,7 +391,7 @@ def main():
         render_requested=args.render,
         snapshot_interval=args.interval if args.snapshots else None,
         florence=bool(args.florence),
-        action_trace_version=4,
+        action_trace_version=5,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,
@@ -430,7 +430,8 @@ def main():
         catalog = "benchmarks/semantic_perception/arena_prompts.json"
         if hashlib.sha256((ROOT / catalog).read_bytes()).hexdigest() != hashes[catalog]:
             raise RuntimeError("prompt catalogue changed during run")
-        run(args, task, args.output / task, models)
+        with models["decider"].embedding_session():
+            run(args, task, args.output / task, models)
 
 
 if __name__ == "__main__":

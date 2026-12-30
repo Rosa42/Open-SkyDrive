@@ -48,7 +48,7 @@ def _manifest(tmp_path):
     return manifest
 
 
-@pytest.mark.parametrize("version", [1, 2, 3, 4])
+@pytest.mark.parametrize("version", [1, 2, 3, 4, 5])
 def test_trace_schema_enforces_only_its_recorded_checks(monkeypatch, tmp_path, version):
     manifest = _manifest(tmp_path)
     _put(tmp_path / "manifest.json", dict(manifest, action_trace_version=version))
@@ -60,7 +60,8 @@ def test_trace_schema_enforces_only_its_recorded_checks(monkeypatch, tmp_path, v
     report = ledger.audit(tmp_path)
     assert report["issues"] == ["incomplete_model_provenance"] and report["individual_count"] == len(ledger.TASKS)
     assert checks == [
-        dict(require_release=version >= 2, require_association_scope=version >= 3, require_allocation_scope=version >= 4)
+        dict(require_release=version >= 2, require_association_scope=version >= 3, require_allocation_scope=version >= 4,
+             require_comparison_scope=version >= 5)
     ] * len(ledger.TASKS)
 
 

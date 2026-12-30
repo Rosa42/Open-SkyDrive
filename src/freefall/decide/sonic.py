@@ -14,7 +14,9 @@ import json
 import lzma
 import os
 import threading
+from collections import OrderedDict
 from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from time import perf_counter
@@ -93,6 +95,26 @@ class SonicDecider:
         self._lock = threading.Lock()
         self._labels: tuple[str, ...] = ()
         self._menu = None
+        self._embeddings = None
+
+    @contextmanager
+    def embedding_session(self):
+        """Bound CPU encoding reuse to one exclusive task on this pinned model.
+
+        Only normalized embeddings for exact token batches can be reused.
+        The decision head runs anew even when both of its inputs are cached.
+        """
+        with self._lock:
+            if self._embeddings is not None:
+                raise RuntimeError("SonicDecision embedding session already active")
+            self._labels, self._menu = (), None
+            self._embeddings = OrderedDict()
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._embeddings = None
+                self._labels, self._menu = (), None
 
     def _encode(self, strings, limit):
         import numpy as np
@@ -104,8 +126,22 @@ class SonicDecider:
             "input_ids": np.asarray([t.ids for t in tokens], dtype=np.int64),
             "attention_mask": np.asarray([t.attention_mask for t in tokens], dtype=np.int64),
         }
+        # Called under the model lock. Keep padding and order in the key.
+        cache = self._embeddings
+        if cache is not None:
+            ids = inputs["input_ids"]
+            key = (ids.shape, ids.tobytes(), inputs["attention_mask"].tobytes())
+            if key in cache:
+                cache.move_to_end(key)
+                return cache[key]
         (embedding,) = self._backbone.run(["embedding"], inputs)
-        return _unit(embedding, len(strings))
+        result = _unit(embedding, len(strings))
+        if cache is not None:
+            result.setflags(write=False)
+            cache[key] = result
+            if len(cache) > 16:
+                cache.popitem(last=False)
+        return result
 
     def choose(self, prompt: str, candidates: Mapping[str, str], *, name: str = "choice") -> SonicAnswer:
         """Return one caller-supplied ID. Scores are menu-relative, not proof of correctness."""

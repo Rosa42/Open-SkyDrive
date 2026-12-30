@@ -200,6 +200,14 @@ class Transport:
             grant = self.held
         else:
             validate(grant, command)
+            if command.get("source") == "comparison" and command["op"] == "click":
+                window = getattr(getattr(controller, "analogies", None), "click_window", None)
+                _check(
+                    window and window.current(grant["scope"], state, controller.speech)
+                    and type(grant.get("speech_revision")) is int
+                    and grant["speech_revision"] == controller.speech.revision,
+                    "withdrawn_comparison",
+                )
             if command.get("source") == "allocation":
                 _check(controller.speech.ready, "slot_speech_pending")
                 _slot_current(grant["scope"], state["epoch"], controller.speech.revision)
@@ -212,6 +220,8 @@ class Transport:
                     proposal.get("association") == item
                     and controller.speech.ready
                     and getattr(observer, "pending", None) is None
+                    and getattr(observer, "suspended", None) is False
+                    and getattr(observer, "offer", None) == item
                     and item["speech_revision"] == controller.speech.revision
                     and tuple(item[k] for k in _RELATION) == stamp
                     and facts.current.get(item["key"]) == item["value"]
@@ -255,7 +265,7 @@ def _relation_snapshot(row, previous):
     return stamp, seq
 
 
-def verify(events, *, require_release=False, require_association_scope=False, require_allocation_scope=False):
+def verify(events, *, require_release=False, require_association_scope=False, require_allocation_scope=False, require_comparison_scope=False):
     """Replay ID, decision, binding, deadline and receipt checks. Never infer success."""
     decisions, used, sent = {}, set(), Counter()
     serial, last_seq, held, pending = 0, -1, None, None
@@ -263,6 +273,9 @@ def verify(events, *, require_release=False, require_association_scope=False, re
     safety_releases = 0
     release_due = False
     relation = None
+    suspended = False
+    retired = None
+    click_generation = None
     decision_facts = {}
     answered = set()
     for row in events:
@@ -271,11 +284,43 @@ def verify(events, *, require_release=False, require_association_scope=False, re
         if event == "start":
             active = True
             relation = None
+            click_generation = None
+            suspended = False
+            retired = None
+        if event in ("relation_suspend", "relation_retire"):
+            _check(pending is None, "relation_changed_before_dispatch")
+            stamp = tuple(row.get(k) for k in _RELATION)
+            seq = row.get("seq")
+            _check(_indices((*stamp, seq), 4), "invalid_relation_version")
+            _check(relation is not None and seq >= relation[1], "old_relation_snapshot")
+            previous = relation[0]
+            if event == "relation_suspend":
+                _check(not suspended and stamp == previous, "invalid_relation_suspension")
+                suspended = True
+                relation = stamp, seq
+            else:
+                _check(
+                    stamp[0] >= previous[0] and stamp[1] == previous[1] + 1 and stamp[2] == 0,
+                    "invalid_relation_retirement",
+                )
+                retired, relation, suspended = (stamp, seq), None, False
+        if event == "comparison_retire":
+            _check(active and pending is None and _indices((row.get("seq"), row.get("generation")), 2),
+                   "invalid_comparison_retirement")
+            _check(row["generation"] == (click_generation or 0) + 1, "old_comparison_retirement")
+            click_generation = row["generation"]
         if event in ("learn", "relation_update", "relation_gap") and (
-            require_association_scope or all(k in row for k in _RELATION)
+            require_association_scope or retired or suspended or all(k in row for k in _RELATION)
         ):
             _check(pending is None, "relation_changed_before_dispatch")
+            _check(not suspended, "suspended_association")
             relation = _relation_snapshot(row, relation)
+            if retired:
+                _check(
+                    relation is not None and relation[1] >= retired[1]
+                    and relation[0][0] >= retired[0][0] and relation[0][1] > retired[0][1],
+                    "retired_association",
+                )
             if event == "learn":
                 answered.clear()
         if event in _EVENTS and "selection" in row:
@@ -285,7 +330,7 @@ def verify(events, *, require_release=False, require_association_scope=False, re
             if event == "slot_choice" and require_allocation_scope:
                 _slot_scope(row.get("scope"))
             decisions[n] = row
-            if event == "association_choice" and relation:
+            if event == "association_choice" and relation and not suspended:
                 # A late reply can be recorded for diagnosis, but cannot be
                 # authorized from facts that arrived after its publication.
                 decision_facts[n] = relation[0]
@@ -306,13 +351,23 @@ def verify(events, *, require_release=False, require_association_scope=False, re
                 mode = "release" if cmd["op"] == "release" else "continuation"
             else:
                 validate(
-                    grant, cmd, require_association_scope=require_association_scope,
+                    grant, cmd, require_association_scope=require_association_scope or suspended or retired is not None,
                     require_allocation_scope=require_allocation_scope,
                 )
+                if cmd.get("source") == "comparison" and cmd["op"] == "click" and (
+                    require_comparison_scope or click_generation is not None or "speech_revision" in grant
+                ):
+                    _check(
+                        cmd.get("generation") == (click_generation or 0)
+                        and type(grant.get("speech_revision")) is int
+                        and grant["speech_revision"] == row["revision"]
+                        and grant["scope"][0] == row["epoch"],
+                        "withdrawn_comparison",
+                    )
                 if cmd.get("source") == "association" and len(grant["scope"]) == len(_ASSOCIATION):
                     item = cmd["evidence_record"]
                     _check(
-                        relation is not None
+                        relation is not None and not suspended
                         and decision_facts.get(n) == relation[0] == tuple(item[k] for k in _RELATION)
                         and relation[1] <= seq
                         and item["epoch"] == row["epoch"]

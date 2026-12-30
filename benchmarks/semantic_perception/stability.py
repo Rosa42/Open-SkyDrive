@@ -64,8 +64,8 @@ def compare(roots):
                 issues.append([i, "incomplete_run"])
                 continue
             current = _configuration(manifest)
-            if manifest.get("action_trace_version") != 4:
-                issues.append([i, "requires_action_trace_v4"])
+            if manifest.get("action_trace_version") not in (4, 5):
+                issues.append([i, "requires_action_trace_v4_or_v5"])
             if config is not None and current != config:
                 keys = sorted(
                     k

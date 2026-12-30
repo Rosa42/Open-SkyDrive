@@ -93,7 +93,40 @@ def registered(before, image, source, outline):
     aligned = cv.resize(image[t:v, l:u], (r - x, b - y), interpolation=cv.INTER_LINEAR)
     delta = cv.absdiff(before[y:b, x:r], aligned).max(axis=2)
     margin = max(1, round(0.16 * _scale(source)))
-    return (delta[margin:-margin, margin:-margin] > 38).mean() <= 0.10 and (delta > 76).mean() >= 0.10
+    core = delta[margin:-margin, margin:-margin]
+    if (delta > 76).mean() < 0.10:
+        return False
+    if (core > 38).mean() <= 0.10:
+        return True
+    # The selection frame may have its own padding. Register only to
+    # an independently re-detected, concentric, enlarged symbol. The
+    # outline must still be new relative to this particular observation.
+    if outline != _outline(before, image, source):
+        return False
+    size = _scale(source)
+    a, d, region = _crop(image, outline, round(0.75 * size))
+    found = [
+        (a + i, d + j, a + s, d + h)
+        for i, j, s, h in propose_symbols(region)
+        if _scale((i, j, s, h)) >= 0.7 * size and l < a + (i + s) / 2 < u and t < d + (j + h) / 2 < v
+    ]
+    if len(found) != 1:
+        return False
+    inner = found[0]
+    gaps = inner[0] - l, inner[1] - t, u - inner[2], v - inner[3]
+    if (
+        not _aligned(source, inner) or not _aligned(outline, inner)
+        or not 1.04 * size <= _scale(inner) <= 1.35 * size
+        or min(gaps) < 2 or max(gaps) > 0.15 * size or max(gaps) - min(gaps) > 0.06 * size
+    ):
+        return False
+    original, measured = _describe(before, source), _describe(image, inner)
+    if original is None or measured is None or _score(original, measured) < 0.90:
+        return False
+    i, j, s, h = inner
+    body = cv.resize(image[j:h, i:s], (r - x, b - y), interpolation=cv.INTER_LINEAR)
+    change = cv.absdiff(before[y:b, x:r], body).max(axis=2)
+    return (change[margin:-margin, margin:-margin] > 38).mean() <= 0.075
 
 
 def observe(initial, before, image, members, selected, *, gallery=None):

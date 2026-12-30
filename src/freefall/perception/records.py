@@ -13,7 +13,7 @@ from unicodedata import category
 from .controls import _area, _center, _components, _intersection, _iou, _objects, _siblings, _size
 from .controls import _surface_boxes, _target, _union
 from .visual_change import _validate
-from .visual_records import embedded_detail
+from .visual_records import combined_icon, embedded_detail
 
 
 def _steady(state, obj):
@@ -263,6 +263,72 @@ def _illustrated_options(image, state, members, query):
     return rows
 
 
+def _illustrated_pairs(image, state, members):
+    """Recheck one stale reading of an icon and its caption as a single region.
+
+    All surviving labels must be direct observations from the same newer
+    sample. This is only a structural hypothesis. The association consumer
+    still has to see a second complete group before learning any facts.
+    """
+    if (
+        len(members) < 3 or sum(len(row) == 3 for _, row in members) != 1
+        or any(len(row) not in (2, 3) for _, row in members)
+        or not state.get("stream") or state.get("epoch") is None
+        or state.get("reset") or state.get("phase") == "baseline"
+    ):
+        return None
+    sources = {o["id"]: o for o in state["objects"] if type(o.get("id")) is int}
+    grouped, ids = [], set()
+    for box, fields in members:
+        for f in fields:
+            if not f["stable"] or f["ambiguous"] or len(f["sources"]) != 1:
+                return None
+            ref = f["sources"][0]
+            obj = sources.get(ref["id"])
+            if (
+                not obj or ref["id"] in ids or not _steady(state, obj) or obj.get("text_rows")
+                or set(obj["evidence"]) != {"text"} or any(obj.get("velocity") or ())
+                or list(obj["box"]) != f["box"]
+            ):
+                return None
+            ids.add(ref["id"])
+        if len(fields) == 3:
+            crowded = len(grouped)
+        grouped.append((box, list(fields)))
+    _, extra = grouped[crowded]
+    stamps = {(f["sources"][0]["seq"], f["sources"][0]["ms"]) for _, row in members if len(row) == 2 for f in row}
+    if len(stamps) != 1:
+        return None
+    seq, ms = stamps.pop()
+    expiry = state.get("expires_ms")
+    if not (
+        type(expiry) in (float, int) and isfinite(expiry) and state["ms"] <= expiry
+        and 0 <= state["ms"] - ms <= 1200
+    ):
+        return None
+    older = [f for f in extra if (f["sources"][0]["seq"], f["sources"][0]["ms"]) != (seq, ms)]
+    if len(older) != 1:
+        return None
+    mark = older[0]
+    ref = mark["sources"][0]
+    if (
+        not 0 <= ref["seq"] < seq or not 0 <= ref["ms"] < ms or sources[ref["id"]]["status"] != "tracked"
+        or len(mark["text"]) != 1 or not mark["text"].isalpha()
+    ):
+        return None
+    extra.remove(mark)
+    if any(len(f["text"]) < 2 or not any(c.isalpha() for c in f["text"]) for _, row in grouped for f in row):
+        return None
+    relation = _ordered_fields(grouped)
+    if not relation or len(relation[1]) != len(members):
+        return None
+    axis, rows = relation
+    cells = [(box, [f["box"] for f in fields]) for box, fields, _ in rows]
+    if not combined_icon(image, cells, crowded, mark["box"]):
+        return None
+    return axis, rows
+
+
 def _ordered_fields(members):
     """Find a consistent axis and repeated slots without assuming a particular field count."""
     counts = Counter(len(fields) for _, fields in members if len(fields) >= 2)
@@ -363,6 +429,8 @@ def analyze_records(image, state):
         relation = _ordered_fields(members)
         if not relation:
             return dict(result, reason="inconsistent_fields", ambiguous=True)
+        if len(relation[1]) != len(members):
+            relation = _illustrated_pairs(image, state, members) or relation
         axis, rows = relation
         records = []
         for box, fields, _ in rows:

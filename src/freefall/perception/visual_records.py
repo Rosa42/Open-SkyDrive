@@ -182,3 +182,58 @@ def verify_icons(learned, visible, source, destination):
         visible_margin=round(score - other_visible, 4),
         learned_margin=round(score - other_learned, 4),
     )
+
+
+def combined_icon(image, cells, index, mark):
+    """Does a larger tracked region span one aligned pictogram and its label?"""
+    if len(cells) < 3 or not 0 <= index < len(cells) or any(len(labels) != 2 for _, labels in cells):
+        return False
+    card, labels = cells[index]
+    if any(mark[i] < card[i] or mark[i + 2] > card[i + 2] for i in (0, 1)):
+        return False
+
+    def intersection(a, b):
+        return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+    matched = [j for j, label in enumerate(labels) if intersection(mark, label)]
+    if len(matched) != 1:
+        return False
+    j = matched[0]
+    label = labels[j]
+    overlap = intersection(mark, label)
+    area = (mark[2] - mark[0]) * (mark[3] - mark[1])
+    if overlap < 0.25 * area or overlap < 0.4 * (label[2] - label[0]) * (label[3] - label[1]):
+        return False
+    centers = []
+    for i, (box, pair) in enumerate(cells):
+        region = _icon_region(image, box, pair, j)
+        if region is None:
+            return False
+        _, scale, (x, y, r, b), contour = region
+        if cv.contourArea(contour) < 0.55 * (r - x) * (b - y):
+            return False
+        icon = [round(a / scale + start) for a, start in zip((x, y, r, b), (*box[:2], *box[:2]), strict=True)]
+        if i == index:
+            # Exclude a solid glyph and ordinary anti-aliased text. The
+            # interior itself needs distinct chromatic regions, independent
+            # of brightness, background, and the outline of the shape.
+            mask = np.zeros((b - y, r - x), np.uint8)
+            cv.drawContours(mask, [contour], 0, 1, -1, offset=(-x, -y))
+            core = cv.erode(mask, np.ones((5, 5), np.uint8), borderValue=0)
+            pixels = region[0][y:b, x:r][core > 0].astype(np.int16)
+            if len(pixels) < 64:
+                return False
+            chroma = pixels - pixels[:, :1]
+            lo, hi = np.percentile(chroma, [15, 85], axis=0)
+            if max(hi - lo) < 48:
+                return False
+            shared = intersection(mark, icon)
+            if (
+                shared < 0.90 * (icon[2] - icon[0]) * (icon[3] - icon[1])
+                or overlap + shared < 0.8 * area or intersection(icon, label)
+            ):
+                return False
+        centers.append(tuple(
+            ((icon[k] + icon[k + 2]) / 2 - box[k]) / (box[k + 2] - box[k]) for k in (0, 1)
+        ))
+    return all(max(axis) - min(axis) <= 0.1 for axis in zip(*centers))

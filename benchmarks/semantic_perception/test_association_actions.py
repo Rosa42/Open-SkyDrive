@@ -262,3 +262,181 @@ def test_uncertain_transition_never_rearms_a_consumed_source(fault):
         )
         assert not r.step(None, **invalid[fault])
     assert not r.step() and not r.step() and not r.step()
+
+
+class Tables:
+    """Two presentations in one session. All labels are synthetic."""
+
+    def __init__(self):
+        self.events = []
+        self.a = actions.Associations(dict(match=""), lambda **row: self.events.append(row))
+        self.speech = SimpleNamespace(sentences=(), ready=True, revision=2)
+        self.workers = Mock()
+        self.n = 0
+        self.show()
+        self.show()
+        self.first = self.show(kind="options")
+        assert self.first and self.a.memory.original
+        self.version = self.a.memory.version
+
+    def show(self, kind="records", *, complete=True, stable=True, ambiguous=False, header="Study these examples",
+             sample=None, stream="input", value="linen", reset=False, query=None, stale=False):
+        self.n += 1
+        n = self.n
+        source = dict(seq=n, stream=stream, epoch=1, ms=100*n, expires_ms=100*n+50)
+        objects = []
+        sample = n - 1 if sample is None else sample
+        stamp = dict(seq=sample, ms=100*sample - (2000 if stale else 0))
+
+        def line(text, box):
+            i = len(objects) + 1
+            objects.append(dict(text=text, id=i, box=box, status="observed", since=0, evidence={"text": stamp}))
+            return dict(text=text, stable=stable, ambiguous=False, sources=[dict(id=i, **stamp)], box=box)
+
+        rows = []
+        if kind == "records":
+            if header:
+                line(header, [45, 20, 180, 40])
+            for i, (name, val) in enumerate([("alpha",value),("beta","cotton")]):
+                y = 80 + i*92
+                fields = [line(name, [25,y,80,y+20]), line(val, [124,y,184,y+20])]
+                rows.append(dict(key=name, value=val, fields=fields, stable=stable, box=[10,y-10,220,y+50]))
+        else:
+            line("alpha", [25,20,110,45])
+            line("linen", [65,60,166,100])
+        options = []
+        if kind == "options":
+            query = "alpha"
+            options = [dict(id=20, text="linen", stable=True, point=[110,80], box=[65,60,166,100])]
+        layout = dict(kind=kind, complete=complete, ambiguous=ambiguous, stable=stable, records=rows,
+                      source=source, axis="horizontal", reason="observed" if complete else "partial",
+                      query=query, options=options)
+        packet = dict(**source, objects=objects, reset=reset, phase="quiet")
+        with patch.object(records,"analyze_records",return_value=layout):
+            return self.a.observe(None,packet,self.speech,self.workers)
+
+
+def test_partial_table_retires_facts_but_does_not_learn_and_rejects_a_late_receipt():
+    t = Tables()
+    t.show(complete=False)
+    assert t.a.memory.original
+    t.show(complete=False, sample=3)
+    assert t.a.memory.original
+    t.show(complete=False)
+    assert not t.a.memory.original and t.a.memory.version == t.version + 1
+    assert not t.show(kind="options")
+    t.a.receipt(t.first)
+    assert not t.a.memory.answered
+    assert len([r for r in t.events if r["event"] == "relation_retire"]) == 1
+    assert len([r for r in t.events if r["event"] == "learn"]) == 1
+
+
+@pytest.mark.parametrize("fault", [
+    {"stable":False}, {"ambiguous":True}, {"kind":"unknown"}, {"kind":"options"},
+    {"header":"Select a row"}, {"header":""}, {"query":"alpha"}, {"stale":True},
+])
+def test_partial_without_an_independent_study_context_does_not_destroy_a_valid_table(fault):
+    t = Tables()
+    for _ in range(2):
+        t.show(complete=False, **fault)
+    assert t.show(kind="options") == t.first
+    assert t.a.memory.version == t.version
+
+
+def test_single_partial_flash_does_not_retire_and_cannot_combine_across_other_views():
+    t = Tables()
+    for kind in ["options", "unknown"]:
+        t.show(complete=False)
+        t.show(kind=kind)
+        t.show(complete=False)
+        assert t.show(kind="options") == t.first
+    t.show(complete=False)
+    t.show(complete=False, value="leather")
+    assert t.show(kind="options") == t.first
+
+
+def test_late_speech_from_an_earlier_table_cannot_mutate_a_relearned_table():
+    t = Tables()
+    old_sentence = SimpleNamespace(id=44, text="alpha now denim", onset_ms=320, end_ms=350, final=True)
+    t.speech.sentences = (old_sentence,)
+    late = Mock()
+    late.done.return_value = False
+    late.result.return_value = dict(operation="assign", subjects=["alpha"],value="denim")
+    t.a.pending = late, t.version, old_sentence, ("alpha",)
+    t.show(complete=False)
+    late.done.return_value = True
+    t.show(complete=False)
+    assert t.a.pending is None and not t.a.memory.current
+    late.result.assert_not_called()
+    t.show()
+    assert not t.a.memory.current
+    t.show()
+    assert t.a.memory.current["alpha"] == "linen"
+    assert not any(r["event"] == "relation_update" for r in t.events)
+    t.workers.submit.assert_not_called()
+    t.a.receipt(t.first)
+    after = t.show(kind="options")
+    assert after and actions.scope(after) != actions.scope(t.first)
+    assert after["version"] > t.version and after["revision"] == 0
+
+
+def test_one_complete_new_reading_freezes_queries_until_two_consecutive_readings():
+    t = Tables()
+    t.show()
+    assert not t.a.memory.current
+    assert not t.show(kind="options")
+    t.show()
+    t.show(stable=False)
+    t.show()
+    assert not t.show(kind="options")
+    t.show()
+    t.show()
+    current = t.show(kind="options")
+    assert current and current["version"] > t.version
+    assert len([r for r in t.events if r["event"] == "learn"]) == 2
+
+
+def test_complete_records_from_a_different_panel_cannot_replace_the_learned_context():
+    t = Tables()
+    for _ in range(2):
+        t.show(header="Choose one", value="wool")
+    assert not t.show(kind="options")
+    assert len([r for r in t.events if r["event"] == "learn"]) == 1
+    for _ in range(2):
+        t.show()
+    assert t.show(kind="options")["version"] > t.version
+
+
+def test_changed_table_without_a_transitional_options_view_does_not_leave_prior_answers_live():
+    t = Tables()
+    t.show()
+    t.show()
+    assert t.a.learning and t.a.memory.current
+    t.show(value="wool")
+    assert not t.show(kind="options")
+    t.show(value="wool")
+    t.show(value="wool")
+    assert t.a.memory.current["alpha"] == "wool"
+
+
+def test_partial_reacquisition_does_not_use_a_different_screen_as_its_second_vote():
+    t = Tables()
+    t.show(complete=False)
+    t.show(complete=False, stream="other")
+    assert not t.a.memory.current and t.a.last_observation is None
+    t.show(stream="other")
+    assert not t.a.memory.current
+    t.show(stream="other")
+    assert t.a.memory.current["alpha"] == "linen"
+
+
+def test_reset_cancels_unfinished_work_instead_of_reporting_an_update_on_the_next_table():
+    t = Tables()
+    job = Mock()
+    t.a.pending = job, t.version, SimpleNamespace(id=41, final=True), ("alpha",)
+    t.show(reset=True)
+    assert t.a.pending is None and not t.a.memory.current
+    t.show()
+    t.show()
+    job.result.assert_not_called()
+    assert not any(r["event"] == "relation_update" for r in t.events)

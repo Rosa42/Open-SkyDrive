@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from math import isfinite
 
 import cv2 as cv
@@ -196,6 +197,73 @@ class _ConsumedReference:
         )
 
 
+@dataclass(frozen=True)
+class _Table:
+    source: tuple
+    stamp: tuple
+    complete: bool
+    rows: tuple
+    markers: frozenset
+
+    def repeats(self, old):
+        return (
+            old is not None
+            and self.source == old.source
+            and self.stamp[0] > old.stamp[0]
+            and 0 < self.stamp[1] - old.stamp[1] <= 3000
+            and len(self.rows) == len(old.rows)
+            and all(a == b and _same_site(p, q) for (a, p), (b, q) in zip(self.rows, old.rows))
+        )
+
+
+def _table(state, result):
+    """One current publication. Outside captions are learned from the page, never prescribed."""
+    rows = result["records"]
+    source = result.get("source") or {}
+    if (
+        len(rows) < 2 or not state.get("stream") or state.get("phase") == "baseline"
+        or result.get("query") or result.get("query_field") or result.get("options")
+        or any(source.get(k) != state.get(k) for k in ("stream", "epoch", "seq", "ms"))
+        or not state["ms"] <= state.get("expires_ms", state["ms"])
+    ):
+        return None
+    stamps = set()
+    sites = []
+    for row in rows:
+        fields = row["fields"]
+        if not row["stable"] or len(fields) < 2:
+            return None
+        for field in fields:
+            refs = field["sources"]
+            if not refs or not field["stable"] or field.get("ambiguous"):
+                return None
+            if any(type(r.get("seq")) is not int or type(r.get("ms")) not in (int, float) for r in refs):
+                return None
+            stamps.add(max((r["seq"], r["ms"]) for r in refs))
+        sites.append(((terms(row["key"]), terms(row["value"])), tuple(row["box"])))
+    keys, values = zip(*(pair for pair, _ in sites))
+    if len(stamps) != 1 or not all(keys + values) or len(set(keys)) != len(keys) or set(keys).intersection(values):
+        return None
+    seq, ms = stamps.pop()
+    if not 0 <= seq < state["seq"] or not 0 <= ms <= state["ms"] <= ms + 1200:
+        return None
+    x, y, r, b = zip(*(site for _, site in sites))
+    markers = set()
+    for obj in state["objects"]:
+        text = obj.get("text")
+        if (
+            not text or obj.get("status") not in ("tracked", "observed") or obj.get("since", seq + 1) > seq
+            or obj.get("evidence") != {"text": {"seq": seq, "ms": ms}} or not any(c.isalnum() for c in text)
+        ):
+            continue
+        l, t, u, v = obj["box"]
+        side = (u <= min(x), v <= min(y), l >= max(r), t >= max(b))
+        if any(side):
+            markers.add((text.strip().casefold(), side))
+    return _Table((state["stream"], state["epoch"], result["axis"]), (seq, ms), result["complete"],
+                  tuple(sorted(sites)), frozenset(markers))
+
+
 class Associations:
     def __init__(self, plan, log):
         self.plan = plan
@@ -209,6 +277,10 @@ class Associations:
         self.candidate = None
         self.last_observation = None
         self.last_gate = None
+        self.suspended = False
+        self.markers = frozenset()
+        self.offer = None
+        self.source = None
 
     def _gate(self, state, reason, record=None):
         """Log only a transition. Never serialize a query, option, ID or location."""
@@ -234,13 +306,16 @@ class Associations:
         return dict(seq=state["seq"], epoch=state["epoch"], version=self.memory.version, revision=self.memory.revision)
 
     def interrupt(self, state, event):
-        if self.stage == "match" and not state.get("reset"):
+        self.offer = None
+        if self.stage == "match" and not state.get("reset") and not self.suspended:
             self.memory.observe(state)
             affected = self.memory.interrupt(event)
             if affected:
                 self.log(event="relation_gap", uid=event["utterance_id"], subjects=affected, **self._snapshot(state))
 
     def _speech(self, state, speech, workers):
+        if self.suspended:
+            return
         m = self.memory
         m.observe(state)
         if self.pending:
@@ -298,11 +373,71 @@ class Associations:
         self.candidate = offer, _ConsumedReference(image, state, hit)
         return offer
 
+    def _drop_work(self, speech):
+        if self.pending:
+            job, _, sentence, _ = self.pending
+            self.pending = None
+            self.handled.add(sentence.id)
+            job.cancel()  # Running futures can finish, but no longer have a consumer.
+        self.handled.update(s.id for s in speech.sentences)
+        self.offer = None
+
+    def _retire(self, state, speech):
+        had_facts = bool(self.memory.original)
+        self._drop_work(speech)
+        self.memory.clear()
+        self.suspended = False
+        self.learning = False
+        if had_facts:
+            self.log(event="relation_retire", **self._snapshot(state))
+
+    def _study(self, image, state, speech, result):
+        table = _table(state, result)
+        old, self.last_observation = self.last_observation, table
+        if not table:
+            return
+        if self.learning:
+            observed = {pair for pair, _ in table.rows}
+            if observed <= self.memory.original.items() and (not table.complete or len(observed) == len(self.memory.original)):
+                return
+        repeated = table.repeats(old)
+        shared = table.markers & old.markers if repeated else frozenset()
+        if not table.complete:
+            # A partial list never creates facts. It can only revoke an older
+            # set after two readings reproduce a previously learned context.
+            if self.memory.original and shared & self.markers:
+                self._retire(state, speech)
+            return
+        if self.memory.original and not self.suspended:
+            # No queries between the first complete publication and relearning,
+            # even when a second publication never arrives.
+            self.suspended = True
+            self.learning = False
+            self.memory.current.clear()
+            self._drop_work(speech)
+            self.log(event="relation_suspend", **self._snapshot(state))
+        if not repeated or not old.complete:
+            return
+        if self.markers and not shared & self.markers:
+            return  # An unrelated multi-label choice surface is not a teaching page.
+        self._retire(state, speech)
+        if self.memory.learn(result["records"], state["ms"], image=image):
+            self.learning = True
+            self.markers = shared
+            self.log(
+                event="learn", facts=self.memory.original, exemplars=len(self.memory.icons), **self._snapshot(state)
+            )
+
     def observe(self, image, state, speech, workers):
         from freefall.perception.records import analyze_records
 
-        if state.get("reset"):
-            self.memory.clear()
+        self.offer = None
+        source = state.get("stream"), state["epoch"]
+        changed = self.source is not None and self.source != source
+        self.source = source
+        if state.get("reset") or changed:
+            self._retire(state, speech)
+            self.markers = frozenset()
             self.last_gate = None
             self.learning = False
             self.candidate = None
@@ -313,11 +448,17 @@ class Associations:
             return None
         text = [o["text"] for o in state["objects"] if o.get("text")]
         matching = self.plan["match"] and any(re.search(r"\bmatch(?:ing|es)?\b", s, re.I) for s in text)
-        if matching and not speech.ready and any(re.search(r"\b(?:listen|hear)\b", s, re.I) for s in text):
+        if matching and not self.suspended and not speech.ready and any(re.search(r"\b(?:listen|hear)\b", s, re.I) for s in text):
             hit = self.memory.sample_speaker(image, state["ms"])
             if hit:
                 self.log(event="speaking_view", seq=state["seq"], observation=hit)
-        self._speech(state, speech, workers)
+        # Classify the current view before consuming any asynchronous response.
+        # An amendment from the preceding view must not win a race with a table.
+        result = analyze_records(image, state) if not matching and len(text) >= 2 else None
+        if not result or result["kind"] != "records" or result["ambiguous"] or not result["stable"]:
+            self.last_observation = None
+        if not result or result["kind"] != "records":
+            self._speech(state, speech, workers)
         if matching:
             self.last_gate = None
             self.learning = False
@@ -328,7 +469,6 @@ class Associations:
         if len(text) < 2:
             self._gate(state, "insufficient_text")
             return None
-        result = analyze_records(image, state)
         kind = result["kind"]
         self.stage = kind
         if kind == "unknown" or result["ambiguous"] or not result["stable"]:
@@ -349,38 +489,18 @@ class Associations:
         if kind == "records":
             self.last_gate = None
             self.previous = None
-            if not result.get("complete"):
-                self.last_observation = None
-                return None
-            rows = result["records"]
-            fingerprint = tuple(sorted((terms(r["key"]), terms(r["value"])) for r in rows))
-            # Ticks between text publications may reuse exactly the same OCR
-            # evidence. Require a separate reading for each field.
-            stamps = [
-                max((s["seq"] for s in field["sources"] if type(s["seq"]) is int), default=-1)
-                for row in rows
-                for field in row["fields"]
-            ]
-            old = self.last_observation
-            if not old or old[0] != fingerprint or state["ms"] - old[2] > 3000:
-                self.last_observation = fingerprint, max(stamps), state["ms"]
-                return None
-            if min(stamps) > old[1] and not self.learning:
-                self.memory.clear()
-                if self.memory.learn(rows, state["ms"], image=image):
-                    self.learning = True
-                    self.log(
-                        event="learn",
-                        facts=self.memory.original,
-                        exemplars=len(self.memory.icons),
-                        **self._snapshot(state),
-                    )
+            self._study(image, state, speech, result)
             return None
         if kind != "options":
             return None
         self.previous = None
         self.learning = False
         self.last_observation = None
+        visible = {t.strip().casefold() for t in text}
+        self.markers = frozenset(m for m in self.markers if m[0] not in visible)
+        if self.suspended:
+            self._gate(state, "await_learning", result)
+            return None
         if self.pending or not speech.ready:
             self._gate(state, "await_amendment" if self.pending else "await_speech", result)
             return None
@@ -390,7 +510,8 @@ class Associations:
         proposal = self.memory.query(result, image=image, objects=state["objects"])
         if proposal:
             self._gate(state, "offered", result)
-            return dict(source="association", epoch=state["epoch"], speech_revision=speech.revision, **proposal)
+            self.offer = dict(source="association", epoch=state["epoch"], speech_revision=speech.revision, **proposal)
+            return self.offer
         key = terms(result.get("query") or "")
         if key in self.memory.answered:
             reason = "already_answered"
@@ -407,5 +528,6 @@ class Associations:
             if self.candidate and self.candidate[0] == offer:
                 self.previous = self.candidate[1]
                 self.candidate = None
-        else:
+        elif self.offer == offer and not self.suspended and self.memory.version == offer["version"]:
             self.memory.answered.add(offer["key"])
+            self.offer = None

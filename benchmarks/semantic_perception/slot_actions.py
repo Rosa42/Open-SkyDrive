@@ -107,6 +107,8 @@ def _find_subject(sample, reading, key, hint):
             return slot_subject.capture(sample.image, bubble)
     elif hint and hint[0] == key and hint[1] < sample.seq and 0 < sample.ms - hint[2] <= 1400:
         return slot_subject.recover(sample.image, bubble, hint[3])
+    elif hint is None and not reading.get("issues") and not reading.get("revision"):
+        return slot_subject.discover(sample.image, bubble)
     return None
 
 
@@ -373,24 +375,25 @@ class Slots:
                 if found is not None:
                     self.subject_hint = key, sample.seq, sample.ms, found
             return reading
-        if (
-            not hint
-            or hint[0] != key
-            or hint[1] >= sample.seq
-            or not 0 < sample.ms - hint[2] <= 1400
-            or bubble.get("subject") is not None
-            or bubble.get("missing") != ["subject"]
-        ):
+        if bubble.get("subject") is not None or bubble.get("missing") != ["subject"]:
             return reading
-        site = found
+        if hint is None:
+            if not isinstance(found, slot_subject.Detection):
+                return reading
+            site = found.box
+        else:
+            if not hint or hint[0] != key or hint[1] >= sample.seq or not 0 < sample.ms - hint[2] <= 1400:
+                return reading
+            site = found
         if site is None:
             return reading
         current = dict(bubble, subject=site, missing=[])
         fact = slot_evidence.parse(current, sample.image)
         if not fact or fact["kind"] != "request" or fact.get("subject") != site:
             return reading
-        self.subject_hint = hint
-        self.log(event="slot_subject_reobserved", seq=sample.seq, origin=hint[1])
+        if hint is not None:
+            self.subject_hint = hint
+            self.log(event="slot_subject_reobserved", seq=sample.seq, origin=hint[1])
         return dict(reading, clauses=[fact], proofs=[slot_evidence._clock_source(sample.image, current, fact)])
 
     def ingest(self, sample, reading, *, audio=None, voice=None):
