@@ -441,7 +441,8 @@ def test_unteachable_clip_cannot_be_cleared_by_an_early_receipt():
     assert not taught
 
 
-def test_read_submits_only_live_text_as_a_side_channel():
+@pytest.mark.parametrize("split", [False, True])
+def test_read_submits_only_live_text_as_a_side_channel(split):
     if __package__:
         from .agent import Controller
     else:
@@ -454,11 +455,13 @@ def test_read_submits_only_live_text_as_a_side_channel():
     packet = stream.feed(image, 90)
     rows = [report, dict(controls[0], confidence=0.25)]
     requests = []
+    proofs = []
     controller = SimpleNamespace(
         stream=stream,
         readers={"text": None},
         jobs={"text": (SimpleNamespace(done=lambda: True, result=lambda: rows), sample)},
         signal_actions=SimpleNamespace(submit_text=lambda *args: requests.append(args)),
+        label_proof=SimpleNamespace(submit=lambda *args: proofs.append(args)) if split else None,
         slots=None,
         fields=None,
         edits=None,
@@ -470,6 +473,11 @@ def test_read_submits_only_live_text_as_a_side_channel():
     ((observed, source, accepted, raw),) = requests
     assert observed is packet and source is sample and raw is rows
     assert [row["text"] for row in accepted] == [report["text"]] and not observed["objects"]
+    if split:
+        ((source, labels, original),) = proofs
+        assert source is sample and original is rows and labels == accepted
+    else:
+        assert not proofs
 
 
 @pytest.mark.parametrize("visible", [True, False])
