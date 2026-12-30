@@ -51,6 +51,12 @@ def test_exact_input_context_local_schema_and_no_default_total():
     assert extract(phrase, plan(["Orders"], totals=["Orders"]))[0] is None
 
 
+def test_declined_correction_cannot_be_hidden_by_a_separately_approved_group():
+    phrase = "Copy orders. Set the cost of Harbor to seven."
+    assert extract(phrase, plan(["Orders"]))[0] is None
+    assert extract(phrase, plan(assign=[cell("7")]))[0] is None
+
+
 def test_current_authorized_copy_and_aggregate_scope():
     guide = GUIDE + " Keep labels and other costs intact. Total the requested columns with a sum or addition."
     text = "Copy orders and returns. Leave cost alone for now. Set the cost of Harbor to seven hundred."

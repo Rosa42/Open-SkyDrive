@@ -43,6 +43,28 @@ def example():
     return tx.Transfer(INSTRUCTIONS, action, lambda **k: None)
 
 
+@pytest.mark.parametrize("denial", ["leave Depth alone for now", "do not change Depth", "not Depth"])
+def test_scoped_denial_revokes_older_column_requests(denial):
+    a = example()
+    rows, cols = ["Elm", "Oak"], ["Width", "Depth", "Height"]
+    a._update(dict(copy=cols, sum=cols), SimpleNamespace(id=1, text="Copy and sum all"), rows, cols)
+    a._update(dict(copy=["Width"]), SimpleNamespace(id=2, text="Copy Width, " + denial), rows, cols)
+    assert {c for _, c in a.targets} == {"Width", "Height"}
+    assert set(a.sums) == {"Width", "Height"}
+
+
+def test_prohibition_on_aggregate_does_not_clear_copy_or_dispatched_receipt():
+    a = example()
+    rows, cols = ["Elm"], ["Width", "Depth"]
+    a._update(dict(copy=cols, sum=cols), SimpleNamespace(id=1, text="Copy and sum all"), rows, cols)
+    a.sent.add(("copy", "Elm", "Width", "23", 1))
+    a._update(dict(copy=["Width"]), SimpleNamespace(id=2, text="Copy Width. Don't sum Depth."), rows, cols)
+    assert set(a.sums) == {"Width"}
+    assert set(a.targets) == {("Elm", "Width"), ("Elm", "Depth")}
+    a._update(None, SimpleNamespace(id=3, text="Cancel everything"), rows, cols)
+    assert not a.targets and not a.sums and a.sent == {("copy", "Elm", "Width", "23", 1)}
+
+
 def test_permission_and_empty_areas():
     assert not tx.extract("Do not select a cell, type a number and press Enter.")
     assert not tx.extract("Select a cell and review.")

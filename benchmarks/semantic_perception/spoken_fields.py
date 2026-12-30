@@ -273,6 +273,26 @@ def _clauses(text):
     return parts
 
 
+def vetoes(utterance, columns):
+    """Withdraw pending operations before considering any newly supported ones."""
+    labels = list(columns)
+    registry = _registry(labels, True)
+    tagged = _mark(utterance, {}, registry) if registry else None
+    if tagged is None:
+        return None
+    locked, no_total = set(), set()
+    for line in _clauses(tagged):
+        if _DENY.search(line) or re.search(r"\bnot\s+(?:the\s+)?colref[0-9]+", line):
+            names = {labels[int(code[6:])] for code in _COLUMN.findall(line)}
+            if _TOTAL.search(line):
+                no_total.update(names or labels)
+            elif names:
+                locked.update(names)
+            else:
+                return None
+    return locked, no_total | locked
+
+
 def _literal(clause):
     if _BAD_NUMBER.search(clause) or re.search(r"\b(?:increase|reduce)\b", clause) and not re.search(r"\bto\b", clause):
         return None
@@ -447,8 +467,9 @@ def _checked(data, rows, columns, evidence):
         changes.append({**row, "value": value})
     if not any(data.values()):
         return None
-    # A declined or truncated explicit total cannot turn into an implicit
-    # permission to finish. The local review must cover the complete request.
+    # A declined group could contain a correction to an older request.
+    if seen != set(assignments) or {by_column[name] for name in data["copy"]} != copied:
+        return None
     if {by_column[name] for name in data["sum"]} != totals:
         return None
     result = dict(copy=data["copy"], assign=changes, sum=data["sum"])

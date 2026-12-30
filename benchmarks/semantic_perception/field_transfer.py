@@ -12,10 +12,11 @@ from collections import Counter
 from freefall.perception.table_grid import analyze_table
 
 if __package__:
-    from . import field_pause
+    from . import field_pause, spoken_fields
     from .field_recovery import expectation
 else:
     import field_pause
+    import spoken_fields
     from field_recovery import expectation
 
 _ENTRY = re.compile(
@@ -314,6 +315,17 @@ class Transfer:
         fact = f"{rows[0]} has {spec['extreme']} {by} of {pivot}. {col}: {original} {spec['delta']:+d} = {result}."
         return key, ("adjust", voice, result), fact
 
+    def _withdraw(self, sentence, reason):
+        # Keep the dispatch ledger and subsequent utterances. Neither an
+        # earlier assignment nor its cached approval survives uncertainty.
+        self.version += 1
+        self.previous = self.preview = self.dispatched = self.early_copy = None
+        self.targets.clear()
+        self.sums.clear()
+        self.unresolved = True
+        self.comparison = None
+        self.log(event="field_withdrawn", uid=sentence.id, reason=reason, version=self.version)
+
     def _update(self, result, sentence, rows, cols):
         if result and result.get("ranked"):
             spec = result["ranked"]
@@ -330,23 +342,29 @@ class Transfer:
                 or type(spec.get("delta")) is not int
                 or not 0 < abs(spec["delta"]) < 10**11
             ):
-                self.unresolved = True
-                self.comparison = None
-                return
+                return self._withdraw(sentence, "comparison")
             self.comparison = (spec, sentence, roster)
             self.log(event="field_comparison", uid=sentence.id, comparison=spec)
             return
         if not result or not any(result.get(key) for key in ("copy", "sum", "assign")):
-            # Do not submit past an unparsed instruction. Individual previously
-            # authorized, non-conflicting blank fields may still be completed.
-            self.unresolved = True
-            self.comparison = None
-            return
+            return self._withdraw(sentence, "unresolved")
+        restrictions = spoken_fields.vetoes(sentence.text, cols)
+        if restrictions is None:
+            return self._withdraw(sentence, "scope")
+        locked, no_total = restrictions
+        if locked or no_total:
+            self.version += 1
+            self.previous = self.preview = self.dispatched = self.early_copy = None
+            self.targets = {k: v for k, v in self.targets.items() if k[1] not in locked}
+            self.sums = {k: v for k, v in self.sums.items() if k not in no_total}
+            if self.comparison and self.comparison[0]["column"] in locked:
+                self.comparison = None
         for name in result.get("copy", []):
-            if name in cols:
-                for row in rows:
-                    if not _TOTAL.fullmatch(row):
-                        self.targets[row, name] = ("copy", sentence, None)
+            if name not in cols:
+                return self._withdraw(sentence, "copy")
+            for row in rows:
+                if not _TOTAL.fullmatch(row):
+                    self.targets[row, name] = ("copy", sentence, None)
         # A direct request narrows the general guidance. Once a summary
         # row has been observed, a partial re-read must not waive it.
         explicit = result.get("sum", [])
@@ -355,8 +373,7 @@ class Transfer:
         indirect = result.get("sum_if_present", []) if not any(v["explicit"] for v in self.sums.values()) else []
         for name in explicit or indirect:
             if name not in cols or not self.plan["sums"]:
-                self.unresolved = True
-                continue
+                return self._withdraw(sentence, "sum")
             old = self.sums.get(name)
             roster = frozenset(r for r in rows if not _TOTAL.fullmatch(r))
             self.sums[name] = dict(
@@ -369,6 +386,8 @@ class Transfer:
             row, name, value = patch["row_label"], patch["column_label"], patch["value"]
             if row in rows and name in cols and not _TOTAL.fullmatch(row) and _DIGITS.fullmatch(value):
                 self.targets[row, name] = ("assign", sentence, value)
+            else:
+                return self._withdraw(sentence, "assignment")
         self.requests += 1
         self.log(event="field_request", uid=sentence.id, change=result, version=self.version)
 
@@ -395,7 +414,7 @@ class Transfer:
             try:
                 result = future.result()
             except (TimeoutError, ValueError) as e:
-                self.unresolved = True
+                self._withdraw(voice, "error")
                 self.log(event="field_error", error=type(e).__name__)
             else:
                 if result and spoken_rows != r:
@@ -406,14 +425,10 @@ class Transfer:
                 self._update(result, voice, r, c)
         if self.deferred:
             sentence = self.deferred.pop(min(self.deferred))
-            if __package__:
-                from .spoken_fields import extract as interpret
-            else:
-                from spoken_fields import extract as interpret
             self.handled.add(sentence.id)
             spoken_rows = _spoken_rows(sentence.text, rows, cols, external)
             self.pending = (
-                workers.submit(interpret, self.instructions, sentence.text, spoken_rows, cols),
+                workers.submit(spoken_fields.extract, self.instructions, sentence.text, spoken_rows, cols),
                 sentence,
                 rows,
                 cols,

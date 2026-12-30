@@ -107,6 +107,32 @@ class Study:
             assert self.tick(seq, missing=True) is None
 
 
+@pytest.mark.parametrize("reason", ["cancel", "timeout", "ranked", "unsupported_sum"])
+def test_failed_correction_withdraws_old_assignments_even_after_stable_evidence(reason):
+    s = Study()
+    assert s.tick(3)["value"] == "25"
+    voice = SimpleNamespace(text="Cancel the previous change", id=6)
+    if reason == "timeout":
+        def fail():
+            raise TimeoutError
+
+        rows, columns = s.form.fingerprint
+        s.form.pending = SimpleNamespace(done=lambda: True, result=fail), voice, rows, columns, rows
+    else:
+        result = {"cancel": None, "ranked": dict(ranked=dict(column="missing")), "unsupported_sum": dict(sum=["Rate"])}
+        s.form._update(result[reason], voice, *s.form.fingerprint)
+    assert s.tick(4) is None and s.tick(5) is None
+    assert s.form.version > s.before and not s.form.targets and s.form.unresolved
+    s.form._update(
+        dict(assign=[dict(row_label="Ash", column_label="Rate", value="30")]),
+        SimpleNamespace(text="Make Ash rate 30", id=7),
+        *s.form.fingerprint,
+    )
+    assert s.tick(6) is None
+    assert s.tick(7)["value"] == "30"
+    assert set(s.form.targets) == {("Ash", "Rate")}
+
+
 def test_resume_requires_independent_new_samples_then_fresh_stable_proposal():
     s = Study()
     s.interrupt()
