@@ -131,6 +131,8 @@ class Slots:
         self.continued_audio = continued_audio
         self.anchor = self.initial_audio = None
         self.session = self.previous = self.status = None
+        self.rebinding = None
+        self.rebound = False
         self.seen_grid = False
         self.grid_view = None
 
@@ -224,9 +226,22 @@ class Slots:
             self._note(sample, "axes_unverified")
             return
         if self.session:
+            # Only the first failing observation can open a recheck. A
+            # confirmed contradiction cannot be erased by an older view.
+            if self.session.reason:
+                return
             self.session.update(sample, grid, axes, reading["mark"])
             self._note(sample, self.session.reason or self.session.stage, done=sorted(self.session.done))
-            return
+            if self.rebound or not self.previous or not self.session.may_rebind(sample, grid, axes):
+                return
+            self.version += 1
+            self.rebinding = self.session, self.previous
+            self.rebound = True
+            self.session = self.previous = None
+            self._note(sample, "rechecking_headers")
+        elif self.rebinding and not self.rebinding[0].may_rebind(sample, grid, axes):
+            self._clear()
+            return self._note(sample, "recheck_failed")
         linked = self.history.bind(sample, grid, axes)
         if linked["status"] != "observed":
             self.previous = None
@@ -236,9 +251,13 @@ class Slots:
             self.previous = None
             return self._note(sample, result["reason"], evidence=linked)
         current = (axes["time_axis"], axes["times"], linked["records"], result["assignment"])
+        if self.rebinding and current != self.rebinding[1]:
+            self._clear()
+            return self._note(sample, "solution_changed")
         if self.previous == current:
             self.version += 1
             self.session = Placement(sample, grid, axes, result["assignment"], self.version)
+            self.rebinding = None
             self._note(sample, result["status"], evidence=linked, solution=result)
         self.previous = current
 

@@ -148,11 +148,13 @@ def test_only_recent_visually_unchanged_grid_can_defer_a_competing_probe():
     assert not slots.reading_grid(frame.image, frame.ms + 50)
 
 
-def _remembered_schedule():
+def _remembered_schedule(colors=()):
     _, frame, grid, axes = make()
     rng = np.random.default_rng(947)
     for x, y, r, b in grid["members"]:
         frame.image[y:b, x:r] = rng.integers(0, 256, (b - y, r - x, 3), dtype=np.uint8)
+    for (l, t, r, b), color in zip(axes["tag_boxes"], colors):
+        frame.image[t:b, l:r] = color
     slots = slot_actions.Slots(dict(slot_rules.extract(TEXT), clause=ORDER, confirm=True), lambda **kw: None)
     calls = [
         dict(kind="request", subject=box, time=axes["times"][i // 2], tag=axes["tag_boxes"][i])
@@ -250,3 +252,48 @@ def test_a_second_gap_cannot_seed_a_chain_of_reused_observations():
     for seq in (17, 18):
         slots.ingest(_fresh_grid(frame, seq, second), reading)
     assert not slots.session and not slots.previous
+
+
+@pytest.mark.parametrize("conflict", ["none", "member", "tag", "clock", "receipt", "later", "occupied", "expired"])
+def test_header_change_before_input_requires_a_fresh_pair_and_reauthorization(conflict):
+    from copy import deepcopy
+
+    colors = [(140, 36, 92), (57, 160, 139), (105, 95, 230), (190, 140, 50), (70, 60, 30)]
+    slots, frame, reading = _remembered_schedule(colors)
+    axes = reading["axes"]
+    for n in (3, 4):
+        slots.ingest(sample(frame.image, n), reading)
+    original = slots.session
+    offer = original.offer(frame.image, state(sample(frame.image, 4)))
+    assert offer
+    if conflict == "receipt":
+        original.receipt(offer, state(sample(frame.image, 4)))
+    changed = frame.image.copy()
+    for l, t, r, _ in axes["tag_boxes"]:
+        changed[t : t + 3, l:r] //= 2
+    fresh = deepcopy(reading)
+    if conflict == "member":
+        fresh["grid"]["members"].reverse()
+    if conflict == "tag":
+        for (l, t, r, b), color in zip(axes["tag_boxes"], reversed(colors)):
+            changed[t:b, l:r] = color
+    if conflict == "clock":
+        fresh["axes"]["times"].reverse()
+    if conflict == "occupied":
+        fresh["grid"]["cells"][0]["occupancy"] = "occupied"
+    step = 30 if conflict == "expired" else 6
+    slots.ingest(sample(changed, step), fresh)
+    assert not slots.session or not slots.session.offer(changed, state(sample(changed, step)))
+    if conflict == "later":
+        fresh["axes"]["times"].reverse()
+    slots.ingest(sample(changed, step + 1), fresh)
+    current = slots.session and slots.session.offer(changed, state(sample(changed, step + 1)))
+    if conflict == "none":
+        assert current and current["scope"][0] > offer["scope"][0]
+        assert current["member"] == offer["member"] and current["cell"] == offer["cell"]
+        assert slots.session is not original and not slots.session.pending
+    else:
+        assert not current
+        for n in (step + 2, step + 3):
+            slots.ingest(sample(frame.image, n), reading)
+        assert not slots.session or not slots.session.offer(frame.image, state(sample(frame.image, step + 3)))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import cv2 as cv
 import numpy as np
 
+from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory, propose_symbols
 
 
@@ -61,6 +62,11 @@ class Placement:
             self.reason = "invalid_solution"
 
     def _layout(self, sample, grid, axes):
+        return self._geometry(sample, grid, axes) and all(
+            _delta(self.initial.image, sample.image, b) < 0.10 for b in self.guards
+        )
+
+    def _geometry(self, sample, grid, axes):
         if (
             grid.get("status") != "observed"
             or axes.get("status") != "observed"
@@ -72,11 +78,48 @@ class Placement:
         ):
             return False
         lookup = _cells(grid)
-        return (
-            lookup.keys() == self.cells.keys()
-            and all(_close(o["box"], lookup[c]["box"]) for c, o in self.cells.items())
-            and all(_delta(self.initial.image, sample.image, b) < 0.10 for b in self.guards)
+        return lookup.keys() == self.cells.keys() and all(
+            _close(o["box"], lookup[c]["box"]) for c, o in self.cells.items()
         )
+
+    def may_rebind(self, sample, grid, axes):
+        """An overlay can affect the headers before input. Never repair an action."""
+        if (
+            self.reason != "layout_changed"
+            or self.pending
+            or self.done
+            or self.selected is not None
+            or self.submitted
+            or self.stage != "select"
+            or sample.seq <= self.frame.seq
+            or not 0 < sample.ms - self.frame.ms <= 1800
+            or not self._geometry(sample, grid, axes)
+            or axes.get("tag_axis") != self.axes.get("tag_axis")
+            or axes.get("repaired_indices")
+            or self.axes.get("repaired_indices")
+            or grid.get("member_status") != "observed"
+        ):
+            return False
+        old, new = self.initial.image, sample.image
+        for a, b in (
+            (self.axes["time_boxes"], axes["time_boxes"]),
+            (self.axes["tag_boxes"], axes["tag_boxes"]),
+            (self.grid["members"], grid["members"]),
+        ):
+            if not a or len(a) != len(b) or not all(_close(x, y) for x, y in zip(a, b)):
+                return False
+        fixed = [*self.axes["time_boxes"], *self.grid["members"]]
+        if any(_delta(old, new, box) > 0.04 for box in fixed):
+            return False
+        if any(c["occupancy"] != self.cells[k]["occupancy"] for k, c in _cells(grid).items()):
+            return False
+        # A clock can stay identical when the category axis has changed.
+        # Demand a unique mapping in both directions, at the original index.
+        for src, source, dst, target in ((old, self.axes, new, axes), (new, axes, old, self.axes)):
+            match = TagMatcher(dst, target)
+            if any(match(src, box) != i for i, box in enumerate(source["tag_boxes"])):
+                return False
+        return True
 
     def _placed(self, sample, box):
         # Check identity against *all* original tokens, including lookalikes.
