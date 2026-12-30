@@ -208,6 +208,34 @@ def test_a_persistent_status_cannot_label_more_than_one_example():
     assert taught == [(28, "file")]
 
 
+@pytest.mark.parametrize("fault", ["ok", "different_vote", "stale", "ambiguous", "spent", "not_active", "concurrent"])
+def test_ordered_region_vote_requires_an_independent_current_legend_and_no_dissent(fault):
+    image, objects = _panel()
+    binding = _observer()
+    event = dict(id=11, event="continued", anchor=[21, 60, 71, 88], phase="trigger")
+    rows = [event]
+    if fault == "concurrent":
+        rows.append(dict(event, id=12))
+    binding.signals.update = lambda *_: rows
+    original = "file" if fault == "different_vote" else None
+    reason = "ambiguous" if fault == "ambiguous" else "weak"
+    binding.bank.update = lambda *a, **kw: {11: dict(label=original, evidence=dict(reason=reason))}
+    key = 9 if fault == "not_active" else 11
+    binding.regional = SimpleNamespace(update=lambda *args: {key: dict(label="copy", score=0.65, evidence={})})
+    lines = [dict(o, evidence=dict(text=dict(seq=0, ms=0))) for o in objects]
+    if fault == "spent":
+        assert binding.observe(image, dict(_state(lines, 0), stream="unit"))
+        binding.issued.add(11)
+        hits = binding.observe(image, dict(_state(lines, 1), stream="unit"))
+    else:
+        hits = binding.observe(image, dict(_state(lines, 15 if fault == "stale" else 0), stream="unit"))
+    if fault == "ok":
+        assert [(item["key"], item["label"]) for item in hits] == [("d", "copy")]
+        assert hits[0]["proof"]["method"] == "region_motion"
+    else:
+        assert not hits
+
+
 def test_motion_context_requires_a_complete_fresh_group_on_both_sides_of_reset():
     image, objects = _panel()
     binding = _observer()

@@ -13,6 +13,11 @@ import cv2 as cv
 
 from freefall.perception.visual_signals import VisualSignals
 
+if __package__:
+    from .motion_evidence import MotionEvidence
+else:
+    from motion_evidence import MotionEvidence
+
 _QUOTE = r"""\s+(?:at|on|for|when)\s+["“‘']([^”’"']{1,48})[”’"']"""
 _PRE = re.compile(r"\b(?:watch|prepare|wait|look)" + _QUOTE, re.I)
 _ACT = re.compile(r"\b(?:press|tap|respond|act|click)" + _QUOTE, re.I)
@@ -204,6 +209,7 @@ class EventBinding:
 
         self.signals = VisualSignals(plan["trigger"], plan["preparation"])
         self.bank = EventExamples()
+        self.regional = MotionEvidence()
         self.plan = plan
         self.log = log
         self.legend = {}
@@ -305,9 +311,11 @@ class EventBinding:
         if taught or not immediate:
             self.pending.remove(eligible[0])
         if taught:
+            learned_motion = self.regional.teach(ident, label)
             self.log(
                 event="event_example", seq=state["seq"], id=ident, label=label,
                 end_seq=end_seq, report_seq=seq, delay_ms=round(now - end_ms), on_delivery=immediate,
+                learned_motion=learned_motion,
             )
 
     def observe(self, image, state):
@@ -367,6 +375,8 @@ class EventBinding:
             else:
                 active[r["id"]] = r["anchor"]
         context = _verified_group(self.layout, current, state, self._floor, self._floor_ms, self.plan["allowed"])
+        preparing = any(r["phase"] == "preparation" and r["event"] != "disappeared" for r in rows)
+        regions = self.regional.update(image, state, active, excluded, context, preparing)
         hits = self.bank.update(
             image, ms=now, epoch=state["epoch"], seq=state["seq"], active=active, excluded=excluded,
             stream=state.get("stream"), reset=state.get("reset"), legend=context,
@@ -375,6 +385,16 @@ class EventBinding:
         candidates = []
         for ident, result in hits.items():
             label = result.get("label")
+            # An independent trajectory vote may resolve weak appearance.
+            # Never let it override a competing answer or choose among cues.
+            if ident in regions and context and len(active) == 1 and not preparing:
+                vote = regions[ident]
+                if label and vote["label"] != label:
+                    self.log(event="event_disagreement", seq=state["seq"], id=ident)
+                    continue
+                if not label and result.get("evidence", {}).get("reason") == "weak":
+                    result = dict(vote, method="region_motion")
+                    label = vote["label"]
             if ident not in active or ident in self.issued or label not in self.legend:
                 continue
             key, _ = self.legend[label]
