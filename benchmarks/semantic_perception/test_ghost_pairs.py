@@ -10,6 +10,132 @@ import pytest
 from freefall.perception.ghost_pairs import ghost_pairs
 
 
+def test_fast_path_keeps_rivals_truncation_and_group_checks():
+    from freefall.perception.ghost_pairs import Measurements
+
+    image = canvas()
+    a = draw(image, 12, 15)
+    b = draw(image, 137, 25, faded=True)
+    c = draw(image, 254, 42, faded=True)
+    d = draw(image, 405, 66, version=1)
+    cache = Measurements()
+    for candidates, limit in [
+        ([a, d], 32),
+        ([b, c], 32),
+        ([a, b], 32),
+        ([a, b, c], 32),
+        ([a, b, c], 2),
+        ([d, a, b, c], 32),
+        ([dict(box=a, group=1), dict(box=b, group=2)], 32),
+        ([dict(box=a, group=1), dict(box=b, group=1)], 32),
+        ([a, [-1, 0, 32, 48], dict(box=b, status="missing")], 32),
+        ([b, a, a], 32),
+        ([], 32),
+    ]:
+        report = ghost_pairs(image, candidates, limit=limit)
+        fast = ghost_pairs(image, candidates, limit=limit, cache=cache, matches_only=True)
+        assert fast == {k: v for k, v in report.items() if k != "regions"}
+        assert ghost_pairs(image, candidates, limit=limit, cache=cache) == report
+
+
+def test_no_foreground_work_for_incompatible_edges_and_no_negative_cache(monkeypatch):
+    from freefall.perception import ghost_pairs as gp
+
+    frame = canvas()
+    a = draw(frame, 15, 15)
+    b = draw(frame, 204, 15)
+    c = draw(frame, 364, 15, faded=True)
+    calls = []
+    original = gp._foreground
+
+    def count(roi):
+        calls.append(roi.shape)
+        return original(roi)
+
+    monkeypatch.setattr(gp, "_foreground", count)
+    cache = gp.Measurements()
+    assert not ghost_pairs(frame, [a, b], cache=cache, matches_only=True)["matches"]
+    assert not ghost_pairs(frame, [dict(box=a, group=0), dict(box=c, group=1)], cache=cache, matches_only=True)[
+        "matches"
+    ]
+    assert not calls
+    assert len(ghost_pairs(frame, [a, c], cache=cache, matches_only=True)["matches"]) == 1
+    assert len(calls) == 2
+    assert not ghost_pairs(frame, [a, b, c], cache=cache, matches_only=True)["matches"]
+    assert len(calls) == 3
+    frame[18, 14] ^= 6
+    assert not ghost_pairs(frame, [a, b, c], cache=cache, matches_only=True)["matches"]
+    assert len(calls) == 4
+
+
+def test_short_integer_quantiles_match_linear_interpolation_including_endpoints():
+    from freefall.perception.ghost_pairs import _percentiles
+
+    random = np.random.default_rng(27)
+    for n in range(1, 194):
+        values = random.integers(0, 256, n, dtype=np.uint8)
+        assert np.array_equal(_percentiles(values), np.percentile(values.astype(np.int16), [20, 80]))
+
+
+def test_border_roles_match_padded_profile_edges_in_both_orientations():
+    from freefall.perception.ghost_pairs import _border
+
+    def reference(patch, pad):
+        broken = continuous = 0
+        for view in (patch, patch.swapaxes(0, 1)):
+            cut = pad + round(0.13 * (view.shape[1] - 2 * pad))
+            for side in (view, view[::-1]):
+                stripe = side[: 2 * pad + 1, cut:-cut].astype(np.int16)
+                edge = np.abs(stripe[3:] - stripe[:-3]).max(axis=(0, 2))
+                low, high = np.percentile(edge, [20, 80])
+                if high < 12:
+                    continue
+                mask = edge > (low + high) / 2
+                starts = np.flatnonzero(np.diff(np.pad(mask.astype(np.int8), 1)) == 1)
+                spacing = np.diff(starts)
+                if (
+                    high - low >= 10
+                    and low <= 0.6 * high
+                    and len(spacing) >= 2
+                    and 0.2 <= mask.mean() <= 0.8
+                    and spacing.std() <= 0.35 * spacing.mean()
+                ):
+                    broken += 1
+                elif low >= 10:
+                    continuous += 1
+        return broken, continuous
+
+    rng = np.random.default_rng(32)
+    for n in [28, 53, 84, 129, 146]:
+        pad = round(0.08 * n)
+        patch = rng.integers(0, 256, (n + 2 * pad, n + 2 * pad + 7, 3), dtype=np.uint8)
+        for profile in (None, (0, 11), (10, 12), (10, 20), (20, 30), (18, 57)):
+            if profile:
+                patch[:] = 0
+                edge = np.where(np.arange(patch.shape[1]) % 7 < 3, *profile)
+                patch[pad : pad + 2] = edge[:, None]
+                patch[-pad - 1 :] = profile[-1]
+            for current in (patch, patch[::-1], patch.transpose(1, 0, 2)):
+                assert _border(current, pad) == reference(current, pad)
+
+
+def test_foreground_contrast_is_bit_identical_on_strided_gradient_and_noise():
+    from freefall.perception.ghost_pairs import _contrast
+
+    rng = np.random.default_rng(219)
+    for h, w in [(9, 20), (25, 19), (78, 101), (75, 80), (149, 172)]:
+        image = rng.integers(0, 256, size=(h + 4, w + 6, 3), dtype=np.uint8)
+        for patch in (image[2:-2, 3:-3], image[::-1, ::-1], image.transpose(1, 0, 2)):
+            data = patch.astype(np.float32)
+            u = np.linspace(0, 1, patch.shape[1], dtype=np.float32)[None, :, None]
+            v = np.linspace(0, 1, patch.shape[0], dtype=np.float32)[:, None, None]
+            base = data[:, :4].mean(axis=1, keepdims=True) * (1 - u) + data[:, -4:].mean(axis=1, keepdims=True) * u
+            rest = data - base
+            base += rest[:4].mean(axis=0, keepdims=True) * (1 - v) + rest[-4:].mean(axis=0, keepdims=True) * v
+            expected = np.max(np.abs(data - base), axis=2).clip(0, 255).astype(np.uint8)
+            assert np.array_equal(_contrast(patch), expected)
+
+
 def test_only_identical_padded_pixels_can_skip_measurement(monkeypatch):
     from freefall.perception import ghost_pairs as gp
 

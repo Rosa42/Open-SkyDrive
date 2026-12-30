@@ -52,8 +52,14 @@ def _clock(image, piece, number, stroke):
     left, top = max(0, x - margin), max(0, y - margin)
     patch = cv.cvtColor(image[top : b + margin, left : r + margin], cv.COLOR_BGR2GRAY)
     circles = cv.HoughCircles(
-        patch, cv.HOUGH_GRADIENT, 1, h * 0.5, param1=75, param2=13,
-        minRadius=round(h * 0.35), maxRadius=round(h * 0.9),
+        patch,
+        cv.HOUGH_GRADIENT,
+        1,
+        h * 0.5,
+        param1=75,
+        param2=13,
+        minRadius=round(h * 0.35),
+        maxRadius=round(h * 0.9),
     )
     if circles is None:
         return False
@@ -94,6 +100,19 @@ def _crosses(stroke, box):
     return 0.15 <= (c + (e - c) * (mid - a) / (d - a) - y) / (b - y) <= 0.85
 
 
+def _prefix(piece, number):
+    """Clip only a small OCR padding overlap before verifying a separate dial."""
+    x, y, r, b = piece["box"]
+    l, t, _, _ = number["box"]
+    if r <= l or b <= t:
+        return piece
+    if r - l <= (r - x) / 4:
+        return dict(piece, box=(x, y, l, b))
+    if b - t <= (b - y) / 4:
+        return dict(piece, box=(x, y, r, t))
+    return None
+
+
 def _time(number, match, pieces, image):
     hour, separator, minutes = match.groups()
     value = f"{int(hour):02d}:{minutes}"
@@ -106,18 +125,22 @@ def _time(number, match, pieces, image):
     if stroke and not _crosses(stroke, number["box"]):
         return None
     prefix = [
-        f for f in pieces if f["kind"] in ("symbol", "unread") and _same_cell(f, number)
-        and _near(f, number) and (f["box"][2] <= x or f["box"][3] <= y)
+        f
+        for f in pieces
+        if f["kind"] in ("symbol", "unread") and _same_cell(f, number) and _near(f, number) and _prefix(f, number)
     ]
     if separator == "." and not stroke:
         return None
     verified = False
     for item in prefix:
-        if _clock(image, item, number, stroke):
+        if _clock(image, _prefix(item, number), number, stroke):
             verified = True
             pieces.remove(item)
         elif (
-            image is None and item["kind"] == "symbol" and separator == ":" and len(prefix) == 1
+            image is None
+            and item["kind"] == "symbol"
+            and separator == ":"
+            and len(prefix) == 1
             and not any(w["kind"] == "text" and _same_cell(w, item) for w in pieces if w is not number)
         ):
             pieces.remove(item)
@@ -199,8 +222,10 @@ def _glyph(item, image, shape):
         return False
     if shape == "arrow":
         return (
-            ink[8:16].mean(axis=1).max() > 0.8 and ink[:7, :8].mean() < 0.1
-            and ink[-7:, :8].mean() < 0.1 and min(ink[:7, 10:].mean(), ink[-7:, 10:].mean()) > 0.13
+            ink[8:16].mean(axis=1).max() > 0.8
+            and ink[:7, :8].mean() < 0.1
+            and ink[-7:, :8].mean() < 0.1
+            and min(ink[:7, 10:].mean(), ink[-7:, 10:].mean()) > 0.13
             and ink[:, -3:].mean() < 0.52
         )
     return (
@@ -239,12 +264,20 @@ def _banner(parts, image):
 
 def parse(clause, image=None):
     """Return only complete evidence. Supplying the source frame enables glyph checks."""
-    if clause.get("ambiguous") or set(clause.get("missing", ())) - {"ocr"}:
+    missing = set(clause.get("missing", ())) - {"ocr"}
+    if clause.get("ambiguous") or missing - {"subject"}:
         return None
     parts = list(clause.get("fragments", ()))
     if not parts or any(not p.get("box") for p in parts):
         return None
     subject = clause.get("subject")
+    if clause.get("kind") == "bubble" and subject is None and missing == {"subject"}:
+        # A protrusion at a panel edge can resemble a speech pointer. Only
+        # a complete inline revision with its own subject is self-contained.
+        revision = _banner(parts, image)
+        return revision if revision and revision["kind"] == "change" else None
+    if missing:
+        return None
     if clause.get("kind") == "bubble" and subject:
         return _request(subject, parts, image)
     if clause.get("kind") == "banner" and subject is None:
@@ -252,11 +285,32 @@ def parse(clause, image=None):
     return None
 
 
-def read(image, rows, *, issues=None):
+def _clock_source(image, clause, result):
+    """Keep a small comparison patch only for a single crossed time in a request."""
+    if result["kind"] != "request" or len(result.get("excluded_times", ())) != 1:
+        return None
+    parts = clause["fragments"]
+    numbers = [p for p in parts if p.get("stroke") and _TIME.fullmatch(_text(p))]
+    if len(numbers) != 1 or not numbers[0].get("group_box"):
+        return None
+    number = numbers[0]
+    x, y, r, b = number["group_box"]
+    if not (0 <= x < r <= image.shape[1] and 0 <= y < b <= image.shape[0]):
+        return None
+    clipped = any(
+        p["kind"] == "unread" and _same_cell(number, p) and _near(number, p) and p["box"][2] <= number["box"][0]
+        for p in parts
+    )
+    patch = cv.resize(image[y:b, x:r], (96, 32), interpolation=cv.INTER_AREA)
+    return dict(raw=_text(number), clipped=clipped, patch=cv.cvtColor(patch, cv.COLOR_BGR2GRAY))
+
+
+def read(image, rows, *, issues=None, proofs=None):
     """Interpret already-available OCR observations paired with their source frame."""
     lines = rows["objects"] if isinstance(rows, dict) else rows
     unique = {
-        (tuple(p["box"]), _text(p)): p for p in lines
+        (tuple(p["box"]), _text(p)): p
+        for p in lines
         if p.get("text") and p.get("box") and p.get("status") not in ("missing", "lost", "disappeared")
     }
     observed = observe_clauses(image, unique.values())
@@ -265,8 +319,12 @@ def read(image, rows, *, issues=None):
         result = parse(clause, image)
         if result:
             results.append(result)
-        elif issues is not None and clause.get("kind") == "banner" and any(
-            _UPDATE.fullmatch(_text(p)) or _CLOSE.fullmatch(_text(p)) for p in clause["fragments"]
+            if proofs is not None:
+                proofs.append(_clock_source(image, clause, result))
+        elif (
+            issues is not None
+            and clause.get("kind") == "banner"
+            and any(_UPDATE.fullmatch(_text(p)) or _CLOSE.fullmatch(_text(p)) for p in clause["fragments"])
         ):
             issues.append("unresolved_revision")
     return results

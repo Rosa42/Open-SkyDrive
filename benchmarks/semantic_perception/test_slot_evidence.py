@@ -76,6 +76,17 @@ def test_decimal_requires_dial_hands_and_independent_line_crossing_the_separator
     assert not se.parse(clause(BADGE, dict(number, stroke=low)), image)
 
 
+def test_clock_and_time_allow_only_small_ocr_padding_with_independent_dial_evidence():
+    image = np.full((96, 250, 3), 220, np.uint8)
+    cv.circle(image, (45, 42), 17, (43, 36, 38), 2, cv.LINE_AA)
+    for end in [(45, 33), (52, 45)]:
+        cv.line(image, (45, 42), end, (12, 39, 31), 2)
+    number = fragment("number", "14.20", box=(60, 27, 164, 57), stroke=STRIKE)
+    assert se.parse(clause(BADGE, number), image)["excluded_times"] == ["14:20"]
+    assert not se.parse(clause(BADGE, dict(number, box=(40, 27, 164, 57))), image)
+    assert not se.parse(clause(BADGE, number), np.full_like(image, 220))
+
+
 def test_line_through_a_circle_is_not_independent_clock_evidence():
     image = np.full((96, 250, 3), 220, np.uint8)
     cv.circle(image, (45, 42), 17, (43, 36, 38), 2, cv.LINE_AA)
@@ -141,6 +152,20 @@ def test_unread_revision_can_block_an_old_assignment_but_cannot_create_one():
             issues = []
             assert not se.read(image, [], issues=issues)
             assert issues == ["unresolved_revision"]
+
+
+def test_interior_revision_must_identify_its_own_subject_despite_a_spurious_pointer():
+    image = np.zeros((95, 320, 3), np.uint8)
+    verb = fragment("text", "Reassign", box=(5, 24, 74, 58))
+    subject = dict(BADGE, box=(87, 24, 123, 61))
+    arrow = fragment("text", "→", box=(137, 31, 171, 54))
+    src = dict(clause(verb, subject, arrow, TAG), subject=None, missing=["ocr", "subject"])
+    assert se.parse(src, image) == dict(kind="change", subject=subject["box"], tag=TAG["box"])
+    assert not se.parse(dict(src, ambiguous=True), image)
+    assert not se.parse(dict(src, subject=(270, 5, 309, 55)), image)
+    assert not se.parse(dict(src, missing=["unknown"]), image)
+    assert not se.parse(dict(src, fragments=[verb, arrow, TAG]), image)
+    assert not se.parse(dict(src, fragments=[verb, subject, dict(arrow, text="←"), TAG]), image)
 
 
 def test_visible_cross_and_arrow_not_a_blank_crop():

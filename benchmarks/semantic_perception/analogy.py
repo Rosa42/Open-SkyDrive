@@ -194,7 +194,7 @@ class Analogies:
         self.idle = None
 
     def measure(self, image):
-        return ghost_pairs(image, cache=self.measurements) if "drag" in self.plan else None
+        return ghost_pairs(image, cache=self.measurements, matches_only=True) if "drag" in self.plan else None
 
     def observe(self, image, state, pairs, report=None):
         self.wake()

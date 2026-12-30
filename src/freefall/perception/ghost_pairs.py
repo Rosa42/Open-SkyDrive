@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from functools import lru_cache
 from itertools import product
 
 import cv2 as cv
@@ -11,44 +13,75 @@ from .controls import analyze_controls
 from .visual_change import _validate
 
 
+def _percentiles(profile):
+    """NumPy linear interpolation on short, one-dimensional integer strips."""
+    values = np.sort(profile)
+
+    def at(fraction):
+        pos = (len(values) - 1) * fraction
+        index = int(pos)
+        a = int(values[index])
+        weight = pos - index
+        if not weight:
+            return a
+        b = int(values[index + 1])
+        # Match the two rounding directions in numpy's linear interpolator.
+        return a + (b - a) * weight if weight < 0.5 else b - (b - a) * (1 - weight)
+
+    return at(0.2), at(0.8)
+
+
 def _border(patch, pad):
     """Count sides with repeated gaps in a tangential edge-strength profile."""
     dashed = solid = 0
     for image in (patch, patch.swapaxes(0, 1)):
         corner = pad + round(0.13 * (image.shape[1] - 2 * pad))
         for side in (image, image[::-1]):
-            band = side[: 2 * pad + 1, corner:-corner].astype(np.int16)
-            profile = np.max(np.abs(band[3:] - band[:-3]), axis=(0, 2))
-            low, high = np.percentile(profile, [20, 80])
+            band = side[: 2 * pad + 1, corner:-corner]
+            profile = cv.absdiff(band[3:], band[:-3]).max(axis=(0, 2))
+            low, high = _percentiles(profile)
             if high < 12:
                 continue
+            if high - low < 10 or low > 0.6 * high:
+                solid += int(low >= 10)
+                continue
             active = profile > (low + high) / 2
-            change = np.diff(np.pad(active.astype(np.int8), 1))
-            peaks = np.flatnonzero(change == 1)
-            periods = np.diff(peaks)
-            if (
-                high - low >= 10
-                and low <= 0.6 * high
-                and len(periods) >= 2
-                and 0.2 <= active.mean() <= 0.8
-                and periods.std() <= 0.35 * periods.mean()
-            ):
+            rising = active.copy()
+            rising[1:] &= ~active[:-1]
+            periods = np.diff(np.flatnonzero(rising))
+            if len(periods) >= 2 and 0.2 <= active.mean() <= 0.8 and periods.std() <= 0.35 * periods.mean():
                 dashed += 1
             elif low >= 10:
                 solid += 1
     return dashed, solid
 
 
-def _foreground(roi):
+@lru_cache(maxsize=192)
+def _weights(length):
+    weights = np.linspace(0, 1, length, dtype=np.float32)
+    return 1 - weights, weights
+
+
+def _contrast(roi):
     """Interpolate the local backdrop from opposite strips, including gradients."""
     h, w = roi.shape[:2]
-    data = roi.astype(np.float32)
-    u = np.linspace(0, 1, w, dtype=np.float32)[None, :, None]
-    v = np.linspace(0, 1, h, dtype=np.float32)[:, None, None]
-    backdrop = data[:, :4].mean(axis=1, keepdims=True) * (1 - u) + data[:, -4:].mean(axis=1, keepdims=True) * u
-    rest = data - backdrop
-    backdrop += rest[:4].mean(axis=0, keepdims=True) * (1 - v) + rest[-4:].mean(axis=0, keepdims=True) * v
-    contrast = np.max(np.abs(data - backdrop), axis=2).clip(0, 255).astype(np.uint8)
+    data = roi.astype(np.float32, order="C")
+    left, right = _weights(w)
+    top, bottom = _weights(h)
+    backdrop = data[:, :4].mean(axis=1, keepdims=True) * left[:, None]
+    backdrop += data[:, -4:].mean(axis=1, keepdims=True) * right[:, None]
+    # Only the opposite strips contribute to the second interpolation.
+    first = (data[:4] - backdrop[:4]).mean(axis=0).ravel()
+    last = (data[-4:] - backdrop[-4:]).mean(axis=0).ravel()
+    flat = backdrop.reshape(h, -1)
+    flat += top[:, None] * first + bottom[:, None] * last
+    a, b, c = cv.split(cv.absdiff(data, backdrop))
+    return cv.max(cv.max(a, b), c).clip(0, 255).astype(np.uint8)
+
+
+def _foreground(roi):
+    h, w = roi.shape[:2]
+    contrast = _contrast(roi)
     level, _ = cv.threshold(contrast, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU)
     mask = cv.compare(contrast, max(10, level * 0.60), cv.CMP_GT)
     count, labels, stats, _ = cv.connectedComponentsWithStats(mask)
@@ -82,7 +115,16 @@ def _foreground(roi):
     return shape, round(saturation, 4), round(strength, 2), [x, y, x + a, y + b]
 
 
-def _measure(image, box):
+@dataclass(frozen=True)
+class _Rim:
+    patch: np.ndarray
+    pad: int
+    role: str
+    dashed: int
+    solid: int
+
+
+def _rim(image, box):
     x, y, r, b = box
     w, h = r - x, b - y
     if min(w, h) < 28 or max(w, h) > 4 * min(w, h):
@@ -105,6 +147,13 @@ def _measure(image, box):
         role = "solid"
     else:
         return None
+    return _Rim(patch, pad, role, dashed, solid)
+
+
+def _complete(box, rim):
+    x, y, r, b = box
+    w, h = r - x, b - y
+    patch, pad = rim.patch, rim.pad
     ph, pw = patch.shape[0] - 2 * pad, patch.shape[1] - 2 * pad
     inset = round(0.09 * min(ph, pw))
     margin = pad + inset
@@ -119,8 +168,18 @@ def _measure(image, box):
         y + round((t + inset) * h / ph),
     ]
     return shape, dict(
-        role=role, dashed_sides=dashed, solid_sides=solid, glyph_box=glyph, saturation=saturation, contrast=contrast
+        role=rim.role,
+        dashed_sides=rim.dashed,
+        solid_sides=rim.solid,
+        glyph_box=glyph,
+        saturation=saturation,
+        contrast=contrast,
     )
+
+
+def _measure(image, box):
+    rim = _rim(image, box)
+    return _complete(box, rim) if rim else None
 
 
 def _geometry(a, b):
@@ -165,24 +224,28 @@ class Measurements:
         self.values = {}
         self.hits = 0
 
-    def read(self, image, box):
+    def read(self, image, box, *, defer=False):
         if self.image is not None and image.shape == self.image.shape and tuple(box) in self.values:
             x, y, r, b = box
             pad = round(0.08 * min(r - x, b - y))
             region = np.s_[max(0, y - pad) : b + pad, max(0, x - pad) : r + pad]
             if np.array_equal(image[region], self.image[region]):
                 self.hits += 1
-                return self.values[tuple(box)]
-        return _measure(image, box)
+                saved = self.values[tuple(box)]
+                return _complete(box, saved) if not defer and isinstance(saved, _Rim) else saved
+        return _rim(image, box) if defer else _measure(image, box)
 
 
-def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
+def ghost_pairs(image, candidates=None, *, limit=32, cache=None, matches_only=False):
     """Return reciprocal, unambiguous cross-appearance pairs in a single BGR image.
 
     Pass an analyze_controls layout, control rows, or half-open XYXY boxes.
     Without proposals, discover controls from the image. Indices are local to
     this call. Source and destination are visual roles only. No actions, task
     permissions or labels are inferred. Similarity is not a probability.
+
+    matches_only omits regions. A border without a geometrically eligible
+    opposite role cannot enter any comparison or compete with a match.
     """
     _validate(image, 0)
     if type(limit) is not int or not 1 <= limit <= 64:
@@ -192,7 +255,7 @@ def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
     if isinstance(candidates, dict):
         candidates = candidates["controls"]
     H, W = image.shape[:2]
-    rows, features, observed = [], {}, {}
+    rows, features, observed, pending = [], {}, {}, {}
     if cache is not None:
         cache.hits = 0
     for i, item in enumerate(candidates[:limit]):
@@ -211,8 +274,26 @@ def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
         row.update(box=list(box), reason="insufficient")
         if item.get("status") in ("missing", "ambiguous", "reappeared"):
             continue
-        measured = cache.read(image, box) if cache is not None else _measure(image, box)
+        if cache is not None:
+            measured = cache.read(image, box, defer=True) if matches_only else cache.read(image, box)
+        else:
+            measured = _rim(image, box) if matches_only else _measure(image, box)
         observed[tuple(box)] = measured
+        if measured is not None:
+            pending[i] = measured
+    if matches_only:
+        roles = {i: item.role if isinstance(item, _Rim) else item[1]["role"] for i, item in pending.items()}
+        eligible = set()
+        for i, j in product([k for k in roles if roles[k] == "solid"], [k for k in roles if roles[k] == "outline"]):
+            if _geometry(rows[i], rows[j]):
+                eligible.update((i, j))
+    for i, measured in pending.items():
+        if matches_only and i not in eligible:
+            continue
+        row = rows[i]
+        if isinstance(measured, _Rim):
+            measured = _complete(row["box"], measured)
+            observed[tuple(row["box"])] = measured
         if measured is not None:
             features[i], details = measured
             row.update(details, reason="unmatched")
@@ -277,4 +358,6 @@ def ghost_pairs(image, candidates=None, *, limit=32, cache=None):
             ambiguous.append(pair)
             a["reason"] = b["reason"] = "ambiguous"
     unknown = [row["index"] for row in rows if row["reason"] not in ("matched", "ambiguous")]
+    if matches_only:
+        return dict(matches=matches, ambiguous=ambiguous, unknown=unknown, dropped=dropped)
     return dict(matches=matches, ambiguous=ambiguous, unknown=unknown, regions=rows, dropped=dropped)

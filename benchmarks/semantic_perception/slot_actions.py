@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+import cv2 as cv
+
 from freefall.perception.axis_binding import bind_axes
 from freefall.perception.slot_grid import measure
 
@@ -83,9 +85,9 @@ def read(sample, rows, confirm):
                     ],
                 )
             return dict(grid=grid, axes=axes, mark=mark)
-    issues = []
-    clauses = slot_evidence.read(sample.image, rows, issues=issues)
-    return dict(clauses=clauses, issues=issues)
+    issues, proofs = [], []
+    clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs)
+    return dict(clauses=clauses, issues=issues, proofs=proofs)
 
 
 def choose(decider, plan, item):
@@ -122,11 +124,66 @@ class Slots:
         self.epoch = None
         self._clear()
 
-    def _clear(self):
+    def _clear(self, *, continued_audio=None):
         self.version += 1
-        self.history.reset()
+        if continued_audio is None:
+            self.history.reset()
+        self.continued_audio = continued_audio
+        self.anchor = self.initial_audio = None
         self.session = self.previous = self.status = None
         self.seen_grid = False
+        self.grid_view = None
+
+    @staticmethod
+    def _preview(image):
+        return cv.resize(image, (96, 60), interpolation=cv.INTER_AREA)
+
+    def reading_grid(self, image, ms):
+        """A scheduling hint only. A skipped observer cannot authorize output."""
+        if self.grid_view is None:
+            return False
+        stamp, shape, thumb = self.grid_view
+        if shape != image.shape or not 0 < ms - stamp <= 1200:
+            return False
+        delta = cv.absdiff(thumb, self._preview(image)).max(axis=2)
+        return bool(delta.mean() < 7 and (delta > 28).mean() < 0.04)
+
+    def _resume(self, image, state, epoch, audio):
+        """A brief capture pause during a separate activity can retain earlier facts.
+
+        Require scene and audio continuity. Never carry a grid, pending action,
+        approval, unconsumed observation, or a second interruption.
+        """
+        if (
+            not self.anchor
+            or state.get("reset") != "time_gap"
+            or self.seen_grid
+            or self.session
+            or self.job
+            or self.continued_audio is not None
+            or self.epoch != (epoch[0], epoch[1] - 1)
+            or type(audio) is not int
+            or audio != self.initial_audio
+            or len(self.history.rows) < 2
+            or self.history.fault
+        ):
+            return False
+        seq, ms, previous_audio, shape, thumb = self.anchor
+        if (
+            shape != image.shape
+            or seq + 1 != state["seq"]
+            or audio != previous_audio
+            or not 0 < state["ms"] - ms <= 400
+            or ms - self.history.rows[-1].ms < 1000
+        ):
+            return False
+        # Empty, replaced and substantially changed views do not prove continuity.
+        delta = cv.absdiff(thumb, self._preview(image)).max(axis=2)
+        if thumb.std(axis=(0, 1)).max() < 12 or delta.mean() > 4 or (delta > 32).mean() > 0.02:
+            return False
+        if cv.resize(delta, (24, 15), interpolation=cv.INTER_AREA).max() > 60:
+            return False
+        return self.history.resume(self.epoch, epoch)
 
     def submit(self, sample, rows, workers):
         if self.job is None:
@@ -156,11 +213,12 @@ class Slots:
             if clauses:
                 if self.seen_grid:
                     self._clear()
-                n = self.history.add(sample, clauses)
+                n = self.history.add(sample, clauses, proofs=reading.get("proofs"))
                 self.log(event="slot_evidence", seq=sample.seq, stored=n, clauses=clauses)
             return
         grid, axes = reading["grid"], reading["axes"]
         self.seen_grid = True
+        self.grid_view = sample.ms, sample.image.shape, self._preview(sample.image)
         if axes["status"] != "observed":
             self.previous = None
             self._note(sample, "axes_unverified")
@@ -184,17 +242,29 @@ class Slots:
             self._note(sample, result["status"], evidence=linked, solution=result)
         self.previous = current
 
-    def observe(self, image, state):
+    def observe(self, image, state, speech=None):
         epoch = (state["stream"], state["epoch"])
+        audio = getattr(speech, "discontinuities", None)
         if self.epoch != epoch or state.get("reset"):
-            self._clear()
+            resume = self._resume(image, state, epoch, audio)
+            self._clear(continued_audio=audio if resume else None)
             self.epoch = epoch
+            if resume:
+                self.log(event="slot_continuity", seq=state["seq"], version=self.version)
+        if self.continued_audio is not None and audio != self.continued_audio:
+            self._clear()
         if self.job and self.job[0].done():
             job, sample = self.job
             self.job = None
             reading = job.result()
             if (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500:
                 self.ingest(sample, reading)
+        if self.history.rows and not self.seen_grid and self.continued_audio is None:
+            if self.anchor is None:
+                self.initial_audio = audio
+            self.anchor = state["seq"], state["ms"], audio, image.shape, self._preview(image)
+        else:
+            self.anchor = None
         if self.session and state["phase"] != "baseline":
             return self.session.offer(image, state)
         return None

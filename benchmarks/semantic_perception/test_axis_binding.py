@@ -51,6 +51,32 @@ def sample(color, glyph=None):
     return page, box
 
 
+def test_tag_matcher_describes_each_header_once_per_frame(monkeypatch):
+    from freefall.perception import axis_binding as ab
+
+    page, rows = board(glyphs=["cross", "diamond", "disc"])
+    axes = bind_axes(page, measure(page), rows)
+    describe = ab._describe
+    reads = []
+
+    def count(im, box):
+        if im is page:
+            reads.append(tuple(box))
+        return describe(im, box)
+
+    monkeypatch.setattr(ab, "_describe", count)
+    matcher = ab.TagMatcher(page, axes)
+    for _ in range(3):
+        for index, glyph in enumerate(["cross", "diamond", "disc"]):
+            assert matcher(*sample(PAINT[index], glyph)) == index
+    assert reads == list(map(tuple, axes["tag_boxes"]))
+    for box in axes["tag_boxes"]:
+        x, y, r, b = box
+        page[y:b, x:r] = 244
+    assert ab.TagMatcher(page, axes)(*sample(PAINT[0], "cross")) is None
+    assert ab.TagMatcher(page, dict(status="unknown"))(*sample(PAINT[1])) is None
+
+
 @pytest.mark.parametrize("transpose", [False, True])
 def test_gradual_shading_with_visible_margins_does_not_replace_an_inner_tag(transpose):
     image = np.zeros((80, 380, 3), np.uint8)

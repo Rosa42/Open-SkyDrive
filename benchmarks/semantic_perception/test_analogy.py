@@ -254,7 +254,7 @@ def test_unmeasured_comparison_cannot_grant_an_uncontested_action():
     c.analogies = analogy.Analogies({"drag": "match"}, lambda **k: None)
     c.analogies.observe(screen, frame(1), empty)
     c.analogies.measure = lambda _: empty
-    c.slots = object()
+    c.slots = SimpleNamespace(reading_grid=lambda image, ms: True)
     c.stream = SimpleNamespace(feed=lambda image, ms: frame(ms // 100))
 
     def slot(*args):

@@ -2,9 +2,46 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import re
 
+import cv2 as cv
+
 from freefall.perception.crossings import CrossingStream
+from freefall.perception.repeated_controls import measure
+
+
+def reread(image, rows, engine):
+    """Read one isolated mark per measured strip, retaining the original OCR evidence."""
+    crops, boxes = [], []
+    for region in measure(image):
+        if len(region["label_boxes"]) != 1:
+            continue
+        x, y, r, b = region["label_boxes"][0]
+        l, t, u, v = region["surface"]
+        if not (l <= x < r <= u and t <= y < b <= v) or min(r - x, b - y) < 6:
+            continue
+        if any(min(u, q) > max(l, a) and min(v, s) > max(t, d) for a, d, q, s in (row["box"] for row in rows)):
+            continue
+        patch = image[y:b, x:r]
+        if max(cv.meanStdDev(patch)[1].ravel()) < 8:
+            continue
+        gray = cv.cvtColor(patch, cv.COLOR_BGR2GRAY)
+        if cv.mean(gray)[0] < 128:
+            gray = cv.bitwise_not(gray)
+        normal = cv.normalize(gray, None, 0, 255, cv.NORM_MINMAX)
+        crops.extend([patch, cv.cvtColor(normal, cv.COLOR_GRAY2BGR)])
+        boxes.append([x, y, r, b])
+        if len(boxes) > 32:
+            return rows
+    if not boxes:
+        return rows
+    readings = engine.recognize(crops)
+    result = list(rows)
+    for box, (a, s), (b, t) in zip(boxes, readings[::2], readings[1::2], strict=True):
+        if re.fullmatch("[a-zA-Z0-9]", a) and a.casefold() == b.casefold() and min(s, t) >= 0.9:
+            result.append(dict(text=a, box=box, confidence=min(s, t)))
+    return result
 
 
 def requirement(text):
@@ -42,17 +79,61 @@ def decide(decider, clause):
 
 
 class Contacts:
-    def __init__(self, decision, log):
+    def __init__(self, decision, log, instructions=""):
         self.enabled = decision["selection"] == "respond" and not decision["review"]
+        self.alternating = bool(re.search(r"\b(?:turns?|countdown|take turns|alternate)\b", instructions, re.I))
         self.stream = CrossingStream(max_gap_ms=250)
         self.log = log
         self.sent = set()
+        self.counts = Counter()
+
+    def active(self, state):
+        if not self.alternating:
+            return True
+        allowed = False
+        for obj in state.get("objects", ()):
+            ev = obj.get("evidence", {}).get("text", {})
+            if (
+                obj.get("status") not in ("observed", "tracked")
+                or not 0 <= ev.get("seq", -1) <= state["seq"]
+                or not 0 <= state["ms"] - ev.get("ms", -1000) <= 800
+            ):
+                continue
+            text = (obj.get("text") or "").strip().casefold()
+            if re.fullmatch(
+                r"(?:stop|wait|listen|pause[d]?|countdown|preview|replay|echo|end|.+['’]s turn)[.!]?", text
+            ):
+                return False
+            allowed |= bool(re.fullmatch(r"(?:your turn|go|active|play(?:ing)?)(?: now)?[.!]?", text))
+        return allowed
+
+    def _count(self, reason):
+        """Batch observation outcomes only. No target values or trajectories."""
+        self.counts[reason] += 1
+        if self.counts.total() == 256:
+            self.log(event="contact_counts", counts=dict(self.counts))
+            self.counts.clear()
 
     def propose(self, image, state, clock):
         if not self.enabled:
             return None
         data = self.stream.feed(image, state)
-        if not data["events"] or data["reset"] or not state["ms"] <= clock() <= state["expires_ms"]:
+        if data["reset"]:
+            self._count("reset")
+            return None
+        if not data["events"]:
+            if not data["targets"]:
+                self._count("no_targets")
+            elif not any(site["source"] == "outline" for site in data["targets"]):
+                self._count("no_outline")
+            else:
+                self._count("no_transition" if data["tracks"] else "no_motion")
+            return None
+        if not state["ms"] <= clock() <= state["expires_ms"]:
+            self._count("expired")
+            return None
+        if not self.active(state):
+            self._count("turn_unconfirmed")
             return None
         arrivals = []
         for event in data["events"]:
@@ -70,6 +151,8 @@ class Contacts:
                 arrivals.append(event)
         self.log(event="contacts", seq=state["seq"], targets=len(data["targets"]), arrivals=len(arrivals))
         if len(arrivals) != 1:
+            self._count("ambiguous" if arrivals else "unconfirmed")
             return None
+        self._count("proposed")
         hit = arrivals[0]
         return dict(identity=(state["epoch"], hit["track_id"]), value=hit["text"].lower(), box=hit["target_box"])

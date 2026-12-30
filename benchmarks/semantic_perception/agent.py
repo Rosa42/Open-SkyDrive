@@ -147,6 +147,7 @@ class Reader:
         self.cache = []
         self.badges = {}
         self.viewplan = None
+        self.contact_labels = False
         self.limit = 48
 
     def read(self, image):
@@ -181,6 +182,8 @@ class Reader:
             return event_binding.reread(image, recognized, self.badges, self.engine)
         if self.viewplan:
             return visual_alignment.reread(image, recognized, self.viewplan, self.engine)
+        if self.contact_labels:
+            return contact_action.reread(image, recognized, self.engine)
         return recognized
 
 
@@ -373,6 +376,7 @@ class Controller:
         self.field_choices = {}
         self.analogies = None
         self.compare_sample = None
+        self.recheck_comparison = False
         self.comparison_choices = {}
         self.slots = None
         self.slot_choices = {}
@@ -495,7 +499,9 @@ class Controller:
             choice = contact_action.decide(self.decider, contact)
             self._record("contact_choice", choice, contact, condition=contact)
             self.standing["contact"] = choice
-            self.contacts = contact_action.Contacts(choice, self.log)
+            self.contacts = contact_action.Contacts(choice, self.log, self.instructions)
+            if self.reader:
+                self.reader.contact_labels = self.contacts.enabled
         memory_plan = relation_memory.extract(self.instructions)
         if memory_plan:
             self.associations = association_actions.Associations(memory_plan, self.log)
@@ -569,7 +575,7 @@ class Controller:
         )
 
     def _slots(self, image, state):
-        item = self.slots.observe(image, state)
+        item = self.slots.observe(image, state, speech=self.speech)
         if "slot" in self.jobs:
             job, key = self.jobs["slot"]
             if not job.done():
@@ -1108,8 +1114,10 @@ class Controller:
         surface_job = self.workers.submit(measure_surfaces, image) if self.paths is not None else None
         grid_job = self.workers.submit(measure_grid, image) if self.fields is not None else None
         compare = self.analogies
-        if compare is not None and self.slots is not None and not compare.due(image, ms):
-            compare = None
+        if compare is not None and self.slots is not None and not self.recheck_comparison:
+            if not compare.due(image, ms) or self.slots.reading_grid(image, ms):
+                compare = None
+        self.recheck_comparison = False
         pairs_job = self.workers.submit(compare.measure, image) if compare is not None else None
         palette_job = self.workers.submit(compare.stream.feed, image, ms) if compare and compare.stream else None
         state = self.latest = self.stream.feed(image, ms)
@@ -1211,9 +1219,9 @@ class Controller:
                             dict(contact=hit["identity"], area=hit["box"], grant=self.standing.get("contact")),
                         )
                     )
-            if self.alignment and self.speech.ready:
-                offer = self.alignment.observe(image, state, now)
-                if offer:
+            if self.alignment:
+                offer = self.alignment.observe(image, state, now, speech=self.speech)
+                if offer and self.speech.ready:
                     grounded.append(
                         (
                             dict(op="drag", source="alignment", points=offer["points"]),
@@ -1240,6 +1248,7 @@ class Controller:
                 # Revalidate all observers together on a fresh frame. Never
                 # treat a deferred measurement as evidence of no conflict.
                 self.analogies.wake()
+                self.recheck_comparison = True
                 return None
             if len(grounded) == 1 and now() <= state["expires_ms"]:
                 action, self.proposed = grounded[0]

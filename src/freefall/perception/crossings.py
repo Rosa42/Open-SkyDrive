@@ -15,6 +15,7 @@ import cv2 as cv
 import numpy as np
 
 from .controls import _area, _captions, _center, _intersection, _iou, _objects, _size, _surface_boxes
+from .repeated_controls import measure as measure_repeated
 from .visual_change import _validate
 
 
@@ -80,6 +81,33 @@ def _targets(labels, outlines):
                     if name not in site["axes"]:
                         site["axes"].append(name)
     return [s for s in sites if s["axes"]]
+
+
+def _supplement(image, labels, objects, existing):
+    """Only a fresh, separately observed label can bind an exposed strip."""
+    supported = {s["id"] for s in existing if s["source"] == "outline"}
+    readable = {
+        o["id"]
+        for o in objects
+        if o.get("status") in ("observed", "tracked") and {"seq", "ms"} <= o.get("evidence", {}).get("text", {}).keys()
+    } - supported
+    unresolved = [label for label in labels if len(label["text_ids"]) == 1 and label["text_ids"][0] in readable]
+    if not unresolved:
+        return []
+    candidates = []
+    for region in measure_repeated(image):
+        if len(region["label_boxes"]) != 1:
+            continue
+        glyph = region["label_boxes"][0]
+        surface = region["surface"]
+        hits = [
+            label
+            for label in unresolved
+            if _iou(glyph, label["box"]) >= 0.40 and _intersection(label["box"], surface) >= 0.8 * _area(label["box"])
+        ]
+        if len(hits) == 1:
+            candidates.append((hits[0], surface))
+    return [box for label, box in candidates if sum(other is label for other, _ in candidates) == 1]
 
 
 def _delta(now, old):
@@ -340,7 +368,11 @@ class CrossingStream:
             if signature != self._layout:
                 self._outlines = _surface_boxes(image)
                 self._layout = signature
-            outlines = self._outlines
+            existing = _targets(labels, self._outlines)
+            extra = _supplement(image, labels, objects, existing)
+            if not extra:
+                return existing
+            outlines = [*self._outlines, *extra]
         else:
             self._layout = None
             rows = controls.get("controls", []) if isinstance(controls, dict) else controls

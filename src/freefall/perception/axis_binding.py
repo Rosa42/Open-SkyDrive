@@ -271,12 +271,37 @@ def match_tag(reference_image, box, image, axes):
     A distinctive fill can identify a swatch. Repeated backgrounds require
     distinctive inner geometry. Conflicting fill and shape evidence abstain.
     """
-    _validate(reference_image, 0)
-    _validate(image, 0)
-    if axes.get("status") != "observed":
-        return None
-    ref = _describe(reference_image, box)
-    tags = [_describe(image, rect) for rect in axes.get("tag_boxes", ())]
+    return TagMatcher(image, axes)(reference_image, box)
+
+
+class TagMatcher:
+    """Compare multiple historical patches against one observed set of headers.
+
+    Construct once per current observation. Never cache a match across frames.
+    """
+
+    def __init__(self, image, axes):
+        _validate(image, 0)
+        self.tags = (
+            [_describe(image, rect) for rect in axes.get("tag_boxes", ())] if axes.get("status") == "observed" else []
+        )
+        self.patches = {}
+
+    def __call__(self, reference_image, box):
+        _validate(reference_image, 0)
+        h, w = reference_image.shape[:2]
+        if reference_image.nbytes <= 65536 and _box(reference_image, box) == [0, 0, w, h]:
+            key = reference_image.shape, reference_image.tobytes()
+            if key in self.patches:
+                return self.patches[key]
+            result = _match_tag(_describe(reference_image, box), self.tags)
+            if len(self.patches) < 32:
+                self.patches[key] = result
+            return result
+        return _match_tag(_describe(reference_image, box), self.tags)
+
+
+def _match_tag(ref, tags):
     if ref is None or len(tags) < 2 or any(tag is None for tag in tags):
         return None
     distances = [float(np.max(np.abs(ref.tone - tag.tone))) for tag in tags]

@@ -1,7 +1,7 @@
 """Link earlier callouts to a later grid using only observed visual identities.
 
-One instance per stream. No item names, menu choices or coordinates survive
-an epoch boundary. Unknown and unstable evidence is never an empty constraint.
+One instance per stream. A verified camera pause can retain candidate facts.
+Each fact must still rebind on the current grid before it can be used.
 """
 
 from __future__ import annotations
@@ -10,8 +10,12 @@ from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
 import json
+import re
 
-from freefall.perception.axis_binding import match_tag
+import cv2 as cv
+import numpy as np
+
+from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory
 
 
@@ -21,10 +25,103 @@ class _Observation:
     ms: float
     content: dict
     tag: object
+    proof: dict | None
 
 
 def _key(row):
     return json.dumps(row, sort_keys=True, allow_nan=False)
+
+
+def _same_illustration(first, second):
+    """Require agreement of both the interior texture and its edges after scaling."""
+    a, b = [cv.resize(p, (72, 48), interpolation=cv.INTER_AREA) for p in (first, second)]
+    if np.max(np.abs(a.mean(axis=(0, 1)) - b.mean(axis=(0, 1)))) > 50:
+        return False
+    a, b = a[5:-5, 5:-5], b[8:-8, 8:-8]
+    if min(p.std(axis=(0, 1)).max() for p in (a, b)) < 6:
+        return False
+    if cv.matchTemplate(a, b, cv.TM_CCOEFF_NORMED).max() < 0.90:
+        return False
+    a, b = [cv.morphologyEx(p, cv.MORPH_GRADIENT, None).max(axis=2) for p in (a, b)]
+    return cv.matchTemplate(a, b, cv.TM_CCOEFF_NORMED).max() >= 0.75
+
+
+def _entrance(evidence, index):
+    """A smaller introductory image can be redundant. It never counts as support."""
+    first, value = evidence[index]
+    if value["kind"] != "request" or index + 2 >= len(evidence):
+        return False
+    if any(other["uid"] == value["uid"] for _, other in evidence[:index]):
+        return False
+    (a, one), (b, two) = evidence[index + 1 : index + 3]
+    if (
+        one.get("tag") is None
+        or one != two
+        or one != dict(value, tag=one["tag"])
+        or not first.sequence < a.sequence < b.sequence
+        or not 0 < b.ms - first.ms <= 2500
+        or a.tag is None
+        or b.tag is None
+    ):
+        return False
+    for small, x, y in zip(first.tag.shape[:2], a.tag.shape[:2], b.tag.shape[:2]):
+        if not 0.65 <= small / min(x, y) <= 0.92 or min(x, y) < 0.95 * max(x, y):
+            return False
+    return all(_same_illustration(first.tag, other.tag) for other in (a, b))
+
+
+def _clipped_read(evidence, grid, axes):
+    """Reject an OCR fragment, never a complete but inconvenient constraint."""
+    times = axes.get("times", ())
+    axis = axes.get("time_axis")
+    shape = grid.get("shape", ())
+    boxes = axes.get("time_boxes", ())
+    if (
+        axis not in ("row", "col")
+        or len(shape) != 2
+        or len(times) != shape[0 if axis == "row" else 1]
+        or len(times) < 2
+        or len(set(times)) != len(times)
+        or len(boxes) != len(times)
+        or not all(boxes)
+        or axes.get("repaired_indices") != []
+    ):
+        return None
+    candidates = [
+        (obs, row)
+        for obs, row in evidence
+        if row["kind"] == "request"
+        and len(row.get("excluded_times", ())) == 1
+        and row["excluded_times"][0] not in times
+    ]
+    if len(candidates) != 1:
+        return None
+    suspect, row = candidates[0]
+    proof = suspect.proof
+    if not proof or not proof["clipped"] or not re.fullmatch(r"\d\.\d\d", proof["raw"]):
+        return None
+    suffix = proof["raw"].replace(".", ":")
+    if row["excluded_times"] != ["0" + suffix]:
+        return None
+    # Compare only complete readings of the same current subject, tag and
+    # predicate. A revision or a switch to another subject breaks the run.
+    full = [value for value in times if value[1:] == suffix]
+    if len(full) != 1 or proof["patch"].std() < 10:
+        return None
+    target = dict(row, excluded_times=full)
+    corroborated = set()
+    start = next(i for i, (obs, _) in enumerate(evidence) if obs is suspect)
+    for obs, other in evidence[start + 1 :]:
+        if other != target or obs.ms - suspect.ms > 2500:
+            break
+        sibling = obs.proof
+        if not sibling or sibling["clipped"] or sibling["raw"] != full[0]:
+            continue
+        patch = sibling["patch"][2:-2, 3:-3]
+        if patch.std() < 10 or cv.matchTemplate(proof["patch"], patch, cv.TM_CCOEFF_NORMED).max() < 0.92:
+            return None
+        corroborated.add(obs.sequence)
+    return suspect if len(corroborated - {suspect.sequence}) >= 2 else None
 
 
 class Callouts:
@@ -39,11 +136,26 @@ class Callouts:
         self.icons.reset()
         self.fault = None
         self.latest = self.epoch = None
+        self.descriptor_epoch = None
+
+    def resume(self, previous, current):
+        """Only called after the owner independently verified stream continuity."""
+        if (
+            not self.rows
+            or self.fault
+            or previous != self.epoch
+            or previous[1] != self.descriptor_epoch
+            or current != (previous[0], previous[1] + 1)
+        ):
+            return False
+        self.epoch = current
+        return True
 
     def _step(self, sample):
         if self.epoch != (sample.stream, sample.epoch):
             self.reset()
             self.epoch = sample.stream, sample.epoch
+            self.descriptor_epoch = sample.epoch
         if self.latest and (sample.seq <= self.latest[0] or sample.ms <= self.latest[1]):
             self.fault = "out_of_order"
         if self.rows and sample.ms - self.rows[0].ms >= self.lifetime:
@@ -51,7 +163,7 @@ class Callouts:
         self.latest = sample.seq, sample.ms
         return not self.fault
 
-    def add(self, sample, clauses):
+    def add(self, sample, clauses, *, proofs=None):
         if not self._step(sample) or not clauses:
             return 0
         if len(self.rows) + len(clauses) > self.capacity:
@@ -63,30 +175,37 @@ class Callouts:
                 boxes.append(row["subject"])
             if row.get("relation"):
                 boxes.append(row["relation"]["other"])
-        found = self.icons.remember(sample.image, sample.ms, sample.epoch, sample.seq, boxes=boxes)
+        found = self.icons.remember(sample.image, sample.ms, self.descriptor_epoch, sample.seq, boxes=boxes)
         if found["status"] != "observed":
             self.fault = found["status"]
             return 0
         ids = {tuple(s["box"]): s["id"] for s in found["symbols"]}
         count = 0
-        for clause in clauses:
+        for i, clause in enumerate(clauses):
             row = deepcopy(clause)
             subject = row.pop("subject", None)
             row["uid"] = ids.get(tuple(subject)) if subject is not None else None
             if row["uid"] is None and row["kind"] != "closed":
+                if row["kind"] == "change":
+                    self.fault = "unresolved_revision"
                 continue
             if row.get("relation"):
                 rel = row["relation"]
                 rel["other"] = ids.get(tuple(rel["other"]))
                 if rel["other"] is None:
+                    if row["kind"] == "change":
+                        self.fault = "unresolved_revision"
                     continue
             tag = None
             if row.get("tag") is not None:
                 x, y, r, b = row.pop("tag")
                 if not (0 <= x < r <= sample.image.shape[1] and 0 <= y < b <= sample.image.shape[0]):
+                    if row["kind"] in ("closed", "change"):
+                        self.fault = "unresolved_revision"
                     continue
                 tag = sample.image[y:b, x:r].copy()
-            self.rows.append(_Observation(sample.seq, sample.ms, row, tag))
+            proof = proofs[i] if proofs and len(proofs) == len(clauses) else None
+            self.rows.append(_Observation(sample.seq, sample.ms, row, tag, proof))
             count += 1
         return count
 
@@ -101,7 +220,7 @@ class Callouts:
         members = [tuple(rect) for rect in grid["members"]]
         if len(set(members)) != len(members) or len(members) < 2:
             return dict(status="ambiguous", records=[])
-        result = self.icons.match(sample.image, sample.ms, sample.epoch, sample.seq, boxes=members)
+        result = self.icons.match(sample.image, sample.ms, self.descriptor_epoch, sample.seq, boxes=members)
         matches = {
             item["source"]["id"]: members.index(tuple(item["box"]))
             for item in result["matches"]
@@ -109,6 +228,7 @@ class Callouts:
         }
         evidence = []
         unmatched = 0
+        match_tag = None
         for item in self.rows:
             row = deepcopy(item.content)
             if row["uid"] is not None:
@@ -124,16 +244,24 @@ class Callouts:
                     continue
             if item.tag is not None:
                 h, w = item.tag.shape[:2]
-                row["tag"] = match_tag(item.tag, (0, 0, w, h), sample.image, axes)
-                if row["tag"] is None:
+                if match_tag is None:
+                    match_tag = TagMatcher(sample.image, axes)
+                row["tag"] = match_tag(item.tag, (0, 0, w, h))
+            evidence.append((item, row))
+        for i, (_, row) in enumerate(evidence):
+            if "tag" in row and row["tag"] is None:
+                if unmatched or not _entrance(evidence, i):
                     unmatched += 1
-                    continue
-            evidence.append((item.sequence, row))
+        evidence = [(item, row) for item, row in evidence if "tag" not in row or row["tag"] is not None]
         # Count distinct frames, not duplicates from the same source image.
         # A later revision cannot borrow support across an intervening change.
         records, pending = [], {}
         counts = Counter()
-        for seq, row in evidence:
+        clipped = None if unmatched else _clipped_read(evidence, grid, axes)
+        for observation, row in evidence:
+            if observation is clipped:
+                continue
+            seq = observation.sequence
             key = (row["uid"], row["kind"]) if row["uid"] is not None else _key(row)
             prior = pending.get(key)
             if prior and prior[1] != row:

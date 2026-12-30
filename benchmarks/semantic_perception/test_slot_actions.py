@@ -132,3 +132,121 @@ def test_trace_rejects_swapped_cell_and_old_location():
     trace[2]["epoch"] += 1
     with pytest.raises(ValueError, match="wrong_slot_epoch"):
         verify(trace)
+
+
+def test_only_recent_visually_unchanged_grid_can_defer_a_competing_probe():
+    _, frame, grid, axes = make()
+    slots = slot_actions.Slots(dict(slot_rules.extract(TEXT), clause=ORDER), lambda **kw: None)
+    assert not slots.reading_grid(frame.image, frame.ms + 50)
+    slots.ingest(frame, dict(grid=grid, axes=axes))
+    assert slots.reading_grid(frame.image, frame.ms + 400)
+    assert not slots.reading_grid(frame.image, frame.ms + 1600)
+    assert not slots.reading_grid(frame.image, frame.ms - 300)
+    assert not slots.reading_grid(255 - frame.image, frame.ms + 30)
+    assert not slots.reading_grid(frame.image[:80], frame.ms + 30)
+    slots._clear()
+    assert not slots.reading_grid(frame.image, frame.ms + 50)
+
+
+def _remembered_schedule():
+    _, frame, grid, axes = make()
+    rng = np.random.default_rng(947)
+    for x, y, r, b in grid["members"]:
+        frame.image[y:b, x:r] = rng.integers(0, 256, (b - y, r - x, 3), dtype=np.uint8)
+    slots = slot_actions.Slots(dict(slot_rules.extract(TEXT), clause=ORDER, confirm=True), lambda **kw: None)
+    calls = [
+        dict(kind="request", subject=box, time=axes["times"][i // 2], tag=axes["tag_boxes"][i])
+        for i, box in enumerate(grid["members"])
+    ]
+    for seq in (1, 2):
+        slots.ingest(sample(frame.image, seq), dict(clauses=calls))
+    slots.epoch = (frame.stream, frame.epoch)
+    return slots, frame, dict(grid=grid, axes=axes, mark=None)
+
+
+def _gap(slots, frame, fault=""):
+    voice = SimpleNamespace(ready=True, discontinuities=0)
+    before = dict(state(frame), seq=12, ms=1700, phase="quiet")
+    image = frame.image.copy()
+    if fault == "blank":
+        image[:] = 0
+    if fault == "earlier_audio":
+        slots.observe(image, dict(before, seq=11, ms=1600), speech=voice)
+        voice.discontinuities += 1
+    slots.observe(image, before, speech=voice)
+    next_state = dict(before, seq=13, ms=1975, epoch=before["epoch"] + 1, reset="time_gap", phase="baseline")
+    if fault == "stream":
+        next_state["stream"] = "other"
+    elif fault == "layout":
+        image[:] = image[::-1]
+    elif fault == "shape":
+        image = image[:-2]
+    elif fault == "audio":
+        voice.discontinuities += 1
+    elif fault == "epoch":
+        next_state["reset"] = "source"
+    elif fault == "skip":
+        next_state["seq"] += 3
+    elif fault == "long":
+        next_state["ms"] += 1500
+    elif fault == "revision":
+        slots.history.fault = "unresolved_revision"
+    elif fault == "grid":
+        slots.seen_grid = True
+    assert not slots.observe(image, next_state, speech=voice)
+    if fault == "late_audio":
+        voice.discontinuities += 1
+        slots.observe(image, dict(next_state, seq=14, ms=2060, reset=None, phase="quiet"), speech=voice)
+    return next_state
+
+
+def _fresh_grid(frame, seq, current):
+    return SimpleNamespace(image=frame.image, stream=current["stream"], epoch=current["epoch"], seq=seq, ms=seq * 150)
+
+
+def test_short_visual_pause_retains_only_candidates_and_needs_new_grid_evidence():
+    slots, frame, reading = _remembered_schedule()
+    version = slots.version
+    current = _gap(slots, frame)
+    assert slots.version > version and not slots.session and not slots.previous
+    slots.ingest(_fresh_grid(frame, 15, current), reading)
+    assert slots.previous and not slots.session
+    slots.ingest(_fresh_grid(frame, 16, current), reading)
+    assert slots.session and not slots.session.pending and not slots.session.done
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "stream",
+        "layout",
+        "shape",
+        "blank",
+        "audio",
+        "late_audio",
+        "earlier_audio",
+        "epoch",
+        "skip",
+        "long",
+        "grid",
+        "revision",
+    ],
+)
+def test_no_actionable_evidence_survives_an_unverified_break(fault):
+    slots, frame, reading = _remembered_schedule()
+    current = _gap(slots, frame, fault)
+    for seq in (15, 16):
+        slots.ingest(_fresh_grid(frame, seq, current), reading)
+    assert not slots.session and not slots.previous
+
+
+def test_a_second_gap_cannot_seed_a_chain_of_reused_observations():
+    slots, frame, reading = _remembered_schedule()
+    latest = _gap(slots, frame)
+    voice = SimpleNamespace(discontinuities=0, ready=True)
+    slots.observe(frame.image, dict(latest, reset=None, seq=14, ms=2100, phase="quiet"), speech=voice)
+    second = dict(latest, seq=15, epoch=latest["epoch"] + 1, ms=2370)
+    slots.observe(frame.image, second, speech=voice)
+    for seq in (17, 18):
+        slots.ingest(_fresh_grid(frame, seq, second), reading)
+    assert not slots.session and not slots.previous
