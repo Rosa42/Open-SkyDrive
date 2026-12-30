@@ -66,6 +66,18 @@ def online():
         return False
 
 
+def server_options(port, key_file):
+    """Keep production and explicitly isolated local launchers on identical model settings."""
+    args = [str(EXE), "-m", str(MODEL), "--alias", ALIAS, "--host", HOST, "--port", str(port),
+            "-c", "4096", "-np", "1", "-ngl", "all", "--device", "Vulkan0",
+            "--no-ui", "--no-agent", "--no-slots", "--reasoning", "off",
+            "--api-key-file", str(key_file), "--cors-origins", f"http://{HOST}:{port}",
+            "--sleep-idle-seconds", "600", "--log-colors", "off"]
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("LLAMA_ARG_", "GGML_")) and not k.endswith(("_KEY", "_TOKEN", "_SECRET"))}
+    return args, env
+
+
 def ensure_server():
     prepare()
     process = None
@@ -77,13 +89,7 @@ def ensure_server():
     else:
         if not EXE.is_file() or not MODEL.is_file():
             raise LocalError("缺少 llama.cpp 或 Qwen GGUF 文件，请检查项目 .tools 目录。")
-        args = [str(EXE), "-m", str(MODEL), "--alias", ALIAS, "--host", HOST, "--port", str(PORT),
-                "-c", "4096", "-np", "1", "-ngl", "all", "--device", "Vulkan0",
-                "--no-ui", "--no-agent", "--no-slots", "--reasoning", "off",
-                "--api-key-file", str(KEY), "--cors-origins", f"http://{HOST}:{PORT}",
-                "--sleep-idle-seconds", "600", "--log-colors", "off"]
-        env = {k: v for k, v in os.environ.items()
-               if not k.startswith(("LLAMA_ARG_", "GGML_")) and not k.endswith(("_KEY", "_TOKEN"))}
+        args, env = server_options(PORT, KEY)
         with LOG.open("wb") as sink:
             process = subprocess.Popen(args, cwd=EXE.parent, env=env, stdin=subprocess.DEVNULL,
                                        stdout=sink, stderr=sink, creationflags=subprocess.CREATE_NO_WINDOW)

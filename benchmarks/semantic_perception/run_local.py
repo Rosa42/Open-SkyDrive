@@ -23,6 +23,10 @@ from action_trace import Transport  # noqa: E402
 from arena_host import ArenaHost, TASKS  # noqa: E402
 
 
+def frame_digest(image, lossless):
+    return {"bgr_sha256": hashlib.sha256(image).hexdigest()} if lossless else {}
+
+
 @contextmanager
 def snapshots(folder, quality, *, lossless=False):
     """Overlap one redacted snapshot with capture. Never queue or drop evidence."""
@@ -362,6 +366,7 @@ def run(args, task, folder, models):
                                         n=len(state["objects"]),
                                         audio_packets=audio.packets if audio else None,
                                         active_packets=audio.active_packets if audio else None,
+                                        **frame_digest(image, getattr(args, "lossless", False)),
                                     )
                                 if args.snapshots and (
                                     state["seq"] % args.interval == 0 or state["seq"] <= capture_until
@@ -437,6 +442,8 @@ def main():
     parser.add_argument("--recover-observations", action="store_true",
                         help="Require fresh observations before resuming interrupted work")
     parser.add_argument("--check-planner", action="store_true", help="Verify a fixed local reply before opening each task")
+    parser.add_argument("--planner-process", choices=("resident", "private-default", "private-no-cache"),
+                        default="resident", help="Optional benchmark-owned local planner on a private loopback port")
     parser.add_argument("--prepare-visible-copy", action="store_true",
                         help="Start encoding an independent same-column value before dispatch")
     parser.add_argument("--interval", type=int, default=60)
@@ -535,6 +542,8 @@ def main():
     )
     if args.lossless:
         manifest["snapshot_format"] = "png"
+    if args.planner_process != "resident":
+        manifest["planner_process"] = args.planner_process
     start = perf_counter()
     try:
         models = dict(
@@ -565,12 +574,15 @@ def main():
         manifest.setdefault("provenance", dict(schema=1, status="initialization_incomplete"))
         (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
     args.manifest_sha256 = hashlib.sha256((args.output / "manifest.json").read_bytes()).hexdigest()
-    for task in args.tasks:
-        catalog = "benchmarks/semantic_perception/arena_prompts.json"
-        if hashlib.sha256((ROOT / catalog).read_bytes()).hexdigest() != hashes[catalog]:
-            raise RuntimeError("prompt catalogue changed during run")
-        with models["decider"].embedding_session():
-            run(args, task, args.output / task, models)
+    from isolated_qwen import private_planner
+
+    with nullcontext() if args.planner_process == "resident" else private_planner(args.planner_process):
+        for task in args.tasks:
+            catalog = "benchmarks/semantic_perception/arena_prompts.json"
+            if hashlib.sha256((ROOT / catalog).read_bytes()).hexdigest() != hashes[catalog]:
+                raise RuntimeError("prompt catalogue changed during run")
+            with models["decider"].embedding_session():
+                run(args, task, args.output / task, models)
 
 
 if __name__ == "__main__":

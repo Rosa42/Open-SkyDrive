@@ -1,0 +1,206 @@
+[
+  {
+    "mode": "private-no-cache",
+    "startup_ms": 7907,
+    "initial": {
+      "available_mib": 4201,
+      "rss_mib": 2831,
+      "private_mib": 3357
+    },
+    "samples": [
+      {
+        "ms": 1258,
+        "available_mib": 4070,
+        "rss_mib": 3012,
+        "private_mib": 3555
+      },
+      {
+        "ms": 439,
+        "available_mib": 4075,
+        "rss_mib": 3015,
+        "private_mib": 3558
+      },
+      {
+        "ms": 458,
+        "available_mib": 4074,
+        "rss_mib": 3018,
+        "private_mib": 3560
+      },
+      {
+        "ms": 439,
+        "available_mib": 4073,
+        "rss_mib": 3027,
+        "private_mib": 3570
+      },
+      {
+        "ms": 431,
+        "available_mib": 4063,
+        "rss_mib": 3036,
+        "private_mib": 3578
+      },
+      {
+        "ms": 407,
+        "available_mib": 4058,
+        "rss_mib": 3038,
+        "private_mib": 3579
+      },
+      {
+        "ms": 455,
+        "available_mib": 4064,
+        "rss_mib": 3038,
+        "private_mib": 3577
+      },
+      {
+        "ms": 425,
+        "available_mib": 4061,
+        "rss_mib": 3039,
+        "private_mib": 3578
+      },
+      {
+        "ms": 426,
+        "available_mib": 4056,
+        "rss_mib": 3049,
+        "private_mib": 3653
+      },
+      {
+        "ms": 457,
+        "available_mib": 4035,
+        "rss_mib": 3065,
+        "private_mib": 3685
+      },
+      {
+        "ms": 473,
+        "available_mib": 4011,
+        "rss_mib": 3068,
+        "private_mib": 3688
+      },
+      {
+        "ms": 450,
+        "available_mib": 3988,
+        "rss_mib": 3069,
+        "private_mib": 3689
+      },
+      {
+        "ms": 439,
+        "available_mib": 3951,
+        "rss_mib": 3081,
+        "private_mib": 3700
+      },
+      {
+        "ms": 449,
+        "available_mib": 3924,
+        "rss_mib": 3080,
+        "private_mib": 3700
+      }
+    ],
+    "terminated": true,
+    "paired": {
+      "count": 14,
+      "private_growth_mib": 145,
+      "min_available_mib": 3924,
+      "median_ms": 444.0
+    }
+  },
+  {
+    "mode": "private-default",
+    "startup_ms": 5883,
+    "initial": {
+      "available_mib": 4215,
+      "rss_mib": 2832,
+      "private_mib": 3359
+    },
+    "samples": [
+      {
+        "ms": 1221,
+        "available_mib": 3984,
+        "rss_mib": 3013,
+        "private_mib": 3559
+      },
+      {
+        "ms": 589,
+        "available_mib": 3781,
+        "rss_mib": 3229,
+        "private_mib": 3775
+      },
+      {
+        "ms": 740,
+        "available_mib": 3634,
+        "rss_mib": 3392,
+        "private_mib": 3937
+      },
+      {
+        "ms": 654,
+        "available_mib": 3552,
+        "rss_mib": 3555,
+        "private_mib": 4104
+      },
+      {
+        "ms": 776,
+        "available_mib": 3367,
+        "rss_mib": 3740,
+        "private_mib": 4353
+      },
+      {
+        "ms": 729,
+        "available_mib": 3176,
+        "rss_mib": 3923,
+        "private_mib": 4531
+      },
+      {
+        "ms": 522,
+        "available_mib": 3008,
+        "rss_mib": 4105,
+        "private_mib": 4711
+      },
+      {
+        "ms": 509,
+        "available_mib": 2871,
+        "rss_mib": 4262,
+        "private_mib": 4869
+      },
+      {
+        "ms": 498,
+        "available_mib": 2711,
+        "rss_mib": 4420,
+        "private_mib": 5026
+      },
+      {
+        "ms": 504,
+        "available_mib": 2551,
+        "rss_mib": 4578,
+        "private_mib": 5183
+      },
+      {
+        "ms": 562,
+        "available_mib": 2472,
+        "rss_mib": 4735,
+        "private_mib": 5341
+      },
+      {
+        "ms": 509,
+        "available_mib": 2323,
+        "rss_mib": 4895,
+        "private_mib": 5501
+      },
+      {
+        "ms": 502,
+        "available_mib": 2170,
+        "rss_mib": 5054,
+        "private_mib": 5658
+      },
+      {
+        "ms": 545,
+        "available_mib": 2035,
+        "rss_mib": 5213,
+        "private_mib": 5818
+      }
+    ],
+    "terminated": true,
+    "paired": {
+      "count": 14,
+      "private_growth_mib": 2259,
+      "min_available_mib": 2035,
+      "median_ms": 553.5
+    }
+  }
+]
