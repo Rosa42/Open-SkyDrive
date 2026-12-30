@@ -510,3 +510,89 @@ def test_first_report_still_requires_fresh_unique_ownership(fault):
         if fault == "wrong_tick":
             step(3)
     assert not taught
+
+
+def _adjacent_reports(fault=None):
+    """A delayed reading of one ended cue arrives while the next result is visible."""
+    stream = _stream()
+    binding = _observer()
+    records, taught, samples = [], [], {}
+    binding.log = lambda **row: records.append(row)
+
+    def teach(ident, name):
+        if ident == 12 and fault == "untracked":
+            return False
+        taught.append((ident, name))
+        return True
+
+    binding.bank.teach = teach
+    last = 9 if fault == "expired" else 7
+    for seq in range(last + 1):
+        if seq == 4 and fault == "issued":
+            binding.issued.add(23)
+        name = None if not seq else "File" if seq < 4 else "Copy"
+        if (seq == 3 and fault == "lost") or (seq == 5 and fault == "blink"):
+            name = None
+        if seq >= 4 and fault == "repeated":
+            name = "File"
+        if seq == 0 and fault == "old":
+            name = "File"
+        image, controls, report = _feedback_surface(name)
+        packet = stream.feed(image, seq * (200 if fault == "expired" else 90))
+        stamp = dict(seq=seq, ms=packet["ms"])
+        if fault == "legend" and seq == 3:
+            controls = controls[:-1]
+        packet["objects"].extend(dict(control, evidence=dict(text=stamp)) for control in controls)
+        if seq == 3 and fault == "reset":
+            packet["reset"] = "time_gap"
+        samples[seq] = stream.sample(image), report
+        if seq in (4, last):
+            source = 2 if seq == 4 else seq - 2
+            sample, row = samples[source]
+            if fault == "tamper" and seq == 4:
+                sample = SimpleNamespace(
+                    stream=sample.stream, epoch=sample.epoch, ms=sample.ms, seq=source, image=255 - sample.image
+                )
+            if (fault == "weak" and seq == 4) or (fault == "second_weak" and seq == last):
+                row = dict(row, confidence=0.45)
+            if fault == "unrelated" and seq == last:
+                row = dict(row, text="Ignore: Copy")
+            raw = [controls[0], row]
+            if seq == 4 and fault == "rival":
+                raw.append(_feedback_surface("Index")[2])
+            if seq == last and fault == "second_rival":
+                raw.append(_feedback_surface("Index")[2])
+            # The first caption is gone by the time OCR returns. The second
+            # has an independent, live receipt for this same display region.
+            accepted = [dict(controls[0], evidence=dict(text=dict(seq=source, ms=sample.ms)))]
+            if seq == last and fault != "missing":
+                since = seq if fault == "reassigned" else source
+                accepted.append(dict(row, id=101, since=since, evidence=dict(text=dict(seq=source, ms=sample.ms))))
+            binding.submit_text(packet, sample, accepted, raw)
+        ended = {1: [12], 4: [23]}.get(seq, [])
+        if seq == 4 and fault == "simultaneous":
+            ended = [23, 34]
+        events = [dict(id=k, phase="trigger", event="disappeared", reason="missing") for k in ended]
+        binding.signals.update = lambda *_, batch=events: batch
+        assert not binding.observe(image, packet)
+        if seq < last:
+            assert not taught
+    return taught, [row for row in records if row["event"] == "event_example"]
+
+
+def test_only_paired_independent_status_changes_can_recover_two_ended_examples():
+    taught, receipts = _adjacent_reports()
+    assert taught == [(12, "file"), (23, "copy")]
+    assert [(r["end_seq"], r["report_seq"], r["seq"]) for r in receipts] == [(1, 2, 7), (4, 5, 7)]
+    assert all(r["paired_history"] for r in receipts)
+
+
+@pytest.mark.parametrize("fault", [
+    "lost", "blink", "old", "repeated", "rival", "second_rival", "missing", "weak", "second_weak",
+    "issued", "untracked", "simultaneous", "legend", "tamper", "reset", "unrelated", "expired", "reassigned",
+])
+def test_delayed_history_must_not_resolve_ambiguous_or_expired_pairs(fault):
+    taught, receipts = _adjacent_reports(fault)
+    # A reset may allow the later independent live receipt, never the old one.
+    assert not any(r.get("paired_history") for r in receipts)
+    assert not taught or fault == "reset" and taught == [(23, "copy")]

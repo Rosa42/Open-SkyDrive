@@ -7,6 +7,7 @@ Neither a numeric badge nor a timing cue alone proposes a keyboard action.
 from __future__ import annotations
 
 from collections import deque
+from numbers import Real
 import re
 
 import cv2 as cv
@@ -223,6 +224,7 @@ class EventBinding:
         self._floor_ms = 0
         self._recheck = False
         self._delivery = None
+        self._adjacent = None
         self._views = deque(maxlen=24)
 
     def submit_text(self, state, sample, accepted, rows):
@@ -235,14 +237,20 @@ class EventBinding:
             or not self._floor <= sample.seq <= state["seq"]
             or not 0 <= state["ms"] - sample.ms <= _REPORT_WINDOW_MS
         ):
+            self._adjacent = None
             return
         stamp = dict(seq=sample.seq, ms=sample.ms)
         if all(obj.get("evidence") == {"text": stamp} for obj in accepted):
-            self._delivery = state, accepted, rows
+            self._delivery = state, accepted, rows, sample
+        else:
+            self._adjacent = None
 
-    def _new_status(self, box, end_seq):
+    def _new_status(self, box, end_seq, before=None):
         """A fresh read cannot make an old or interrupted status a new outcome."""
-        views = [(seq, gray) for seq, gray in self._views if seq >= end_seq - 1]
+        views = [
+            (seq, gray) for seq, gray, _, _ in self._views
+            if seq >= end_seq - 1 and (before is None or seq < before)
+        ]
         if len(views) < 2 or any(seq != end_seq - 1 + i for i, (seq, _) in enumerate(views)):
             return False
         x, y, r, b = (n // _REPORT_DOWNSAMPLE for n in box)
@@ -253,6 +261,87 @@ class EventBinding:
         if cv.mean(cv.absdiff(prior, initial))[0] <= 10:
             return False
         return all(cv.norm(initial, current, cv.NORM_INF) <= 8 for current in crops[2:])
+
+    def _paired_history(self, state, delivery, direct, previous):
+        """Recover adjacent ended events only after the replacement has a live receipt.
+
+        A delayed raw line alone is never a report. Bind its exact capture
+        patch to an uninterrupted earlier interval and require a second OCR
+        sample to prove the switch, at the same site, to a different label.
+        """
+        prior, self._adjacent = self._adjacent, None
+        if len(self.pending) != 2:
+            return False
+        first, second = self.pending
+        start, switch = first[2], second[2]
+        if (
+            first[0] == second[0] or first[0] in self.issued or second[0] in self.issued
+            or switch - start < 2 or not 0 <= state["ms"] - first[1] <= _REPORT_WINDOW_MS
+        ):
+            return False
+        history = [item for item in self._views if item[0] >= start - 1]
+        if (
+            len(history) != state["seq"] - start + 2 or not history[-1][3]
+            or any(q != start - 1 + i or g != history[-1][3] for i, (q, _, _, g) in enumerate(history))
+        ):
+            return False
+        if not delivery:
+            self._adjacent = prior
+            return False
+        _, _, raw, sample = delivery
+        if any(not row.get("text") or not row.get("box") or len(row["box"]) != 4 for row in raw):
+            return False
+        lines = [(name, row) for row in raw if (name := _feedback(row, self.legend))]
+        if len(lines) != 1 or not start <= sample.seq <= state["seq"]:
+            return False
+        label, row = lines[0]
+        box = tuple(row["box"])
+        image = getattr(sample, "image", None)
+        confidence = row.get("confidence")
+        parts = re.split(r"\b" + re.escape(label) + r"\b", row["text"].casefold())
+        # Both rows must use the same independently observed caption form.
+        form = tuple(" ".join(p.split()) for p in parts)
+        if (
+            label in previous or len(form) != 2 or not any(c.isalpha() for c in "".join(form))
+            or not isinstance(confidence, Real) or isinstance(confidence, bool) or not 0.9 <= confidence <= 1
+            or image is None or image.shape != self._surface[-1]
+            or any(other is not row and (
+                _overlap(other["box"], box) or _overlap(box, other["box"])
+            ) for other in raw)
+        ):
+            return False
+        if direct and (
+            len(direct) != 1 or direct[0][0] != label
+            or tuple(direct[0][1]["box"]) != box or direct[0][1]["text"] != row["text"]
+            or direct[0][1].get("since", 0) > sample.seq
+            or direct[0][1].get("status") in ("ambiguous", "reappeared", "missing", "lost", "disappeared")
+        ):
+            return False
+        # Compare the original OCR sample to the stored capture, never to
+        # the screen at delivery. Do not retain a full image while waiting.
+        _, view, stamp, _ = history[sample.seq - start + 1]
+        d = _REPORT_DOWNSAMPLE
+        x, y, r, b = (int(n) // d for n in box)
+        if stamp != sample.ms or not (0 <= x < r <= view.shape[1] and 0 <= y < b <= view.shape[0]):
+            return False
+        crop = cv.resize(image[d * y:d * b, d * x:d * r], (r - x, b - y), interpolation=cv.INTER_AREA)
+        if cv.norm(cv.cvtColor(crop, cv.COLOR_BGR2GRAY), view[y:b, x:r], cv.NORM_INF) != 0:
+            return False
+        if sample.seq < switch:
+            if prior is None and self._new_status(box, start, before=switch):
+                self._adjacent = first, second, label, box, sample.seq, form
+            return False
+        if not prior or not direct or prior[:2] != (first, second) or state["seq"] <= switch:
+            return False
+        _, _, older, site, source, previous_form = prior
+        if (
+            older == label or previous_form != form or not (_overlap(box, site) and _overlap(site, box))
+            or not self._new_status(box, switch)
+        ):
+            return False
+        if self._store_example(state, first, older, source, False, paired=True):
+            self._store_example(state, second, label, sample.seq, True, paired=True)
+        return True
 
     def _teach(self, state):
         now = state["ms"]
@@ -265,7 +354,13 @@ class EventBinding:
         direct = []
         if delivery and delivery[0] is state:
             direct = [(label, o) for o in delivery[1] if (label := _feedback(o, self.legend))]
+        else:
+            delivery = None
         previous, self.previous = self.previous, {label for label, _ in reports + direct}
+        if reports:
+            self._adjacent = None
+        elif (self._adjacent or delivery) and self._paired_history(state, delivery, direct, previous):
+            return
         if direct:
             # Conflicting raw interpretations can share a single track in
             # the direct evidence store. They must never break a tie.
@@ -302,21 +397,26 @@ class EventBinding:
         ]
         if len(eligible) != 1:
             return
-        ident, end_ms, end_seq = eligible[0]
+        _, end_ms, end_seq = eligible[0]
         if now - end_ms > _REPORT_WINDOW_MS:
             return
         if immediate and not self._new_status(obj["box"], end_seq):
             return
+        self._store_example(state, eligible[0], label, seq, immediate)
+
+    def _store_example(self, state, ended, label, seq, immediate, *, paired=False):
+        ident, end_ms, end_seq = ended
         taught = ident not in self.issued and self.bank.teach(ident, label)
-        if taught or not immediate:
-            self.pending.remove(eligible[0])
+        if taught or (not immediate and not paired):
+            self.pending.remove(ended)
         if taught:
             learned_motion = self.regional.teach(ident, label)
             self.log(
                 event="event_example", seq=state["seq"], id=ident, label=label,
-                end_seq=end_seq, report_seq=seq, delay_ms=round(now - end_ms), on_delivery=immediate,
-                learned_motion=learned_motion,
+                end_seq=end_seq, report_seq=seq, delay_ms=round(state["ms"] - end_ms), on_delivery=immediate,
+                learned_motion=learned_motion, paired_history=paired,
             )
+        return taught
 
     def observe(self, image, state):
         from freefall.perception.controls import analyze_controls
@@ -335,9 +435,9 @@ class EventBinding:
             self.issued.clear()
             self._views.clear()
             self._delivery = None
+            self._adjacent = None
         scale = 1 / _REPORT_DOWNSAMPLE
         small = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
-        self._views.append((state["seq"], cv.cvtColor(small, cv.COLOR_BGR2GRAY)))
         now = state["ms"]
         # The baseline can precede the first fresh reading by several frames.
         # Do not let cached rectangles prove that a control has stayed put.
@@ -375,6 +475,7 @@ class EventBinding:
             else:
                 active[r["id"]] = r["anchor"]
         context = _verified_group(self.layout, current, state, self._floor, self._floor_ms, self.plan["allowed"])
+        self._views.append((state["seq"], cv.cvtColor(small, cv.COLOR_BGR2GRAY), now, context))
         preparing = any(r["phase"] == "preparation" and r["event"] != "disappeared" for r in rows)
         regions = self.regional.update(image, state, active, excluded, context, preparing)
         hits = self.bank.update(
