@@ -317,3 +317,16 @@ def test_cold_preview_is_fair_without_changing_automatic_choice(archive, draft):
     assert c.rank(draft.profile, now=2)[0].mid == mids[0]
     c.maintain(now=31 * 86400000)
     assert c.cold_preview(draft.profile, now=31 * 86400000, turn=0).mid in mids[20:]
+
+
+def test_forget_one_derived_artifact_preserves_other_retained_revision(archive, draft):
+    p = publish(archive, draft)
+    g = publish(archive, Draft(draft.profile, Pattern("guard", (), 0, "valid", "checking"), draft.sources))
+    epoch = archive.epoch()
+    archive.forget(p, now=10)
+    assert archive.get(p).pattern is None
+    assert archive.get(g).status == "active"
+    assert not archive.check_epoch(archive.identity(), epoch)
+    with pytest.raises(ValueError):
+        with archive.publication_lock(archive.identity(), epoch):
+            pytest.fail("stale snapshot")

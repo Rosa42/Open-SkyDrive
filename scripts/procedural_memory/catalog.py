@@ -254,6 +254,15 @@ class Catalog:
             )
             return [_entry(db, row) for row in rows]
 
+    def related(self, profile: str, button: int) -> list[Entry]:
+        with self._open() as db:
+            rows = db.execute(
+                """SELECT * FROM memory WHERE profile=? AND kind IN ('recovery','semantic')
+                   AND status='active' AND button=? ORDER BY rowid""",
+                (assert_id(profile), button),
+            )
+            return [_entry(db, row) for row in rows]
+
     def rank(self, profile: str, *, now: int, policy="dynamic") -> list[Entry]:
         """Rank within one application/goal/version. Caller must still check live applicability."""
         _time(now)
@@ -491,11 +500,31 @@ class Catalog:
             if db.execute("INSERT OR IGNORE INTO withdrawal VALUES(?)", (session,)).rowcount:
                 mids = db.execute("SELECT mid FROM evidence WHERE source=?", (session,)).fetchall()
                 for (mid,) in mids:
-                    db.execute(
-                        """UPDATE memory SET status='withdrawn',kind='withdrawn',button=-1,body='',
-                           updated=max(updated,?) WHERE mid=?""",
-                        (now, mid),
-                    )
-                    db.execute("DELETE FROM usage WHERE mid=?", (mid,))
-                    db.execute("DELETE FROM evidence WHERE mid=?", (mid,))
+                    self._forget(db, mid, now)
                 _advance(db)
+
+    @staticmethod
+    def _forget(db, mid, now):
+        db.execute(
+            """UPDATE memory SET status='withdrawn',kind='withdrawn',button=-1,body='',
+               updated=max(updated,?) WHERE mid=?""",
+            (now, mid),
+        )
+        db.execute("DELETE FROM usage WHERE mid=?", (mid,))
+        db.execute("DELETE FROM evidence WHERE mid=?", (mid,))
+
+    def forget(self, mid, *, now: int):
+        """Expire a derivative without revoking separately retained artifacts."""
+        _time(now)
+        with self._open(write=True) as db:
+            if _one(db, mid)["status"] != "withdrawn":
+                self._forget(db, mid, now)
+                _advance(db)
+
+    @contextmanager
+    def publication_lock(self, identity, epoch):
+        """Serialize the final dispatch against all catalog mutations."""
+        with self._open(write=True) as db:
+            if self._stamp(db) != (assert_id(identity), _time(epoch)):
+                raise ValueError("publication changed")
+            yield
