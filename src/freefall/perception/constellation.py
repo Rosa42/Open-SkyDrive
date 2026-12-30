@@ -344,6 +344,76 @@ def _reunite(members, image, boxes, ms, sides=None):
     return resolved
 
 
+def _isolated_layout(members, uid, image, boxes, sides, ms, max_gap, merged):
+    """Witness a stationary reference during one remote merger, then a complete new layout.
+
+    Never assign a disputed identity. Both frames must account for every
+    peer, including the visible merged outline in the first observation.
+    """
+    if (
+        not sides
+        or sides.invalid
+        or not sides.near
+        or sides.crossed
+        or sides.samples < 2
+        or sides.seen_ms != (ms if merged is None else merged)
+        or uid in sides.ids
+        or sides.starts.keys() != {m.id for m in members}
+        or any(m.misses or ms - m.ms > max_gap for m in members)
+    ):
+        return None
+    movers = [m for m in members if m.id in sides.ids]
+    still = [m for m in members if m.id not in sides.ids]
+    if any(m.status != "moved" for m in movers) or any(m.status != "tracked" for m in still):
+        return None
+    ref = next(m for m in still if m.id == uid)
+    axis, size = sides.axis, _size(ref.box)
+    normal = _center(ref.box)[1 - axis]
+    swept = list(sides.last)
+    for m in movers:
+        swept.extend([sides.starts[m.id], _center(m.box)[axis], m.predict(ms)[axis]])
+    margin = 1.2 * sides.width
+    if any(min(swept) - margin <= _center(m.box)[axis] <= max(swept) + margin for m in still):
+        return None
+    pool = [b for b in boxes if _scale(b, size) <= 0.33]
+    if merged is None:
+        combined = [
+            b
+            for b in boxes
+            if _scale(b, size) <= 0.60
+            and _size(b)[axis] > 1.1 * sides.width
+            and b[axis] < min(sides.last) <= max(sides.last) < b[axis + 2]
+            and b[1 - axis] < normal < b[3 - axis]
+        ]
+        if len(combined) != 1 or any(_coverage(m.box, combined[0]) for m in still):
+            return None
+        pool = [b for b in pool if b != combined[0]]
+    expected = still if merged is None else members
+    if len(pool) != len(expected) or any(_coverage(a, b) > 0.03 for i, a in enumerate(pool) for b in pool[:i]):
+        return None
+    observed = {}
+    for m in expected:
+        point = list(_center(m.box))
+        stationary = m.id not in sides.ids
+        if not stationary:
+            # Check occupancy of the original line, not who now occupies it.
+            point[axis], point[1 - axis] = sides.starts[m.id], normal
+        radius = 0.038 if stationary else 0.10
+        hits = [b for b in pool if _distance(_center(b), point, size) <= radius and _scale(b, size) <= 0.10]
+        if len(hits) != 1:
+            return None
+        box = hits[0]
+        pool.remove(box)
+        if _appearance(_thumb(image, box), m.patch) > (0.04 if stationary else 0.21):
+            return None
+        if stationary:
+            rim = _rim(image, box)
+            if m.rim is None or rim is None or max(cv.meanStdDev(rim)[1].ravel()) < 7 or _appearance(rim, m.rim) > 0.04:
+                return None
+        observed[m.id] = box
+    return observed
+
+
 def _local(image, member, ms):
     """A local screen template can recover still-visible parts of a merged contour."""
     h, w = image.shape[:2]
@@ -403,6 +473,7 @@ class Constellation:
         self._support = 0
         self._scan = -float("inf")
         self._merged = None
+        self._isolated = False
         self._sides = None
         self._just_separated = False
 
@@ -480,6 +551,7 @@ class Constellation:
                 return
             restored = _reunite(members, image, boxes, ms, self._sides)
             if restored:
+                self._isolated = False
                 if self._merged is not None:
                     self._just_separated = True
                     self._certainty = min(self._certainty, 0.80)
@@ -488,6 +560,19 @@ class Constellation:
                 for member, box in zip(members, restored):
                     member.observe(box, ms)
                 return
+            if self._merged is None or self._isolated:
+                uid = self._relation["id"]
+                layout = _isolated_layout(members, uid, image, boxes, self._sides, ms, self.max_gap, self._merged)
+                self._isolated = self._merged is None and layout is not None
+                if self._merged is not None and layout:
+                    ref = next(m for m in members if m.id == uid)
+                    ref.observe(layout.pop(uid), ms)
+                    ref.base = ref.box
+                    self._members = [ref]
+                    self._add(image, list(layout.values()), ms)
+                    self._sides = self._merged = None
+                    self._certainty = min(self._certainty, 0.80)
+                    return
             if self._merged is None:
                 self._merged = ms
             return
@@ -638,7 +723,6 @@ class Constellation:
         if (
             self._relation
             and not self._candidate
-            and (self._sides is None or self._sides.ids is not None)
             and (
                 not moving
                 or not incomplete
@@ -646,7 +730,14 @@ class Constellation:
                 and _aligned_again(self._members)
             )
         ):
-            self._sides = SideMotion.measure(self._members, image)
+            if self._sides is None or self._sides.ids is not None:
+                self._sides = SideMotion.measure(self._members, image)
+            elif self._sides.tighter(self._members) and _aligned_again(self._members):
+                # Refine only a directly observed, uncontested group. Local
+                # template matches cannot certify a new background sample.
+                peers = {b for b in boxes if _scale(b, _size(self._members[0].base)) <= 0.33}
+                if peers == {m.box for m in self._members}:
+                    self._sides = SideMotion.measure(self._members, image) or self._sides
         if stable_ms >= 180 and not self._candidate:
             self._needs_rest = False
             for m in self._members:

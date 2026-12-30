@@ -274,6 +274,98 @@ def test_remote_occlusion_only_restores_target_after_full_group_recovery():
     assert center(packet["box"]) == pytest.approx(points[0], abs=3)
 
 
+def _brief_remote_merge(axis, shape, fault=None):
+    points = [(115 + 78 * i, 220) for i in range(6)] if not axis else [(300, 65 + 78 * i) for i in range(5)]
+    target = 1 if fault == "participant" else len(points) - 1
+    if fault == "near":
+        points[0], target = (132, 220), 0
+    tracker, seq, history = path(points, target, (56, 0) if axis else (0, -52), shape=shape)
+    previous = history[-1]
+    for step, (advance, lift) in enumerate([(7, 6), (46, 9), (78, 2)], start=1):
+        current = list(points)
+        for i, sign in [(1, 1), (2, -1)]:
+            p = list(points[i])
+            p[axis] += sign * advance
+            p[1 - axis] -= sign * lift
+            current[i] = tuple(p)
+        colors = []
+        if step == 2:
+            if fault == "absent":
+                current.pop()
+            if fault == "moved":
+                x, y = current[-1]
+                current[-1] = (x + 12, y)
+            if fault == "changed":
+                colors = [(170, 80, 216)] * (len(current) - 1) + [(98, 220, 156)]
+            if fault == "intruder":
+                current.append((current[-1][0], current[-1][1] + 70))
+        if step == 3 and fault == "incomplete":
+            current.pop(0)
+        if step == 3 and fault == "competitor":
+            current.append((current[-1][0], current[-1][1] + 65))
+        ms = 700 + step * 90 + (100 if step == 3 and fault == "late" else 0)
+        packet = tracker.update(paint(current, colors=colors, shape=shape), ms, 0, seq)
+        if step == 2:
+            assert packet["reason"] == "overlap" and not packet["target"] and not packet["box"]
+            if fault == "repeated":
+                seq += 1
+                assert not tracker.update(paint(current), ms + 40, 0, seq)["target"]
+        seq += 1
+    return tracker, points, previous, packet, ms, seq
+
+
+@pytest.mark.parametrize("axis,shape", [(0, "rect"), (1, "ellipse")])
+def test_only_an_independently_visible_reference_survives_a_remote_disputed_merge(axis, shape):
+    tracker, points, previous, packet, ms, seq = _brief_remote_merge(axis, shape)
+    assert packet["target"] == previous["target"] and packet["relation"] == previous["relation"]
+    assert packet["stable_ms"] == 0
+    assert {t["id"] for t in packet["tracks"]} & {t["id"] for t in previous["tracks"]} == {previous["target"]}
+    # The reference must be free to move again and needs fresh stability.
+    x, y = points[-1]
+    points[-1] = (x + 15, y + 8)
+    for i in range(5):
+        packet = tracker.update(paint(points, shape=shape), ms + 70 * (i + 1), 0, seq + i)
+        assert packet["target"] == previous["target"]
+        assert center(packet["box"]) == pytest.approx(points[-1], abs=3)
+        if not i:
+            assert packet["moving"] and not packet["stable_ms"]
+    assert packet["stable_ms"] >= 180
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["participant", "near", "absent", "moved", "changed", "intruder", "incomplete", "competitor", "late", "repeated"],
+)
+def test_a_remote_merge_needs_isolation_and_fresh_evidence_in_every_frame(fault):
+    _, _, _, packet, _, _ = _brief_remote_merge(0, "rect", fault)
+    assert not packet["target"] and not packet["box"]
+
+
+@pytest.mark.parametrize("fault", ["none", "lateral", "extra"])
+def test_an_idle_edge_sample_can_tighten_only_on_the_complete_aligned_group(fault):
+    tracker, points, _, _, ms, seq = _brief_remote_merge(0, "rect")
+    initial = tracker._sides
+    assert initial and initial.ids is None
+    settled = points.copy()
+    if fault == "lateral":
+        x, y = settled[0]
+        settled[0] = (x + 5, y)
+    if fault == "extra":
+        settled.append((320, 345))
+    tracker.update(paint(settled), ms + 60, 0, seq)
+    if fault != "none":
+        assert tracker._sides is initial
+        return
+    shown = list(points)
+    for i, sign in [(3, 1), (4, -1)]:
+        x, y = points[i]
+        shown[i] = x + sign * 7, y - sign * 4
+    pic = paint(shown)
+    assert not initial._ends(pic)
+    tracker.update(pic, ms + 120, 0, seq + 1)
+    assert tracker._sides.samples == 1 and tracker._sides.ids
+
+
 def test_missing_target_cannot_be_rebound_by_layout_recovery():
     points = [(110, 240), (350, 240), (470, 240), (590, 240)]
     tracker, seq, packets = path(points, 0, (0, 55))

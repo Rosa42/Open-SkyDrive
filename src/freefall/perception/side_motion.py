@@ -51,6 +51,17 @@ class SideMotion:
             interiors[member.id] = roi, cv.resize(image[roi], (16, 16), interpolation=cv.INTER_AREA)
         return cls(axis, bands, width, starts, interiors)
 
+    def tighter(self, members):
+        """A settling line exposes more background without lateral movement."""
+        if self.ids is not None or self.invalid or self.starts.keys() != {m.id for m in members}:
+            return False
+        if any(abs(0.5 * sum(m.box[self.axis :: 2]) - self.starts[m.id]) > 0.038 * self.width for m in members):
+            return False
+        _, top, sample = self.bands[0]
+        lo, hi = top + sample.shape[0], self.bands[1][1]
+        a, b = min(m.box[1 - self.axis] for m in members), max(m.box[3 - self.axis] for m in members)
+        return lo <= a < b <= hi and b - a < hi - lo
+
     def _departures(self, image, ends):
         """Two changed interiors with other changes confined to the measured overlap."""
         changed, covered = [], []
