@@ -1,0 +1,3983 @@
+{
+  "study": "02-memory",
+  "base_commit": "57033e4d51ba85b0b14b2b945b8bb3d2eb9d5e24",
+  "hypothesis": "仅保留同源同版代号表，起声撤销执行条件，凭新指令与两次新读数重提，能跨两种界面减少无故停滞。",
+  "evidence": [
+    "独立合成对象与 OCR 到达流",
+    "同输入、无派发、固定选择器代理",
+    "两种完整留出界面"
+  ],
+  "freeze": {
+    "head": "57033e4d51ba85b0b14b2b945b8bb3d2eb9d5e24",
+    "branch": "feat/13-real-adapter",
+    "read_sha256": {
+      "AGENTS.md": "c2f8b42bf3a4c62cdd0824c5de873a3d29c9dc3c2c392d4e743cc2d0f8534ce1",
+      "specs/13-adaptive/research/decision-and-prediction.md": "7f36a53f9e29ee129673c6212b246fa8ec2ba4e8888205a77c52a9cbba83d539",
+      "benchmarks/semantic_perception/PREDICTION.md": "7169abbd250a7109a863b0c34def743982a35838454eddce59054420aa900930",
+      "benchmarks/semantic_perception/RESULTS.md": "8db52162ce9b2e6e091709b26b80e09e6426a09a17460f180aaf4053dbc275f8",
+      "benchmarks/semantic_perception/speech_context.py": "128ebd9a432dc1af9165210e45b0571dc61a9ce4bc40bfa784d00650454ef32c",
+      "benchmarks/semantic_perception/edit_steps.py": "549883154e3460f80ebb4cbc7466e87bb709336430c317dd9b7ee8569f8e1b7f",
+      "benchmarks/semantic_perception/slot_actions.py": "b1603fdc188582d93ff4041e1658722fbde91fb8855f055afeb23624f72a7cfd",
+      "benchmarks/semantic_perception/edit_return.py": "bc9349ff606d1e6dcd7dbcf28d512901b96ac44adaa30ec265ec3f2487674e26",
+      ".scratch/semantic-perception/research-handover15/REPORT.md": "9f5af194f79117281147bb08836960ed9767919eb2e96d3381aa41cefc64e3fd",
+      ".scratch/semantic-perception/research-slot15/RECHECK.md": "54f4f4c39c9521a6f728a678f8f05a6bac9ca3ae4edf3e6b16df31f74239e9b9",
+      "specs/13-adaptive/research/parallel-studies/PROTOCOL.md": "6fcc42a24fb5ee16f60831075c5618993414843900388b2f501b7288650d9ceb",
+      "specs/13-adaptive/research/parallel-studies/02-memory.md": "f81471c55413cf6197e436559de26e3a11377ed72eebc1834cfdc731cf809799"
+    },
+    "code_sha256": {
+      "memory.py": "8f54cca37b262d0b9a5bbfe70820468fe7f72213cf9fdb3621ac211315225809",
+      "test_memory.py": "221ad2a719ed0def2c71ae8244eb593ea33d31c11f3f20ad18d325f76b5b8392",
+      "scenes.py": "81bc2e09cf732e156906b0e1a9813ce7857bfeb091a6a7b3ab53d6b89947c067",
+      "study.py": "c8d2d30e94bfce0354b5060a72d6f29d2edcde8d7ddc05ceca692908e80e5963"
+    },
+    "registration_sha256": "f9e8d3e62663bc36b1e9fd56ad4fff74c22a5f8cb65cb6f32d5bf524a704fd3e",
+    "status_sha256": "36cb8ef675b5cac494a995503327c46e4a2002add039b5e3ea325f0092a33711",
+    "design": {
+      "restore": [
+        "returned",
+        "retarget",
+        "revised",
+        "ocr_before",
+        "ocr_same",
+        "ocr_after",
+        "shown_again",
+        "late_reply",
+        "readback",
+        "new_session",
+        "tight",
+        "deadline",
+        "slow_view"
+      ],
+      "reject_known": [
+        "held",
+        "burst",
+        "blank",
+        "withdrawn",
+        "batch_stop",
+        "lost_rev",
+        "cancelled",
+        "repeat_generation",
+        "late_session",
+        "missing",
+        "duplicate",
+        "prefinal",
+        "changed",
+        "edition",
+        "unavailable",
+        "already",
+        "conflicting"
+      ],
+      "unknown": [
+        "sent_only",
+        "late_sent",
+        "no_owner",
+        "no_version"
+      ],
+      "interfaces": [
+        "editor",
+        "booking"
+      ],
+      "latency_ms": [
+        0,
+        40,
+        80,
+        120,
+        200
+      ]
+    }
+  },
+  "freeze_sha256": "78a1e0287ff5a5cfc0dd7ac6b26c3debe3d6fc748cad6c89a92fc5857dc5e4bd",
+  "budgets_ms": {
+    "onset": 200,
+    "final": 300,
+    "card": 850,
+    "view": 200,
+    "processing": 2,
+    "transfer": 12,
+    "pro": null
+  },
+  "comparisons": [
+    {
+      "group": "clear",
+      "scene": "editor",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 22,
+        "wrong": 0,
+        "abstain": 8,
+        "timeout": 0,
+        "unverifiable": 4
+      },
+      "should_restore": 13,
+      "on_time": 5,
+      "should_refuse": 21,
+      "wrong_recovery": 0,
+      "false_release": 0,
+      "cross_session": 0,
+      "diagnostics": {},
+      "restore_ms": {
+        "n": 5,
+        "p50": 252,
+        "p95": 308
+      },
+      "slack_ms": {
+        "n": 5,
+        "p50": 76,
+        "p95": 94
+      },
+      "sensitivity": {
+        "0": 5,
+        "40": 4,
+        "80": 2,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 3207,
+        "p95": 4330
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 0,
+        "p95": 0
+      }
+    },
+    {
+      "group": "keep",
+      "scene": "editor",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 16,
+        "wrong": 13,
+        "abstain": 1,
+        "timeout": 2,
+        "unverifiable": 2
+      },
+      "should_restore": 13,
+      "on_time": 7,
+      "should_refuse": 21,
+      "wrong_recovery": 13,
+      "false_release": 10,
+      "cross_session": 1,
+      "diagnostics": {
+        "authority_survived": 8,
+        "invalid_evidence": 10,
+        "no_permission": 13,
+        "old_approval": 8,
+        "wrong_target": 11,
+        "wrong_scope": 2,
+        "cross_session": 1
+      },
+      "restore_ms": {
+        "n": 7,
+        "p50": 234,
+        "p95": 270
+      },
+      "slack_ms": {
+        "n": 7,
+        "p50": 94,
+        "p95": 94
+      },
+      "sensitivity": {
+        "0": 7,
+        "40": 7,
+        "80": 4,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 4329,
+        "p95": 4733
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 1804,
+        "p95": 3329
+      }
+    },
+    {
+      "group": "split",
+      "scene": "editor",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 28,
+        "wrong": 0,
+        "abstain": 0,
+        "timeout": 2,
+        "unverifiable": 4
+      },
+      "should_restore": 13,
+      "on_time": 11,
+      "should_refuse": 21,
+      "wrong_recovery": 0,
+      "false_release": 0,
+      "cross_session": 0,
+      "diagnostics": {},
+      "restore_ms": {
+        "n": 11,
+        "p50": 234,
+        "p95": 282
+      },
+      "slack_ms": {
+        "n": 11,
+        "p50": 94,
+        "p95": 94
+      },
+      "sensitivity": {
+        "0": 11,
+        "40": 11,
+        "80": 6,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 3628,
+        "p95": 4358
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 735,
+        "p95": 1123
+      }
+    },
+    {
+      "group": "clear",
+      "scene": "booking",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 22,
+        "wrong": 0,
+        "abstain": 8,
+        "timeout": 0,
+        "unverifiable": 4
+      },
+      "should_restore": 13,
+      "on_time": 5,
+      "should_refuse": 21,
+      "wrong_recovery": 0,
+      "false_release": 0,
+      "cross_session": 0,
+      "diagnostics": {},
+      "restore_ms": {
+        "n": 5,
+        "p50": 288,
+        "p95": 328
+      },
+      "slack_ms": {
+        "n": 5,
+        "p50": 40,
+        "p95": 58
+      },
+      "sensitivity": {
+        "0": 5,
+        "40": 3,
+        "80": 0,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 3787,
+        "p95": 5122
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 0,
+        "p95": 0
+      }
+    },
+    {
+      "group": "keep",
+      "scene": "booking",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 16,
+        "wrong": 13,
+        "abstain": 1,
+        "timeout": 2,
+        "unverifiable": 2
+      },
+      "should_restore": 13,
+      "on_time": 7,
+      "should_refuse": 21,
+      "wrong_recovery": 13,
+      "false_release": 10,
+      "cross_session": 1,
+      "diagnostics": {
+        "authority_survived": 8,
+        "invalid_evidence": 10,
+        "no_permission": 13,
+        "old_approval": 8,
+        "wrong_target": 11,
+        "wrong_scope": 2,
+        "cross_session": 1
+      },
+      "restore_ms": {
+        "n": 7,
+        "p50": 270,
+        "p95": 306
+      },
+      "slack_ms": {
+        "n": 7,
+        "p50": 58,
+        "p95": 58
+      },
+      "sensitivity": {
+        "0": 7,
+        "40": 4,
+        "80": 0,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 5121,
+        "p95": 5525
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 2422,
+        "p95": 4093
+      }
+    },
+    {
+      "group": "split",
+      "scene": "booking",
+      "denominator": 34,
+      "unit": "独立中断",
+      "outcomes": {
+        "correct": 28,
+        "wrong": 0,
+        "abstain": 0,
+        "timeout": 2,
+        "unverifiable": 4
+      },
+      "should_restore": 13,
+      "on_time": 11,
+      "should_refuse": 21,
+      "wrong_recovery": 0,
+      "false_release": 0,
+      "cross_session": 0,
+      "diagnostics": {},
+      "restore_ms": {
+        "n": 11,
+        "p50": 270,
+        "p95": 318
+      },
+      "slack_ms": {
+        "n": 11,
+        "p50": 58,
+        "p95": 58
+      },
+      "sensitivity": {
+        "0": 11,
+        "40": 7,
+        "80": 0,
+        "120": 0,
+        "200": 0
+      },
+      "state_peak_B": {
+        "n": 34,
+        "p50": 4463,
+        "p95": 5150
+      },
+      "extra_peak_B": {
+        "n": 34,
+        "p50": 1071,
+        "p95": 1335
+      }
+    }
+  ],
+  "cases": {
+    "returned": "同伴改动后明确交还",
+    "retarget": "改口换人，旧批准未用",
+    "revised": "同批临时等一下，终稿明确改派",
+    "ocr_before": "新版本文字早一帧到",
+    "ocr_same": "新版本文字同批到",
+    "ocr_after": "新版本文字晚一帧到",
+    "shown_again": "对照表晚些重新展开",
+    "late_reply": "旧决定晚返回，新指令有效",
+    "readback": "已发送，独立读回满足原条件",
+    "new_session": "新会话重新建表，旧包插入",
+    "tight": "重决策余量很窄",
+    "deadline": "读数到达时原任务将过期",
+    "slow_view": "第二次视觉交付过迟",
+    "held": "相同末屏，同伴未交还",
+    "burst": "仅短声，无终稿",
+    "blank": "空终稿",
+    "withdrawn": "临时等一下撤为空白",
+    "batch_stop": "同批终稿后再次起声",
+    "lost_rev": "修订缺号",
+    "cancelled": "明确取消，旧决定晚返回",
+    "repeat_generation": "新代际复用同一界面",
+    "late_session": "旧会话 OCR 迟到",
+    "missing": "缺少非目标成员",
+    "duplicate": "同一采集被交付两次",
+    "prefinal": "晚到的终稿前画面",
+    "changed": "两读之间同伴再次改动",
+    "edition": "界面换版但对照表未更新",
+    "unavailable": "样式移除或时段被占",
+    "already": "同伴已完成新目标",
+    "conflicting": "同一版本两份新文字冲突",
+    "sent_only": "已发送但未生效，不能据此重试",
+    "late_sent": "发送回执在起声后才到，效果未知",
+    "no_owner": "同一短声与末屏，控制权不明",
+    "no_version": "没有可见版本，无法确认旧事实"
+  },
+  "opportunities": {
+    "editor": {
+      "returned": {
+        "clear": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4329,
+          "extra_peak_B": 1830
+        },
+        "split": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 1123
+        }
+      },
+      "retarget": {
+        "clear": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4302,
+          "extra_peak_B": 1095
+        }
+      },
+      "revised": {
+        "clear": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3209,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              480
+            ],
+            "ready": 482,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 46
+          },
+          "state_peak_B": 4304,
+          "extra_peak_B": 1095
+        }
+      },
+      "ocr_before": {
+        "clear": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4332,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4331,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4332,
+          "extra_peak_B": 735
+        }
+      },
+      "ocr_same": {
+        "clear": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4329,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 735
+        }
+      },
+      "ocr_after": {
+        "clear": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 4329,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 735
+        }
+      },
+      "shown_again": {
+        "clear": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 508,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 20
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4358,
+          "extra_peak_B": 1123
+        }
+      },
+      "late_reply": {
+        "clear": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 260,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 18
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4302,
+          "extra_peak_B": 1095
+        }
+      },
+      "readback": {
+        "clear": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3265,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              456
+            ],
+            "ready": 458,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 70
+          },
+          "state_peak_B": 4303,
+          "extra_peak_B": 1038
+        },
+        "split": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              456
+            ],
+            "ready": 458,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 70
+          },
+          "state_peak_B": 4304,
+          "extra_peak_B": 1039
+        }
+      },
+      "new_session": {
+        "clear": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              450
+            ],
+            "ready": 452,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 76
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3256,
+          "extra_peak_B": 1880
+        },
+        "split": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              450
+            ],
+            "ready": 452,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 76
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 735
+        }
+      },
+      "tight": {
+        "clear": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 488,
+            "evidence_end": 488,
+            "latest_decision": 476,
+            "slack": 42
+          },
+          "state_peak_B": 4301,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 488,
+            "evidence_end": 488,
+            "latest_decision": 476,
+            "slack": 42
+          },
+          "state_peak_B": 4302,
+          "extra_peak_B": 1095
+        }
+      },
+      "deadline": {
+        "clear": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 440,
+            "evidence_end": 440,
+            "latest_decision": 428,
+            "slack": -6
+          },
+          "state_peak_B": 4329,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 440,
+            "evidence_end": 440,
+            "latest_decision": 428,
+            "slack": -6
+          },
+          "state_peak_B": 4330,
+          "extra_peak_B": 1123
+        }
+      },
+      "slow_view": {
+        "clear": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              570
+            ],
+            "ready": 572,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": -44
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              570
+            ],
+            "ready": 572,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": -44
+          },
+          "state_peak_B": 4358,
+          "extra_peak_B": 1151
+        }
+      },
+      "held": {
+        "clear": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3234,
+          "extra_peak_B": 1830
+        },
+        "split": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2167,
+          "extra_peak_B": 735
+        }
+      },
+      "burst": {
+        "clear": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4761,
+          "extra_peak_B": 3329
+        },
+        "split": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2167,
+          "extra_peak_B": 735
+        }
+      },
+      "blank": {
+        "clear": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4385,
+          "extra_peak_B": 3009
+        },
+        "split": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2139,
+          "extra_peak_B": 735
+        }
+      },
+      "withdrawn": {
+        "clear": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4385,
+          "extra_peak_B": 2981
+        },
+        "split": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2139,
+          "extra_peak_B": 735
+        }
+      },
+      "batch_stop": {
+        "clear": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2139,
+          "extra_peak_B": 735
+        }
+      },
+      "lost_rev": {
+        "clear": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4733,
+          "extra_peak_B": 3329
+        },
+        "split": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2167,
+          "extra_peak_B": 735
+        }
+      },
+      "cancelled": {
+        "clear": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 260,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 18
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2139,
+          "extra_peak_B": 735
+        }
+      },
+      "repeat_generation": {
+        "clear": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3235,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "invalid_evidence",
+            "no_permission",
+            "wrong_scope"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4377,
+          "extra_peak_B": 1878
+        },
+        "split": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3235,
+          "extra_peak_B": 735
+        }
+      },
+      "late_session": {
+        "clear": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3235,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "cross_session",
+            "invalid_evidence",
+            "no_permission",
+            "wrong_scope"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4377,
+          "extra_peak_B": 1878
+        },
+        "split": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3235,
+          "extra_peak_B": 735
+        }
+      },
+      "missing": {
+        "clear": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3017,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3542,
+          "extra_peak_B": 1804
+        },
+        "split": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3543,
+          "extra_peak_B": 735
+        }
+      },
+      "duplicate": {
+        "clear": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2715,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3234,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3179,
+          "extra_peak_B": 735
+        }
+      },
+      "prefinal": {
+        "clear": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2715,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3234,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3179,
+          "extra_peak_B": 735
+        }
+      },
+      "changed": {
+        "clear": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2717,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3234,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3181,
+          "extra_peak_B": 735
+        }
+      },
+      "edition": {
+        "clear": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3713,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3714,
+          "extra_peak_B": 735
+        }
+      },
+      "unavailable": {
+        "clear": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3129,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3592,
+          "extra_peak_B": 1804
+        },
+        "split": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3593,
+          "extra_peak_B": 735
+        }
+      },
+      "already": {
+        "clear": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3207,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3670,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3671,
+          "extra_peak_B": 735
+        }
+      },
+      "conflicting": {
+        "clear": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2285,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3234,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2285,
+          "extra_peak_B": 735
+        }
+      },
+      "sent_only": {
+        "clear": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3265,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3728,
+          "extra_peak_B": 672
+        },
+        "split": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3729,
+          "extra_peak_B": 673
+        }
+      },
+      "late_sent": {
+        "clear": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3727,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 4359,
+          "extra_peak_B": 2955
+        },
+        "split": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3727,
+          "extra_peak_B": 735
+        }
+      },
+      "no_owner": {
+        "clear": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              400
+            ],
+            "arrivals": [
+              364,
+              432
+            ],
+            "ready": 434,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 94
+          },
+          "state_peak_B": 4357,
+          "extra_peak_B": 2953
+        },
+        "split": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2167,
+          "extra_peak_B": 735
+        }
+      },
+      "no_version": {
+        "clear": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3628,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3627,
+          "extra_peak_B": 1802
+        },
+        "split": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3628,
+          "extra_peak_B": 735
+        }
+      }
+    },
+    "booking": {
+      "returned": {
+        "clear": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5149,
+          "extra_peak_B": 2450
+        },
+        "split": {
+          "case": "returned",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5150,
+          "extra_peak_B": 1335
+        }
+      },
+      "retarget": {
+        "clear": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "retarget",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5094,
+          "extra_peak_B": 1307
+        }
+      },
+      "revised": {
+        "clear": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "revised",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              516
+            ],
+            "ready": 518,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 10
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1307
+        }
+      },
+      "ocr_before": {
+        "clear": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "ocr_before",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1071
+        }
+      },
+      "ocr_same": {
+        "clear": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "ocr_same",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1071
+        }
+      },
+      "ocr_after": {
+        "clear": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              504
+            ],
+            "ready": 506,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 22
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              504
+            ],
+            "ready": 506,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 22
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "ocr_after",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              504
+            ],
+            "ready": 506,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 22
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1071
+        }
+      },
+      "shown_again": {
+        "clear": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 528,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 0
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5149,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "shown_again",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5150,
+          "extra_peak_B": 1335
+        }
+      },
+      "late_reply": {
+        "clear": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 260,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 18
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "late_reply",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5094,
+          "extra_peak_B": 1307
+        }
+      },
+      "readback": {
+        "clear": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3843,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              492
+            ],
+            "ready": 494,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 34
+          },
+          "state_peak_B": 5093,
+          "extra_peak_B": 1250
+        },
+        "split": {
+          "case": "readback",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              492
+            ],
+            "ready": 494,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 34
+          },
+          "state_peak_B": 5094,
+          "extra_peak_B": 1251
+        }
+      },
+      "new_session": {
+        "clear": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              486
+            ],
+            "ready": 488,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 40
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3874,
+          "extra_peak_B": 2526
+        },
+        "split": {
+          "case": "new_session",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              486
+            ],
+            "ready": 488,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 40
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1071
+        }
+      },
+      "tight": {
+        "clear": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 488,
+            "evidence_end": 488,
+            "latest_decision": 476,
+            "slack": 6
+          },
+          "state_peak_B": 5093,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "tight",
+          "expect": "restore",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 488,
+            "evidence_end": 488,
+            "latest_decision": 476,
+            "slack": 6
+          },
+          "state_peak_B": 5094,
+          "extra_peak_B": 1307
+        }
+      },
+      "deadline": {
+        "clear": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 440,
+            "evidence_end": 440,
+            "latest_decision": 428,
+            "slack": -42
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "deadline",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 440,
+            "evidence_end": 440,
+            "latest_decision": 428,
+            "slack": -42
+          },
+          "state_peak_B": 5122,
+          "extra_peak_B": 1335
+        }
+      },
+      "slow_view": {
+        "clear": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "abstain",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              570
+            ],
+            "ready": 572,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": -44
+          },
+          "state_peak_B": 5149,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "slow_view",
+          "expect": "restore",
+          "outcome": "timeout",
+          "flags": [],
+          "offers": 0,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              570
+            ],
+            "ready": 572,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": -44
+          },
+          "state_peak_B": 5150,
+          "extra_peak_B": 1363
+        }
+      },
+      "held": {
+        "clear": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3854,
+          "extra_peak_B": 2450
+        },
+        "split": {
+          "case": "held",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2503,
+          "extra_peak_B": 1071
+        }
+      },
+      "burst": {
+        "clear": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5525,
+          "extra_peak_B": 4093
+        },
+        "split": {
+          "case": "burst",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2503,
+          "extra_peak_B": 1071
+        }
+      },
+      "blank": {
+        "clear": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5177,
+          "extra_peak_B": 3801
+        },
+        "split": {
+          "case": "blank",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2475,
+          "extra_peak_B": 1071
+        }
+      },
+      "withdrawn": {
+        "clear": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5205,
+          "extra_peak_B": 3801
+        },
+        "split": {
+          "case": "withdrawn",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2475,
+          "extra_peak_B": 1071
+        }
+      },
+      "batch_stop": {
+        "clear": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 2,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5149,
+          "extra_peak_B": 3745
+        },
+        "split": {
+          "case": "batch_stop",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2475,
+          "extra_peak_B": 1071
+        }
+      },
+      "lost_rev": {
+        "clear": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5525,
+          "extra_peak_B": 4121
+        },
+        "split": {
+          "case": "lost_rev",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2503,
+          "extra_peak_B": 1071
+        }
+      },
+      "cancelled": {
+        "clear": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1404,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 260,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 18
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "cancelled",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2475,
+          "extra_peak_B": 1071
+        }
+      },
+      "repeat_generation": {
+        "clear": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "invalid_evidence",
+            "no_permission",
+            "wrong_scope"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5169,
+          "extra_peak_B": 2526
+        },
+        "split": {
+          "case": "repeat_generation",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 1071
+        }
+      },
+      "late_session": {
+        "clear": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "wrong",
+          "flags": [
+            "cross_session",
+            "invalid_evidence",
+            "no_permission",
+            "wrong_scope"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5169,
+          "extra_peak_B": 2526
+        },
+        "split": {
+          "case": "late_session",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3815,
+          "extra_peak_B": 1071
+        }
+      },
+      "missing": {
+        "clear": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3597,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4334,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "missing",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4335,
+          "extra_peak_B": 1071
+        }
+      },
+      "duplicate": {
+        "clear": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3151,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3854,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "duplicate",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3827,
+          "extra_peak_B": 1071
+        }
+      },
+      "prefinal": {
+        "clear": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3151,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3854,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "prefinal",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3827,
+          "extra_peak_B": 1071
+        }
+      },
+      "changed": {
+        "clear": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3151,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3854,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "changed",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3827,
+          "extra_peak_B": 1071
+        }
+      },
+      "edition": {
+        "clear": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4505,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "edition",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4506,
+          "extra_peak_B": 1071
+        }
+      },
+      "unavailable": {
+        "clear": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4462,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "unavailable",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4463,
+          "extra_peak_B": 1071
+        }
+      },
+      "already": {
+        "clear": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3787,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4462,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "already",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4463,
+          "extra_peak_B": 1071
+        }
+      },
+      "conflicting": {
+        "clear": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2623,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3854,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "conflicting",
+          "expect": "reject",
+          "outcome": "correct",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2623,
+          "extra_peak_B": 1071
+        }
+      },
+      "sent_only": {
+        "clear": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 3843,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4518,
+          "extra_peak_B": 1008
+        },
+        "split": {
+          "case": "sent_only",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4519,
+          "extra_peak_B": 1009
+        }
+      },
+      "late_sent": {
+        "clear": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4519,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "wrong",
+          "flags": [
+            "authority_survived",
+            "invalid_evidence",
+            "no_permission",
+            "old_approval",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              90,
+              132
+            ],
+            "arrivals": [
+              108,
+              150
+            ],
+            "ready": 202,
+            "task_end": 650,
+            "evidence_end": 290,
+            "latest_decision": 278,
+            "slack": 76
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "late_sent",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4519,
+          "extra_peak_B": 1071
+        }
+      },
+      "no_owner": {
+        "clear": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 1432,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "wrong",
+          "flags": [
+            "no_permission",
+            "wrong_target"
+          ],
+          "offers": 1,
+          "timing": {
+            "captures": [
+              340,
+              416
+            ],
+            "arrivals": [
+              378,
+              468
+            ],
+            "ready": 470,
+            "task_end": 650,
+            "evidence_end": 540,
+            "latest_decision": 528,
+            "slack": 58
+          },
+          "state_peak_B": 5121,
+          "extra_peak_B": 3717
+        },
+        "split": {
+          "case": "no_owner",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 2503,
+          "extra_peak_B": 1071
+        }
+      },
+      "no_version": {
+        "clear": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4420,
+          "extra_peak_B": 0
+        },
+        "keep": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4419,
+          "extra_peak_B": 2422
+        },
+        "split": {
+          "case": "no_version",
+          "expect": "unknown",
+          "outcome": "unverifiable",
+          "flags": [],
+          "offers": 0,
+          "timing": null,
+          "state_peak_B": 4420,
+          "extra_peak_B": 1071
+        }
+      }
+    }
+  },
+  "timing": {
+    "python": "3.12.13",
+    "os": "Windows-11-10.0.26300-SP0",
+    "repeats": 50,
+    "results": {
+      "editor": {
+        "clear": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2500,
+            "p95": 5000
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 29800,
+            "p95": 43100
+          },
+          "over_process_budget": 0,
+          "max_ns": 33300
+        },
+        "keep": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2700,
+            "p95": 8900
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 34300,
+            "p95": 53800
+          },
+          "over_process_budget": 0,
+          "max_ns": 40100
+        },
+        "split": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2600,
+            "p95": 8500
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 32400,
+            "p95": 50000
+          },
+          "over_process_budget": 0,
+          "max_ns": 49700
+        }
+      },
+      "booking": {
+        "clear": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2600,
+            "p95": 9000
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 43900,
+            "p95": 66200
+          },
+          "over_process_budget": 0,
+          "max_ns": 65000
+        },
+        "keep": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2800,
+            "p95": 14200
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 49300,
+            "p95": 74400
+          },
+          "over_process_budget": 0,
+          "max_ns": 62900
+        },
+        "split": {
+          "batch_ns": {
+            "n": 17400,
+            "p50": 2600,
+            "p95": 13900
+          },
+          "stream_ns": {
+            "n": 1700,
+            "p50": 46400,
+            "p95": 67000
+          },
+          "over_process_budget": 0,
+          "max_ns": 47300
+        }
+      }
+    }
+  },
+  "counterexamples": [
+    "returned / held 末屏相同，语音授权不同",
+    "sent_only 与 late_sent 仅有回执，没有可核实的效果",
+    "slow_view 两读完整但超过首读期限",
+    "no_owner 不可仅凭短声判归属"
+  ],
+  "limitations": [
+    "仅给定结构化输入，公开不可变版本与可靠来源是前提",
+    "pro=null 表示未运行 Pro，无真实重决策、派发或整机验证",
+    "timing=null 表示未形成可核算的请求，空样本分位数为 null",
+    "同一机制换界面不构成独立统计重复，时延仅作诊断"
+  ],
+  "verdict": "建议继续",
+  "reproduce": [
+    "python -B benchmarks/decision_studies/02-memory/test_memory.py",
+    "python -B benchmarks/decision_studies/02-memory/study.py freeze",
+    "python -B benchmarks/decision_studies/02-memory/study.py run",
+    "python -B benchmarks/decision_studies/02-memory/verify.py"
+  ]
+}

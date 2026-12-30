@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>04 · 从同一段历史出发</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#172b38;font:16px/1.62 "Microsoft YaHei",sans-serif}
+main{max-width:1060px;padding:35px 24px 44px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:4px 0}
+h2{font-size:22px;margin:28px 0 8px}header{border-top:4px solid #172b38;padding-top:14px}
+small,header p,.muted{color:#50646c}small{font-size:14px}strong{font-weight:700}
+.eyebrow{display:flex;justify-content:space-between;align-items:center;letter-spacing:1px;font-weight:bold;color:#096956;font-size:14px}
+.box{background:#fff;border:1px solid #dddeda;border-radius:12px;margin-top:15px;padding:20px}
+nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input{position:absolute;opacity:0}
+label{display:inline-block;font-weight:bold;cursor:pointer;padding:7px 18px;border:1px solid #bac9c5;border-radius:24px}
+#reverse:checked ~ nav [for=reverse],#wait:checked ~ nav [for=wait],#send:checked ~ nav [for=send]{color:white;background:#173e49;border-color:#173e49}
+input:focus-visible ~ nav{outline:2px solid #3b70b4;outline-offset:6px}
+.sheet{display:none}#reverse:checked ~ .rev,#wait:checked ~ .hold,#send:checked ~ .plus{display:block}
+.scroll{overflow:auto}svg{width:100%;min-width:696px;display:block;font-family:inherit}
+text{font-size:16px;fill:#233a45}.caption{font-size:14px;fill:#50646c}
+.branch{fill:none;stroke-width:3;stroke-linejoin:round}.teal{stroke:#00786a}.rust{stroke:#bd4a24}.blue{stroke:#44659c}
+.pill{font-weight:bold;padding:10px 14px;border-left:4px solid #b94a25;background:#fff3e9}
+a{color:#066756}.note{border-left:3px solid #00786a;padding-left:12px;margin-top:15px}.num{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;text-align:center;white-space:nowrap;min-width:690px;width:100%;font-size:15px}
+th,td{padding:5px 8px;border-bottom:1px solid #e0e5e3}th:first-child,td:first-child{text-align:left}
+.bad{background:#fff0e7;color:#9a3412;font-weight:bold}.ok{background:#e1f4ed;color:#006755;font-weight:bold}
+footer{padding-top:18px;color:#51616a;font-size:14px}
+@media(max-width:660px){main{padding:18px 12px}.box{padding:12px}label{padding:5px 10px}.eyebrow{font-size:12px}}
+@media print{.sheet{display:block}nav{display:none}.box{break-inside:avoid}}
+</style>
+<main>
+<header>
+<div class="eyebrow"><span>OPEN-SKYDRIVE　/　04</span><span>离线模拟 · 同起点分支</span></div>
+<h1>一次反向移动，能证明控件听命于我吗？</h1>
+<p>滑块从第 1 档出发，连续两次发出 ＋1，画面依次到 2、3。目标是第 8 档。三种环境给出的前史完全相同。</p>
+</header>
+<section class="box">
+<input id="reverse" type="radio" name="action" checked>
+<input id="wait" type="radio" name="action">
+<input id="send" type="radio" name="action">
+<nav aria-label="切换同起点动作"><strong>本轮选择</strong><label for="reverse">−1　反向</label><label for="wait">0　等待</label><label for="send">＋1　原动作</label></nav>
+<div class="scroll">
+<svg viewBox="0 0 940 66" aria-hidden="true">
+<text x="4" y="45">相同前史</text><text x="204" y="45">0 ms　冻结选择</text>
+<text x="387" y="45">90 ms　首帧可读</text><text x="595" y="45">270 / 290 ms　两次读回</text><text x="808" y="45">300 ms　核验</text>
+</svg></div>
+<div class="sheet rev">
+<div class="scroll">
+<svg viewBox="0 0 940 188" role="img" aria-label="反向后，正常控件和预排动画都落在2，恒定外驱落在4">
+<path d="M12 87H270" stroke="#95a5a8" stroke-width="3"/><text x="16" y="73">1　→　2　→　3</text>
+<path class="branch teal" d="M270 87L410 42H747"/><path class="branch rust" d="M270 87L410 42H570L637 91H747" stroke-dasharray="7 6"/>
+<path class="branch blue" d="M270 87L410 148H747"/>
+<text x="224" y="69">发 −1</text><text x="417" y="30">2.5　向左</text><text x="417" y="136">3.5　向右</text>
+<text x="660" y="32">2 → 2</text><text x="660" y="81">2 → 2</text><text x="660" y="137">4 → 4</text>
+<text x="762" y="48">正常输入</text><text x="762" y="97" style="fill:#a33b1a">预排动画 · 同画面</text><text x="762" y="154">恒定外驱</text>
+</svg></div>
+<p class="pill">−1 分开了正常输入和恒定外驱。预排动画也恰好退一档，三次预算组在这类场景首次归因错了 24/24 局。</p>
+</div>
+<div class="sheet hold">
+<div class="scroll">
+<svg viewBox="0 0 940 188" role="img" aria-label="等待后，正常输入位置不变，预排动画后退，恒定外驱前进">
+<path d="M12 87H270" stroke="#95a5a8" stroke-width="3"/><text x="16" y="73">1　→　2　→　3</text>
+<path class="branch teal" d="M270 87H747"/><path class="branch rust" d="M270 87L410 35H747" stroke-dasharray="7 6"/>
+<path class="branch blue" d="M270 87L410 148H747"/>
+<text x="204" y="69">等一轮</text><text x="417" y="23">2.5　向左</text><text x="417" y="75">3　静止</text><text x="417" y="136">3.5　向右</text>
+<text x="660" y="23">2 → 2</text><text x="660" y="75">3 → 3</text><text x="660" y="136">4 → 4</text>
+<text x="762" y="41">预排动画</text><text x="762" y="93">正常输入</text><text x="762" y="154">恒定外驱</text>
+</svg></div>
+<p class="pill">等待不消耗派发，但占 300 ms。只考虑这三种世界时读数各不相同。加入冻结和超长延迟后，静止仍不能证实可控。</p>
+</div>
+<div class="sheet plus">
+<div class="scroll">
+<svg viewBox="0 0 940 188" role="img" aria-label="原动作后，正常输入和恒定外驱都前进，预排动画后退">
+<path d="M12 87H270" stroke="#95a5a8" stroke-width="3"/><text x="16" y="73">1　→　2　→　3</text>
+<path class="branch teal" d="M270 87L410 135H747"/><path class="branch rust" d="M270 87L410 35H747" stroke-dasharray="7 6"/>
+<path class="branch blue" d="M270 87L410 135H570L637 85H747" stroke-dasharray="6 5"/>
+<text x="213" y="69">发 ＋1</text><text x="417" y="23">2.5　向左</text><text x="417" y="123">3.5　向右</text>
+<text x="660" y="23">2 → 2</text><text x="660" y="73">4 → 4</text><text x="660" y="123">4 → 4</text>
+<text x="762" y="41">预排动画</text><text x="762" y="91">恒定外驱</text><text x="762" y="141">正常输入</text>
+</svg></div>
+<p class="pill">正常输入与恒定外驱同时到第 4 档。重复原操作可以推进目标，却仍无法为这次进展归因。</p>
+</div>
+<p class="note">图中三条线是评估器并排还原的解释。在线只收到一条，5 ms 的发送回执只说明已发。相同档位的线分开绘制以显示来源。</p>
+</section>
+<h2>反转后的第 8 轮，探测用掉了最后的余量</h2>
+<p class="muted">同起点、同目标，第三轮起控制方向永久反转。下表每格是本轮结束时可见的档位，括号内为主动探测。</p>
+<section class="box">
+<div class="scroll">
+<table class="num">
+<thead><tr><th>轮次</th><th>1</th><th>2</th><th class="bad">3</th><th>4</th><th>5</th><th>6</th><th>7</th><th class="bad">8</th><th>9</th><th>10</th><th>11</th><th>12</th></tr></thead>
+<tbody>
+<tr><th>直接效用</th><td>4</td><td>5</td><td class="bad">4</td><td>5</td><td>6</td><td>7</td><td>8</td><td class="ok">8 ✓</td><td colspan="4">已完成</td></tr>
+<tr><th>最多探测三次</th><td>(2)</td><td>3</td><td class="bad">2</td><td>(3)</td><td>4</td><td>5</td><td>6</td><td class="bad">(5)</td><td>6</td><td>7</td><td>7</td><td>7</td></tr>
+</tbody></table></div>
+<p class="note">第 7 轮结束时距目标 2 档，还能发 3 次。第 8 轮探测又退 1 档，距目标 3 档却只能发 2 次。最后两轮只能等待。</p>
+</section>
+<footer>例子取自 slider / 3 / +1 / 5。24 个反转场景中有 20 个在这次探测后首次无法按时完成。<a href="REPORT.md">完整报告</a> · <a href="result.json">结构化结果</a></footer>
+</main>
+</html>
