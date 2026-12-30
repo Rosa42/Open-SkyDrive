@@ -44,22 +44,57 @@ def reread(image, rows, engine):
     return result
 
 
+_ARRIVAL = re.compile(r"\b(?:reach\w*|arriv\w*|touch\w*|cross\w*|contact\w*)\b", re.I)
+_DENIAL = re.compile(r"\b(?:no|not|avoid|never|don['’]t|cannot|can['’]t|forbidden|disabled)\b", re.I)
+_PRESS = re.compile(
+    r"\bpress\s+(?:\(?or\s+(?:click|tap)\)?\s+)?"
+    r"(?:(?:a|an|the|its|this|that|matching|corresponding|indicated|shown|displayed|visible|keyboard)\s+){0,5}"
+    r"(?:letter|key|number|digit)s?\b",
+    re.I,
+)
+_POINTER = r"(?:mouse|pointer|finger|trackpad|touchpad|touchscreen)"
+
+
 def requirement(text):
-    lines = re.split(r"[.!?\n]", text)
-    rules = [
-        line.strip()
-        for line in lines
-        if re.search(r"\b(?:reach\w*|arriv\w*|touch\w*|cross\w*|contact\w*)\b", line, re.I)
-        and re.search(r"\b(?:press|tap|click)\b", line, re.I)
-        and re.search(r"\b(?:letter|label|key|number|digit)s?\b", line, re.I)
-        and not re.search(r"\b(?:not|avoid|never|until|before|unless|don't)\b", line, re.I)
-    ]
+    """Bind one contact clause to an expressly permitted keyboard response."""
+    rules = []
+    for raw in re.split(r"[.!?\n]", text):
+        line = raw.strip()
+        if _DENIAL.search(line) and re.search(r"\b(?:press|keys?|keyboard)\b", line, re.I):
+            return None
+        if re.search(
+            rf"\b(?:(?:{_POINTER}|click|tap)[ -]only|(?:only use|use only) (?:the |your |a )?{_POINTER})\b",
+            line,
+            re.I,
+        ):
+            return None
+        actions = list(re.finditer(r"\b(?:press|tap|click)\b", line, re.I))
+        if not _ARRIVAL.search(line) or not actions:
+            continue
+        press = _PRESS.search(line)
+        if not press or len(actions) > 2 or sum(m[0].casefold() == "press" for m in actions) != 1:
+            return None
+        if re.search(r"\b(?:until|before|unless|except|if|hold|release|then)\b|;", line, re.I):
+            return None
+        # A pointer action is optional only when expressly offered as an
+        # alternative. It cannot stand in for an instruction to press a key.
+        if len(actions) == 2 and not re.search(r"\bor\s+$", line[: actions[1].start()], re.I):
+            return None
+        # An on-screen object in the condition is not the input device.
+        response = re.split(r"\b(?:when|as|once|or\s+(?:click|tap))\b", line[press.end() :], maxsplit=1, flags=re.I)[0]
+        if re.search(rf"\b{_POINTER}\b|\bon (?:the )?screen\b", response, re.I):
+            return None
+        if actions[0].start() == press.start() and re.search(
+            rf"\b(?:with|use|using)\s+(?:(?:a|the|your)\s+)?{_POINTER}\b", line[: press.start()], re.I
+        ):
+            return None
+        rules.append(line)
     return rules[0] if len(rules) == 1 else None
 
 
 def decide(decider, clause):
     menu = {
-        "respond": "Press the matching visible label once when contact is observed",
+        "respond": "Press the keyboard key matching the visible label once when contact is observed",
         "wait": "Wait without responding if the target is not uniquely identified",
     }
     result = decider.choose(
@@ -80,7 +115,9 @@ def decide(decider, clause):
 
 class Contacts:
     def __init__(self, decision, log, instructions=""):
-        self.enabled = decision["selection"] == "respond" and not decision["review"]
+        approved = decision["selection"] == "respond" and not decision["review"]
+        self.enabled = approved and requirement(instructions) is not None
+        self.observe_only = approved and not instructions
         self.alternating = bool(re.search(r"\b(?:turns?|countdown|take turns|alternate)\b", instructions, re.I))
         self.stream = CrossingStream(max_gap_ms=250)
         self.log = log
@@ -88,9 +125,7 @@ class Contacts:
         self.counts = Counter()
 
     def active(self, state):
-        if not self.alternating:
-            return True
-        allowed = False
+        allowed = not self.alternating
         for obj in state.get("objects", ()):
             ev = obj.get("evidence", {}).get("text", {})
             if (
@@ -115,7 +150,7 @@ class Contacts:
             self.counts.clear()
 
     def propose(self, image, state, clock):
-        if not self.enabled:
+        if not self.enabled and not self.observe_only:
             return None
         data = self.stream.feed(image, state)
         if data["reset"]:
@@ -128,6 +163,8 @@ class Contacts:
                 self._count("no_outline")
             else:
                 self._count("no_transition" if data["tracks"] else "no_motion")
+            return None
+        if not self.enabled:
             return None
         if not state["ms"] <= clock() <= state["expires_ms"]:
             self._count("expired")

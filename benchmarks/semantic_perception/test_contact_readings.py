@@ -51,3 +51,73 @@ def test_current_turn_is_required_in_alternating_interactions():
     assert not c.active(dict(state, ms=2700))
     assert not c.active(dict(state, seq=6))
     assert not c.active(dict(state, objects=[]))
+
+
+@pytest.mark.parametrize(
+    "clause",
+    [
+        "When a dot crosses a key, press its letter",
+        "Press the matching key or click the label when the marker reaches it",
+        "When a cursor reaches a control, click it or press its number",
+        "Press (or click) the corresponding letter key as the cursor touches the control",
+        "Press the indicated digit on your keyboard when the marker arrives",
+        "When the pointer reaches an on-screen label, press its key or click the label",
+        "Press the matching letter when the cursor reaches the on-screen label",
+    ],
+)
+def test_only_an_explicit_keyboard_alternative_can_be_enabled(clause):
+    assert contact.requirement(clause + ".") == clause
+    for selection, review, enabled in (("respond", False, True), ("wait", False, False), ("respond", True, False)):
+        observer = contact.Contacts(dict(selection=selection, review=review), lambda **kw: None, clause)
+        assert observer.enabled is enabled
+
+
+@pytest.mark.parametrize(
+    "instructions",
+    [
+        "",
+        "Click the label when the marker reaches it.",
+        "Tap the key when the cursor touches it.",
+        "Press the label when the cursor touches it.",
+        "When a marker crosses a key, press the mouse button.",
+        "When a marker reaches a key, press the key with your mouse.",
+        "With the mouse, press its key as the pointer reaches a button.",
+        "Use the touchpad to press the key when an icon touches it.",
+        "Only use the mouse. Press the matching key when the marker reaches it.",
+        "Press a key to start, then click a label when a marker reaches it.",
+        "When a marker reaches a key, click the label and press the key.",
+        "When a marker reaches a key, click the label and press its key or tap it.",
+        "Mouse only. Press the matching key when the marker reaches it.",
+        "When the marker reaches a label, press the key with the trackpad.",
+        "When the marker reaches a label, don't press its key.",
+        "Never use the keyboard. Press the matching key when a marker reaches it.",
+        "When the marker reaches a key, press its letter only if the border is visible.",
+    ],
+)
+def test_non_keyboard_or_unconfirmed_instructions_cannot_gain_a_keyboard_grant(instructions):
+    assert contact.requirement(instructions) is None
+    observer = contact.Contacts(dict(selection="respond", review=False), lambda **kw: None, instructions)
+    assert not observer.enabled
+
+
+def test_empty_instructions_allow_observation_counts_but_no_proposals():
+    observer = contact.Contacts(dict(selection="respond", review=False), lambda **kw: None)
+    observer.stream = SimpleNamespace(feed=lambda *_: dict(reset=False, events=[{}]))
+    assert observer.propose(None, {}, lambda: 0) is None
+
+
+@pytest.mark.parametrize("message", ["Stop", "WAIT!", "Paused.", "Listen", "Preview"])
+def test_fresh_veto_applies_even_without_an_alternating_turn_rule(message):
+    clause = "When the cursor reaches a control, press its letter."
+    observer = contact.Contacts(dict(selection="respond", review=False), lambda **kw: None, clause)
+    veto = dict(text=message, status="observed", evidence={"text": {"seq": 6, "ms": 1300}})
+    go = dict(veto, text="Go")
+    state = dict(ms=1500, seq=8, objects=[go, veto])
+    assert not observer.active(state)
+    assert not observer.active(dict(state, objects=[veto, go]))
+    assert observer.active(dict(state, objects=[]))
+    assert observer.active(dict(state, ms=2500))
+    assert observer.active(dict(state, seq=5))
+    observer.stream = SimpleNamespace(feed=lambda *_: dict(reset=False, events=[{}]))
+    assert observer.propose(None, dict(state, expires_ms=1600), lambda: 1530) is None
+    assert observer.counts == {"turn_unconfirmed": 1}
