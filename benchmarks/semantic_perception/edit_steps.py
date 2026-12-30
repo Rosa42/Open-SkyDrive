@@ -17,6 +17,7 @@ if __package__:
     from .edit_handoff import Handoff
     from .edit_successor import Successor
     from .text_drag import TextDragProof
+    from .text_recheck import TextRecheck
 else:
     import edit_intent
     import edit_return
@@ -27,6 +28,7 @@ else:
     from edit_handoff import Handoff
     from edit_successor import Successor
     from text_drag import TextDragProof
+    from text_recheck import TextRecheck
 
 _VERB = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,48}?)\s+after\s+(?:each|every)\s+\w+", re.I)
 _NEG = re.compile(r"\b(?:don't|don’t|not|never|avoid|without|unless|instead of|except|pause|cancel)\b", re.I)
@@ -456,7 +458,30 @@ class Edits:
             min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i]) for i in (0, 1)
         )
 
-    def _observe_sent_text(self, image, state, speech):
+    def _recheck_text(self, image, state, speech, layout, item, prior):
+        proof = self.drag_proof
+        watch = getattr(proof, "recheck", None)
+        if not watch or not watch.active or not proof.first:
+            return False
+        if (
+            not self.pending
+            or not item
+            or item.get("action") != "confirm"
+            or any(
+                edit_intent.ownership(p["text"])
+                or edit_intent._REPAIR.search(p["text"])
+                or edit_intent._NEGATIVE.search(p["text"])
+                for p in layout["paragraphs"]
+            )
+        ):
+            return watch.stop()
+        packets = [self.readings]
+        if edit_intent.same_readings(prior, self.readings) and self.readings[2] < state["seq"]:
+            packets.append(prior)
+        packet = next((p for p in packets if p and self._packet_confirms(item, layout, state, watch.voice, p)), None)
+        return watch.check(image, state, speech, proof, self.pending, item, packet)
+
+    def _observe_sent_text(self, image, state, speech, prior=None):
         """Collect readback only while the next utterance is still being heard."""
         if (
             not self.pending
@@ -475,6 +500,7 @@ class Edits:
         result = placement_proposal(layout, self.plan, last, image, view)
         if result and result["action"] == "confirm":
             self._readback(result, image, view)
+        self._recheck_text(image, view, speech, layout, result, prior)
 
     def _observe_sent_graphic(self, image, state, speech, prior, study, layout):
         """Never create a proposal for the controller before the speech endpoint."""
@@ -580,6 +606,11 @@ class Edits:
             return self._wait(state, "other_participant")
         if state["phase"] == "baseline" or state.get("reset") or discontinuity:
             return self._wait(state, "discontinuity")
+        # A partial may have been replaced by a blank in this very batch.
+        # Check revision continuity before using either text-drag proof.
+        guard = getattr(self.drag_proof, "recheck", None)
+        if self.pending and guard and not guard.voice_allows(speech, state):
+            return self._wait(state, "unresolved_speech")
         terminal = layout = None
         if self.successor:
             state = edit_view(state)
@@ -599,7 +630,7 @@ class Edits:
         if not speech.ready:
             if study and study.active:
                 self._observe_sent_graphic(image, state, speech, prior, study, layout)
-            self._observe_sent_text(image, state, speech)
+            self._observe_sent_text(image, state, speech, prior)
             return self._wait(state, "await_final")
         if study and study.active:
             study.endpoint(speech, state)
@@ -667,7 +698,10 @@ class Edits:
                 proposal = placement_proposal(layout, self.plan, sentence, image, state)
         if not proposal:
             return self._wait(state, "unresolved_target_or_state")
-        if not self._readback(proposal, image, state):
+        verified = self._readback(proposal, image, state)
+        if blank and self.pending and self.pending.get("binding", {}).get("caption"):
+            verified = self._recheck_text(image, state, speech, layout, proposal, prior) or verified
+        if not verified:
             return self._wait(state, "await_readback")
         if (
             not terminal and not self.returned and blank
@@ -714,6 +748,9 @@ class Edits:
             site = proposal["binding"]
             if site.get("caption"):
                 self.preview = TextDragProof(image, state, site, proposal["points"][-1])
+                self.preview.recheck = TextRecheck(
+                    self.preview, speech, proposal, _unique(layout["controls"], self.plan["confirm"])
+                )
             elif site.get("inspector"):
                 self.preview = DragProof(image, state, site, proposal["points"][-1])
                 self.preview.study = GraphicStudy(self.preview, speech, proposal)

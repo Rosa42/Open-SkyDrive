@@ -84,6 +84,101 @@ class TestSplitLabelProof(unittest.TestCase):
             with self.subTest(failure=failure):
                 self.assertIsNone(self.play(**failure))
 
+    def _split_again(self, fault=""):
+        proof = shortcut_labels.SplitLabelProof.build(self.entries, self.instructions)
+        for seq in range(1, 9):
+            stamp = (seq // 3) * 3
+            if seq < 3:
+                objects = []
+            else:
+                full = dict(self.merged, since=1, evidence={"text": dict(seq=1, ms=50)})
+                tight = dict(self.older, evidence={"text": dict(seq=2, ms=100)})
+                title = dict(self.title, evidence={"text": dict(seq=stamp, ms=stamp * 50)})
+                key = dict(self.legend, evidence=title["evidence"])
+                if fault == "recent":
+                    full["evidence"] = key["evidence"]
+                if fault == "old_key":
+                    tight["box"] = [102, 36, 248, 69]
+                if fault == "changed" and seq >= 5:
+                    tight["id"] = 37
+                if fault == "duplicate":
+                    full["id"] = 1
+                if fault == "other":
+                    full["text"] = "Launch Enter now"
+                if fault == "larger":
+                    full["box"] = [3, 3, 347, 105]
+                objects = [title, key, full, tight]
+                if fault == "conflict":
+                    objects.append(row("Cancel", [46, 36, 193, 57], uid=25))
+                if fault == "remote":
+                    objects.append(row("Launch", [290, 34, 379, 69], uid=26))
+                if fault == "no_tight":
+                    objects.remove(tight)
+                if seq in (3, 6) and not (fault == "single" and seq == 3):
+                    packet = SimpleNamespace(stream="s", epoch=1, seq=seq, ms=seq * 50, image=self.picture)
+                    raw = [dict(title), dict(key)]
+                    if fault == "absent" and seq == 6:
+                        raw[1]["box"] = [290, 35, 370, 78]
+                    proof.submit(packet, [title, key], raw)
+            image = self.picture.copy()
+            if fault == "pixel" and seq == 5:
+                image[43, 103, 0] ^= 1
+            if fault == "gap" and seq == 5:
+                continue
+            state = dict(stream="s", epoch=1, seq=seq, ms=seq * 50, phase="quiet", objects=objects)
+            proof.observe(image, state)
+        if fault == "late_rival":
+            objects.append(row("Cancel", [35, 44, 127, 68], uid=22))
+        return locate(*objects), match_label(objects, "launch", "Enter", self.instructions, proof=proof), title
+
+    def test_split_readings_can_supersede_a_contained_older_join(self):
+        for fault in ("", "no_tight"):
+            naive, result, title = self._split_again(fault)
+            self.assertIsNone(naive)
+            self.assertEqual(result, title)
+
+    def test_stale_join_never_outweighs_conflict_or_uncertain_evidence(self):
+        for fault in (
+            "recent",
+            "old_key",
+            "changed",
+            "duplicate",
+            "other",
+            "larger",
+            "conflict",
+            "remote",
+            "single",
+            "absent",
+            "pixel",
+            "gap",
+            "late_rival",
+        ):
+            with self.subTest(fault=fault):
+                self.assertIsNone(self._split_again(fault)[1])
+
+    def test_next_frame_must_publish_the_split_labels_after_staging(self):
+        proof = shortcut_labels.SplitLabelProof.build(self.entries, self.instructions)
+        wide = dict(self.merged, since=1, evidence={"text": dict(seq=1, ms=50)})
+
+        def rows(q):
+            return [dict(o, evidence={"text": dict(seq=q, ms=q * 50)}) for o in (self.title, self.legend)]
+
+        for seq in range(1, 8):
+            q = seq - 1
+            obs = [wide, *rows(max(2, q - 1))]
+            if seq in (4, 6):
+                pair = rows(q)
+                proof.submit(SimpleNamespace(stream="x", epoch=1, seq=q, ms=q * 50, image=self.picture), pair, pair)
+            if seq == 7:
+                obs = [wide, *rows(5)]
+            state = dict(stream="x", epoch=1, seq=seq, ms=seq * 50, phase="quiet", objects=obs)
+            proof.observe(self.picture, state)
+            if seq == 6:
+                self.assertIsNone(proof.current)
+        self.assertIs(proof.current, obs[1])
+        obs[1]["text"] = "Hold"
+        self.assertIsNone(proof._resolve(obs))
+
     def _paired(self, fault=""):
         title = dict(self.title, box=[36, 36, 153, 69])
         key = dict(self.legend, status="tracked", since=1, box=[184, 36, 275, 69])

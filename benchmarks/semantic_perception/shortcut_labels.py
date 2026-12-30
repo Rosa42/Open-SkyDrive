@@ -246,13 +246,26 @@ class SplitLabelProof:
     def __init__(self, title, key, instructions):
         self.title, self.key, self.instructions = title, key, instructions
         self.full = title + " " + _norm(key)
-        self.pending = self.last = self.split = self.current = None
+        self.pending = self.last = self.split = self.current = self.pair = None
 
     def submit(self, sample, accepted, raw):
         # Delivered before observe on the same tick. Raw rows can only veto.
         self.pending = sample, accepted, raw
 
     def observe(self, image, state):
+        pending = self.pending
+        prior = self.last
+        self._observe(image, state)
+        if self.split and not self.joined and self.split[1]["status"] == "observed":
+            if not prior or self.start == state["seq"]:
+                self.pair = None
+            self.pair = self._recheck_words(state, image, pending)
+            if self.pair and self.pair[2] >= 2:
+                self.current = self._resolve(state["objects"])
+        else:
+            self.pair = None
+
+    def _observe(self, image, state):
         pending, self.pending, self.current = self.pending, None, None
         if image is None or state.get("reset") or state.get("phase") == "baseline":
             self.last = self.split = None
@@ -372,7 +385,127 @@ class SplitLabelProof:
         self.latest, self.latest_ms = sample.seq, sample.ms
         return sorted((o.get("text") or "").casefold() for o in nearby) == sorted(o["text"].casefold() for o in rows)
 
+    def _check_words(self, objects, *, delivery=False):
+        """Only reconcile an earlier OCR-only union with the two same-site words."""
+        title, key = self.split
+        if key["status"] != "observed":
+            return None
+        seen, joined, older = {}, [], []
+        for obj in objects:
+            if not obj.get("text"):
+                continue
+            box = _box(obj)
+            ident = obj.get("id")
+            if not box or ident is None or ident in seen:
+                return None
+            seen[ident] = obj
+            if ident in (title["id"], key["id"]):
+                continue
+            wide = obj["text"] == title["text"] + " " + self.key
+            tight = obj["text"] == self.key
+            if not wide and not tight:
+                text = _norm(obj["text"])
+                if _touches(box, self.box) or text == self.title or text.startswith(self.title + " "):
+                    return None
+                continue
+            stamp = _reading(obj).get("ms")
+            if (
+                not 0 <= _seq(obj) < _seq(title)
+                or type(stamp) not in (int, float)
+                or not 0 <= stamp < self.split_ms
+                or set(obj.get("evidence", {})) != {"text"}
+                or type(obj.get("since")) is not int
+                or not 0 <= obj["since"] <= _seq(obj)
+                or obj.get("text_projection")
+                or obj.get("text_rows")
+            ):
+                return None
+            if wide:
+                if obj.get("status") != "observed" or not _contains(box, self.box):
+                    return None
+                joined.append(obj)
+            else:
+                if obj.get("status") != "tracked" or not _contains(box, self.groups[1]) or box[0] <= self.groups[0][2]:
+                    return None
+                older.append(obj)
+        if len(joined) != 1 or len(older) > 1:
+            return None
+        whole = joined[0]["box"]
+        if not all(type(i) is int for i in whole) or any(not _contains(whole, o["box"]) for o in older):
+            return None
+        if max(abs(a - b) for a, b in zip(self.box, whole, strict=True)) > (self.box[3] - self.box[1]) / 2:
+            return None
+        for row in self.split:
+            live = seen.get(row["id"])
+            if (
+                not live
+                or live.get("text_rows")
+                or live.get("text_projection")
+                or any(live.get(k) != row.get(k) for k in ("text", "box", "status", "since"))
+            ):
+                return None
+            if live.get("evidence") != row.get("evidence"):
+                # An accepted batch may first become visible at the next feed.
+                # Accept an older snapshot for staging only, never for resolution.
+                if (
+                    not delivery
+                    or set(live.get("evidence", {})) != {"text"}
+                    or not 0 <= _seq(live) < _seq(row)
+                    or not 0 <= _reading(live).get("ms", -1) < self.split_ms
+                ):
+                    return None
+        signature = tuple(
+            (
+                o["id"],
+                o["since"],
+                o["status"],
+                o["text"],
+                tuple(o["box"]),
+                None if i < 2 else (_seq(o), _reading(o)["ms"]),
+            )
+            for i, o in enumerate([title, key, *joined, *older])
+        )
+        return signature, seen[title["id"]], tuple(whole)
+
+    def _recheck_words(self, state, image, pending):
+        current = self._check_words(state["objects"], delivery=pending is not None)
+        if not current:
+            return None
+        sig, title, outer = current
+        if not _contains((0, 0, image.shape[1], image.shape[0]), outer):
+            return None
+        crop = _crop(image, outer)
+        valid = self.pair and self.pair[0] == sig and np.array_equal(self.pair[1], crop)
+        count = self.pair[2] if valid else 0
+        if pending:
+            sample, _, raw = pending
+            if (
+                valid
+                and (sample.seq <= self.pair[3] or sample.ms <= self.pair[4])
+                or _ink_groups(sample.image, outer) != self.groups
+                or not np.array_equal(crop, _crop(sample.image, outer))
+            ):
+                return None
+            for obj, ink in zip(self.split, self.groups, strict=True):
+                direct = [o for o in raw if o.get("text") == obj["text"]]
+                if (
+                    len(direct) != 1
+                    or not (box := _box(direct[0]))
+                    or not _contains(box, ink)
+                    or not _contains(outer, box)
+                ):
+                    return None
+            if any(
+                not _box(r) or (_touches(r["box"], outer) and r["text"] not in (title["text"], self.key)) for r in raw
+            ):
+                return None
+            return sig, crop.copy(), count + 1, sample.seq, sample.ms
+        return self.pair if valid else None
+
     def _resolve(self, objects):
+        if self.joined is None:
+            current = self._check_words(objects)
+            return current[1] if current and self.pair and self.pair[2] >= 2 and current[0] == self.pair[0] else None
         source = (*self.split, self.joined)
         expected = {o["id"]: o for o in source}
         if len(expected) != len(source):
@@ -517,7 +650,11 @@ def match_label(objects, visible, key, instructions, *, proof=None):
         return None
     # A different label occupying the same crop may be a correction or a
     # changed control. A stale matching caption cannot settle the conflict.
-    if any(_same_crop(_box(o), _box(rival)) for o, _ in matches for rival in other):
+    if any(
+        _same_crop(_box(o), _box(rival))
+        or (_norm(rival["text"]).startswith(full+" ") and _box(o) and _box(rival) and _touches(o["box"],rival["box"]))
+        for o, _ in matches for rival in other
+    ):
         return None
     # Prefer an independently verified visual return, then a complete reading.
     return max(

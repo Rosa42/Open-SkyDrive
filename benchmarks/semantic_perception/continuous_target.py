@@ -276,6 +276,76 @@ def _live_caption(line, name, spoken, obj, state, *, caption=None, original=None
     )
 
 
+def _stationary_echo(state, caption, original, box, child, label, vocab):
+    """A direct reading nested in one independently projected, disjoint peer."""
+    check = getattr(caption, "peer_reading", None)
+    rect = _caption_box(child)
+    if (
+        not check
+        or not rect
+        or child.get("status") != "tracked"
+        or child.get("text_rows")
+        or child.get("text_projection")
+        or child.get("text", "").strip().casefold() != label
+        or type(child.get("id")) is not int
+        or child.get("label")
+    ):
+        return False
+    owners = [
+        o
+        for o in state["objects"]
+        if o.get("text_rows") and _caption_box(o) and _overlap(o["box"], rect) == _area(rect)
+    ]
+    if len(owners) != 1:
+        return False
+    owner = owners[0]
+    bounds = owner["box"]
+    rows = owner["text_rows"]
+    if (
+        owner.get("status") != "tracked"
+        or any(owner.get("velocity") or ())
+        or owner.get("text_projection")
+        or type(owner.get("id")) is not int
+        or len({owner["id"], child["id"], original["target"]}) != 3
+        or owner.get("label")
+        or _overlap(bounds, box)
+        or not 2 <= len(rows) <= 8
+        or any(not _caption_box(p) or not isinstance(p.get("text"), str) or not p["text"] for p in rows)
+        or owner.get("text") != " ".join(p["text"] for p in rows)
+        or _hits(owner["text"], vocab) != {label}
+        or _unsafe(owner["text"], label)
+        or any(_independent_stop(p["text"]) for p in rows)
+    ):
+        return False
+    names = [p for p in rows if _hits(p["text"], vocab)]
+    if len(names) != 1 or names[0]["text"] != child["text"]:
+        return False
+    line = names[0]["box"]
+    if (
+        _overlap(rect, line) != _area(rect)
+        or _area(rect) < 0.60 * _area(line)
+        or max(abs(a - b) for a, b in zip(rect, line, strict=True)) > 0.20 * (line[3] - line[1])
+    ):
+        return False
+    for i, row in enumerate(rows):
+        if _overlap(bounds, row["box"]) != _area(row["box"]) or any(_overlap(row["box"], p["box"]) for p in rows[:i]):
+            return False
+    pad = rect[3] - rect[1]
+    x, y, r, b = bounds
+    for o in state["objects"]:
+        if o is owner or o is child:
+            continue
+        if any(_hits(line, (label,)) for line in _lines(o)):
+            return False
+        if (
+            o.get("id") in (owner["id"], child["id"])
+            or _lines(o)
+            and (not _caption_box(o) or _overlap((x - pad, y - pad, r + pad, b + pad), o["box"]))
+        ):
+            return False
+    return check(state, original, owner, child)
+
+
 def occluded_request(state, plan, original, box, request, *, caption=None):
     """Check an existing request while its original label is obscured.
 
@@ -338,6 +408,11 @@ def occluded_request(state, plan, original, box, request, *, caption=None):
             elif moving:
                 if name in names:
                     return False
+            elif (
+                spoken and name not in names and len(names) == 1 and not names & excluded.keys()
+                and _stationary_echo(state, caption, original, box, obj, next(iter(names)), vocab)
+            ):
+                continue
             elif names != {name} or obj.get("status") in ("ambiguous", "reappeared"):
                 return False
             elif line == original["evidence"]:

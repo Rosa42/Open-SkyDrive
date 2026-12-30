@@ -48,6 +48,37 @@ def _item(o):
     return o["id"], tuple(o["box"]), o["text"]
 
 
+def _padded_word(labels, raw):
+    """One exact anchor and a tighter copy of its adjacent word.
+
+    Both complete crops have already passed the same pixel-continuity
+    check. Keep both geometries so the caller can check all text and ink.
+    """
+    if len(labels) != 2 or len(raw) != 2 or labels[0][0] == labels[1][0]:
+        return False
+    received = {s: box for box, s in raw}
+    accepted = {s: box for _, box, s in labels}
+    if len(received) != 2 or accepted.keys() != received.keys() or not all(received):
+        return False
+    same = [s for s in received if received[s] == accepted[s]]
+    if len(same) != 1:
+        return False
+    anchor = received[same[0]]
+    name = next(s for s in received if s != same[0])
+    outer, inner = received[name], accepted[name]
+    h = min(inner[3] - inner[1], anchor[3] - anchor[1])
+    aligned = min(inner[3], anchor[3]) - max(inner[1], anchor[1])
+    spacing = max(anchor[0], inner[0]) - min(anchor[2], inner[2])
+    return (
+        _inside(inner, outer)
+        and 0 < spacing <= h
+        and aligned >= 0.8 * max(anchor[3] - anchor[1], inner[3] - inner[1])
+        and max(abs(a - b) for a, b in zip(inner, outer, strict=True)) <= 0.3 * h
+        and inner[2] - inner[0] >= 0.8 * (outer[2] - outer[0])
+        and inner[3] - inner[1] >= 0.8 * (outer[3] - outer[1])
+    )
+
+
 class HoldingRows:
     """Use one difference map and one previous image, never a video queue."""
 
@@ -162,7 +193,8 @@ class HoldingRows:
             if not local or len(local) != len(labels) or any(not _inside(box, area) for box, s in local):
                 return ()
             if sorted(local) != sorted((box, s) for i, box, s in labels):
-                return ()
+                if first is None or area != guard or not _padded_word(labels,local):
+                    return ()
             result.append((stamp, labels, local))
         return result
 

@@ -14,12 +14,14 @@ from freefall.perception.table_grid import analyze_table
 if __package__:
     from . import copy_observation, field_pause, spoken_fields, grid_recheck
     from .field_recovery import expectation
+    from .panel_reception import Reception
 else:
     import copy_observation
     import field_pause
     import grid_recheck
     import spoken_fields
     from field_recovery import expectation
+    from panel_reception import Reception
 
 _ENTRY = re.compile(
     r"\b(?:click|select|choose)\b.+\bcell\b.+\b(?:type|enter|input)\b.+\b(?:number|numeric|value)\b.+\b(?:press|hit)\s+enter\b",
@@ -231,6 +233,8 @@ def _addresses(targets):
 
 
 class Transfer:
+    _panel_checks = (get_fields, _same_panel, _anchors)
+
     def __init__(self, instructions, plan, log):
         self.instructions = instructions
         self.plan = plan
@@ -260,6 +264,7 @@ class Transfer:
         self._copy_start = self._copy_first = None
         self._projection = None
         self.panel = self.paused_panel = None
+        self._reception = None
         self.revalidating = False
         self.pending = None
         self.deferred = {}
@@ -685,14 +690,23 @@ class Transfer:
         self.log(event="field_paused", seq=state["seq"], version=self.version, first=self.paused_panel.seq)
         return True
 
-    def _missing(self, image, state, speech):
+    def _missing(self, image, state, speech, reception=None, grid=None, measurement=None):
         self.previous = None
         if self.panel and not self.panel.unchanged(image, state, speech):
             self.panel = None
         if self.fingerprint and _same_panel(self.anchors, state["objects"]):
             self.last_grid = state["ms"]
             self._collect(speech)
-        elif self.last_grid is not None and state["ms"] - self.last_grid > 900:
+            return
+        if self.fingerprint and reception:
+            fresh = reception.step(self, image, state, speech, grid, measurement, reception.take(state))
+            if not reception.closed:
+                self._reception = reception
+            if fresh:
+                self._collect(speech)
+                self.log(event="field_identity", seq=state["seq"], sample=reception.source, version=self.version)
+                return
+        if self.last_grid is not None and state["ms"] - self.last_grid > 900:
             if not self._pause(image, state, speech):
                 self._clear()
                 self.since = state["ms"]
@@ -701,6 +715,7 @@ class Transfer:
 
     def observe(self, image, state, speech, workers, measurement=None):
         # Consume once even if this frame is stale, interrupted or incomplete.
+        reception, self._reception = self._reception, None
         first_copy, self._copy_first = self._copy_first, None
         if self.recovery is None:
             self._copy_start = None
@@ -825,7 +840,7 @@ class Transfer:
                 )
             return None
         if not fields:
-            self._missing(image, state, speech)
+            self._missing(image, state, speech, reception, grid, measurement)
             return None
         rows = list(dict.fromkeys(r for r, _ in fields))
         cols = list(dict.fromkeys(c for _, c in fields))
@@ -836,7 +851,7 @@ class Transfer:
                 old_rows, old_cols = self.fingerprint
                 partial = set(rows) <= set(old_rows) and set(cols) <= set(old_cols)
                 if partial or self.requests or self.pending or self.sent or self.deferred:
-                    self._missing(image, state, speech)
+                    self._missing(image, state, speech, reception, grid, measurement)
                     return None
             self.fingerprint = signature
             self.panel = None
@@ -886,6 +901,7 @@ class Transfer:
         return proposal if stable else None
 
     def receipt(self, offer):
+        self._reception = None
         if self.preview and self.preview.token == offer["token"]:
             self.dispatched = self.preview
         self.preview = None
@@ -906,3 +922,4 @@ class Transfer:
                 # the runner-up if the previous write has not been read back.
                 self.targets[offer["row"], offer["column"]] = ("adjust", self.comparison[1], offer["value"])
                 self.comparison = None
+            self._reception = Reception.start(self)

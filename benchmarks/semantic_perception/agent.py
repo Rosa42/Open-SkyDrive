@@ -1153,6 +1153,8 @@ class Controller:
                     self.label_proof.submit(sample, self.stream.accepted_text(sample) if n else (), rows)
                 if self.signal_actions and k == "text" and n:
                     self.signal_actions.submit_text(state, sample, self.stream.accepted_text(sample), rows)
+                if k == "text" and (observer := getattr(self.fields, "_reception", None)):
+                    observer.stage(state, sample, self.stream.accepted_text(sample) if n else (), rows)
                 if k == "text" and n and (panel := getattr(self.fields, "paused_panel", None)):
                     view = panel.delivery(state, sample, self.stream.accepted_text(sample), rows)
                     if view:
@@ -1523,5 +1525,7 @@ class Controller:
         self.stop = True
         self.workers.shutdown(wait=True, cancel_futures=True)
         if callable(flush := getattr(getattr(self, "contacts", None), "flush", None)):
+            flush()
+        if callable(flush := getattr(getattr(self, "analogies", None), "flush", None)):
             flush()
         self._retire_comparison()

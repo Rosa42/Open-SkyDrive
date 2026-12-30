@@ -130,6 +130,32 @@ def _compatible(batch, text, line, marks):
     )
 
 
+def _peer_snapshot(obj):
+    """Keep only identity, extent and the literal lines. No visual state is reused."""
+    rows = obj.get("text_rows") or ()
+    box = obj.get("box")
+    if (
+        not 2 <= len(rows) <= 8
+        or type(obj.get("id")) is not int
+        or type(obj.get("since")) is not int
+        or obj.get("status") not in ("moved", "tracked")
+        or obj.get("text_projection")
+        or "moving_text" not in obj.get("evidence", {})
+        or not box
+        or len(box) != 4
+        or any(
+            not isinstance(p.get("text"), str)
+            or not p["text"]
+            or len(p.get("box") or ()) != 4
+            or not _inside(p["box"], box)
+            for p in rows
+        )
+        or " ".join(p["text"] for p in rows) != obj.get("text")
+    ):
+        return None
+    return obj["id"], obj["since"], tuple(p["text"] for p in rows), tuple(box), obj["status"]
+
+
 class CaptionProof:
     def __init__(self, state, image, match, revision):
         self.start = state["seq"], state["ms"]
@@ -140,6 +166,8 @@ class CaptionProof:
         self.match = match.copy()
         self.receipts = deque(maxlen=5)
         self.stamps = deque([self.start], maxlen=40)
+        self.peers = deque(maxlen=40)
+        self.peer_delivery = None
         self.corroborated = self.legend = False
         self.history = None
         self.failed = False
@@ -160,6 +188,8 @@ class CaptionProof:
             return
         self.last = seq, ms
         self.stamps.append(self.last)
+        # Motion and identity must outlive the OCR transit, even at a reversal.
+        self.peers.append((self.last, [p for o in state.get("objects", ()) if (p := _peer_snapshot(o))]))
         self.corroborated = self.legend = False
         equal = cv.inRange(cv.absdiff(self.base, image), (0, 0, 0), (5, 5, 5))
         cv.bitwise_and(self.stable, equal, dst=self.stable)
@@ -197,6 +227,67 @@ class CaptionProof:
         )
         rows = tuple((tuple(q["box"]), q["text"]) for q in raw)
         self.receipts.append((origin, proof, rows))
+        self.peer_delivery = seq
+
+    def peer_reading(self, state, original, owner, child):
+        """Prove a duplicate line on a different object during this hold only."""
+        if (
+            self.failed
+            or not self.receipts
+            or self.match != original
+            or original.get("source") != "speech"
+            or self.last != (state["seq"], state["ms"])
+            or self.scope[:2] != (state["stream"], state["epoch"])
+            # A direct reading is published on the tick after its delivery.
+            or self.peer_delivery != state["seq"] - 1
+        ):
+            return False
+        origin, _, raw = self.receipts[-1]
+        stamp = dict(seq=origin[0], ms=origin[1])
+        if (
+            origin <= self.start
+            or not 0 < self.last[1] - origin[1] <= 900
+            or child.get("evidence") != dict(text=stamp)
+            or owner.get("evidence") != dict(text=stamp, moving_text=stamp)
+            or type(owner.get("since")) is not int
+            or type(child.get("since")) is not int
+            or not 0 <= owner["since"] <= origin[0]
+            or not 0 <= child["since"] <= origin[0]
+        ):
+            return False
+        track = []
+        for moment, peers in self.peers:
+            if moment < origin:
+                continue
+            hits = [p for p in peers if p[0] == owner["id"]]
+            if len(hits) != 1 or hits[0][1:3] != (owner["since"], tuple(p["text"] for p in owner["text_rows"])):
+                return False
+            if track:
+                a, b = track[-1][3], hits[0][3]
+                if any(abs(a[i] - b[i]) > 0.2 * (a[i % 2 + 2] - a[i % 2]) for i in range(4)):
+                    return False
+            track.append(hits[0])
+        if len(track) < 3 or len(track) != self.last[0] - origin[0] + 1 or track[0][4] != "moved":
+            return False
+        before, current = track[0][3], track[-1][3]
+        dx, dy = current[0] - before[0], current[1] - before[1]
+        if not (dx or dy) or current != tuple(owner["box"]):
+            return False
+        rows = owner["text_rows"]
+        x, y, r, b = before
+        pad = child["box"][3] - child["box"][1]
+        nearby = [(box, s) for box, s in raw if _near(box, (x - pad, y - pad, r + pad, b + pad))]
+        if len(nearby) != len(rows) or len(set(s for _, s in nearby)) != len(rows):
+            return False
+        for row in rows:
+            matches = [box for box, s in nearby if s == row["text"]]
+            if len(matches) != 1 or not _inside(matches[0], before):
+                return False
+            a, t, u, v = matches[0]
+            projected = (a + dx, t + dy, u + dx, v + dy)
+            if max(abs(i - j) for i, j in zip(row["box"], projected, strict=True)) > 0.10 * (v - t):
+                return False
+        return True
 
     def confirms(self, state, original, obj, parts, text):
         if (
