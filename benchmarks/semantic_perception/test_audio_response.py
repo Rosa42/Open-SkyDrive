@@ -189,3 +189,117 @@ def test_only_unique_direct_fresh_same_source_search_captures_can_separate_burst
 def test_legend_or_conditional_instruction_is_not_a_current_search_state(phrase):
     stream = _transition(title=phrase)
     assert stream.phase.call_args.kwargs.get("search_by_ms") is None
+
+
+def _paired_transition(fault=None, *, inverted=False):
+    stream = Mock()
+    stream.poll.return_value = None
+    action = ar.Responses({}, dict(selection="respond", review=False), stream, lambda **row: None)
+    before = ["Remember this signal", "No action during playback"]
+    if fault == "qualified_old":
+        before[0] = "Remember this signal if requested"
+    after = ["Mark the event upon an exact match", "Check for the entire signal"]
+    locations = [[25, 35, 229, 57], [54, 71, 202, 94]]
+    if inverted:
+        locations.reverse()
+
+    def row(i, text, q, offset=0):
+        b = [value + offset for value in locations[i]]
+        return dict(
+            id=10 + i, since=1, status="tracked", box=b, text=text,
+            evidence=dict(text=dict(seq=q, ms=1000 + 150 * q)),
+        )
+
+    def step(n, *objects):
+        ms = 1000 + 150 * n
+        state = dict(
+            stream="window", epoch=5, seq=n, ms=ms, expires_ms=ms + 120,
+            phase="quiet", reset=None, objects=objects,
+        )
+        if fault == "expired_old" and n == 5:
+            state["expires_ms"] = ms + 9
+        assert not action.observe(state, lambda: ms + 12)
+
+    step(1, row(1, before[1], 1))
+    step(2)
+    learning = [row(i, s, 2) for i, s in enumerate(before)]
+    step(3, *learning)
+    step(4, *learning)
+    if fault == "different_old_text":
+        before[0] = "Remember this image"
+    old = [row(i, s, 4, offset=1) for i, s in enumerate(before)]
+    if fault == "old_once":
+        old = learning
+    if fault == "mixed_old":
+        old[1] = learning[1]
+    if fault == "old_displaced":
+        old[1]["box"] = [310, 115, 473, 137]
+    if fault in ("same_previous", "old_duplicate", "old_rival"):
+        duplicate = dict(learning[0] if fault != "old_duplicate" else old[0], id=88)
+        if fault == "old_rival":
+            duplicate["text"] = "Remember these patterns"
+        old.append(duplicate)
+    step(5, *old)
+    step(6, *([dict(old[0], text="Pause")] if fault == "intervening_text" else []))
+    new = [row(i, s, 6, offset=2) for i, s in enumerate(after)]
+    if fault == "mixed_new":
+        new[0] = row(0, after[0], 7)
+    if fault == "missing_listener":
+        new.pop()
+    if fault == "missing_match":
+        new.pop(0)
+    if fault == "new_shadow":
+        new.append(dict(new[0], id=99))
+    if fault == "new_displaced":
+        new[1]["box"] = [360, 190, 540, 212]
+    if fault == "overlap":
+        new[1]["box"] = new[0]["box"]
+    if fault == "projected":
+        new[1]["evidence"]["moving_text"] = new[1]["evidence"]["text"]
+    if fault == "unknown_identity":
+        del new[1]["id"]
+    if fault == "same_identity":
+        new[1]["id"] = new[0]["id"]
+    if fault == "other_line":
+        new.append(dict(new[1], id=21, text="Pause"))
+    if fault == "old_footnote":
+        new.append(dict(new[1], id=84, text="No response"))
+    if fault == "conditional":
+        new[1]["text"] = "Check for the signal after approval"
+    if fault == "qualified_monitor":
+        new[1]["text"] = "Check for the signal on command"
+    if fault == "negation":
+        new[1]["text"] = "Do not listen for a signal"
+    if fault == "future":
+        new[1]["text"] = "Next, check for a signal"
+    if fault == "later":
+        new[0]["text"] = "Later mark the event on a match"
+    if fault == "stale_learning":
+        for n in range(7, 14):
+            step(n)
+        new = [row(i, s, 13) for i, s in enumerate(after)]
+    step(14 if fault == "stale_learning" else 7, *new)
+    return stream
+
+
+@pytest.mark.parametrize("inverted", [False, True])
+@pytest.mark.parametrize("fault", [None, "same_previous"])
+def test_two_confirmed_learning_receipts_and_a_joint_replacement_use_the_first_search_capture(inverted, fault):
+    stream = _paired_transition(fault, inverted=inverted)
+    assert stream.phase.call_count == 2
+    assert stream.phase.call_args.args == ("search", 2062)
+    assert stream.phase.call_args.kwargs["search_by_ms"] == 1900
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "old_once", "mixed_old", "old_displaced", "old_duplicate", "old_rival", "different_old_text",
+        "mixed_new", "missing_listener", "missing_match", "new_shadow", "new_displaced", "overlap",
+        "projected", "other_line", "old_footnote", "conditional", "negation", "future", "later", "stale_learning",
+        "qualified_old", "expired_old", "intervening_text", "unknown_identity", "same_identity", "qualified_monitor",
+    ],
+)
+def test_partial_or_ambiguous_replacement_never_supplies_a_cut(fault):
+    stream = _paired_transition(fault)
+    assert stream.phase.call_args.kwargs.get("search_by_ms") is None

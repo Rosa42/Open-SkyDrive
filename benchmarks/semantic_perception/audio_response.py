@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import deque
+from dataclasses import dataclass
 from math import isfinite
 
 _REFERENCE = re.compile(r"\b(?:listen|hear)\b.{0,38}\b(?:sample|reference|example)\b", re.I)
@@ -86,19 +87,93 @@ def phase_from_screen(state, replacement=None):
     return _phase(_phase_rows(state, replacement))
 
 
+def _same_site(a, b, overlap=0.7):
+    for i in (0, 1):
+        shared = min(a[i + 2], b[i + 2]) - max(a[i], b[i])
+        if shared < overlap * max(a[i + 2] - a[i], b[i + 2] - b[i]):
+            return False
+    return True
+
+
+def _phrase(obj):
+    return " ".join(obj["text"].casefold().split()).rstrip(".!")
+
+
+def _roles(words, learning):
+    qualifier = (
+        r"\b(?:never|avoid|stop|pause|wait|unless|if|when|until|after|before|once|then|later|"
+        r"next|will|would|soon|while|tomorrow|without)\b"
+    )
+    if any(re.search(qualifier, line) for line in words):
+        return False
+    if learning:
+        memory = r"(?:remember|memorize|learn) [\w -]+"
+        inhibited = r"\b(?:no (?:response|input|action)|do not (?:press|respond|act))\b"
+        return any(
+            re.fullmatch(memory, line) and not re.search(inhibited, line)
+            and re.search(inhibited, words[1 - i])
+            for i, line in enumerate(words)
+        )
+    # A conditional match instruction is only context. It cannot stand in
+    # for an immediate, independent request to monitor the current stream.
+    if any(re.search(r"\b(?:no|not|first|only|and|or)\b", line) for line in words):
+        return False
+    request = r"(?:listen|watch|check|search) for (?:a|an|the|this|these|that|those)(?: [\w-]+){1,4}"
+    condition = r"[\w-]+(?: [\w-]+){0,5} (?:on|upon) (?:a|an|the) (?:(?:full|exact|complete) )?match"
+    return any(
+        re.fullmatch(request, line) and not re.search(r"\b(?:on|upon|during|with|by)\b", line)
+        and re.fullmatch(condition, words[1 - i])
+        for i, line in enumerate(words)
+    )
+
+
+def _other_text(objects, rows, boxes):
+    (l, y, r, _), (x, _, u, v) = boxes
+    for obj in objects:
+        if not obj.get("text") or any(obj is row for _, row in rows):
+            continue
+        box = obj.get("box")
+        if not isinstance(box, (tuple, list)) or len(box) != 4 or not all(type(n) is int for n in box):
+            return True
+        left, upper, right, bottom = box
+        if left < max(r, u) and right > min(l, x) and upper < v and bottom > y:
+            return True
+    return False
+
+
+@dataclass(frozen=True)
+class _Pair:
+    stamp: tuple
+    seen: float
+    words: tuple
+    boxes: tuple
+
+    def follows(self, other):
+        return (
+            other is not None
+            and self.stamp[0] > other.stamp[0]
+            and 0 < self.stamp[1] - other.stamp[1] <= 1200
+            and all(_same_site(a, b) for a, b in zip(self.boxes, other.boxes))
+        )
+
+    def contains(self, obj):
+        return any(
+            _phrase(obj) == word and _same_site(obj["box"], box) for word, box in zip(self.words, self.boxes)
+        )
+
+
 class _SearchCapture:
     """Corroborate the first visible transition with this stream's own frame clock."""
 
     def __init__(self):
         self.source = self.last = None
         self.frames = deque(maxlen=96)
+        self.previous = None
+        self.confirmed = False
+        self.last_learn = -1
 
-    @staticmethod
-    def _direct(obj, source):
-        # General instructions may describe a future response. Only a
-        # stand-alone current phase label is a clock witness.
-        status = " ".join(obj["text"].split()).strip(" .!")
-        if not _SEARCH.fullmatch(status) or obj.get("status") not in {"observed", "tracked", "appeared"}:
+    def _direct(self, obj, source):
+        if obj.get("status") not in {"observed", "tracked", "appeared"}:
             return None
         box = obj.get("box")
         if (
@@ -115,7 +190,66 @@ class _SearchCapture:
             return None
         if (receipt.get("stream", source[0]), receipt.get("epoch", source[1])) != source:
             return None
-        return receipt
+        sample, capture = receipt.get("seq"), receipt.get("ms")
+        since = obj.get("since")
+        if (
+            type(since) is not int
+            or type(sample) is not int
+            or not 0 <= since <= sample
+            or type(capture) not in (int, float)
+            or (sample, capture) not in self.frames
+        ):
+            return None
+        return sample, capture
+
+    def _pair(self, state, t, rows, source, learning):
+        if len(rows) != 2 and not (learning and len(rows) == 3):
+            return None
+        receipts = [(self._direct(o, source), o) for _, o in rows]
+        if any(stamp is None or type(o.get("id")) is not int for stamp, o in receipts):
+            return None
+        receipts.sort(key=lambda r: r[0], reverse=True)
+        (stamp, a), (second, b) = receipts[:2]
+        if stamp != second or a.get("id") == b.get("id") or not 0 <= t - stamp[1] <= 1200:
+            return None
+        if len(receipts) == 3:
+            # An older identical reading at the same site is not a third
+            # instruction or a second independent confirmation.
+            older, duplicate = receipts[-1]
+            if older >= stamp or sum(
+                _phrase(o) == _phrase(duplicate) and _same_site(o["box"], duplicate["box"], 0.8) for o in (a, b)
+            ) != 1:
+                return None
+        ordered = sorted((a, b), key=lambda o: o["box"][1])
+        words = tuple(map(_phrase, ordered))
+        if not _roles(words, learning):
+            return None
+        boxes = tuple(tuple(o["box"]) for o in ordered)
+        (l, y, r, d), (x, top, u, v) = boxes
+        if not 0 <= top - d <= 1.5 * max(d - y, v - top) or min(r, u) - max(l, x) < 0.8 * min(r - l, u - x):
+            return None
+        if _other_text(state["objects"], rows, boxes):
+            return None
+        return _Pair(stamp, t, words, boxes)
+
+    def _learning(self, state, t, rows, source):
+        pair = self._pair(state, t, rows, source, True) if t <= state["expires_ms"] else None
+        old = self.previous
+        if not pair:
+            self.confirmed = False
+            # Retain a previous read only for comparison with a later
+            # complete batch. No contradictory text may bridge that gap.
+            if old and (
+                _other_text(state["objects"], rows, old.boxes)
+                or any(not self._direct(obj, source) or not old.contains(obj) for _, obj in rows)
+            ):
+                self.previous = None
+        elif old is None or pair.stamp != old.stamp:
+            self.confirmed = pair.follows(old) and pair.words == old.words
+            self.previous = pair
+        elif pair.words != old.words or not all(_same_site(a, b) for a, b in zip(pair.boxes, old.boxes)):
+            self.previous = None
+            self.confirmed = False
 
     def observe(self, state, t, rows, phase, learning):
         source = state.get("stream"), state.get("epoch")
@@ -132,6 +266,9 @@ class _SearchCapture:
         )
         if not learning:
             self.frames.clear()
+            self.previous = None
+            self.confirmed = False
+            self.last_learn = seq
             self.source = source if valid and phase == "learn" else None
             self.last = seq, ms
             return None
@@ -139,32 +276,30 @@ class _SearchCapture:
             self.source = None
             return None
         self.last = seq, ms
-        if phase == "learn":
-            self.frames.clear()
-        elif t <= state["expires_ms"]:
+        if t <= state["expires_ms"]:
             self.frames.append((seq, ms))
+        if phase == "learn":
+            self.last_learn = seq
+            self._learning(state, t, rows, source)
+        elif not rows and self.previous and _other_text(state["objects"], rows, self.previous.boxes):
+            self.previous = None
+            self.confirmed = False
         if not any(kind == "search" for kind, _ in rows):
             return None
         # Never retry the same transition with a later, more convenient stamp.
         self.source = None
-        if phase != "search" or len(rows) != 1 or t > state["expires_ms"]:
+        if phase != "search" or t > state["expires_ms"]:
             return None
-        obj = rows[0][1]
-        receipt = self._direct(obj, source)
-        if not receipt:
+        if len(rows) == 1 and _SEARCH.fullmatch(_phrase(rows[0][1])):
+            stamp = self._direct(rows[0][1], source)
+        elif self.confirmed and self.previous and 0 < t - self.previous.seen <= 1200:
+            pair = self._pair(state, t, rows, source, False)
+            stamp = pair.stamp if pair and pair.follows(self.previous) else None
+        else:
             return None
-        sample, capture = receipt.get("seq"), receipt.get("ms")
-        since = obj.get("since")
-        if (
-            type(since) is not int
-            or type(sample) is not int
-            or not 0 <= since <= sample
-            or type(capture) not in (int, float)
-            or not 0 <= t - capture <= 1200
-            or (sample, capture) not in self.frames
-        ):
-            return None
-        return capture
+        if stamp and stamp[0] > self.last_learn and 0 <= t - stamp[1] <= 1200:
+            return stamp[1]
+        return None
 
 
 class Responses:
