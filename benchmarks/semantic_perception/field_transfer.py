@@ -714,11 +714,19 @@ class Transfer:
         if self.recovery:
             proof = self.recovery
             first = proof.first
-            result = proof.check(state, speech, fields, grid, image=image)
+            direct = proof.table.delivered(state, grid, image, proof, measurement) if proof.table else None
+            if direct:
+                # The delivered panel is evidence only for an acknowledged write.
+                # No planning, new permission or future recovery can use it.
+                observed, seen_grid, seen_fields = direct
+                result = proof.check(observed, speech, seen_fields, seen_grid, image=image, delivered=True)
+            else:
+                result = proof.check(state, speech, fields, grid, image=image)
             # A single fresh readback may overlap *decision work* with
             # the second sample. Never mark a field verified on this path.
             if (
                 result == "wait"
+                and not direct
                 and first is None
                 and proof.first is not None
                 and self.fingerprint
@@ -741,13 +749,14 @@ class Transfer:
                 # A slow frame can immediately follow the second readback.
                 # Only a complete fresh panel, never the pre-edit pixels,
                 # may establish continuity for a later observation gap.
-                if self.fingerprint:
+                if self.fingerprint and not direct:
                     self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
                 self.log(
                     event="field_verified",
                     token=proof.token,
                     dispatched=True,
                     reacquired=True,
+                    delivered=bool(direct),
                     seq=state["seq"],
                     version=self.version,
                     first=proof.first,
@@ -793,7 +802,12 @@ class Transfer:
         stable = self.previous == (state["seq"] - 1, key)
         self.previous = (state["seq"], key)
         if stable and proposal:
-            self.preview = expectation(state, speech, fields, proposal, grid=grid, image=image)
+            verified_writes = {
+                k: token for k, token in self.written.items() if token in self.sent and token in self.verified
+            }
+            self.preview = expectation(
+                state, speech, fields, proposal, grid=grid, image=image, verified_writes=verified_writes
+            )
         return proposal if stable else None
 
     def receipt(self, offer):

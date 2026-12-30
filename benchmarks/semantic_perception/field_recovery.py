@@ -11,9 +11,11 @@ import numpy as np
 if __package__:
     from . import field_index
     from .field_readback import SameTable
+    from .field_unchanged import Unchanged
 else:
     import field_index
     from field_readback import SameTable
+    from field_unchanged import Unchanged
 
 
 def _signature(fields):
@@ -226,6 +228,7 @@ class Checkpoint:
     numbers: _NumberContinuity | None = None
     table: SameTable | None = None
     index: tuple | None = None
+    unchanged: Unchanged | None = None
 
     def follows(self, state, speech, image=None):
         valid = (
@@ -239,21 +242,33 @@ class Checkpoint:
             self.numbers.advance(state, image if valid else None, baseline=True)
         if self.table and (not valid or not self.table.advance(state, image, baseline=True)):
             self.table = None
+        if not self.table or state["ms"] > state.get("expires_ms", state["ms"]):
+            self.unchanged = None
         return valid
 
-    def check(self, state, speech, fields, grid=None, image=None):
+    def check(self, state, speech, fields, grid=None, image=None, *, delivered=False):
+        if delivered:
+            self.unchanged = None
         if (
             self.identity != _identity(state, speech)
             or state["epoch"] != self.epoch + 1
             or not 0 < state["ms"] - self.ms <= 3600
         ):
+            self.unchanged = None
             return "stale"
         if self.numbers:
             self.numbers.advance(state, image)
         signature = _signature(fields) if fields else ()
         values = _observed(fields) if fields else {}
         if self.table:
-            same = self.table.advance(state, image) and self.table.observe(state, grid, self, signature, values)
+            continuous = self.table.advance(state, image)
+            if self.unchanged:
+                if continuous:
+                    result = self.unchanged.observe(state, grid, image, fields, self, signature, values, _reading)
+                    if result:
+                        return result
+                self.unchanged = None
+            same = continuous and self.table.observe(state, grid, self, signature, values)
             if same == "hold":
                 return "wait"
             if not same:
@@ -313,7 +328,7 @@ class Checkpoint:
         return "wait"
 
 
-def expectation(state, speech, fields, offer, grid=None, image=None):
+def expectation(state, speech, fields, offer, grid=None, image=None, *, verified_writes=None):
     if offer["kind"] == "finish" or not all(k in state for k in ("stream", "width", "height", "epoch")):
         return None
     key = offer["row"], offer["column"]
@@ -328,10 +343,17 @@ def expectation(state, speech, fields, offer, grid=None, image=None):
         expected = str(sum(map(int, nums)))
     before[key] = (expected, False)
     signature = _signature(fields)
+    unchanged = None
+    if (
+        verified_writes and offer["kind"] == "copy" and expected.isascii() and expected.isdecimal()
+        and len(offer["token"]) == 5 and offer["token"][:4] == ("copy", *key, expected)
+    ):
+        unchanged = Unchanged.prepare(state, grid, image, fields, key, verified_writes, _reading)
     return Checkpoint(
         offer["token"], _identity(state, speech), state["epoch"], state["seq"], state["ms"], signature, before,
         numbers=_capture_numbers(state, image, grid, fields, key) if offer["kind"] != "sum" else None,
         table=SameTable.prepare(grid) if offer["kind"] != "sum" else None,
         index=field_index.capture(signature, _headers(grid), state, _reading, fields[key]["row"])
         if offer["kind"] != "sum" and grid else None,
+        unchanged=unchanged,
     )

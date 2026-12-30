@@ -1112,6 +1112,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if k == "text" and (table := getattr(getattr(self.fields, "recovery", None), "table", None)):
+                    table.submit(state, sample, self.stream.accepted_text(sample) if n else (), rows)
                 if self.label_proof and k == "text":
                     self.label_proof.submit(sample, self.stream.accepted_text(sample) if n else (), rows)
                 if self.signal_actions and k == "text" and n:
