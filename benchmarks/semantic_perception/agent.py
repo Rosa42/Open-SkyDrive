@@ -17,6 +17,7 @@ from freefall.perception.semantic import SemanticStream
 from freefall.perception.episodes import VisualHistory
 from freefall.perception.regions_fast import discover
 from freefall.perception.occlusion import Tracker
+from freefall.perception.released_text import ReleasedText
 from freefall.perception.surfaces import observe as measure_surfaces
 from freefall.perception.table_grid import measure_grid
 
@@ -351,6 +352,7 @@ class Controller:
         self.gesture = None
         self.pointer = True
         self.tracking_choices = {}
+        self.released = ReleasedText()
         self.reference = None
         self.reference_choices = {}
         self.paths = None
@@ -793,9 +795,27 @@ class Controller:
             self.cancelled = False
         return result
 
+    def _reacquire(self, state, image):
+        if self.cancelled:
+            self.released.clear()
+            return None
+        request = self._request(state)
+        result = self.released.observe(image, state, self.speech.revision, request, now())
+        if not result:
+            return None
+        view, expected = result
+        if self._locate(view) != expected:
+            return None
+        obj = next(o for o in view["objects"] if o["id"] == expected["target"])
+        if not occluded_request(view, self.gesture, expected, obj["box"], request):
+            return None
+        self.log(event="relocated", target=obj["id"], **obj["evidence"]["relocated_text"])
+        return expected
+
     def _follow_request(self, state, image):
         preview = not self.speech.ready
         if preview:
+            self.released.clear()
             last = self.speech.sentences[-1] if self.speech.sentences else None
             if not last or last.final or not 0 <= state["ms"] - last.end_ms < 1000:
                 return None
@@ -805,7 +825,7 @@ class Controller:
             if not match or match["source"] != "speech":
                 return None
         else:
-            match = self._locate(state)
+            match = self._locate(state) or self._reacquire(state, image)
         if not match:
             return None
         # Cache the semantic decision only. A current, unambiguous match is required on every tick.
@@ -832,6 +852,9 @@ class Controller:
             return None
         box = next(o["box"] for o in state["objects"] if o["id"] == match["target"])
         tracker = Tracker(image, box, state["ms"], state["epoch"], state["seq"])
+        # Store only appearance from an original authorized match. Never
+        # publish it into the shared stream or use it as a future coordinate.
+        self.released.remember(image, state, match, self.speech.revision, now())
         self.proposed = dict(tracking=(match, tracker), grant=response)
         return dict(**action, points=points)
 
@@ -1011,6 +1034,13 @@ class Controller:
     def receipt(self, command, *, sent):
         """Commit only dispatched commands. A transport receipt is not proof of task success."""
         proposal, self.proposed = self.proposed, None
+        if command["op"] == "release":
+            if sent and command.get("reason") == "tracking_expired" and self.speech.ready and not self.cancelled:
+                self.released.release(self.latest, self.speech.revision, self._request(self.latest), now())
+            else:
+                self.released.clear()
+        elif not sent:
+            self.released.clear()
         if not sent or proposal is None:
             return
         state = self.latest
