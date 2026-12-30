@@ -1,0 +1,215 @@
+"""No external inference. Exercise the edit ledger through interrupted observations."""
+
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import numpy as np
+import pytest
+
+if __package__:
+    from . import field_transfer as tx
+else:
+    import field_transfer as tx
+
+
+def panel(seq, stamp, **changes):
+    names = [["", "Area", "Rate"], ["Oak", "", "12"], ["Ash", "", "17"]]
+    names[1][2] = changes.get("value", "12")
+    names[2][0] = changes.get("label", "Ash")
+    shift = changes.get("shift", 0)
+    step = 36
+    cells, objects = [], []
+    for row, line in enumerate(names):
+        for col, text in enumerate(line):
+            l, t = col * step + shift, row * step
+            rect = [l, t, l + step, t + step]
+            header = not row or not col
+            ids = []
+            if text:
+                ids = [len(objects) + 1]
+                when = stamp - 1 if changes.get("mixed") and row == 1 and col == 2 else stamp
+                objects.append(
+                    dict(
+                        id=ids[0],
+                        box=rect,
+                        status="observed",
+                        text=text,
+                        since=1,
+                        evidence={"text": dict(seq=when, ms=when * 200)},
+                    )
+                )
+            cells.append(
+                dict(
+                    row=row,
+                    col=col,
+                    header=header,
+                    text=text,
+                    text_ids=ids,
+                    box=rect,
+                    center=[l + step // 2, t + step // 2],
+                    ambiguous=False,
+                    ink=bool(text),
+                    entry=not header and not text,
+                    row_label=line[0],
+                    column_label=names[0][col],
+                    row_labels=[line[0]],
+                    column_labels=[names[0][col]],
+                )
+            )
+    grid = dict(
+        reason="observed",
+        ambiguous=False,
+        header_rows=[0],
+        header_cols=[0],
+        box=[shift, 0, shift + 3 * step, 3 * step],
+        rows=3,
+        cols=3,
+        cells=cells,
+    )
+    return (dict(reason="no_grid"), []) if changes.get("missing") else (grid, objects)
+
+
+class Study:
+    def __init__(self):
+        self.image = np.zeros((140, 130, 3), dtype=np.uint8)
+        self.image[4:10, 3:8] = 80
+        self.voice = SimpleNamespace(discontinuities=0, ready=True, sentences=[])
+        self.logs = []
+        self.form = tx.Transfer("", dict(finish=None, sums=False), lambda **x: self.logs.append(x))
+        self.workers = None
+        self.tick(1)
+        self.form._update(
+            dict(assign=[dict(row_label="Oak", column_label="Rate", value="25")]),
+            SimpleNamespace(text="Change Oak rate to 25", id=5),
+            *self.form.fingerprint,
+        )
+        self.tick(2)
+        self.before = self.form.version
+
+    def tick(self, seq, *, stamp=None, epoch=1, reset=None, stream="screen", ms=None, **kw):
+        grid, objects = panel(seq, stamp or seq, **kw)
+        state = dict(
+            seq=seq,
+            ms=ms if ms is not None else seq * 200,
+            epoch=epoch,
+            reset=reset,
+            stream=stream,
+            phase="baseline" if reset else "quiet",
+            width=130,
+            height=140,
+            objects=objects,
+        )
+        with patch.object(tx, "analyze_table", return_value=grid):
+            return self.form.observe(self.image, state, self.voice, self.workers)
+
+    def interrupt(self):
+        for seq in range(3, 8):
+            assert self.tick(seq, missing=True) is None
+
+
+def test_resume_requires_independent_new_samples_then_fresh_stable_proposal():
+    s = Study()
+    s.interrupt()
+    assert s.form.version > s.before and s.form.previous is None
+    assert not s.tick(8, stamp=7)
+    assert not s.tick(9, stamp=7)
+    assert not s.tick(10, stamp=9)
+    assert not s.tick(11)
+    assert s.tick(12)["value"] == "25"
+
+
+def test_isolated_short_visual_gap_does_not_carry_an_old_decision():
+    s = Study()
+    assert not s.tick(3, ms=690, reset="time_gap", epoch=2, missing=True)
+    assert not s.tick(4, epoch=2, stamp=4)
+    assert not s.tick(5, epoch=2, stamp=5)
+    assert not s.tick(6, epoch=2)
+    assert s.tick(7, epoch=2)["value"] == "25" and s.form.version > s.before
+
+
+@pytest.mark.parametrize("fault", ["repeated", "excess", "not_time", "lost_frame"])
+def test_only_one_short_clock_reset_may_be_bridged(fault):
+    s = Study()
+    seq = 4 if fault == "lost_frame" else 3
+    ms = 1100 if fault == "excess" else 690
+    reset = "resize" if fault == "not_time" else "time_gap"
+    assert not s.tick(seq, ms=ms, reset=reset, epoch=2, missing=True)
+    if fault == "repeated":
+        assert not s.tick(4, ms=1000, reset="time_gap", epoch=3, missing=True)
+    assert not s.form.targets
+
+
+@pytest.mark.parametrize("fault", ["pixels", "label", "value", "position", "stream", "audio", "expired", "epoch"])
+def test_no_return_to_an_old_table_after_conflict_or_expiry(fault):
+    s = Study()
+    s.interrupt()
+    kw = {
+        "label": dict(label="Alder"),
+        "value": dict(value="55"),
+        "position": dict(shift=2),
+        "stream": dict(stream="new"),
+        "epoch": dict(epoch=2),
+        "expired": dict(ms=5000),
+    }.get(fault, {})
+    if fault == "pixels":
+        s.image[20, 20] += 1
+    if fault == "audio":
+        s.voice.discontinuities += 1
+    assert not s.tick(8, **kw)
+    s.image[20, 20] = 0
+    assert not s.form.targets
+    assert all(not s.tick(n) for n in range(9, 15))
+
+
+@pytest.mark.parametrize("fault", ["unverified", "committed", "unresolved", "overflow"])
+def test_never_resume_uncertain_input_or_finished_work(fault):
+    s = Study()
+    if fault == "unverified":
+        s.form.sent.add(("assign", "Oak", "Rate", "25", 5))
+    else:
+        setattr(s.form, fault, True)
+    s.interrupt()
+    assert not s.form.targets
+
+
+def test_stale_and_mixed_readings_do_not_verify_a_table():
+    s = Study()
+    s.interrupt()
+    assert not s.tick(8, stamp=2)
+    assert not s.tick(9, mixed=True)
+    assert not s.tick(10, mixed=True)
+    assert not s.tick(11, stamp=10)
+    assert not s.tick(12, stamp=10)
+    assert not s.tick(13, stamp=12)
+    assert not s.tick(14)
+    assert s.tick(15)["kind"] == "assign"
+
+
+@pytest.mark.parametrize("invalid", [False, True])
+def test_reparse_unresolved_speech_in_order_without_reusing_old_future(invalid):
+    s = Study()
+    old = SimpleNamespace(id=6, text="Change Oak rate to 17", final=True, end_ms=350)
+    new = SimpleNamespace(id=7, text="Change Oak rate to 29", final=True, end_ms=1050)
+    s.form.pending = (object(), old, *s.form.fingerprint, [])
+    s.form.handled.add(old.id)
+    s.voice.sentences = [new]
+    s.interrupt()
+    assert not s.form.pending
+    seen = []
+
+    def submit(fn, prompt, text, rows, columns):
+        seen.append(text)
+        answer = dict(assign=[dict(row_label="Oak", column_label="Rate", value=text.split()[-1])])
+        if invalid and text == new.text:
+            answer = None
+        return SimpleNamespace(done=lambda: True, result=lambda: answer)
+
+    s.workers = SimpleNamespace(submit=submit)
+    assert not s.tick(8) and not s.tick(9)
+    assert not seen
+    assert not s.tick(10) and not s.tick(11) and not s.tick(12)
+    assert seen == [old.text, new.text]
+    if invalid:
+        assert not s.tick(13) and not s.tick(14) and not s.form.targets
+    else:
+        assert s.tick(13)["value"] == "29"

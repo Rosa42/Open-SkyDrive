@@ -12,8 +12,10 @@ from collections import Counter
 from freefall.perception.table_grid import analyze_table
 
 if __package__:
+    from . import field_pause
     from .field_recovery import expectation
 else:
+    import field_pause
     from field_recovery import expectation
 
 _ENTRY = re.compile(
@@ -231,6 +233,8 @@ class Transfer:
     def _clear(self):
         self.version += 1
         self.preview = self.dispatched = self.recovery = None
+        self.panel = self.paused_panel = None
+        self.revalidating = False
         self.pending = None
         self.deferred = {}
         self.anchors = ()
@@ -548,6 +552,52 @@ class Transfer:
             )
         return self._finish(external, len(work)) if complete and not probe else None
 
+    def _pause(self, image, state, speech):
+        if (
+            not self.panel
+            or self.paused_panel
+            or self.recovery
+            or self.committed
+            or self.unresolved
+            or self.overflow
+            or self.sent - self.verified
+            or not (self.requests or self.pending or self.deferred or self.comparison)
+            or not self.panel.follows(image, state, speech)
+        ):
+            return False
+        # A parser may still be working against the old view. Keep only
+        # its original utterance, in order, for a new parse after recovery.
+        if self.pending:
+            voice = self.pending[1]
+            if len(self.deferred) >= 32:
+                return False
+            self.deferred[voice.id] = voice
+            self.pending = None
+        self._collect(speech)
+        if self.overflow:
+            return False
+        self.paused_panel, self.panel = self.panel, None
+        self.revalidating = True
+        self.version += 1
+        self.previous = None
+        self.prior_values = {}
+        self.log(event="field_paused", seq=state["seq"], version=self.version, first=self.paused_panel.seq)
+        return True
+
+    def _missing(self, image, state, speech):
+        self.previous = None
+        if self.panel and not self.panel.unchanged(image, state, speech):
+            self.panel = None
+        if self.fingerprint and _same_panel(self.anchors, state["objects"]):
+            self.last_grid = state["ms"]
+            self._collect(speech)
+        elif self.last_grid is not None and state["ms"] - self.last_grid > 900:
+            if not self._pause(image, state, speech):
+                self._clear()
+                self.since = state["ms"]
+        elif self.panel:
+            self._collect(speech)
+
     def observe(self, image, state, speech, workers, measurement=None):
         self.early_copy = None
         sent, self.dispatched = self.dispatched, None
@@ -564,8 +614,11 @@ class Transfer:
                 self.version += 1
                 self.previous = None
                 self.prior_values = {}
+                self.panel = None
                 self.recovery = sent
                 self.log(event="field_suspended", seq=state["seq"], version=self.version, token=sent.token)
+                return None
+            if not sent and self._pause(image, state, speech):
                 return None
             self._clear()
             self.since = state["ms"]
@@ -582,6 +635,19 @@ class Transfer:
                     field = dict(field, row_label=row, row_labels=[*field["row_labels"][:-1], row])
                 canonical[row, c] = field
             fields = canonical
+        if self.paused_panel:
+            self._collect(speech)
+            proof = self.paused_panel
+            result = "stale" if self.overflow else proof.check(image, state, speech, grid, fields)
+            if result == "stale":
+                self._clear()
+                self.since = state["ms"]
+                self.log(event="field_pause_failed", seq=state["seq"], version=self.version)
+            elif result == "verified":
+                self.paused_panel = None
+                self.last_grid = state["ms"]
+                self.log(event="field_resumed", seq=state["seq"], version=self.version, first=proof.first[0])
+            return None
         if self.recovery:
             proof = self.recovery
             first = proof.first
@@ -620,13 +686,7 @@ class Transfer:
                 )
             return None
         if not fields:
-            self.previous = None
-            if self.fingerprint and _same_panel(self.anchors, state["objects"]):
-                self.last_grid = state["ms"]
-                self._collect(speech)
-            elif self.last_grid is not None and state["ms"] - self.last_grid > 900:
-                self._clear()
-                self.since = state["ms"]
+            self._missing(image, state, speech)
             return None
         rows = list(dict.fromkeys(r for r, _ in fields))
         cols = list(dict.fromkeys(c for _, c in fields))
@@ -635,22 +695,12 @@ class Transfer:
         if signature != self.fingerprint:
             if self.fingerprint:
                 old_rows, old_cols = self.fingerprint
-                if set(rows) <= set(old_rows) and set(cols) <= set(old_cols):
-                    self.previous = None
-                    if _same_panel(self.anchors, state["objects"]):
-                        self.last_grid = state["ms"]
-                        self._collect(speech)
-                    elif state["ms"] - self.last_grid > 900:
-                        self._clear()
-                        self.since = state["ms"]
-                    return None
-                if self.requests or self.pending or self.sent or self.deferred:
-                    self.previous = None
-                    if state["ms"] - self.last_grid > 900 and not _same_panel(self.anchors, state["objects"]):
-                        self._clear()
-                        self.since = state["ms"]
+                partial = set(rows) <= set(old_rows) and set(cols) <= set(old_cols)
+                if partial or self.requests or self.pending or self.sent or self.deferred:
+                    self._missing(image, state, speech)
                     return None
             self.fingerprint = signature
+            self.panel = None
             self.anchors = _anchors(grid, rows, cols)
             self.last_grid = state["ms"]
             self.previous = None
@@ -658,10 +708,18 @@ class Transfer:
             self.log(event="field_layout", seq=state["seq"], rows=rows, columns=cols)
             return None
         self.last_grid = state["ms"]
+        self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
         self._remember(fields)
-        if self.committed or not self._hear(speech, workers, rows, cols, external):
+        ready = not self.committed and self._hear(speech, workers, rows, cols, external)
+        if self.revalidating and (self.unresolved or self.overflow):
+            # A deferred correction may supersede any frozen request.
+            self._clear()
+            self.since = state["ms"]
+            return None
+        if not ready:
             self.previous = None
             return None
+        self.revalidating = False
         proposal = self._match(fields, rows, cols, external)
         key = (proposal["token"], tuple(proposal["box"])) if proposal else None
         stable = self.previous == (state["seq"] - 1, key)
