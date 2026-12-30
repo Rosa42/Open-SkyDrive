@@ -273,6 +273,36 @@ def _clauses(text):
     return parts
 
 
+# An ASR final can omit the stop before a column-specific prohibition.
+# Require the entire marked utterance to be two independent imperatives.
+_BULK_HOLD = re.compile(
+    r"(?P<request>(?:(?:could|would|can|will) you )?(?:please )?"
+    r"(?P<verb>copy|transfer|transcribe|record|enter|put|place|write) (?:the )?"
+    r"colref\d+(?: and (?:the )?colref\d+)*"
+    r"(?: for (?:each|every) [a-z]+)?"
+    r"(?P<destination> (?:in|into|to|onto) (?:the|our|this|a|an) (?:[a-z]+ )?"
+    r"(?:table|grid|sheet|worksheet|spreadsheet|form|ledger|report|summary|register))?) "
+    r"(?P<hold>leave (?:the )?(?P<locked>colref\d+)(?: column)? "
+    r"(?:alone|untouched|unchanged|intact)(?: for now| for the moment)?)[.!?]?"
+)
+
+
+def _spoken_clauses(text):
+    pair = _BULK_HOLD.fullmatch(text)
+    if pair:
+        request = pair["request"]
+        columns = _COLUMN.findall(request)
+        if (
+            (pair["destination"] or pair["verb"] not in ("put", "place"))
+            and len(set(columns)) == len(columns)
+            and pair["locked"] not in columns
+            and not any(pattern.search(request) for pattern in (_UNSAFE, _CORRECTION, _DENY, _NUMBER, _TOTAL))
+            and not re.search(r"\b(?:not|only|when|unless|before|after|until|instead|quoted?)\b", request)
+        ):
+            return [request, pair["hold"]]
+    return _clauses(text)
+
+
 def vetoes(utterance, columns):
     """Withdraw pending operations before considering any newly supported ones."""
     labels = list(columns)
@@ -281,7 +311,7 @@ def vetoes(utterance, columns):
     if tagged is None:
         return None
     locked, no_total = set(), set()
-    for line in _clauses(tagged):
+    for line in _spoken_clauses(tagged):
         if _DENY.search(line) or re.search(r"\bnot\s+(?:the\s+)?colref[0-9]+", line):
             names = {labels[int(code[6:])] for code in _COLUMN.findall(line)}
             if _TOTAL.search(line):
@@ -360,7 +390,7 @@ def _evidence(instructions, speech):
     assignments = {}
     paused = set()
     previous = None
-    for line in _clauses(speech):
+    for line in _spoken_clauses(speech):
         columns = set(_COLUMN.findall(line))
         rows = set(_ROW.findall(line))
         correction = bool(_CORRECTION.search(line))

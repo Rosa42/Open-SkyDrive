@@ -57,6 +57,55 @@ def test_declined_correction_cannot_be_hidden_by_a_separately_approved_group():
     assert extract(phrase, plan(assign=[cell("7")]))[0] is None
 
 
+@pytest.mark.parametrize(
+    "text,names",
+    [
+        ("Could you put the orders and returns for each record into the monthly ledger leave the cost column alone for now", ["Orders", "Returns"]),
+        ("Please copy orders leave cost untouched.", ["Orders"]),
+        ("Transfer the returns for every item to our spreadsheet leave the cost unchanged", ["Returns"]),
+    ],
+)
+def test_final_dictation_without_a_stop_keeps_a_separate_explicit_hold(text, names):
+    proposed = plan(names)
+    result, model = extract(text, proposed)
+    assert result == proposed
+    model.assert_called_once()
+    assert model.call_args.args[0].context["utterance"] == text
+    assert fields.vetoes(text, COLS) == ({"Cost"}, {"Cost"})
+    assert extract(text, plan())[0] is None
+    assert extract(text, plan([*names, "Cost"]))[0] is None
+    assert extract(text, proposed, GUIDE + " Never edit orders or returns.")[0] is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If approved copy orders leave cost alone",
+        "Copy orders after approval leave cost alone",
+        "Do not copy orders leave cost alone",
+        "She said copy orders leave cost alone",
+        '"Copy orders" leave cost alone',
+        "Actually copy orders leave cost alone",
+        "Copy orders instead of returns leave cost alone",
+        "Copy orders and cost leave cost alone",
+        "Copy orders or returns leave cost alone",
+        "Copy orders for Harbor leave cost alone",
+        "Copy orders for each row into the report unless ready leave cost alone",
+        "Copy orders leave that column alone",
+        "Copy orders leave cost and returns alone",
+        "Copy orders leave cost alone if possible",
+        "Copy orders leave cost alone actually leave returns alone",
+        "Copy orders leave cost alone for now set returns to ten",
+        "Put orders leave cost alone",
+        "Set orders to 7 leave cost alone",
+    ],
+)
+def test_ambiguous_hold_cannot_create_a_positive_request(text):
+    result, model = extract(text, plan(["Orders"]))
+    assert result is None
+    model.assert_not_called()
+
+
 def test_current_authorized_copy_and_aggregate_scope():
     guide = GUIDE + " Keep labels and other costs intact. Total the requested columns with a sum or addition."
     text = "Copy orders and returns. Leave cost alone for now. Set the cost of Harbor to seven hundred."
