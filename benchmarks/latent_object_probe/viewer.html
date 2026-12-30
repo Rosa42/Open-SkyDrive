@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单图块查询 · Open-SkyDrive</title>
+<style>
+*{box-sizing:border-box}body{background:#0f1727;color:#f5f8ff;font:16px/1.65 "Microsoft YaHei",sans-serif;margin:0 auto;padding:3vw;max-width:1550px}
+h1{line-height:1.25;margin:10px 0 12px;font-size:clamp(24px,3vw,41px)}
+p{color:#aabad2;max-width:95ch}b,small{color:#70e9c7}
+aside{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:18px 0}
+button,select{background:#202e46;border:1px solid #43516b;color:white;font:inherit;padding:6px 12px;border-radius:6px}
+input{accent-color:#64ddc1;vertical-align:middle}button{cursor:pointer;min-width:41px}button[aria-pressed=true]{background:#66e1c3;color:#0f1727}
+main{display:grid;grid-template-columns:1fr 1fr;gap:24px}canvas{width:100%;border-radius:5px;cursor:crosshair;display:block;margin:12px 0;background:#19243a}
+section{min-width:0}output{display:block;min-height:2em;font:15px/1.5 Consolas,monospace;color:#ffc779}
+footer{border-top:1px solid #344158;padding-top:14px;margin-top:20px}
+#steps{display:flex;gap:5px;flex-wrap:wrap}#steps button{font-size:14px;padding:4px 8px}
+#score{font:18px/1.6 Consolas,monospace;color:#ffcf77}
+@media(max-width:810px){main{grid-template-columns:1fr}aside{gap:10px}}
+</style>
+<body>
+<small>OPEN-SKYDRIVE　 /　离线研究　 /　01</small>
+<h1>一个图块，能在另一幅画面里找到什么？</h1>
+<p>绿圈是指定的查询点。切换对象和层，移到图上读取余弦值与全图排名。可勾选人工参考框，观察画面里高亮的错误对象。所有响应均已在本地预计算。</p>
+<aside><select id="item" aria-label="查询对象"></select>
+<label><input type="checkbox" id="words"> 右侧改用英文文本</label>
+<label><input type="checkbox" id="truth"> 显示参考框</label>
+<label>热图透明度 <input type="range" id="alpha" min="0" max="100" value="32"></label></aside>
+<div id="steps"></div>
+<aside><b id="which"></b><span id="score"></span></aside>
+<main>
+<section><b id="ls"></b><canvas width="960" height="600" id="left"></canvas><output id="lv"></output></section>
+<section><b id="rs"></b><canvas width="960" height="600" id="right"></canvas><output id="rv"></output></section>
+</main>
+<footer>图例　<span style="display:inline-block;width:200px;height:11px;background:linear-gradient(90deg,#000004,#4b0c6b,#bb3754,#fa8929,#fcffa4)"></span>　每图第 10 百分位至最大值
+<p>AP 为人工框代表格的平均精度。框覆盖至少一半的格均为正例，过小时改用覆盖最多的一格。多个对象可能共用格子。亮度在每幅图独立归一化。图上可查询的灰边交界小格若中心越界，不计排名。R 为另一段企鹅录像。R-0x 添加三枚同色椭圆，只是干扰测试。</p>
+<p>Proj 为逐块输入投影，P 含位置向量，L1–L16 为残差块，Pool 为均值池化，Slots 为 512 维投影，LM 为融合后局部向量。DINO 为独立模型。英文文本只测维度相符时的直接余弦。相同维度不保证语义对齐。所有样例均为诊断，未训练开放类别定位器。</p>
+</footer>
+<script>
+const d=/*DATA*/null;
+const $=s=>document.getElementById(s), layers=Object.keys(d.cases[0].maps);
+let name="L8",version=0;
+const pics={};
+for(const [k,v] of Object.entries(d.images)){let p=new Image();p.src="data:image/jpeg;base64,"+v;pics[k]=p}
+d.cases.forEach((v,i)=>$("item").add(new Option(v.label+"   "+v.src+" → "+v.key,i)));
+for(const n of layers){const a=document.createElement("button");a.textContent=n;a.onclick=()=>{name=n;render()};$("steps").append(a)}
+function draw(canvas,ref,key,s,width,point,bb){
+ const m=new Float32Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+ const step=960/width,valid=i=>(Math.floor(i/width)+.5)*step>=36&&(Math.floor(i/width)+.5)*step<636;
+ const list=Array.from(m).filter((v,i)=>valid(i)).sort((a,b)=>a-b),lo=list[Math.floor(list.length*.1)],hi=list.at(-1);
+ const c=canvas.getContext("2d"); c.drawImage(pics[key],0,0,960,600);c.globalAlpha=1-Number($("alpha").value)/100;
+ m.forEach((v,i)=>{const j=Math.max(0,Math.min(255,Math.round(255*(v-lo)/Math.max(hi-lo,1e-10))));c.fillStyle="rgb("+d.cmap[j].join(",")+")";c.fillRect((i%width)*step,Math.floor(i/width)*step-36,step,step)});
+ c.globalAlpha=1;c.lineWidth=3;c.strokeStyle="#6ce6c1";
+ if(point){c.beginPath();c.arc(point[0]*.75,point[1]*.75,15,0,Math.PI*2);c.stroke()}
+ c.strokeStyle="#ffefbc";for(const [l,t,r,b] of bb)c.strokeRect(l*.75,t*.75,(r-l)*.75,(b-t)*.75);
+ ref.textContent="P10 "+lo.toFixed(5)+"   ·   MAX "+hi.toFixed(5);
+ canvas.onpointermove=e=>{
+ const box=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-box.left)*960/box.width/step),y=Math.floor(((e.clientY-box.top)*600/box.height+36)/step),j=y*width+x;
+ if(j<0||j>=m.length)return;
+ ref.textContent="列 "+x+"   行 "+y+"    cos "+m[j].toFixed(6)+"   "+(valid(j)?"排名 "+(list.filter(a=>a>m[j]).length+1)+" / "+list.length:"边界，未计分");
+ }
+}
+async function render(){
+ const mark=++version, p=d.cases[Number($("item").value)],f=p.maps[name];
+ $("words").disabled=!f.text;if(!f.text)$("words").checked=false;
+ const text=$("words").checked;
+ for(const b of $("steps").children)b.setAttribute("aria-pressed",String(b.textContent===name));
+ $("which").textContent=name+"　"+f.width+" × "+Math.round(f.width*.7);
+ $("ls").textContent="同帧查询　/　"+p.src;
+ $("rs").textContent=(text?"文本 "+p.word:"样例迁移")+"　/　"+p.key;
+ $("score").textContent="AP "+(text?f.textAP:f.ap).toFixed(3)+(text?"":"　各参考框内的最佳排名 "+f.rank.join(" / "));
+ await Promise.all([pics[p.src].decode(),pics[p.key].decode()]);if(mark!==version)return;
+ draw($("left"),$("lv"),p.src,f.src,f.width,p.pt,[]);
+ draw($("right"),$("rv"),p.key,text?f.text:f.query,f.width,null,$("truth").checked?p.boxes:[]);
+}
+for(const n of ["words","truth","alpha","item"])$(n).oninput=render;
+render();
+</script>
+</body></html>

@@ -1,0 +1,53 @@
+{
+  "fields": [
+    "dev",
+    "B1",
+    "hits",
+    "boxes",
+    "top8",
+    "small",
+    "schools",
+    "individual_fish"
+  ],
+  "methods": {
+    "cv": [
+      85,
+      15,
+      100,
+      848,
+      53,
+      10,
+      9,
+      1
+    ],
+    "union": [
+      99,
+      18,
+      117,
+      864,
+      81,
+      14,
+      8,
+      null
+    ],
+    "attention": [
+      28,
+      12,
+      40,
+      499,
+      26,
+      0,
+      0,
+      0
+    ]
+  },
+  "dev_best_grid": "L4/graph",
+  "dependencies": {
+    "sonic_spatial/evaluation/labels.json": "46421fbe21fe8cb1f41edd49df31d622889d8d3171bcf6a66bd91314bf2007f3",
+    "sonic_spatial/external/results.json": "37fb2c868815caefe0119770f91ca27b5cb65e9eac4d3f953da60f4bc3defcfc",
+    "sonic_spatial/regions.py": "fa1f1fe2edc44a0f06e20599f334628e3351abd334836cf80d3e1a1858dfc18c",
+    "sonic_temporal/encoder.py": "50310bde61d4265503f495dc890c3ae760656169128e5b8ee43baee02040dad4",
+    "sonic_temporal/delta.py": "9223650a74659b034a5dfd2fa6cef22c078dd135633e20a8a69fc4da38374d5f",
+    "arena_edge/layers/early.py": "ed3e79ded1c720969f64f990e5ea8e9aeaa59c7a252bffe27005e5c08223abee"
+  }
+}
