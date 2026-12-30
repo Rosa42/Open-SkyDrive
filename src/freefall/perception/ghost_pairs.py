@@ -31,28 +31,39 @@ def _percentiles(profile):
     return at(0.2), at(0.8)
 
 
+def _profiles(patch, pad):
+    """Reduce across thickness and channels without copying reversed or transposed sides."""
+    h, w = patch.shape[:2]
+    depth = 2 * pad + 1
+    x = pad + round(0.13 * (w - 2 * pad))
+    y = pad + round(0.13 * (h - 2 * pad))
+    # Reversing the normal only permutes the differences in each maximum.
+    for band in (patch[:depth, x:-x], patch[-depth:, x:-x]):
+        edge = cv.absdiff(band[3:], band[:-3])
+        yield cv.reduce(edge, 0, cv.REDUCE_MAX).reshape(-1, 3).max(axis=1)
+    for band in (patch[y:-y, :depth], patch[y:-y, -depth:]):
+        edge = cv.absdiff(band[:, 3:], band[:, :-3])
+        yield cv.reduce(edge.reshape(len(edge), -1), 1, cv.REDUCE_MAX).ravel()
+
+
 def _border(patch, pad):
     """Count sides with repeated gaps in a tangential edge-strength profile."""
     dashed = solid = 0
-    for image in (patch, patch.swapaxes(0, 1)):
-        corner = pad + round(0.13 * (image.shape[1] - 2 * pad))
-        for side in (image, image[::-1]):
-            band = side[: 2 * pad + 1, corner:-corner]
-            profile = cv.absdiff(band[3:], band[:-3]).max(axis=(0, 2))
-            low, high = _percentiles(profile)
-            if high < 12:
-                continue
-            if high - low < 10 or low > 0.6 * high:
-                solid += int(low >= 10)
-                continue
-            active = profile > (low + high) / 2
-            rising = active.copy()
-            rising[1:] &= ~active[:-1]
-            periods = np.diff(np.flatnonzero(rising))
-            if len(periods) >= 2 and 0.2 <= active.mean() <= 0.8 and periods.std() <= 0.35 * periods.mean():
-                dashed += 1
-            elif low >= 10:
-                solid += 1
+    for profile in _profiles(patch, pad):
+        low, high = _percentiles(profile)
+        if high < 12:
+            continue
+        if high - low < 10 or low > 0.6 * high:
+            solid += int(low >= 10)
+            continue
+        active = profile > (low + high) / 2
+        rising = active.copy()
+        rising[1:] &= ~active[:-1]
+        periods = np.diff(np.flatnonzero(rising))
+        if len(periods) >= 2 and 0.2 <= active.mean() <= 0.8 and periods.std() <= 0.35 * periods.mean():
+            dashed += 1
+        elif low >= 10:
+            solid += 1
     return dashed, solid
 
 
@@ -65,18 +76,27 @@ def _weights(length):
 def _contrast(roi):
     """Interpolate the local backdrop from opposite strips, including gradients."""
     h, w = roi.shape[:2]
-    data = roi.astype(np.float32, order="C")
+    # Make each row of a channel contiguous for both horizontal interpolations.
+    data = roi.transpose(0, 2, 1).astype(np.float32, order="C")
     left, right = _weights(w)
     top, bottom = _weights(h)
-    backdrop = data[:, :4].mean(axis=1, keepdims=True) * left[:, None]
-    backdrop += data[:, -4:].mean(axis=1, keepdims=True) * right[:, None]
+    backdrop = data[:, :, :4].mean(axis=2, keepdims=True) * left
+    backdrop += data[:, :, -4:].mean(axis=2, keepdims=True) * right
     # Only the opposite strips contribute to the second interpolation.
     first = (data[:4] - backdrop[:4]).mean(axis=0).ravel()
     last = (data[-4:] - backdrop[-4:]).mean(axis=0).ravel()
     flat = backdrop.reshape(h, -1)
     flat += top[:, None] * first + bottom[:, None] * last
-    a, b, c = cv.split(cv.absdiff(data, backdrop))
-    return cv.max(cv.max(a, b), c).clip(0, 255).astype(np.uint8)
+    np.subtract(data, backdrop, out=data)
+    np.abs(data, out=data)
+    return np.maximum(np.maximum(data[:, 0], data[:, 1]), data[:, 2]).clip(0, 255).astype(np.uint8)
+
+
+def _component_mask(labels, keep):
+    # _foreground has already bounded the number of components to 100.
+    lookup = np.zeros(256, np.uint8)
+    lookup[:len(keep)] = keep
+    return cv.LUT(labels.astype(np.uint8), lookup)
 
 
 def _foreground(roi):
@@ -95,7 +115,7 @@ def _foreground(roi):
     # two otherwise similar marks. Reject clipped or diffuse silhouettes.
     keep = stats[:, cv.CC_STAT_AREA] >= max(8, 0.04 * pixels)
     keep[0] = False
-    mask = keep[labels].astype(np.uint8)
+    mask = _component_mask(labels, keep)
     x, y, a, b = cv.boundingRect(mask)
     if x == 0 or y == 0 or x + a == w or y + b == h or max(a, b) > 5 * min(a, b):
         return None

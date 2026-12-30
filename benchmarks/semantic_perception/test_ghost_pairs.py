@@ -77,6 +77,38 @@ def test_short_integer_quantiles_match_linear_interpolation_including_endpoints(
         assert np.array_equal(_percentiles(values), np.percentile(values.astype(np.int16), [20, 80]))
 
 
+def test_opposite_rims_keep_every_unrounded_profile_sample():
+    from freefall.perception.ghost_pairs import _profiles
+
+    rng = np.random.default_rng(970)
+    for h, w in ((28, 35), (54, 49), (158, 195), (208, 61)):
+        pad = round(0.08 * min(h, w))
+        frame = rng.integers(0, 256, (h + 2 * pad, w + 2 * pad, 3), dtype=np.uint8)
+        for image in (frame, frame[::-1, ::-1], frame.transpose(1, 0, 2)):
+            expected = []
+            for view in (image, image.swapaxes(0, 1)):
+                cut = pad + round(0.13 * (view.shape[1] - 2 * pad))
+                for side in (view, view[::-1]):
+                    band = side[: 2 * pad + 1, cut:-cut]
+                    expected.append(cv.absdiff(band[3:], band[:-3]).max(axis=(0, 2)))
+            actual = list(_profiles(image, pad))
+            assert len(actual) == len(expected)
+            for a, b in zip(actual, expected):
+                assert a.dtype == b.dtype and np.array_equal(a, b)
+
+
+def test_component_lookup_preserves_every_retained_and_discarded_label():
+    from freefall.perception.ghost_pairs import _component_mask
+
+    rng = np.random.default_rng(33)
+    for count in (2, 7, 99, 100):
+        ids = np.arange(143 * 55, dtype=np.int32).reshape(143, 55) % count
+        keep = rng.random(count) > 0.45
+        for labels in (ids, ids[::-1, ::2], ids.T):
+            result = _component_mask(labels, keep)
+            assert result.dtype == np.uint8 and np.array_equal(result, keep[labels].astype(np.uint8))
+
+
 def test_border_roles_match_padded_profile_edges_in_both_orientations():
     from freefall.perception.ghost_pairs import _border
 

@@ -7,7 +7,7 @@ All decisions are proposals for a dedicated, isolated benchmark actuator.
 from __future__ import annotations
 
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from time import perf_counter
 import re
 
@@ -380,6 +380,7 @@ class Controller:
         self.readback_scans = 0
         self.analogies = None
         self.compare_sample = None
+        self.late_comparison = ()
         self.recheck_comparison = False
         self.comparison_choices = {}
         self.slots = None
@@ -1161,6 +1162,14 @@ class Controller:
         self.history.append(dict(op=command["op"], target=command.get("target"), value=command.get("value")))
         self.pending = state, now(), proposal.get("area", command.get("target", command.get("evidence")))
 
+    def _retire_comparison(self):
+        # An abandoned measurement cannot update a decision. Its worker
+        # still owns the scratch buffers until the job has actually ended.
+        for job in self.late_comparison:
+            if not job.cancelled():
+                job.result()
+        self.late_comparison = ()
+
     def tick(self, image, ms, events):
         if self.stop:
             return None
@@ -1172,7 +1181,16 @@ class Controller:
         surface_job = self.workers.submit(measure_surfaces, image) if self.paths is not None else None
         grid_job = self.workers.submit(measure_grid, image) if self.fields is not None else None
         compare = self.analogies
-        if compare is not None and self.slots is not None and not self.recheck_comparison:
+        deferred = None
+        recovering = bool(self.late_comparison)
+        if recovering:
+            if all(job.done() for job in self.late_comparison):
+                self._retire_comparison()
+                compare.interrupt()
+            else:
+                compare = None
+                deferred = "busy"
+        elif compare is not None and self.slots is not None and not self.recheck_comparison:
             if not compare.due(image, ms) or self.slots.reading_grid(image, ms):
                 compare = None
         self.recheck_comparison = False
@@ -1182,6 +1200,16 @@ class Controller:
         self._read(image, state)
         geometry = None if surface_job is None else surface_job.result()
         measurement = None if grid_job is None else grid_job.result()
+        if pairs_job is not None and self.slots is not None:
+            jobs = (pairs_job, palette_job) if palette_job else (pairs_job,)
+            if not all(job.done() for job in jobs):
+                # When the current evidence expires, release the foreground
+                # loop. Never start a second scan while this one is running.
+                budget = max(0, state["expires_ms"] - now()) / 1000
+                if wait(jobs, timeout=budget).not_done:
+                    self.late_comparison = jobs
+                    compare = pairs_job = palette_job = None
+                    deferred = "deadline"
         pairs = None if pairs_job is None else pairs_job.result()
         report = None if palette_job is None else palette_job.result()
         self.compare_sample = None
@@ -1191,6 +1219,8 @@ class Controller:
                 scanned=compare is not None,
                 examined=len(measured.values) if compare else 0,
                 reused=measured.hits if compare else 0,
+                deferred=deferred,
+                recovering=recovering,
             )
         if not any(
             (
@@ -1302,6 +1332,11 @@ class Controller:
                     )
             if self.edits is not None and self.edits.paused:
                 return None
+            if recovering or deferred:
+                # Process other observations, but require two new scans
+                # for a conflict check before dispatch can resume.
+                self.recheck_comparison = True
+                return None
             if grounded and self.analogies is not None and compare is None:
                 # Revalidate all observers together on a fresh frame. Never
                 # treat a deferred measurement as evidence of no conflict.
@@ -1387,3 +1422,4 @@ class Controller:
     def close(self):
         self.stop = True
         self.workers.shutdown(wait=True, cancel_futures=True)
+        self._retire_comparison()

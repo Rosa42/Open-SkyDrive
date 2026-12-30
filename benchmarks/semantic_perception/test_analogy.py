@@ -269,3 +269,77 @@ def test_unmeasured_comparison_cannot_grant_an_uncontested_action():
             assert c.tick(screen, 300, [])["source"] == "allocation"
     finally:
         c.close()
+
+
+def test_slow_measurement_does_not_block_capture_queue_old_work_or_grant_control():
+    from threading import Event
+
+    slow, done = Event(), Event()
+    calls, offers, reads = [], [], []
+    speech = SimpleNamespace(ready=True, sentences=[], update=lambda events: None)
+    c = agent.Controller("Observe the panel.", None, None, speech)
+    c.analogies = analogy.Analogies({"drag": "match"}, lambda **k: None)
+    c.slots = SimpleNamespace(reading_grid=lambda *args: False)
+    c.stream = SimpleNamespace(feed=lambda image, ms: frame(ms // 100))
+    screen = np.zeros((120, 180, 3), np.uint8)
+
+    def measure(_):
+        calls.append(1)
+        if len(calls) == 1:
+            assert slow.wait(2)
+            return "expired"
+        return "new"
+
+    def slot(image, state):
+        reads.append(state["seq"])
+        c.proposed = dict(slot=1)
+        return dict(op="click", source="allocation")
+
+    def compare(image, state, pairs, report):
+        offers.append((state["seq"], pairs))
+
+    c.analogies.measure = measure
+    c._slots, c._compare = slot, compare
+    try:
+        with patch.object(agent, "now", return_value=250):
+            assert not c.tick(screen, 100, [])
+            assert c.compare_sample["deferred"] == "deadline"
+            assert c.proposed is None
+            assert not c.tick(screen, 200, [])
+            assert c.compare_sample["deferred"] == "busy"
+            assert not offers and reads == [1, 2]
+            c.late_comparison[0].add_done_callback(lambda _: done.set())
+            slow.set()
+            assert done.wait(2)
+            assert not c.tick(screen, 300, [])
+            assert c.tick(screen, 400, [])["source"] == "allocation"
+            assert offers == [(3, "new"), (4, "new")]
+            assert calls == [1, 1, 1]
+    finally:
+        slow.set()
+        c.close()
+
+
+def test_late_worker_failure_is_not_swallowed_even_on_close():
+    from concurrent.futures import Future
+
+    c = agent.Controller("Observe.", None, None, None)
+    failed = Future()
+    failed.set_exception(RuntimeError("detector failure"))
+    c.late_comparison = (failed,)
+    with pytest.raises(RuntimeError, match="detector failure"):
+        c.close()
+
+
+def test_discarding_a_late_palette_clears_stability_not_the_receipts():
+    a = analogy.Analogies({"click": "compare"}, lambda **k: None)
+    site = (10, 12, 20, 22)
+    a.receipt(dict(op="click", signature=site, reference=(20, 30, 40), tone=(50, 60, 70)))
+    old = a.stream
+    a.previous.add((site, site))
+    a._probe = object()
+    a.last = (2, 3)
+    a.interrupt()
+    assert old is not a.stream and old.max_gap_ms == a.stream.max_gap_ms
+    assert a.tones == {site: [((20, 30, 40), (50, 60, 70))]}
+    assert not a.previous and a._probe is None and a.last is None

@@ -193,6 +193,14 @@ class Analogies:
     def wake(self):
         self.idle = None
 
+    def interrupt(self):
+        """Retain sent receipts, discard unfinished measurements and stability."""
+        self.wake()
+        self.previous.clear()
+        self.last = self._probe = None
+        if self.stream:
+            self.stream = PaletteStream(max_gap_ms=self.stream.max_gap_ms)
+
     def measure(self, image):
         return ghost_pairs(image, cache=self.measurements, matches_only=True) if "drag" in self.plan else None
 
