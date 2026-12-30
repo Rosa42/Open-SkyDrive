@@ -1,0 +1,44 @@
+{
+  "scope": "Three spawned HWND_MESSAGE hosts, no display, no UIA. Scripted WinEvents below the foreground gate.",
+  "limits": "Sequential handshake. No foreground recording permission, human actor, power loss or throughput claim.",
+  "episodes": [
+    {
+      "mode": "routine",
+      "invocations": 1,
+      "observations": 5
+    },
+    {
+      "mode": "routine",
+      "invocations": 1,
+      "observations": 5
+    },
+    {
+      "mode": "correction",
+      "invocations": 2,
+      "observations": 7
+    }
+  ],
+  "checks_per_episode": [
+    "owner_pid_tid_birth",
+    "version_mismatch_refused",
+    "hidden_foreground_refused",
+    "ordered_events",
+    "unknown_actor",
+    "password_refused"
+  ],
+  "candidates_after_each_learn": [
+    0,
+    2,
+    4
+  ],
+  "support": {
+    "guard": 1,
+    "program": 2,
+    "recovery": 1,
+    "semantic": 2
+  },
+  "automatically_published": 0,
+  "remaining_sessions_after_group_delete": 1,
+  "remaining_candidates": 0,
+  "persisted_canary": false
+}
