@@ -43,18 +43,42 @@ def _overlap(box, container):
     return l <= (x + r) / 2 < u and t <= (y + b) / 2 < v
 
 
+def _readings(objects):
+    """Use individually located OCR lines, suppressing a repeated parent transcript."""
+    for obj in objects:
+        if obj.get("status") in ("missing", "disappeared", "lost"):
+            continue
+        children = [r for r in obj.get("text_rows", ()) if r.get("text") and r.get("box")]
+        combined = " ".join(r["text"].strip() for r in children).casefold()
+        lines = list(children)
+        if obj.get("text") and obj["text"].strip().casefold() != combined:
+            lines.append(obj)
+        for row in lines:
+            valid = obj.get("status") not in ("ambiguous", "reappeared") and 0.8 <= row.get("confidence", 1) <= 1
+            yield row["box"], row["text"].casefold().strip() if valid else None
+
+
 def legend(layout, objects, allowed):
     """Read on-control captions and keyboard glyphs; do not infer key order."""
     rows = {}
+    readings = list(_readings(objects))
     for group in layout["groups"]:
         for i in group:
             control = layout["controls"][i]
             box = control["box"]
-            text = {o["text"].casefold().strip() for o in objects if o.get("text") and _overlap(o["box"], box)}
+            inside = [(rect, value) for rect, value in readings if _overlap(rect, box)]
+            text = {value for _, value in inside}
+            if None in text:
+                continue
             keys = text & allowed.keys()
             names = [s for s in text - keys if 2 <= len(s) <= 36 and any(c.isalpha() for c in s)]
             if len(keys) == 1 and len(names) == 1:
-                rows.setdefault(names[0], []).append((next(iter(keys)), box))
+                key = next(iter(keys))
+                # Two OCR interpretations of the same crop are not two pieces of evidence.
+                badges = [rect for rect, value in inside if value == key]
+                captions = [rect for rect, value in inside if value == names[0]]
+                if any(not _overlap(a, b) and not _overlap(b, a) for a in badges for b in captions):
+                    rows.setdefault(names[0], []).append((key, box))
     matches = {label: items[0] for label, items in rows.items() if len(items) == 1}
     if len({key for key, _ in matches.values()}) != len(matches):
         return {}
@@ -151,6 +175,7 @@ class EventBinding:
         self.plan = plan
         self.log = log
         self.legend = {}
+        self.layout = None
         self.expiry = 0
         self.pending = deque()
         self.previous = set()
@@ -179,18 +204,24 @@ class EventBinding:
 
         if state.get("reset"):
             self.legend = {}
+            self.layout = None
             self.expiry = 0
             self.pending.clear()
             self.previous.clear()
             self.labels.clear()
         now = state["ms"]
-        if now >= self.expiry:
-            layout = analyze_controls(image, state["objects"])
-            current = legend(layout, state["objects"], self.plan["allowed"])
-            if current != self.legend:
-                self.log(event="live_legend", seq=state["seq"], observed=current)
-            self.legend = current
-            self.expiry = now + (980 if current else 410)
+        if self.layout is None or now >= self.expiry:
+            # Multi-line captions turn a surface into a text region in the
+            # general layout analyzer. Detect sibling outlines first, then
+            # independently bind their current badge and caption readings.
+            self.layout = analyze_controls(image, [])
+            self.expiry = now + 980
+        current = legend(self.layout, state["objects"], self.plan["allowed"])
+        if current != self.legend:
+            self.log(event="live_legend", seq=state["seq"], observed=current)
+        self.legend = current
+        if not current:
+            self.expiry = min(self.expiry, now + 410)
         rows = self.signals.update(image, state)
         active = {}
         excluded = [o["box"] for o in state["objects"] if o.get("text")]
@@ -214,12 +245,8 @@ class EventBinding:
             label = result.get("label")
             if ident not in active or ident in self.issued or label not in self.legend:
                 continue
-            key, box = self.legend[label]
-            current = {
-                o["text"].strip().casefold() for o in state["objects"] if o.get("text") and _overlap(o["box"], box)
-            }
-            if label in current and key in current:
-                candidates.append(dict(id=ident, key=key, label=label, proof=result))
+            key, _ = self.legend[label]
+            candidates.append(dict(id=ident, key=key, label=label, proof=result))
         if candidates:
             self.log(event="event_candidates", seq=state["seq"], items=candidates)
         return candidates
