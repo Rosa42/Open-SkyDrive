@@ -344,6 +344,40 @@ def _reunite(members, image, boxes, ms, sides=None):
     return resolved
 
 
+def _edge_layout(members, image, boxes, sides, ms, max_gap, merged):
+    """Require every original site to be occupied by a unique, direct, aligned contour."""
+    if (
+        sides.starts.keys() != {m.id for m in members}
+        or any(m.misses or ms - m.ms > max_gap for m in members)
+        or (sides.ids is None) != (merged is None)
+        or (merged is not None and sides.seen_ms != merged)
+    ):
+        return None
+    pool = [b for b in boxes if _scale(b, _size(members[0].base)) <= 0.33]
+    if len(pool) != len(members) or any(_coverage(a, b) > 0.03 for i, a in enumerate(pool) for b in pool[:i]):
+        return None
+    axis = sides.axis
+    _, y, strip = sides.bands[0]
+    normal = (y + strip.shape[0] + sides.bands[1][1]) * 0.5
+    result = {}
+    for m in members:
+        size = _size(m.base)
+        point = [normal, normal]
+        point[axis] = sides.starts[m.id]
+        hits = [b for b in pool if _distance(_center(b), point, size) <= 0.10 and _scale(b, size) <= 0.10]
+        if len(hits) != 1:
+            return None
+        box = hits[0]
+        if (
+            abs(_center(box)[axis] - point[axis]) > 0.038 * sides.width
+            or _appearance(_thumb(image, box), m.patch) > 0.21
+        ):
+            return None
+        result[m.id] = box
+        pool.remove(box)
+    return result
+
+
 def _isolated_layout(members, uid, image, boxes, sides, ms, max_gap, merged):
     """Witness a stationary reference during one remote merger, then a complete new layout.
 
@@ -528,7 +562,13 @@ class Constellation:
         members = self._members
         prior_overlap, self._just_separated = self._just_separated, False
         if self._sides:
-            self._sides.observe(members, image, ms, self.max_gap)
+            self._sides.observe(
+                members,
+                image,
+                ms,
+                self.max_gap,
+                layout=lambda: _edge_layout(members, image, boxes, self._sides, ms, self.max_gap, self._merged),
+            )
             if self._merged is not None and self._sides.invalid and self._sides.near:
                 self._clear()
                 return
@@ -732,12 +772,15 @@ class Constellation:
         ):
             if self._sides is None or self._sides.ids is not None:
                 self._sides = SideMotion.measure(self._members, image)
-            elif self._sides.tighter(self._members) and _aligned_again(self._members):
+            elif not incomplete and (moving or self._sides.tighter(self._members)) and _aligned_again(self._members):
                 # Refine only a directly observed, uncontested group. Local
                 # template matches cannot certify a new background sample.
                 peers = {b for b in boxes if _scale(b, _size(self._members[0].base)) <= 0.33}
                 if peers == {m.box for m in self._members}:
-                    self._sides = SideMotion.measure(self._members, image) or self._sides
+                    if self._sides.tighter(self._members):
+                        self._sides = SideMotion.measure(self._members, image) or self._sides
+                    else:
+                        self._sides.settling(self._members, image)
         if stable_ms >= 180 and not self._candidate:
             self._needs_rest = False
             for m in self._members:
