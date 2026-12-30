@@ -2,10 +2,16 @@
 
 import copy
 import unittest
+from types import SimpleNamespace
+
+import cv2 as cv
+import numpy as np
 
 if __package__:
+    from . import shortcut_labels
     from .shortcut_labels import match_label
 else:
+    import shortcut_labels
     from shortcut_labels import match_label
 
 
@@ -15,6 +21,132 @@ def row(text, box, uid=1, *, seq=12, status="observed"):
 
 def locate(*objects, instructions="Use Launch."):
     return match_label(objects, "launch", "Enter", instructions)
+
+
+class TestSplitLabelProof(unittest.TestCase):
+    """A loose key crop and a tight caption can be two views of a single label."""
+
+    def setUp(self):
+        self.instructions = "Press Enter or click Launch immediately when asked."
+        self.entries = [dict(key="Enter", visible="Launch", heard="Lee launch")]
+        self.picture = np.full((110, 380, 3), 60, np.uint8)
+        for text, x in (("Launch", 38), ("Enter", 190)):
+            cv.putText(self.picture, text, (x, 62), cv.FONT_HERSHEY_SIMPLEX, 1, (230, 200, 250), 2)
+        self.title = dict(row("Launch", [36, 36, 155, 69], 1, seq=2, status="tracked"), since=1)
+        self.legend = dict(row("Enter", [142, 30, 286, 75], 2, seq=2), since=2)
+        self.merged = dict(row("Launch Enter", [30, 29, 287, 76], 3, seq=6), since=4)
+        self.older = dict(row("Enter", [187, 36, 278, 69], 4, seq=1, status="tracked"), since=1)
+        self.fragment = dict(row("Launch E", [31, 31, 204, 74], 5, seq=1), since=1)
+
+    def play(self, *, others=(), break_at=None, drop=None, epoch=None, raw_extra=None, ms=None, gap=None):
+        proof = shortcut_labels.SplitLabelProof.build(self.entries, self.instructions)
+        if proof is None:
+            return None
+        split = [self.title, self.legend]
+        rows = [*split, self.merged, *others]
+        for seq in range(1, 10):
+            if seq == gap:
+                continue
+            stamp = ms if seq == 9 and ms is not None else seq * 50
+            visible = rows if seq >= 8 else split if seq >= 4 else []
+            state = dict(stream="a", epoch=1 if seq != epoch else 2, seq=seq, ms=stamp, phase="quiet", objects=visible)
+            if seq in (3, 5, 7):
+                sample = SimpleNamespace(stream="a", epoch=1, seq=seq - 1, ms=(seq - 1) * 50, image=self.picture)
+                if seq == 3:
+                    accepted = split
+                else:
+                    combined = dict(self.merged, evidence={"text": dict(seq=seq - 1, ms=(seq - 1) * 50)})
+                    accepted = [combined]
+                raw = accepted + ([raw_extra] if raw_extra and seq == 7 else [])
+                proof.submit(sample, [] if drop == seq else accepted, raw)
+            image = self.picture.copy()
+            if seq == break_at:
+                image[44:54, 83:96] = 0
+            proof.observe(image, state)
+        self.proof = proof
+        return match_label(rows, "launch", "Enter", self.instructions, proof=proof)
+
+    def test_requires_two_later_full_receipts_and_an_unbroken_live_crop(self):
+        self.assertIsNone(locate(self.title, self.legend, self.merged))
+        self.assertIs(self.play(), self.merged)
+        self.assertIs(self.play(others=(self.older, self.fragment)), self.merged)
+        for failure in (
+            dict(drop=3),
+            dict(drop=5),
+            dict(drop=7),
+            dict(break_at=4),
+            dict(break_at=9),
+            dict(epoch=6),
+            dict(gap=8),
+            dict(ms=4100),
+            dict(raw_extra=row("Cancel", self.title["box"], 16)),
+        ):
+            with self.subTest(failure=failure):
+                self.assertIsNone(self.play(**failure))
+
+    def test_other_words_multiple_controls_and_unpaired_key_fragments_remain_conflicts(self):
+        for others in (
+            (self.fragment,),
+            (self.older, dict(self.fragment, text="Launch X")),
+            (self.older, dict(self.fragment, box=[32, 31, 243, 74])),
+            (dict(self.older, box=[287, 36, 366, 69]),),
+            (dict(self.title, id=33, box=[10, 72, 155, 107]),),
+            (dict(self.merged, id=33),),
+            (dict(self.legend, id=34),),
+            (row("Cancel", self.title["box"], 16),),
+            (row("Escape", self.legend["box"], 17),),
+        ):
+            with self.subTest(others=others):
+                self.assertIsNone(self.play(others=others))
+
+    def test_explicit_public_pair_and_separate_glyphs_are_required(self):
+        original = self.instructions
+        for self.instructions in (
+            "Press Enter or click Cancel.",
+            "Never press Enter or click Launch.",
+            "Press Enter or click Launch pad.",
+            "Click Launch. Press Enter for something else.",
+            "Press Enter or click Launch when Lee does not ask.",
+            "Press Enter or click Launch. Press Enter or click Cancel.",
+        ):
+            self.assertIsNone(self.play())
+        self.instructions = original
+        original = self.picture.copy()
+        for x, right in ((155, 191), (169, 286), (36, 154)):
+            self.picture = original.copy()
+            self.picture[38:68, x:right] = 200
+            self.assertIsNone(self.play())
+        self.picture = original
+        self.merged["text"] = "Launch-Enter"
+        self.assertIsNone(self.play())
+
+    def test_proof_does_not_change_the_spoken_condition_or_survive_a_new_view(self):
+        if __package__:
+            from .agent import cue_options
+        else:
+            from agent import cue_options
+
+        self.assertIs(self.play(), self.merged)
+        entry = dict(self.entries[0], exclusions=["do not launch", "Iris launch"])
+        state = dict(ms=450, objects=[self.title, self.legend, self.merged])
+        last = SimpleNamespace(text="Lee launch", final=True, end_ms=410)
+        speech = SimpleNamespace(sentences=[last], current=last, ready=True)
+
+        def options():
+            return cue_options([entry], state, speech, self.instructions, proof=self.proof)
+
+        self.assertEqual(options(), [(entry, self.merged)])
+        for last.text in ("Lee do not launch", "Iris launch", "Lee launch, do not launch"):
+            self.assertFalse(options())
+        last.text = "Lee launch"
+        speech.ready = False
+        self.assertFalse(options())
+        speech.ready = True
+        state["objects"].append(row("Launch", [280, 11, 347, 40], 44))
+        self.assertFalse(options())
+        state["objects"].pop()
+        state["objects"] = copy.deepcopy(state["objects"])
+        self.assertFalse(options())
 
 
 class TestShortcutLabels(unittest.TestCase):

@@ -4,6 +4,9 @@ from itertools import combinations
 from math import isfinite
 import re
 
+import cv2 as cv
+import numpy as np
+
 
 def _norm(text):
     return " ".join(re.findall(r"\w+", text.casefold()))
@@ -176,7 +179,222 @@ def _merged_reading(matches, caption, full, legends, other):
     return newest
 
 
-def match_label(objects, visible, key, instructions):
+def _contains(outer, inner):
+    return outer[0] <= inner[0] < inner[2] <= outer[2] and outer[1] <= inner[1] < inner[3] <= outer[3]
+
+
+def _touches(a, b):
+    return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+
+
+def _crop(image, box):
+    x, y, r, b = box
+    return image[y:b, x:r]
+
+
+def _ink_groups(image, box):
+    """Require one dominant internal gutter and two complete, aligned groups of strokes."""
+    x, y, r, b = box
+    edge = cv.Canny(_crop(image, box), 60, 160)
+    columns = np.flatnonzero(edge.any(axis=0))
+    if len(columns) < 3 or columns[0] == 0 or columns[-1] == r - x - 1 or edge[[0, -1]].any():
+        return None
+    gaps = np.diff(columns) - 1
+    i = int(gaps.argmax())
+    if gaps[i] < 0.4 * (b - y) or gaps[i] < 3 * np.partition(gaps, -2)[-2]:
+        return None
+    groups = []
+    for start, end in ((columns[0], columns[i]), (columns[i + 1], columns[-1])):
+        part = edge[:, start : end + 1]
+        _, top, w, h = cv.boundingRect(part)
+        crossings = np.count_nonzero(np.diff(part > 0, axis=1), axis=1)
+        if h < 0.35 * (b - y) or w < h or cv.countNonZero(part) < 3 * h or crossings.max() < 6:
+            return None
+        groups.append((x + start, y + top, x + end + 1, y + top + h))
+    return groups if _same_line(*groups) else None
+
+
+class SplitLabelProof:
+    """Resolve overlapping OCR crops of a single explicitly paired spoken shortcut.
+
+    A split observation and two subsequent joined observations must each be
+    direct receipts. Keep only a local patch, never an action or a decision.
+    """
+
+    @classmethod
+    def build(cls, bindings, instructions):
+        pairs = [(e["visible"], e["key"]) for e in bindings if e.get("heard") and e.get("visible")]
+        if len(pairs) != 1:
+            return None
+        title, key = pairs[0]
+        if not re.fullmatch(r"\w+", title) or not re.fullmatch(r"\w+", key):
+            return None
+        if sum(_norm(e["visible"]) == _norm(title) or _norm(e["key"]) == _norm(key) for e in bindings) != 1:
+            return None
+        if len(re.findall(rf"\b{re.escape(key)}\b", instructions, re.I)) != 1:
+            return None
+        pair = (
+            rf"(?:^|[.!?\n])\s*(?:\d+[.)]\s*)?(?:press|hit|tap)\s+{re.escape(key)}\s+or\s+"
+            rf"(?:click|select|tap)\s+{re.escape(title)}(?:\s+(?:immediately|instantly))?"
+            r"(?:\s+when\s+[\w ]+)?(?=[.!?\n]|$)"
+        )
+        clause = re.search(pair, instructions, re.I)
+        if clause and not re.search(r"\b(?:no|not|never|unless|except|but|instead|if)\b", clause[0], re.I):
+            return cls(_norm(title), key, instructions)
+        return None
+
+    def __init__(self, title, key, instructions):
+        self.title, self.key, self.instructions = title, key, instructions
+        self.full = title + " " + _norm(key)
+        self.pending = self.last = self.split = self.current = None
+
+    def submit(self, sample, accepted, raw):
+        # Delivered before observe on the same tick. Raw rows can only veto.
+        self.pending = sample, accepted, raw
+
+    def observe(self, image, state):
+        pending, self.pending, self.current = self.pending, None, None
+        if image is None or state.get("reset") or state.get("phase") == "baseline":
+            self.last = self.split = None
+            return
+        seq, ms = state["seq"], state["ms"]
+        scope = state["stream"], state["epoch"], image.shape
+        if self.last is None or self.last[:2] != (scope, seq - 1) or not 0 < ms - self.last[2] <= 250:
+            self.split = None
+            self.start = seq
+        self.last = scope, seq, ms
+        if self.split and (
+            not 0 <= ms - self.split_ms <= 3500 or not np.array_equal(_crop(image, self.box), self.patch)
+        ):
+            self.split = None
+        if pending:
+            sample, accepted, raw = pending
+            if (
+                (sample.stream, sample.epoch, sample.image.shape) != scope
+                or not self.start <= sample.seq <= seq
+                or not 0 <= ms - sample.ms <= 3500
+                or not self._update(image, sample, accepted, raw)
+            ):
+                self.split = None
+        if self.split and self.count >= 2:
+            self.current = self._resolve(state["objects"])
+
+    def _update(self, image, sample, accepted, raw):
+        def related(row):
+            text = _norm(row.get("text") or "")
+            return text in (self.title, _norm(self.key), self.full)
+
+        rows = [o for o in accepted if related(o)]
+        if any(
+            not _box(o)
+            or not all(type(i) is int for i in o["box"])
+            or not _contains((0, 0, image.shape[1], image.shape[0]), o["box"])
+            or _reading(o) != dict(seq=sample.seq, ms=sample.ms)
+            or "visual" in o["evidence"]
+            or o.get("id") is None
+            or type(o.get("since")) is not int
+            or not 0 <= o["since"] <= sample.seq
+            for o in rows
+        ):
+            return False
+        words = [o for o in rows if o["text"].casefold() == self.title and o.get("status") == "tracked"]
+        keys = [o for o in rows if o["text"] == self.key and o.get("status") == "observed"]
+        if len(rows) == 2 and len(words) == len(keys) == 1:
+            word, key = words[0], keys[0]
+            a, b = word["box"], key["box"]
+            if word["id"] == key["id"] or not a[0] < b[0] < a[2] < b[2]:
+                return False
+            box = a[0], min(a[1], b[1]), b[2], max(a[3], b[3])
+            patch = _crop(sample.image, box)
+            groups = _ink_groups(sample.image, box)
+            if not groups or not np.array_equal(_crop(image, box), patch):
+                return False
+            left, right = groups
+            if not _contains(a, left) or not _contains(b, right) or a[2] >= right[0]:
+                return False
+            if b[0] < left[2] - (left[2] - left[0]) / len(self.title):
+                return False
+            self.box, self.patch, self.groups = box, patch.copy(), groups
+            self.split, self.split_ms = (word, key), sample.ms
+            self.count, self.joined = 0, None
+        elif self.split and len(rows) == 1 and rows[0]["text"].casefold() == self.full:
+            obj, box = rows[0], rows[0]["box"]
+            if (
+                obj.get("status") != "observed"
+                or sample.seq <= self.latest
+                or sample.ms <= self.latest_ms
+                or not _contains(box, self.box)
+                or _ink_groups(sample.image, box) != self.groups
+                or not np.array_equal(_crop(sample.image, box), _crop(image, box))
+                or (self.joined and (self.joined["id"], self.joined["box"]) != (obj["id"], box))
+            ):
+                return False
+            self.box, self.patch = box, _crop(sample.image, box).copy()
+            self.count, self.joined = self.count + 1, obj
+        else:
+            return False
+        nearby = [o for o in raw if related(o) or not _box(o) or _touches(o["box"], self.box)]
+        self.latest, self.latest_ms = sample.seq, sample.ms
+        return sorted((o.get("text") or "").casefold() for o in nearby) == sorted(o["text"].casefold() for o in rows)
+
+    def _resolve(self, objects):
+        source = (*self.split, self.joined)
+        expected = {o["id"]: o for o in source}
+        if len(expected) != len(source):
+            return None
+        seen = set()
+        result, extras = None, []
+        for obj in objects:
+            if obj.get("id") in seen:
+                return None
+            seen.add(obj.get("id"))
+            if obj.get("id") in expected:
+                original = expected.pop(obj["id"])
+                if any(obj.get(k) != original.get(k) for k in ("text", "box", "status", "evidence", "since")):
+                    return None
+                if original is self.joined:
+                    result = obj
+            elif obj.get("text") and (not _box(obj) or _touches(obj["box"], self.box)):
+                extras.append(obj)
+            elif (text := _norm(obj.get("text") or "")) in (self.title, _norm(self.key)) or text.startswith(
+                self.title + " "
+            ):
+                return None
+        if expected or (extras and not self._old_overprint(extras)):
+            return None
+        return result
+
+    def _old_overprint(self, extras):
+        """A tight older key track may also have lent its first glyph to the title."""
+        old = [o for o in extras if o.get("status") == "tracked" and o["text"] == self.key]
+        if len(old) != 1 or len(extras) > 2:
+            return False
+        key = old[0]
+        left, right = self.groups
+        if (
+            any("visual" in o.get("evidence", {}) or not 0 <= _seq(o) < _seq(self.split[0]) for o in extras)
+            or not _contains(self.box, key["box"])
+            or not _contains(key["box"], right)
+            or key["box"][0] <= left[2]
+        ):
+            return False
+        if len(extras) == 1:
+            return True
+        other = next(o for o in extras if o is not key)
+        box = other["box"]
+        glyph = (right[2] - right[0]) / len(self.key)
+        return (
+            other.get("status") == "observed"
+            and _reading(key) == _reading(other)
+            and other["text"].casefold() == self.title + " " + self.key[0].casefold()
+            and " " + _norm(other["text"]) + " " not in " " + _norm(self.instructions) + " "
+            and _contains(self.box, box)
+            and _contains(box, left)
+            and 0.5 * glyph <= box[2] - right[0] <= glyph
+        )
+
+
+def match_label(objects, visible, key, instructions, *, proof=None):
     """Return the original object or None. Keep text, IDs and evidence untouched."""
     visible = _norm(visible)
     if not visible or not key or visible == _norm(key):
@@ -213,7 +431,16 @@ def match_label(objects, visible, key, instructions):
     if not matches:
         return None
     if any(not _same_site(a, b, visible, full) for a, b in combinations(matches, 2)):
-        return _merged_reading(matches, visible, full, legends, other)
+        original = _merged_reading(matches, visible, full, legends, other)
+        if (
+            original is None
+            and proof
+            and proof.current is not None
+            and (visible, key, instructions) == (proof.title, proof.key, proof.instructions)
+            and proof._resolve(objects) is proof.current
+        ):
+            return proof.current
+        return original
     if any(o.get("status") in ("missing", "ambiguous", "reappeared") for o, _ in matches):
         return None
     # A different label occupying the same crop may be a correction or a

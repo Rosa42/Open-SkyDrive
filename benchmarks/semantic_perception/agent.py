@@ -43,7 +43,7 @@ if __package__:
     from .visual_proof import reject_reason
     from .visual_bindings import VisualCycle, cue_state
     from .selection import prioritize
-    from .shortcut_labels import match_label
+    from .shortcut_labels import SplitLabelProof, match_label
     from .shortcut_guard import ShortcutGuard
     from .interaction import hold, independent_pointer, select_hold
 else:
@@ -65,7 +65,7 @@ else:
     from visual_proof import reject_reason
     from visual_bindings import VisualCycle, cue_state
     from selection import prioritize
-    from shortcut_labels import match_label
+    from shortcut_labels import SplitLabelProof, match_label
     from shortcut_guard import ShortcutGuard
     from interaction import hold, independent_pointer, select_hold
 
@@ -242,7 +242,7 @@ def spoken_match(entry, utterance):
     return True
 
 
-def cue_options(entries, state, speech, instructions="", *, preview=False, confirmed=None):
+def cue_options(entries, state, speech, instructions="", *, preview=False, confirmed=None, proof=None):
     """Ground explicit shortcuts in independent text matches. No implicit key bindings."""
     candidates = []
     for entry in entries:
@@ -259,7 +259,9 @@ def cue_options(entries, state, speech, instructions="", *, preview=False, confi
         ):
             # An external event does not follow from seeing the control label.
             continue
-        match = match_label(state["objects"], visible, key, instructions) if visible else None
+        match = None
+        if visible:
+            match = match_label(state["objects"], visible, key, instructions, proof=proof if phrase else None)
         if visible and match is None:
             continue
         if phrase:
@@ -354,6 +356,7 @@ class Controller:
         self.cue_wait = None
         self.cycles = {}
         self.shortcut_guard = ShortcutGuard()
+        self.label_proof = None
         self.visual_history = VisualHistory()
         self.resolved = {}
         self.answered = set()
@@ -462,6 +465,7 @@ class Controller:
         except (TimeoutError, ValueError) as err:
             self.log(event="extract_error", error=type(err).__name__)
         self.log(event="bindings", items=self.bindings, latency_ms=round(now() - start, 1))
+        self.label_proof = SplitLabelProof.build(self.bindings, self.instructions)
         self.pointer = independent_pointer(self.instructions, self.bindings)
         try:
             self.gesture = hold(self.instructions)
@@ -975,6 +979,8 @@ class Controller:
 
     def _shortcut(self, state, image):
         self.shortcut_guard.observe(image, state, self.bindings)
+        if self.label_proof:
+            self.label_proof.observe(image, state)
         self.cycles = {k: c for k, c in self.cycles.items() if c.epoch == state["epoch"]}
         for k, c in self.cycles.items():
             before = c.reason, c.away, c.ready
@@ -1018,7 +1024,12 @@ class Controller:
             # Speculation is read-only. A changed final text, menu or screen
             # binding will be checked independently before any action can run.
             previews = cue_options(
-                [b for b in self.bindings if b["heard"]], state, self.speech, self.instructions, preview=True
+                [b for b in self.bindings if b["heard"]],
+                state,
+                self.speech,
+                self.instructions,
+                preview=True,
+                proof=self.label_proof,
             )
             if previews:
                 self._cue_menu(previews, preview=True)
@@ -1026,7 +1037,12 @@ class Controller:
         if pending and not (self.cycles and continuing_visual(self.speech, self.bindings)):
             return self._wait_cue(state, "speech_pending")
         options = cue_options(
-            entries, cue_state(state, self.cycles), self.speech, self.instructions, confirmed=confirmed
+            entries,
+            cue_state(state, self.cycles),
+            self.speech,
+            self.instructions,
+            confirmed=confirmed,
+            proof=self.label_proof,
         )
         if pending:
             options = [
@@ -1091,6 +1107,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if self.label_proof and k == "text":
+                    self.label_proof.submit(sample, self.stream.accepted_text(sample) if n else (), rows)
                 if self.signal_actions and k == "text" and n:
                     self.signal_actions.submit_text(state, sample, self.stream.accepted_text(sample), rows)
                 if k == "text" and n and (panel := getattr(self.fields, "paused_panel", None)):
