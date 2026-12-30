@@ -161,6 +161,43 @@ class SemanticStream:
                 del self._evidence[min(self._evidence, key=lambda k: self._evidence[k]["ms"])]
         return accepted
 
+    def accepted_text(self, sample):
+        """Read detached, still visible direct receipts from the latest OCR batch.
+
+        This is a view of the current frame, never a new observation. Only
+        use it immediately after annotate. Moving or projected text alone
+        cannot supply a receipt. Do not enrich the shared state again.
+        """
+        p = self._packet
+        if (
+            not p
+            or (sample.stream, sample.epoch) != (p["stream"], p["epoch"])
+            or self._later.get("text") != sample.seq
+            or not 0 <= p["ms"] - sample.ms <= self.ttl
+        ):
+            return ()
+        rows = []
+        for item in self._evidence.values():
+            if item["kind"] != "text" or (item["seq"], item["ms"]) != (sample.seq, sample.ms):
+                continue
+            track = self._last.get(item["track"])
+            if item["track"] is not None and (not track or track["since"] > sample.seq):
+                continue
+            box = track["box"] if track else item["box"]
+            if not _similar(_patch(self._image, box), item["patch"], 8):
+                continue
+            rows.append(
+                dict(
+                    id=item["track"] if track else item["id"],
+                    since=track["since"] if track else item["since"],
+                    status=track["status"] if track else "observed",
+                    box=list(box),
+                    text=item["text"],
+                    evidence={"text": dict(seq=sample.seq, ms=sample.ms)},
+                )
+            )
+        return tuple(rows)
+
     def _enrich(self, ms):
         visible = {i: dict(t, label=None, text="", evidence={}) for i, t in self._last.items()}
         for key, item in list(self._evidence.items()):

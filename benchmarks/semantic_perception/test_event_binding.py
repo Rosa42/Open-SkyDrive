@@ -283,3 +283,199 @@ def test_recovered_examples_still_need_a_new_motion_and_remeasured_sites(shift):
     else:
         assert possible[0]["label"] == "file" and possible[0]["id"] == 99
         assert possible[0]["proof"]["evidence"]["example_id"] is None
+
+
+def _feedback_surface(label=None):
+    view, controls = _panel()
+    text = f"Seen: {label}"
+    width = cv.getTextSize(text, cv.FONT_HERSHEY_SIMPLEX, 0.82, 2)[0][0]
+    row = dict(text=text, box=[45, 66, 55 + width, 102], confidence=0.95)
+    if label:
+        cv.putText(view, row["text"], (50, 95), cv.FONT_HERSHEY_SIMPLEX, 0.82, (233, 238, 246), 2)
+    return view, controls, row
+
+
+def _stream():
+    from freefall.perception.semantic import SemanticStream
+
+    return SemanticStream("panel", detector=lambda *_a, **_kw: [])
+
+
+def test_accepted_text_is_detached_and_only_shows_the_new_direct_receipts():
+    stream = _stream()
+    image, controls, report = _feedback_surface("File")
+    stream.feed(image, 0)
+    sample = stream.sample(image)
+    packet = stream.feed(image, 90)
+    assert stream.annotate(sample, [report, dict(controls[0], confidence=0.2)], kind="text") == 1
+    (item,) = stream.accepted_text(sample)
+    assert item["text"] == report["text"] and not packet["objects"]
+    assert item["evidence"] == {"text": {"ms": 0, "seq": 0}}
+    item["box"][0] = 20
+    item["evidence"]["text"]["seq"] = 60
+    assert stream.accepted_text(sample)[0]["box"] == report["box"]
+    newer = stream.sample(image)
+    assert stream.annotate(newer, [controls[0]], kind="text") == 1
+    assert not stream.accepted_text(sample)
+    (direct,) = stream.accepted_text(newer)
+    assert direct["text"] == controls[0]["text"]
+    delivered = stream.feed(image, 180)["objects"]
+    assert len(delivered) == 2 and any(o["evidence"]["text"]["seq"] == 0 for o in delivered)
+    stream.feed(image, 650)
+    assert not stream.accepted_text(newer)
+
+
+def test_active_batch_count_cannot_prove_a_disappeared_receipt():
+    stream = _stream()
+    image, controls, report = _feedback_surface("File")
+    stream.feed(image, 0)
+    sample = stream.sample(image)
+    image, _, _ = _feedback_surface()
+    stream.feed(image, 90)
+    assert stream.annotate(sample, [controls[0], report], kind="text") == 1
+    assert [row["text"] for row in stream.accepted_text(sample)] == [controls[0]["text"]]
+
+
+def _delivery():
+    stream = _stream()
+    binding = _observer()
+    log, taught, samples = [], [], {}
+    binding.log = lambda **row: log.append(row)
+
+    def teach(ident, name):
+        taught.append((ident, name))
+        return True
+
+    binding.bank.teach = teach
+
+    def step(seq, name=None, *, ended=(), submit=None, more=(), old=(), reset=False, observe=True):
+        image, controls, report = _feedback_surface(name)
+        packet = stream.feed(image, seq * 90)
+        packet["objects"].extend(controls)
+        packet["objects"].extend(old)
+        samples[seq] = (stream.sample(image), report)
+        if reset:
+            packet["reset"] = "time_gap"
+        if submit is not None:
+            sample, reading = samples[submit]
+            rows = [reading, controls[0], *more]
+            stream.annotate(sample, rows, kind="text")
+            binding.submit_text(packet, sample, stream.accepted_text(sample), rows)
+        events = [dict(id=k, phase="trigger", event="disappeared", reason="missing") for k in ended]
+        binding.signals.update = lambda *_: events
+        if observe:
+            assert not binding.observe(image, packet)
+        return packet
+
+    step(0)
+    return step, taught, log, binding
+
+
+def test_first_report_visible_on_delivery_then_replaced_before_next_frame():
+    step, taught, log, _ = _delivery()
+    step(1, "File", ended=[41])
+    packet = step(2, "File", submit=1)
+    assert not any("Seen" in row.get("text", "") for row in packet["objects"])
+    assert taught == [(41, "file")]
+    assert log[-1]["report_seq"] == 1 and log[-1]["seq"] == 2 and log[-1]["on_delivery"]
+    step(3, "Copy", ended=[57])
+    step(4, "Copy", submit=3)
+    assert taught == [(41, "file"), (57, "copy")]
+
+
+def test_direct_result_can_never_be_a_second_observation_or_repeat_label():
+    step, taught, _, _ = _delivery()
+    step(1, "File", ended=[41])
+    step(2, "File", submit=1)
+    step(3, "File", ended=[57])
+    step(4, "File", submit=3)
+    step(5)
+    assert taught == [(41, "file")]
+
+
+def test_same_word_in_two_status_regions_is_not_unique():
+    step, taught, _, _ = _delivery()
+    step(1, "File", ended=[41])
+    prior = dict(id=71, box=[320, 80, 481, 122], text="Seen: File", evidence=dict(text=dict(seq=1, ms=90)))
+    step(2, "File", submit=1, old=[prior])
+    assert not taught
+
+
+def test_unteachable_clip_cannot_be_cleared_by_an_early_receipt():
+    step, taught, _, binding = _delivery()
+    accept = binding.bank.teach
+    binding.bank.teach = lambda i, label: False if i == 41 else accept(i, label)
+    step(1, "File", ended=[41])
+    step(2, "File", submit=1)
+    step(3, "Copy", ended=[57])
+    step(4, "Copy", submit=3)
+    assert not taught
+
+
+def test_read_submits_only_live_text_as_a_side_channel():
+    if __package__:
+        from .agent import Controller
+    else:
+        from agent import Controller
+
+    stream = _stream()
+    image, controls, report = _feedback_surface("File")
+    stream.feed(image, 0)
+    sample = stream.sample(image)
+    packet = stream.feed(image, 90)
+    rows = [report, dict(controls[0], confidence=0.25)]
+    requests = []
+    controller = SimpleNamespace(
+        stream=stream,
+        readers={"text": None},
+        jobs={"text": (SimpleNamespace(done=lambda: True, result=lambda: rows), sample)},
+        signal_actions=SimpleNamespace(submit_text=lambda *args: requests.append(args)),
+        slots=None,
+        edits=None,
+        log=lambda **_: None,
+        deadlines={"text": 500},
+    )
+    Controller._read(controller, image, packet)
+    ((observed, source, accepted, raw),) = requests
+    assert observed is packet and source is sample and raw is rows
+    assert [row["text"] for row in accepted] == [report["text"]] and not observed["objects"]
+
+
+@pytest.mark.parametrize("visible", [True, False])
+def test_old_feedback_or_a_lost_feedback_patch_cannot_be_rebound_on_delivery(visible):
+    step, taught, _, _ = _delivery()
+    step(1, "File" if visible else None)
+    step(2, "File", ended=[41])
+    step(3, "File" if visible else None)
+    step(4, "File", submit=2)
+    step(5, "File")
+    assert not taught
+
+
+@pytest.mark.parametrize("fault", ["early", "late", "gone", "simultaneous", "issued", "reset", "rival", "wrong_tick"])
+def test_first_report_still_requires_fresh_unique_ownership(fault):
+    step, taught, _, binding = _delivery()
+    if fault == "issued":
+        binding.issued.add(41)
+    if fault == "early":
+        step(1, "File")
+        step(2, "File", ended=[41], submit=1)
+    elif fault == "late":
+        step(1, "File", ended=[41])
+        for i in range(2, 19):
+            step(i, "File")
+        step(19, "File", submit=1)
+    else:
+        step(1, "File", ended=[41, 57] if fault == "simultaneous" else [41])
+        rival = [_feedback_surface("Copy")[2]] if fault == "rival" else []
+        step(
+            2,
+            None if fault == "gone" else "File",
+            submit=1,
+            more=rival,
+            reset=fault == "reset",
+            observe=fault != "wrong_tick",
+        )
+        if fault == "wrong_tick":
+            step(3)
+    assert not taught

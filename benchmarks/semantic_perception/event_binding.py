@@ -17,6 +17,7 @@ _QUOTE = r"""\s+(?:at|on|for|when)\s+["“‘']([^”’"']{1,48})[”’"']"""
 _PRE = re.compile(r"\b(?:watch|prepare|wait|look)" + _QUOTE, re.I)
 _ACT = re.compile(r"\b(?:press|tap|respond|act|click)" + _QUOTE, re.I)
 _REPORT_WINDOW_MS = 1550
+_REPORT_DOWNSAMPLE = 4
 
 
 def extract(text, bindings):
@@ -215,6 +216,37 @@ class EventBinding:
         self._floor = 0
         self._floor_ms = 0
         self._recheck = False
+        self._delivery = None
+        self._views = deque(maxlen=24)
+
+    def submit_text(self, state, sample, accepted, rows):
+        """Stage receipts for this tick's teaching only. The normal packet stays unchanged."""
+        self._delivery = None
+        if (
+            not accepted
+            or state.get("reset")
+            or (sample.stream, sample.epoch) != (state.get("stream"), state["epoch"])
+            or not self._floor <= sample.seq <= state["seq"]
+            or not 0 <= state["ms"] - sample.ms <= _REPORT_WINDOW_MS
+        ):
+            return
+        stamp = dict(seq=sample.seq, ms=sample.ms)
+        if all(obj.get("evidence") == {"text": stamp} for obj in accepted):
+            self._delivery = state, accepted, rows
+
+    def _new_status(self, box, end_seq):
+        """A fresh read cannot make an old or interrupted status a new outcome."""
+        views = [(seq, gray) for seq, gray in self._views if seq >= end_seq - 1]
+        if len(views) < 2 or any(seq != end_seq - 1 + i for i, (seq, _) in enumerate(views)):
+            return False
+        x, y, r, b = (n // _REPORT_DOWNSAMPLE for n in box)
+        crops = [gray[y:b, x:r] for _, gray in views]
+        prior, initial = crops[:2]
+        if min(initial.shape) < 3 or cv.meanStdDev(initial)[1].item() < 6:
+            return False
+        if cv.mean(cv.absdiff(prior, initial))[0] <= 10:
+            return False
+        return all(cv.norm(initial, current, cv.NORM_INF) <= 8 for current in crops[2:])
 
     def _teach(self, state):
         now = state["ms"]
@@ -223,7 +255,29 @@ class EventBinding:
         while self.pending and now - self.pending[0][1] > 2 * _REPORT_WINDOW_MS:
             self.pending.popleft()
         reports = [(label, o) for o in state["objects"] if (label := _feedback(o, self.legend))]
-        previous, self.previous = self.previous, {label for label, _ in reports}
+        delivery, self._delivery = self._delivery, None
+        direct = []
+        if delivery and delivery[0] is state:
+            direct = [(label, o) for o in delivery[1] if (label := _feedback(o, self.legend))]
+        previous, self.previous = self.previous, {label for label, _ in reports + direct}
+        if direct:
+            # Conflicting raw interpretations can share a single track in
+            # the direct evidence store. They must never break a tie.
+            raw = [
+                label
+                for o in delivery[2]
+                if o.get("text")
+                and o.get("box") is not None
+                and len(o["box"]) == 4
+                and (label := _feedback(o, self.legend))
+            ]
+            if len(direct) != 1 or raw != [direct[0][0]] or len(self.previous) != 1:
+                return
+            if reports and any(reports[0][1].get(k) != direct[0][1].get(k) for k in ("id", "box", "text")):
+                return
+        immediate = bool(direct and not reports)
+        if immediate:
+            reports = direct
         if len(reports) != 1:
             return
         label, obj = reports[0]
@@ -245,11 +299,15 @@ class EventBinding:
         ident, end_ms, end_seq = eligible[0]
         if now - end_ms > _REPORT_WINDOW_MS:
             return
-        self.pending.remove(eligible[0])
-        if ident not in self.issued and self.bank.teach(ident, label):
+        if immediate and not self._new_status(obj["box"], end_seq):
+            return
+        taught = ident not in self.issued and self.bank.teach(ident, label)
+        if taught or not immediate:
+            self.pending.remove(eligible[0])
+        if taught:
             self.log(
                 event="event_example", seq=state["seq"], id=ident, label=label,
-                end_seq=end_seq, report_seq=seq, delay_ms=round(now - end_ms),
+                end_seq=end_seq, report_seq=seq, delay_ms=round(now - end_ms), on_delivery=immediate,
             )
 
     def observe(self, image, state):
@@ -267,6 +325,11 @@ class EventBinding:
             self.pending.clear()
             self.previous.clear()
             self.issued.clear()
+            self._views.clear()
+            self._delivery = None
+        scale = 1 / _REPORT_DOWNSAMPLE
+        small = cv.resize(image, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
+        self._views.append((state["seq"], cv.cvtColor(small, cv.COLOR_BGR2GRAY)))
         now = state["ms"]
         # The baseline can precede the first fresh reading by several frames.
         # Do not let cached rectangles prove that a control has stayed put.

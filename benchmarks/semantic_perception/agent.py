@@ -1045,6 +1045,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if self.signal_actions and k == "text" and n:
+                    self.signal_actions.submit_text(state, sample, self.stream.accepted_text(sample), rows)
                 if self.edits and k == "text":
                     self.edits.submit_text(sample, rows, n)
                 if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):
