@@ -20,6 +20,7 @@ from freefall.perception.occlusion import Tracker
 from freefall.perception.released_text import ReleasedText
 from freefall.perception.surfaces import observe as measure_surfaces
 from freefall.perception.table_grid import measure_grid
+from freefall.perception.decision_memory import DecisionMemory
 
 
 if __package__:
@@ -328,8 +329,43 @@ def select_reference(decider, utterance, match):
     )
 
 
+def _copy_input(form, item):
+    return ("field", form.version, (item["row"], item["column"]), item["value"],
+            *field_transfer.decision_input(form.plan, item))
+
+
+def _recall_copy(memory, form, speech):
+    """No old instruction, chosen action, or screen location enters a new decision."""
+    current = speech.current
+    if (
+        not current or current.id not in form.handled or form.audio_generation != speech.discontinuities
+        or form.pending or form.deferred or form.unresolved or form.overflow or form.revalidating
+        or form.paused_panel or form.comparison or form.committed or form.sent - form.verified
+    ):
+        return
+    for key, (op, voice, _) in form.targets.items():
+        if op != "copy" or voice != current or key in form.written:
+            continue
+        fact = memory.recall("field", form.version, key)
+        if fact is None or ("copy", *key, fact.value, voice.id) in form.verified:
+            continue
+        item = dict(kind="copy", row=key[0], column=key[1], value=fact.value, utterance=current.text[:220])
+        if memory.reconsider(fact, current, *field_transfer.decision_input(form.plan, item)):
+            break
+
+
+def _slot_input(slots, item):
+    return ("slot", slots.version, item["member"], tuple(item["cell"]),
+            *slot_actions.decision_input(slots.plan, item))
+
+
+def _edit_input(item):
+    return ("edit", item["revision"], (item["uid"], item["action"]), item["label"],
+            *edit_steps.decision_input(item))
+
+
 class Controller:
-    def __init__(self, instructions, planner, decider, speech, *, ocr=None, captioner=None, log=None):
+    def __init__(self, instructions, planner, decider, speech, *, ocr=None, captioner=None, log=None, speculate=False):
         self.stream = SemanticStream("window", max_gap_ms=250, detector=discover)
         self.speech = speech
         self.instructions = instructions
@@ -344,6 +380,8 @@ class Controller:
         if captioner is not None:
             self.readers["label"] = captioner.observe
         self.workers = ThreadPoolExecutor(max_workers=len(self.readers) + 2)
+        self.memory = DecisionMemory(decider.prepare, clock=now) if speculate else None
+        self._authority = None
         self.jobs = {}
         self.deadlines = {}
         self.history = deque(maxlen=5)
@@ -398,6 +436,23 @@ class Controller:
         self.last_voice = None
         self.decision_count = 0
         self.standing = {}
+
+    def _begin_frame(self, state):
+        if self.memory is None:
+            return
+        scope = (state["stream"], state["epoch"], self.speech.discontinuities, self.speech.revision)
+        if self._authority != scope or state.get("reset"):
+            # Forget only grants on these three paths. Their independently
+            # observed facts can survive speech, but never authorize a send.
+            for lane, grants in (
+                ("edit", self.edit_choices), ("slot", self.slot_choices), ("field", self.field_choices),
+            ):
+                grants.clear()
+                old = self.jobs.pop(lane, None)
+                if old:
+                    old[0].cancel()
+            self._authority = scope
+        self.memory.advance(state, self.speech)
 
     def _record(self, event, reply, scope, **fields):
         """Attach the identity of the actual model response before caching it."""
@@ -481,6 +536,7 @@ class Controller:
         if entry and self.reader:
             self.reader.limit = 112
             self.fields = field_transfer.Transfer(self.instructions, entry, self.log)
+            self.fields.forecast_enabled = self.memory is not None
             self.log(event="field_protocol", plan=entry)
         audio_rule = audio_response.extract(self.instructions, self.bindings)
         if audio_rule and key_name(audio_rule["key"]):
@@ -536,6 +592,7 @@ class Controller:
             except (ValueError, TimeoutError) as err:
                 self.log(event="placement_error", error=type(err).__name__)
             self.edits = edit_steps.Edits(protocol, self.log)
+            self.edits.forecast_enabled = self.memory is not None
             self.log(event="edit_protocol", plan=protocol)
         try:
             instruction = referent.extract_referent(self.instructions)
@@ -559,6 +616,17 @@ class Controller:
         if delivery and delivery[0] is state and self.fields.paused_panel is delivery[1]:
             state = delivery[2]
         item = self.fields.observe(image, state, self.speech, self.workers, measurement)
+        # A sealed but empty utterance makes speech.ready true. Readbacks may
+        # continue, but an old target cannot launch another decision or write.
+        endpoint = getattr(self.speech, "latest_final", None)
+        if endpoint is not None and not endpoint.text:
+            return None
+        memory = getattr(self, "memory", None)
+        if memory and not item and "field" not in self.jobs and not self.fields.early_copy:
+            if self.fields.forecast:
+                memory.anticipate(*_copy_input(self.fields, self.fields.forecast[0]),capture=self.fields.forecast_stamp)
+            else:
+                _recall_copy(memory, self.fields, self.speech)
         early = item is None
         if early:
             item = self.fields.early_copy
@@ -579,7 +647,10 @@ class Controller:
             key += (item["status"], item["count"], item["label"])
         key += (self.speech.revision,)
         if key not in self.field_choices:
-            self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
+            pool = self.workers
+            if memory and item["kind"] == "copy":
+                pool = memory.route(pool, *_copy_input(self.fields, item))
+            self.jobs["field"] = (pool.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
             if early:
                 self.log(event="field_precheck", scope=key)
             return None
@@ -616,7 +687,10 @@ class Controller:
             return None
         key = item["scope"] + (self.speech.revision, item["partial"])
         if key not in self.slot_choices:
-            self.jobs["slot"] = self.workers.submit(slot_actions.choose, self.decider, self.slots.plan, item), key
+            pool = self.workers
+            if getattr(self, "memory", None) and item["role"] == "assign":
+                pool = self.memory.route(pool, *_slot_input(self.slots, item))
+            self.jobs["slot"] = pool.submit(slot_actions.choose, self.decider, self.slots.plan, item), key
             return None
         reply = self.slot_choices[key]
         if reply["review"] or reply["selection"] != item["role"]:
@@ -748,6 +822,9 @@ class Controller:
     def _edit(self, image, state):
         offer = self.edits.observe(image, state, self.speech)
         candidate = offer or self.edits.early_confirmation
+        memory = getattr(self, "memory", None)
+        if memory and not candidate and self.edits.forecast and "edit" not in self.jobs:
+            memory.anticipate(*_edit_input(self.edits.forecast))
         if "edit" in self.jobs:
             job, old = self.jobs["edit"]
             if not job.done():
@@ -772,7 +849,10 @@ class Controller:
                 if not self.edits.returned:
                     return None
                 args = (self.edits.returned,)
-            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, candidate, *args), key
+            pool = self.workers
+            if memory and not args:
+                pool = memory.route(pool, *_edit_input(candidate))
+            self.jobs["edit"] = pool.submit(edit_steps.decide, self.decider, candidate, *args), key
             return None
         if not offer:
             return None
@@ -1226,11 +1306,19 @@ class Controller:
             if self.slots and command["op"] == "drag" and command["points"] == proposal["comparison"]["points"]:
                 self.slots.moved(proposal["comparison"], state, self.speech)
         if "slot" in proposal:
-            self.slots.session.receipt(proposal["slot"], state)
+            item = proposal["slot"]
+            self.slots.session.receipt(item, state)
+            if getattr(self, "memory", None) and item["role"] == "select":
+                # The assignment was observed before selection. The hypothetical
+                # next question is unusable until the live selection is read back.
+                self.memory.anticipate(*_slot_input(self.slots, dict(item, role="assign")))
         if "sound" in proposal:
             self.sounds.last_end = proposal["sound"]
         if "field" in proposal:
+            forecast = self.fields.forecast if getattr(self, "memory", None) else None
             self.fields.receipt(proposal["field"])
+            if forecast and forecast[1] and all(proposal["field"].get(k) == v for k, v in forecast[0].items()):
+                self.memory.anticipate(*_copy_input(self.fields, forecast[1]),capture=self.fields.forecast_stamp)
             if command["op"] == "type":
                 self.readback_scans = 2
                 self.deadlines.pop("text", None)
@@ -1294,6 +1382,7 @@ class Controller:
         pairs_job = self.workers.submit(compare.measure, image) if compare is not None else None
         palette_job = self.workers.submit(compare.stream.feed, image, ms) if compare and compare.stream else None
         state = self.latest = self.stream.feed(image, ms)
+        self._begin_frame(state)
         self._read(image, state)
         if self.gesture and (window:=getattr(self,"holding_rows",None)):
             if any(e["kind"] in ("gap","error") for e in events):
@@ -1523,6 +1612,9 @@ class Controller:
 
     def close(self):
         self.stop = True
+        if getattr(self, "memory", None):
+            self.memory.close()
+            self.log(event="decision_preparation", counts=dict(self.memory.stats))
         self.workers.shutdown(wait=True, cancel_futures=True)
         if callable(flush := getattr(getattr(self, "contacts", None), "flush", None)):
             flush()

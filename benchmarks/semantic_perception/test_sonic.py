@@ -7,6 +7,7 @@ import sys
 import threading
 from types import SimpleNamespace
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import numpy as np
@@ -127,7 +128,6 @@ class TestSonic(unittest.TestCase):
                 asyncio.run(self.model.decide(invalid))
 
 
-
 class TestBatchEmbeddings(unittest.TestCase):
     def test_response_recomputed_even_with_same_query_and_label_tokens(self):
         m = offline()
@@ -184,6 +184,118 @@ class TestBatchEmbeddings(unittest.TestCase):
         with m.embedding_session():
             m.choose("x", {"a": "x", "b": "y"})
         self.assertEqual(m._backbone.calls, 4)
+
+
+class TestPrepare(unittest.TestCase):
+    menu = {"one": "idle", "two": "xray"}
+
+    def test_requires_session_and_yields_to_busy_foreground(self):
+        m = offline()
+        self.assertFalse(m.prepare("x", self.menu))
+        with m.embedding_session(), ThreadPoolExecutor(max_workers=1) as pool:
+            with m._lock:
+                self.assertFalse(pool.submit(m.prepare, "x", self.menu).result(timeout=2))
+            self.assertEqual(m._backbone.calls, 0)
+            self.assertFalse(m._embeddings)
+
+    def test_only_warms_vectors_and_never_replaces_the_active_menu_or_answer(self):
+        m = offline()
+        with m.embedding_session(), patch.object(m._heads, "run", wraps=m._heads.run) as head:
+            m.choose("live", {"a": "first", "b": "xnext"})
+            old_menu, old_labels = m._menu, m._labels
+            self.assertTrue(m.prepare("x", self.menu))
+            self.assertTrue(m.prepare("x", self.menu))
+            self.assertEqual(head.call_count, 1)
+            self.assertIs(m._menu, old_menu)
+            self.assertIs(m._labels, old_labels)
+            self.assertTrue(all(not v.flags.writeable for v in m._embeddings.values()))
+            self.assertEqual(m.choose("x", {"new": "idle", "other": "xray"}).choice, "other")
+            m._heads.route = 2
+            m._heads.sims[2] = 0.95
+            self.assertEqual(m.choose("x", self.menu).route, "expert:2")
+            self.assertEqual(head.call_count, 3)
+            self.assertEqual(m._backbone.calls, 4)
+            self.assertEqual(m.choose("y", self.menu).choice, "one")
+            self.assertEqual(m._backbone.calls, 5)
+
+    def test_multibatch_alignment_and_bound(self):
+        m = offline()
+        menu = {str(i): f"row {i}" for i in range(16)}
+        menu["last"] = "xray"
+        with m.embedding_session():
+            self.assertTrue(m.prepare("x", menu))
+            self.assertEqual(m._backbone.calls, 3)
+            self.assertEqual(m.choose("x", menu).choice, "last")
+            self.assertEqual(m._backbone.calls, 3)
+            too_many_to_warm = {str(i): f"row {i}" for i in range(255)}
+            self.assertFalse(m.prepare("x", too_many_to_warm))
+            self.assertEqual(m._backbone.calls, 3)
+            self.assertIn(m.choose("x", too_many_to_warm).choice, too_many_to_warm)
+            self.assertLessEqual(len(m._embeddings), 16)
+
+    def test_validation_and_failure_do_not_publish_partial_batches(self):
+        m = offline()
+        with m.embedding_session():
+            for prompt, menu in [
+                (" ", self.menu),
+                ("x", {"a": "only"}),
+                ("x", {"a": "same", "b": " same"}),
+                ("x", {"a": "label", " a": "xray"}),
+                ("x" * 384, self.menu),
+                ("x", {"a": "ok", "b": "x" * 96}),
+            ]:
+                with self.assertRaises(MalformedDecision):
+                    m.prepare(prompt, menu)
+            with patch.object(m._backbone, "run", side_effect=ValueError("caller secret")):
+                with self.assertRaisesRegex(MalformedDecision, "^SonicDecision inference failed$"):
+                    m.prepare("x", self.menu)
+            with patch.object(m._backbone, "run", return_value=[np.zeros((1, 768))]):
+                with self.assertRaises(MalformedDecision):
+                    m.prepare("x", self.menu)
+            self.assertFalse(m._embeddings)
+
+    def test_retired_work_skips_remaining_batches_and_publication(self):
+        m = offline()
+        stop = threading.Event()
+        original = m._backbone.run
+
+        def interrupt(names, inputs):
+            stop.set()
+            return original(names, inputs)
+
+        with m.embedding_session(), patch.object(m._backbone, "run", side_effect=interrupt):
+            self.assertFalse(m.prepare("x", self.menu, cancelled=stop))
+            self.assertEqual(m._backbone.calls, 1)
+            self.assertFalse(m._embeddings)
+            self.assertFalse(m.prepare("x", self.menu, cancelled=stop))
+            self.assertEqual(m._backbone.calls, 1)
+
+    def test_slow_backbone_allows_foreground_and_cannot_publish_in_new_session(self):
+        m = offline()
+        started, release = threading.Event(), threading.Event()
+        original = m._backbone.run
+
+        def slow(names, inputs):
+            if not started.is_set():
+                started.set()
+                release.wait(timeout=5)
+            return original(names, inputs)
+
+        with patch.object(m._backbone, "run", side_effect=slow), ThreadPoolExecutor(max_workers=2) as pool:
+            try:
+                with m.embedding_session():
+                    request = pool.submit(m.prepare, "x", self.menu)
+                    self.assertTrue(started.wait(timeout=2))
+                    live = pool.submit(m.choose, "live", {"a": "first", "b": "xnext"})
+                    self.assertEqual(live.result(timeout=2).choice, "a")
+                with m.embedding_session():
+                    release.set()
+                    self.assertFalse(request.result(timeout=2))
+                    self.assertFalse(m._embeddings)
+                    self.assertIsNone(m._menu)
+                    self.assertEqual(m._backbone.calls, 3)
+            finally:
+                release.set()
 
 
 if __name__ == "__main__":

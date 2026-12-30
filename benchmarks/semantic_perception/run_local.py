@@ -79,6 +79,50 @@ class TimedPointer:
         return self._call("up")
 
 
+class DispatchGuard:
+    """One task, one ordered speech stream. A late packet vetoes, never authorizes."""
+
+    def __init__(self, audio, *, enabled):
+        self.audio = audio
+        self.enabled = enabled
+        self.pending = []
+
+    def events(self, log, *, final=False):
+        # Keep the normal tick as the only consumer of speech revisions. If no
+        # next capture arrives, still journal any already drained events once.
+        events, self.pending = self.pending, []
+        if not final and self.audio and not any(e["kind"] == "error" for e in events):
+            events.extend(self.audio.poll())
+        if events:
+            log(event="speech", events=events)
+            if any(e["kind"] == "error" for e in events):
+                raise RuntimeError("process audio failure")
+        return events
+
+    def check(self, controller, command):
+        source = command.get("source")
+        release = command["op"] == "release"
+        guarded = self.enabled and not release and source in ("edit", "field", "completed_form", "allocation")
+        if guarded and self.audio:
+            self.pending.extend(self.audio.poll())
+            if self.pending:
+                raise ValueError("speech_changed")
+        stamp = now()
+        if not release and stamp > controller.latest["expires_ms"]:
+            raise ValueError("expired")
+        if guarded and source == "allocation":
+            # Placement.offer checks these against capture time. The observed
+            # frame and original selection both use the same perf_counter clock.
+            session = controller.slots.session
+            if not 0 <= stamp - session.frame.ms <= 1250:
+                raise ValueError("slot_expired")
+            if session._outline is not None:
+                observed, _, _, sent = session._outline
+                if not (0 <= stamp - observed <= 1250 and 0 <= stamp - sent <= 3500):
+                    raise ValueError("slot_expired")
+        return stamp
+
+
 def dispatch(host, command, *, spans=None):
     op = command["op"]
     if spans is not None and op in ("move", "drag", "release", "follow"):
@@ -176,6 +220,7 @@ def run(args, task, folder, models):
                     ocr=models["ocr"],
                     captioner=models["captioner"],
                     log=log,
+                    speculate=args.prepare_decisions,
                 )
                 controller.prepare()
                 context = (
@@ -191,6 +236,7 @@ def run(args, task, folder, models):
                 try:
                     with context as audio, snapshots(folder, host.quality) as save:
                         host.start()
+                        gate = DispatchGuard(audio, enabled=args.prepare_decisions)
                         begin = now()
                         capture_until = -1
                         previous_ms = None
@@ -205,11 +251,7 @@ def run(args, task, folder, models):
                                     summary["status"] = "ended"
                                     break
                                 t1 = now()
-                                events = audio.poll() if audio else []
-                                if events:
-                                    log(event="speech", events=events)
-                                    if any(e["kind"] == "error" for e in events):
-                                        raise RuntimeError("process audio failure")
+                                events = gate.events(log)
                                 command = controller.tick(image, (t1 + t0) / 2, events)
                                 t2 = now()
                                 state = controller.latest
@@ -231,9 +273,7 @@ def run(args, task, folder, models):
                                     try:
                                         if host.intermission and command["op"] != "release":
                                             raise ValueError("intermission")
-                                        dispatched = now()
-                                        if command["op"] != "release" and dispatched > state["expires_ms"]:
-                                            raise ValueError("expired")
+                                        dispatched = gate.check(controller, command)
                                         dispatch(host, command, spans=calls)
                                     except ValueError as exc:
                                         held = transport.held
@@ -300,6 +340,7 @@ def run(args, task, folder, models):
                                 log(event="safety_release", decision_id=transport.held["decision_id"], reason="end")
                                 controller.follow = None
                                 transport.held = None
+                            gate.events(log, final=True)
                         if audio:
                             summary.update(audio_packets=audio.packets, active_packets=audio.active_packets)
                     if controller.sounds:
@@ -356,6 +397,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--silent", action="store_true", help="Diagnostic only")
     parser.add_argument("--snapshots", action="store_true")
+    parser.add_argument("--prepare-decisions", action="store_true", help="Prepare likely Pro inputs in task memory")
     parser.add_argument("--interval", type=int, default=60)
     parser.add_argument("--florence", type=Path)
     args = parser.parse_args()
@@ -438,6 +480,7 @@ def main():
         snapshot_interval=args.interval if args.snapshots else None,
         florence=bool(args.florence),
         action_trace_version=5,
+        prepare_decisions=args.prepare_decisions,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,

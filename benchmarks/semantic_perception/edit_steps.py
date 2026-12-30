@@ -292,10 +292,8 @@ def _sent_key(proposal):
     return (*key, proposal["stepper"]["current"]) if proposal["action"] == "adjust" else key
 
 
-def decide(decider, proposal, panel=None):
+def decision_input(proposal):
     check = proposal.get("language_check")
-    if check and not (panel.supports(proposal) if panel else edit_return.supported(check)):
-        return dict(review=True, reason="unresolved_speech")
     menu = {
         "click": "Click "
         + proposal["label"]
@@ -313,6 +311,14 @@ def decide(decider, proposal, panel=None):
     evidence = "Request: " + proposal["request"] + "\n" + proposal["reason"] + "\nCurrent control: " + proposal["label"]
     if check:
         evidence += "\nIndependent spoken reading: " + check["transcript"]
+    return evidence, menu
+
+
+def decide(decider, proposal, panel=None):
+    check = proposal.get("language_check")
+    if check and not (panel.supports(proposal) if panel else edit_return.supported(check)):
+        return dict(review=True, reason="unresolved_speech")
+    evidence, menu = decision_input(proposal)
     answer = decider.choose(evidence, menu)
     return dict(
         menu=menu,
@@ -346,6 +352,8 @@ class Edits:
         self.wait_reason = None
         self.drag_proof = self.preview = None
         self.early_confirmation = None
+        self.forecast = None
+        self.forecast_enabled = False
         self.readings = None
         self.prior_readings = None
         self.blank = None
@@ -582,6 +590,7 @@ class Edits:
         return None
 
     def observe(self, image, state, speech):
+        self.forecast = None
         self.early_confirmation = None
         self.commit_preview = None
         prior, self.prior_readings = self.prior_readings, None
@@ -731,6 +740,12 @@ class Edits:
         stable = key and key == self.previous and self.last_seq == state["seq"] - 1
         if not stable:
             self.revision += 1
+            if self.forecast_enabled and not blank and not proposal.get("language_check") and proposal.get("reason"):
+                # A preliminary description, never a control or a site.
+                self.forecast = {
+                    k: proposal[k] for k in ("uid", "request", "option", "action", "label", "reason")
+                }
+                self.forecast["revision"] = self.revision
             self.log(
                 event="edit_evidence",
                 seq=state["seq"],

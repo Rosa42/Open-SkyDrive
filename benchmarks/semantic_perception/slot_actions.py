@@ -147,7 +147,7 @@ def _background(sample, rows, confirm, history, plan, scope, boundary=None, sear
     return reading
 
 
-def choose(decider, plan, item):
+def decision_input(plan, item):
     role = item["role"]
     if role == "confirm":
         action = "Click the verified completion control after rechecking every placement"
@@ -163,7 +163,12 @@ def choose(decider, plan, item):
         else:
             action = "Select the visually matched member before assigning its position"
     menu = {role: action, "wait": "Wait if evidence is incomplete or ambiguous"}
-    result = decider.choose(plan["clause"] + "\n" + fact, menu)
+    return plan["clause"] + "\n" + fact, menu
+
+
+def choose(decider, plan, item):
+    prompt, menu = decision_input(plan, item)
+    result = decider.choose(prompt, menu)
     return dict(
         menu=menu,
         selection=result.choice,

@@ -29,6 +29,8 @@ _HEADS = "27c6fe4f0043b3b38b65f6904cbc5e31b66c82f7e52d28a97e9a5e32591c8156"
 _TOKENIZER_XZ = "69d3f57f064ada637e7269fbd8cbe6ec6dca93f61bf4c2ed95770dddb571d355"
 _TOKENIZER = "4d777ef5bdc1aa36227abdfb77c3e49e7b9c892d16e1b6bda41c393504828be4"
 _TAU = 0.06325
+_CACHE_BATCHES = 16
+_MENU_BATCH = 16
 
 
 def _checked(path: Path, digest: str) -> bytes:
@@ -50,6 +52,35 @@ def _unit(matrix, count):
     if not np.isfinite(norms).all() or np.any(norms <= 0):
         raise MalformedDecision("Invalid SonicDecision norm")
     return (matrix / norms).astype(np.float32)
+
+
+def _choice_inputs(prompt, candidates, name):
+    if not isinstance(candidates, Mapping) or not 2 <= len(candidates) <= 255:
+        raise MalformedDecision("SonicDecision requires 2 to 255 candidates")
+    keys, labels = zip(*candidates.items(), strict=True)
+    if any(not isinstance(x, str) or not x.strip() for x in (name, prompt, *keys, *labels)):
+        raise MalformedDecision("Expected nonempty text, candidate IDs and descriptions")
+    if len({s.strip() for s in labels}) != len(labels) or len({k.strip() for k in keys}) != len(keys):
+        raise MalformedDecision("Ambiguous SonicDecision IDs or descriptions")
+    return keys, labels
+
+
+def _menu_batches(labels):
+    for i in range(0, len(labels), _MENU_BATCH):
+        yield labels[i : i + _MENU_BATCH]
+
+
+def _token_key(inputs):
+    ids = inputs["input_ids"]
+    return ids.shape, ids.tobytes(), inputs["attention_mask"].tobytes()
+
+
+def _remember(cache, key, result):
+    result.setflags(write=False)
+    cache[key] = result
+    cache.move_to_end(key)
+    if len(cache) > _CACHE_BATCHES:
+        cache.popitem(last=False)
 
 
 @dataclass
@@ -116,51 +147,99 @@ class SonicDecider:
                 self._embeddings = None
                 self._labels, self._menu = (), None
 
-    def _encode(self, strings, limit):
+    def _inputs(self, strings, limit):
         import numpy as np
 
         tokens = self._tokenizer.encode_batch(list(strings))
         if any(len(t.ids) > limit for t in tokens):
             raise MalformedDecision(f"SonicDecision input exceeds {limit} tokens")
-        inputs = {
+        return {
             "input_ids": np.asarray([t.ids for t in tokens], dtype=np.int64),
             "attention_mask": np.asarray([t.attention_mask for t in tokens], dtype=np.int64),
         }
+
+    def _embed(self, inputs):
+        (embedding,) = self._backbone.run(["embedding"], inputs)
+        return _unit(embedding, len(inputs["input_ids"]))
+
+    def _encode(self, strings, limit):
         # Called under the model lock. Keep padding and order in the key.
+        inputs = self._inputs(strings, limit)
         cache = self._embeddings
         if cache is not None:
-            ids = inputs["input_ids"]
-            key = (ids.shape, ids.tobytes(), inputs["attention_mask"].tobytes())
+            key = _token_key(inputs)
             if key in cache:
                 cache.move_to_end(key)
                 return cache[key]
-        (embedding,) = self._backbone.run(["embedding"], inputs)
-        result = _unit(embedding, len(strings))
+        result = self._embed(inputs)
         if cache is not None:
-            result.setflags(write=False)
-            cache[key] = result
-            if len(cache) > 16:
-                cache.popitem(last=False)
+            _remember(cache, key, result)
         return result
+
+    def prepare(
+        self, prompt: str, candidates: Mapping[str, str], *, cancelled: threading.Event | None = None
+    ) -> bool:
+        """Best-effort embedding warmup for one background worker within embedding_session.
+
+        True means the exact token batches were cached at publication, never an
+        approval or a promise that they will still be cached at choose time.
+        Cancellation is cooperative between inference calls, not inside ORT.
+        A busy lock, expired session, or oversized working set skips warmup.
+        """
+        session = self._embeddings
+        if session is None:
+            return False
+        _, labels = _choice_inputs(prompt, candidates, "choice")
+        if len(labels) > (_CACHE_BATCHES - 1) * _MENU_BATCH:
+            return False
+        staged = {}
+        try:
+            batches = [([prompt], 383), *((batch, 95) for batch in _menu_batches(labels))]
+            for strings, limit in batches:
+                if cancelled is not None and cancelled.is_set():
+                    return False
+                if not self._lock.acquire(blocking=False):
+                    return False
+                try:
+                    if self._embeddings is not session:
+                        return False
+                    inputs = self._inputs(strings, limit)
+                    key = _token_key(inputs)
+                    if key in staged:
+                        continue
+                    vector = session.get(key)
+                finally:
+                    self._lock.release()
+                # Never hold the foreground lock for speculative CPU inference.
+                # A racing choose may independently encode a cache miss.
+                staged[key] = vector if vector is not None else self._embed(inputs)
+            if not self._lock.acquire(blocking=False):
+                return False
+            try:
+                if self._embeddings is not session or (cancelled is not None and cancelled.is_set()):
+                    return False
+                for key, vector in staged.items():
+                    _remember(session, key, vector)
+                return True
+            finally:
+                self._lock.release()
+        except MalformedDecision:
+            raise
+        except Exception:
+            raise MalformedDecision("SonicDecision inference failed") from None
 
     def choose(self, prompt: str, candidates: Mapping[str, str], *, name: str = "choice") -> SonicAnswer:
         """Return one caller-supplied ID. Scores are menu-relative, not proof of correctness."""
         import numpy as np
 
         start = perf_counter()
-        if not isinstance(candidates, Mapping) or not 2 <= len(candidates) <= 255:
-            raise MalformedDecision("SonicDecision requires 2 to 255 candidates")
-        keys, labels = zip(*candidates.items(), strict=True)
-        if any(not isinstance(x, str) or not x.strip() for x in (name, prompt, *keys, *labels)):
-            raise MalformedDecision("Expected nonempty text, candidate IDs and descriptions")
-        if len({s.strip() for s in labels}) != len(labels) or len({k.strip() for k in keys}) != len(keys):
-            raise MalformedDecision("Ambiguous SonicDecision IDs or descriptions")
+        keys, labels = _choice_inputs(prompt, candidates, name)
         try:
             with self._lock:
                 query = self._encode([prompt], 383)
                 if labels != self._labels:
                     # Bound memory even when many labels approach the token limit.
-                    self._menu = np.vstack([self._encode(labels[i : i + 16], 95) for i in range(0, len(labels), 16)])
+                    self._menu = np.vstack([self._encode(batch, 95) for batch in _menu_batches(labels)])
                     self._labels = labels
                 menu = self._menu
                 pred, route, sims = self._heads.run(["z_pred", "route", "sims"], {"zx": query, "z_menu": menu})

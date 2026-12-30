@@ -172,7 +172,8 @@ def _sum_formula(cells, tot):
     return f"=SUM({letter}{ordered[0][1]}:{letter}{ordered[-2][1]})"
 
 
-def choose(decider, plan, offer):
+def decision_input(plan, offer):
+    """The same text is used for speculative encoding and for a fresh decision."""
     kind = offer["kind"]
     label = offer["column"] if kind != "finish" else offer["label"]
     descriptions = {
@@ -213,6 +214,11 @@ def choose(decider, plan, offer):
         fact += f" Current row: {offer['row']}. Proposed {label}: {offer['value']}."
         menu = {"apply": action, "wait": "Wait if the request, displayed numbers or destination remain unclear"}
         prompt = plan["action"] + "\n" + offer["utterance"] + "\n" + fact
+    return prompt, menu
+
+
+def choose(decider, plan, offer):
+    prompt, menu = decision_input(plan, offer)
     result = decider.choose(prompt, menu)
     return dict(
         menu=menu,
@@ -248,9 +254,11 @@ class Transfer:
         self.interrupted = set()
         self.fingerprint = None
         self.audio_generation = None
+        self.forecast_enabled = False
         self._clear()
 
     def _clear(self):
+        self.forecast = None
         if self.fingerprint and not self.committed:
             # Negative evidence only. A later, short instruction must not
             # make a half-completed worksheet appear ready for submission.
@@ -543,10 +551,10 @@ class Transfer:
             token=("finish", self.version),
         )
 
-    def _match(self, fields, rows, cols, external, *, probe=False, _source=None):
+    def _match(self, fields, rows, cols, external, *, probe=False, _source=None, _seen=None, _skip=None):
         from freefall.perception.aligned_values import locate
 
-        seen = locate(external, rows, cols)
+        seen = locate(external, rows, cols) if _seen is None else _seen
         unique = Counter((v["row_label"], v["column_label"]) for v in seen)
         values = {(v["row_label"], v["column_label"]): _numeric(v["value"]) for v in seen if v["confidence"] >= 0.8}
         work = dict(self.targets)
@@ -612,6 +620,8 @@ class Transfer:
                 complete = False
                 continue
             token = kind, row, col, amount, sentence.id
+            if probe and token == _skip:
+                continue
             confirmed = text == amount
             if kind == "sum" and token in self.sent:
                 nums = [_numeric(c["text"]) for (r, k), c in fields.items() if k == col and r != row]
@@ -657,6 +667,28 @@ class Transfer:
                 **({"calculation": calculation} if kind == "adjust" else {}),
             )
         return self._finish(external, len(work)) if complete and not probe else None
+
+    def _forecast(self, image, state, speech, grid, fields, proposal, sources, stable, seen):
+        """Project only independently observed text. No assumed writes or model choices."""
+        observation = copy_observation._view(self, image, state, speech, grid, fields, proposal, sources)
+        if not observation:
+            return None
+        self.forecast_stamp = observation.stamp
+        keys = ("kind", "row", "column", "value", "voice", "utterance")
+        current = {key: proposal[key] for key in keys}
+        following = None
+        if stable:
+            rows, cols = self.fingerprint
+            hits = []
+            # Skip the current token only in this probe. The normal matcher
+            # still owns priority, readbacks, and all updates to sent/verified.
+            item = self._match(
+                fields, list(rows), list(cols), (), probe=True, _source=hits, _seen=seen, _skip=proposal["token"]
+            )
+            next_view = item and copy_observation._view(self, image, state, speech, grid, fields, item, hits)
+            if next_view and next_view.stamp == observation.stamp:
+                following = {key: item[key] for key in keys}
+        return current, following
 
     def _pause(self, image, state, speech):
         if (
@@ -714,6 +746,8 @@ class Transfer:
             self._collect(speech)
 
     def observe(self, image, state, speech, workers, measurement=None):
+        self.forecast = None
+        self.forecast_stamp = None
         # Consume once even if this frame is stale, interrupted or incomplete.
         reception, self._reception = self._reception, None
         first_copy, self._copy_first = self._copy_first, None
@@ -873,9 +907,17 @@ class Transfer:
         if not ready:
             self.previous = None
             return None
+        can_project = self.forecast_enabled and not (
+            self.revalidating or self.comparison or first_copy or sent or reception
+        )
         self.revalidating = False
         sources = []
-        if first_copy is None:
+        if can_project:
+            from freefall.perception.aligned_values import locate
+
+            seen = locate(external, rows, cols)
+            proposal = self._match(fields, rows, cols, external, _source=sources, _seen=seen)
+        elif first_copy is None:
             proposal = self._match(fields, rows, cols, external)
         else:
             proposal = self._match(fields, rows, cols, external, _source=sources)
@@ -898,6 +940,8 @@ class Transfer:
                     return None
                 self.log(event="field_copy_observed", seq=state["seq"], first=first_copy.seq)
             self._projection = grid_recheck.Witness.capture(self.preview,state,grid,speech)
+        if can_project and proposal and proposal["kind"] == "copy" and sources:
+            self.forecast = self._forecast(image, state, speech, grid, fields, proposal, sources, stable, seen)
         return proposal if stable else None
 
     def receipt(self, offer):
