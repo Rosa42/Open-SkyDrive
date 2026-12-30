@@ -199,6 +199,27 @@ class Associations:
         self.previous = None
         self.candidate = None
         self.last_observation = None
+        self.last_gate = None
+
+    def _gate(self, state, reason, record=None):
+        """Log only a transition. Never serialize a query, option, ID or location."""
+        record = record or {}
+        key = (reason, record.get("query"))
+        if self.last_gate == key:
+            return
+        self.last_gate = key
+        options = record.get("options", ())
+        repeated = 0
+        for field in options:
+            if len({s.get("seq") for s in field.get("sources", ())}) > 1:
+                repeated += 1
+        self.log(
+            event="association_gate",
+            seq=state.get("seq"),
+            reason=reason,
+            unstable=sum(bool(o["text"]) and not o["stable"] for o in options),
+            multiple_publications=repeated,
+        )
 
     def interrupt(self, state, event):
         if self.stage == "match" and not state.get("reset"):
@@ -263,6 +284,7 @@ class Associations:
 
         if state.get("reset"):
             self.memory.clear()
+            self.last_gate = None
             self.learning = False
             self.candidate = None
             if self.previous:
@@ -278,19 +300,35 @@ class Associations:
                 self.log(event="speaking_view", seq=state["seq"], observation=hit)
         self._speech(state, speech, workers)
         if matching:
+            self.last_gate = None
             self.learning = False
             self.last_observation = None
             self.stage = "match"
             return self._match(image, state)
         self.candidate = None
         if len(text) < 2:
+            self._gate(state, "insufficient_text")
             return None
         result = analyze_records(image, state)
         kind = result["kind"]
         self.stage = kind
         if kind == "unknown" or result["ambiguous"] or not result["stable"]:
+            reason = result.get("reason", "layout_unresolved")
+            if kind == "options" and not result["stable"]:
+                option = next((o for o in result["options"] if o["text"] and not o["stable"]), None)
+                if not (result.get("query_field") or {}).get("stable"):
+                    reason = "query_unstable"
+                elif not option or option.get("id") is None:
+                    reason = "option_unbound"
+                else:
+                    obj = next((o for o in state["objects"] if o.get("id") == option["id"]), {})
+                    reason = "option_moved" if obj.get("status") == "moved" else "option_unstable"
+            elif kind == "records" and not result["stable"]:
+                reason = "records_unstable"
+            self._gate(state, reason, result)
             return None
         if kind == "records":
+            self.last_gate = None
             self.previous = None
             if not result.get("complete"):
                 self.last_observation = None
@@ -322,10 +360,22 @@ class Associations:
         self.learning = False
         self.last_observation = None
         if self.pending or not speech.ready:
+            self._gate(state, "await_amendment" if self.pending else "await_speech", result)
             return None
         proposal = self.memory.query(result, image=image, objects=state["objects"])
         if proposal:
+            self._gate(state, "offered", result)
             return dict(source="association", **proposal)
+        key = terms(result.get("query") or "")
+        if key in self.memory.answered:
+            reason = "already_answered"
+        elif key not in self.memory.current:
+            reason = "unknown_key"
+        elif not self.memory.current[key]:
+            reason = "unresolved_value"
+        else:
+            reason = "unverified_option"
+        self._gate(state, reason, result)
 
     def receipt(self, offer):
         if offer["source"] == "symbol":

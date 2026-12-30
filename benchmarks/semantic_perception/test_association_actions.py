@@ -2,16 +2,73 @@
 
 import json
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2 as cv
 import numpy as np
 import pytest
+from freefall.perception import records
 
 if __package__:
     from . import association_actions as actions
 else:
     import association_actions as actions
+
+
+def test_association_gates_are_content_free_and_only_log_transitions():
+    events = []
+    observer = actions.Associations({"match": ""}, lambda **event: events.append(event))
+    observer.memory.current = {"name one": "value one", "name two": "value one"}
+    speech = SimpleNamespace(ready=True, sentences=())
+    option = dict(
+        id=17,
+        text="Value One",
+        stable=False,
+        point=[160, 40],
+        box=[150, 25, 170, 55],
+        sources=[dict(seq=1), dict(seq=2)],
+    )
+    layout = dict(
+        kind="options",
+        stable=False,
+        ambiguous=False,
+        query="Name One",
+        query_field=dict(stable=True, sources=[]),
+        reason="observed",
+        options=[option],
+    )
+    track = dict(id=17, text="Value One", status="moved")
+
+    def observe(n):
+        state = dict(seq=n, ms=100 * n, objects=[track, dict(text=layout["query"])])
+        with patch.object(records, "analyze_records", return_value=layout):
+            return observer.observe(None, state, speech, None)
+
+    assert not observe(3) and not observe(4)
+    track["status"] = "tracked"
+    layout["stable"] = option["stable"] = True
+    speech.ready = False
+    assert not observe(5) and not observe(6)
+    speech.ready = True
+    first = observe(7)
+    assert first and first == observe(8)
+    layout["query"] = "Name Two"
+    second = observe(9)
+    assert second and second["key"] == "name two" and second["value"] == "value one"
+    observer.receipt(second)
+    assert not observe(10) and not observe(11)
+    assert [(e["seq"], e["reason"]) for e in events] == [
+        (3, "option_moved"),
+        (5, "await_speech"),
+        (7, "offered"),
+        (9, "offered"),
+        (10, "already_answered"),
+    ]
+    assert events[0]["unstable"] == 1 and events[0]["multiple_publications"] == 1
+    for e in events:
+        assert e["event"] == "association_gate"
+        assert set(e) == {"event", "seq", "reason", "unstable", "multiple_publications"}
+        assert not any(s in json.dumps(e).lower() for s in ("name one", "name two", "value one"))
 
 
 def surface(ref="a", *, offset=0, hide=False):
