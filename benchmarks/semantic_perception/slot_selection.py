@@ -86,6 +86,48 @@ def _outline(before, image, source):
     return matches[0] if len(matches) == 1 else None
 
 
+def _inset(before, source):
+    """Locate one independent interior from pre-action edges, without looking at the response."""
+    x, y, r, b = source
+    size = _scale(source)
+    left, top, part = _crop(before, source, round(0.15 * size))
+    evidence = []
+    kernel = np.ones((3, 3), np.uint8)
+    for plane in cv.split(part):
+        edges = cv.Canny(cv.GaussianBlur(plane, (5, 5), 1.0), 20, 55)
+        edges = cv.morphologyEx(edges, cv.MORPH_CLOSE, kernel)
+        candidates = []
+        for contour in cv.findContours(edges, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)[0]:
+            a, t, w, h = cv.boundingRect(contour)
+            bounds = left + a, top + t, left + a + w, top + t + h
+            gaps = bounds[0] - x, bounds[1] - y, r - bounds[2], b - bounds[3]
+            if (
+                min(gaps) < 2 or max(gaps) > 0.15 * size or max(gaps) - min(gaps) > 0.06 * size
+                or not _aligned(source, bounds) or cv.contourArea(contour) < 0.65 * w * h
+                or cv.pointPolygonTest(contour, (a + w / 2, t + h / 2), False) <= 0
+            ):
+                continue
+            candidates.append(bounds)
+        if candidates:
+            # Two sides of the same one-pixel edge may produce duplicate contours.
+            if np.ptp(candidates, axis=0).max() > 1:
+                return None
+            evidence.append(np.median(candidates, axis=0))
+    if len(evidence) < 2 or np.ptp(evidence, axis=0).max() > 0.04 * size:
+        return None
+    return tuple(round(float(v)) for v in np.median(evidence, axis=0))
+
+
+def _same_body(before, source, image, inner):
+    """Bound the scale-normalized residual; descriptors are checked separately."""
+    x, y, r, b = source
+    i, j, s, h = inner
+    body = cv.resize(image[j:h, i:s], (r - x, b - y), interpolation=cv.INTER_LINEAR)
+    change = cv.absdiff(before[y:b, x:r], body).max(axis=2)
+    margin = max(1, round(0.16 * _scale(source)))
+    return (change[margin:-margin, margin:-margin] > 38).mean() <= 0.075
+
+
 def registered(before, image, source, outline):
     """Require unchanged inner content after scaling and a genuinely new outer mark."""
     x, y, r, b = source
@@ -121,12 +163,22 @@ def registered(before, image, source, outline):
     ):
         return False
     original, measured = _describe(before, source), _describe(image, inner)
-    if original is None or measured is None or _score(original, measured) < 0.90:
+    if original is None or measured is None:
         return False
-    i, j, s, h = inner
-    body = cv.resize(image[j:h, i:s], (r - x, b - y), interpolation=cv.INTER_LINEAR)
-    change = cv.absdiff(before[y:b, x:r], body).max(axis=2)
-    return (change[margin:-margin, margin:-margin] > 38).mean() <= 0.075
+    similarity = _score(original, measured)
+    if similarity >= 0.90 and _same_body(before, source, image, inner):
+        return True
+    if similarity < 0.85:
+        return False
+    # Some controls had a narrow rim even before the new outline appeared.
+    # Its measured inner edge supplies a second, independent scale reference.
+    inset = _inset(before, source)
+    if not inset or not _aligned(inset, inner):
+        return False
+    if not 1.04 * _scale(inset) <= _scale(inner) <= 1.35 * _scale(inset):
+        return False
+    body = _describe(before, inset)
+    return body is not None and _score(body, measured) >= 0.90 and _same_body(before, inset, image, inner)
 
 
 def observe(initial, before, image, members, selected, *, gallery=None):

@@ -242,7 +242,7 @@ def _old_caption_parts(obj, parts, text):
     return 0 <= old["seq"] < new["seq"] and 0 <= old["ms"] < new["ms"] < float("inf")
 
 
-def _live_caption(line, name, spoken, obj, state):
+def _live_caption(line, name, spoken, obj, state, *, caption=None, original=None):
     """A single isolated active-status caption may corroborate an existing spoken directive."""
     if (
         not spoken or obj.get("status") not in ("observed", "tracked")
@@ -271,10 +271,12 @@ def _live_caption(line, name, spoken, obj, state):
         stacked = min(u, r) > max(x, l) and max(t - b, y - v) <= b - y
         if beside or stacked:
             parts.append(other)
-    return not parts or _old_caption_parts(obj, parts, text)
+    return not parts or _old_caption_parts(obj, parts, text) or bool(
+        caption and original and caption.confirms(state, original, obj, parts, text)
+    )
 
 
-def occluded_request(state, plan, original, box, request):
+def occluded_request(state, plan, original, box, request, *, caption=None):
     """Check an existing request while its original label is obscured.
 
     No new target may be acquired this way. Identity is supported separately
@@ -315,7 +317,10 @@ def occluded_request(state, plan, original, box, request):
                 obj.get("status") in ("ambiguous", "reappeared")
                 or (
                     _unsafe(line, name, directive=not moving and not overlap)
-                    and not _live_caption(line, name, spoken and names == {name} and not moving and not overlap, obj, state)
+                    and not _live_caption(
+                        line, name, spoken and names == {name} and not moving and not overlap, obj, state,
+                        caption=caption, original=original,
+                    )
                 )
             ):
                 return False

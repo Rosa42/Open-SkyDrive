@@ -13,6 +13,7 @@ from freefall.perception.workarea import analyze_workarea
 if __package__:
     from . import edit_intent, edit_return, placement, stepper
     from .drag_result import DragProof
+    from .graphic_study import GraphicStudy
     from .edit_handoff import Handoff
     from .edit_successor import Successor
     from .text_drag import TextDragProof
@@ -22,6 +23,7 @@ else:
     import placement
     import stepper
     from drag_result import DragProof
+    from graphic_study import GraphicStudy
     from edit_handoff import Handoff
     from edit_successor import Successor
     from text_drag import TextDragProof
@@ -444,7 +446,9 @@ class Edits:
                 )
             if old["id"] == new["id"]:
                 return old["box"] == new["box"] and old.get("inspector") == new.get("inspector")
-            return bool(self.drag_proof and self.drag_proof.reacquired(image, state, new))
+            study = getattr(self.drag_proof, "study", None)
+            extra = bool(self.blank and study and study.readback(image, state, new))
+            return bool(self.drag_proof and self.drag_proof.reacquired(image, state, new)) or extra
         # Selecting an option can redraw the control and change its OCR ID.
         # Keep the unique caption and require the same physical site as well.
         a, b = old["box"], new["box"]
@@ -472,6 +476,24 @@ class Edits:
         if result and result["action"] == "confirm":
             self._readback(result, image, view)
 
+    def _observe_sent_graphic(self, image, state, speech, prior, study, layout):
+        """Never create a proposal for the controller before the speech endpoint."""
+        if not self.pending or self.pending is not study.sent or not study.listening(speech, state):
+            return
+        sentence = study.sentence
+        view = state
+        if self.readings[2] <= study.proof.stamp[2]:
+            return
+        current = placement_proposal(layout, self.plan, sentence, image, view)
+        if not current:
+            study.observe(image, view, None, None)
+            return
+        packets = [self.readings]
+        if edit_intent.same_readings(prior, self.readings) and self.readings[2] < state["seq"] and self.readings[3] <= state["ms"]:
+            packets.append(prior)
+        packet = next((p for p in packets if p and self._packet_confirms(current, layout, view, sentence, p)), None)
+        study.observe(image, view, current, packet[2:4] if packet else None)
+
     def _after_blank(self, proposal, layout, state, sentence, packet):
         """A silent endpoint can only verify an already sent edit, never initiate one."""
         if proposal["action"] != "confirm" or not packet or not self.pending:
@@ -480,6 +502,10 @@ class Edits:
         _, _, seq, ms, _ = packet
         if not (first < seq and after < ms):
             return False
+        return self._packet_confirms(proposal, layout, state, sentence, packet)
+
+    def _packet_confirms(self, proposal, layout, state, sentence, packet):
+        _, _, seq, ms, _ = packet
         verified = edit_intent.regroup(layout, state, packet, sentence.text, readback=True)
         if verified is layout or _request(verified, sentence.text) != proposal["request"]:
             return False
@@ -559,9 +585,24 @@ class Edits:
             state = edit_view(state)
             layout = analyze_controls(image, state["objects"])
             terminal = self._successor(state, layout, messages, speech, prior)
+        study = getattr(self.drag_proof, "study", None)
+        if study and study.active:
+            state = edit_view(state)
+            layout = analyze_controls(image, state["objects"])
+            button = _unique(layout["controls"], self.plan["confirm"])
+            if (self.pending is not study.sent
+                    or _request(layout, study.sentence.text) != study.sent["request"]
+                    or any(edit_intent.ownership(p["text"]) or edit_intent._REPAIR.search(p["text"])
+                           or edit_intent._NEGATIVE.search(p["text"]) for p in layout["paragraphs"])
+                    or not study.panel_unchanged(self.readings, button, state)):
+                study.stop()
         if not speech.ready:
+            if study and study.active:
+                self._observe_sent_graphic(image, state, speech, prior, study, layout)
             self._observe_sent_text(image, state, speech)
             return self._wait(state, "await_final")
+        if study and study.active:
+            study.endpoint(speech, state)
         if not sentence or not sentence.final:
             return self._wait(state, "await_final")
         if not terminal and blank and (not self.pending or self.pending["uid"] != sentence.id):
@@ -675,6 +716,8 @@ class Edits:
                 self.preview = TextDragProof(image, state, site, proposal["points"][-1])
             elif site.get("inspector"):
                 self.preview = DragProof(image, state, site, proposal["points"][-1])
+                self.preview.study = GraphicStudy(self.preview, speech, proposal)
+                self.preview.study.bind(self.readings, _unique(layout["controls"], self.plan["confirm"]))
         return dict(proposal, revision=self.revision) if stable else None
 
     def receipt(self, proposal):
@@ -685,6 +728,12 @@ class Edits:
         if proposal["action"] in ("choose", "place", "adjust"):
             self.pending = proposal
             self.drag_proof = self.preview if proposal["action"] == "place" else None
+            study = getattr(self.drag_proof,"study",None)
+            if study:
+                if all(study.sent.get(k) == proposal.get(k) for k in ("uid","request","action","binding","option","points")):
+                    study.sent = proposal
+                else:
+                    study.stop()
         if proposal["action"] == "confirm":
             self.returned = None
             self.pending = None

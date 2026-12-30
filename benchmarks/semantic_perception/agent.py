@@ -39,6 +39,7 @@ if __package__:
     )
     from .acoustic_stream import AcousticStream
     from .background_speech import continuing_visual
+    from .caption_proof import CaptionProof
     from .continuous_target import locate, occluded_request, request_veto
     from .visual_proof import reject_reason
     from .visual_bindings import VisualCycle, cue_state
@@ -61,6 +62,7 @@ else:
     import slot_actions
     from acoustic_stream import AcousticStream
     from background_speech import continuing_visual
+    from caption_proof import CaptionProof
     from continuous_target import locate, occluded_request, request_veto
     from visual_proof import reject_reason
     from visual_bindings import VisualCycle, cue_state
@@ -936,6 +938,8 @@ class Controller:
             return None
         box = next(o["box"] for o in state["objects"] if o["id"] == match["target"])
         tracker = Tracker(image, box, state["ms"], state["epoch"], state["seq"])
+        if match["source"] == "speech":
+            tracker.caption = CaptionProof(state, image, match, self.speech.revision)
         # Store only appearance from an original authorized match. Never
         # publish it into the shared stream or use it as a future coordinate.
         self.released.remember(image, state, match, self.speech.revision, now())
@@ -950,6 +954,9 @@ class Controller:
         if tracking is None or isinstance(pts, str) and pts not in ("changed", "lost", "reacquired"):
             return pts
         match, tracker = tracking
+        caption = getattr(tracker, "caption", None)
+        if caption:
+            caption.observe(state, image, self.speech.revision, getattr(self, "caption_delivery", None))
         current = self._locate(state)
         if self.cancelled or current and current != match:
             return "binding_changed"
@@ -958,8 +965,10 @@ class Controller:
             return pts
         if not box:
             return "tracking_" + tracker.reason
-        if not occluded_request(state, self.gesture, match, box, self._request(state)):
+        if not occluded_request(state, self.gesture, match, box, self._request(state), caption=caption):
             return "request_unconfirmed"
+        if caption and caption.corroborated:
+            self.log(event="caption_corroborated", seq=state["seq"], hold_start=caption.start[0])
         if __package__:
             from .continuous_target import FollowMotion
         else:
@@ -1120,6 +1129,7 @@ class Controller:
         return dict(op="press", value=key_name(e["key"]), source="cue", evidence=obj["id"] if obj else None)
 
     def _read(self, image, state):
+        self.caption_delivery = None
         self.direct_form = None
         for k, fn in self.readers.items():
             if k in self.jobs:
@@ -1129,6 +1139,8 @@ class Controller:
                 self.jobs.pop(k)
                 rows = fut.result()
                 n = self.stream.annotate(sample, rows, kind=k)
+                if k == "text" and getattr(self, "gesture", None) and self.follow:
+                    self.caption_delivery = sample, self.stream.accepted_text(sample) if n else (), rows
                 if k == "text" and (table := getattr(getattr(self.fields, "recovery", None), "table", None)):
                     table.submit(state, sample, self.stream.accepted_text(sample) if n else (), rows)
                 if self.label_proof and k == "text":

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from freefall.perception.constellation import Constellation
+from freefall.perception.still_guard import StationaryReference
 
 if __package__:
     from .local_planner import Request, _complete, loads
@@ -128,7 +128,7 @@ def select(decider, plan, prompt):
 class Reference:
     def __init__(self, plan, log):
         self.plan = plan
-        self.tracker = Constellation()
+        self.tracker = StationaryReference()
         self.log = log
         self.last = None
         self.seen = None

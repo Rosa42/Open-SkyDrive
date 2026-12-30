@@ -668,7 +668,7 @@ def measure_grid(image):
     return image, view, list(_lattices(view))
 
 
-def analyze_table(image, state, *, measurement=None):
+def analyze_table(image, state, *, measurement=None, _conflicts=None):
     """Read same-frame BGR pixels and SemanticStream objects, without OCR inference.
 
     Cells are zero-based in row-major order. Coordinates are screen pixels,
@@ -737,6 +737,9 @@ def analyze_table(image, state, *, measurement=None):
                         i = bands.index(None)
                         bands[i] = _merged_band(tables[i], candidate, cover=tables[1 - i])
                     if None in bands or len(set(bands)) != 1 or any(c["ambiguous"] for c in candidate["cells"]):
+                        # Ephemeral same-call geometry only. The public grid remains rejected.
+                        if _conflicts is not None and len(tables)==2 and bands.count(None)==1:
+                            _conflicts.append((image,state,measurement,dict(candidate, source=source),tuple(tables)))
                         return dict(empty, ambiguous=True, reason="competing_grids")
                 if any(not _refines(table, candidate, merged=mixed) for table in tables):
                     return dict(empty, ambiguous=True, reason="competing_grids")

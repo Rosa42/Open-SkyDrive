@@ -12,10 +12,11 @@ from collections import Counter
 from freefall.perception.table_grid import analyze_table
 
 if __package__:
-    from . import field_pause, spoken_fields
+    from . import field_pause, spoken_fields, grid_recheck
     from .field_recovery import expectation
 else:
     import field_pause
+    import grid_recheck
     import spoken_fields
     from field_recovery import expectation
 
@@ -255,6 +256,7 @@ class Transfer:
                 self.interrupted.add((scope, _addresses(self.targets)))
         self.version += 1
         self.preview = self.dispatched = self.recovery = None
+        self._projection = None
         self.panel = self.paused_panel = None
         self.revalidating = False
         self.pending = None
@@ -679,6 +681,8 @@ class Transfer:
         self.early_copy = None
         sent, self.dispatched = self.dispatched, None
         self.preview = None
+        if self.recovery is None and sent is None:
+            self._projection = None
         generation = getattr(speech, "discontinuities", 0)
         changed = self.audio_generation is not None and self.audio_generation != generation
         self.audio_generation = generation
@@ -701,7 +705,11 @@ class Transfer:
             self.since = state["ms"]
             return None
         state = current_text(state)
-        grid = analyze_table(image, state, measurement=measurement)
+        evidence = []
+        if self.recovery and self._projection and not self._projection.closed and measurement is not None:
+            grid = analyze_table(image, state, measurement=measurement, _conflicts=evidence)
+        else:
+            grid = analyze_table(image, state, measurement=measurement)
         fields = get_fields(grid)
         if self.fingerprint:
             labels = {r.casefold(): r for r in self.fingerprint[0]}
@@ -729,18 +737,23 @@ class Transfer:
             proof = self.recovery
             first = proof.first
             direct = proof.table.delivered(state, grid, image, proof, measurement) if proof.table else None
+            rechecked = None
             if direct:
+                self._projection = None
                 # The delivered panel is evidence only for an acknowledged write.
                 # No planning, new permission or future recovery can use it.
                 observed, seen_grid, seen_fields = direct
                 result = proof.check(observed, speech, seen_fields, seen_grid, image=image, delivered=True)
             else:
-                result = proof.check(state, speech, fields, grid, image=image)
+                if self._projection and not self._projection.closed:
+                    rechecked = self._projection.check(proof,image,state,speech,grid,measurement,conflicts=evidence)
+                result = rechecked if rechecked is not None else proof.check(state, speech, fields, grid, image=image)
             # A single fresh readback may overlap *decision work* with
             # the second sample. Never mark a field verified on this path.
             if (
                 result == "wait"
                 and not direct
+                and rechecked is None
                 and first is None
                 and proof.first is not None
                 and self.fingerprint
@@ -758,12 +771,13 @@ class Transfer:
                 self.log(event="field_recovery_failed", seq=state["seq"], token=proof.token)
             elif result == "verified":
                 self.recovery = None
+                self._projection = None
                 self.last_grid = state["ms"]
                 self.verified.add(proof.token)
                 # A slow frame can immediately follow the second readback.
                 # Only a complete fresh panel, never the pre-edit pixels,
                 # may establish continuity for a later observation gap.
-                if self.fingerprint and not direct:
+                if self.fingerprint and not direct and rechecked is None:
                     self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
                 self.log(
                     event="field_verified",
@@ -771,6 +785,7 @@ class Transfer:
                     dispatched=True,
                     reacquired=True,
                     delivered=bool(direct),
+                    projected=rechecked is not None,
                     seq=state["seq"],
                     version=self.version,
                     first=proof.first,
@@ -822,6 +837,7 @@ class Transfer:
             self.preview = expectation(
                 state, speech, fields, proposal, grid=grid, image=image, verified_writes=verified_writes
             )
+            self._projection = grid_recheck.Witness.capture(self.preview,state,grid,speech)
         return proposal if stable else None
 
     def receipt(self, offer):
