@@ -210,10 +210,12 @@ def _target(plan, request, area):
         return None
     choices = [o for o in area["elements"] if o.get("text_like") is (item["style"] == "text")]
     if len(choices) > 1 or sum(p["style"] == item["style"] for p in plan["objects"]) > 1:
-        if item["style"] != "text":
-            return None
+        # An object's own visible caption can distinguish it from a peer.
+        # A name elsewhere in the UI or a lone anonymous shape cannot.
         choices = [o for o in choices if _norm(o.get("text") or "") == _norm(item["name"])]
     if len(choices) != 1 or choices[0].get("draggable") is not True or choices[0].get("control_like"):
+        return None
+    if item["style"] == "graphic" and choices[0].get("text") and _norm(choices[0]["text"]) != _norm(item["name"]):
         return None
     return item, axes, choices[0].get("box")
 

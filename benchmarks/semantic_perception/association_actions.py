@@ -55,8 +55,15 @@ def counterpart(image, state):
 
 def choose(decider, instruction, offer):
     if offer["source"] == "association":
-        context = f"Current request: {offer['key']}. Confirmed associated value: {offer['value']}. A unique matching control is visible."
-        action = "Select " + offer["value"] + " for " + offer["key"]
+        context = f"Current request: {offer['key']}. Confirmed associated value: {offer['value']}. "
+        if offer.get("criterion") == "visual_and_text":
+            context += (
+                f"The visible label '{offer['observed_value']}' differs by one character. "
+                "Its icon and the stored example for the value are unique mutual matches."
+            )
+        else:
+            context += "A unique matching control is visible."
+        action = "Select " + offer.get("observed_value", offer["value"]) + " for " + offer["key"]
     else:
         context = "The current reference symbol matches exactly one symbol in the visible group of controls."
         action = "Click the control with the matching symbol"
@@ -130,6 +137,7 @@ class Associations:
             self.memory.clear()
             self.learning = False
             self.previous = None
+            self.last_observation = None
             self.stage = None
             return None
         self._speech(state, speech, workers)
@@ -137,6 +145,7 @@ class Associations:
         matching = self.plan["match"] and any(re.search(r"\bmatch(?:ing|es)?\b", s, re.I) for s in text)
         if matching:
             self.learning = False
+            self.last_observation = None
             self.stage = "match"
             return self._match(image, state)
         if len(text) < 2:
@@ -153,13 +162,24 @@ class Associations:
                 return None
             rows = result["records"]
             fingerprint = tuple(sorted((terms(r["key"]), terms(r["value"])) for r in rows))
-            repeated = self.last_observation == fingerprint
-            self.last_observation = fingerprint
-            if repeated and not self.learning:
+            # Ticks between text publications may reuse exactly the same OCR
+            # evidence. Require a separate reading for each field.
+            stamps = [
+                max((s["seq"] for s in field["sources"] if type(s["seq"]) is int), default=-1)
+                for row in rows
+                for field in row["fields"]
+            ]
+            old = self.last_observation
+            if not old or old[0] != fingerprint or state["ms"] - old[2] > 3000:
+                self.last_observation = fingerprint, max(stamps), state["ms"]
+                return None
+            if min(stamps) > old[1] and not self.learning:
                 self.memory.clear()
-                if self.memory.learn(rows, state["ms"]):
+                if self.memory.learn(rows, state["ms"], image=image):
                     self.learning = True
-                    self.log(event="learn", seq=state["seq"], facts=self.memory.original)
+                    self.log(
+                        event="learn", seq=state["seq"], facts=self.memory.original, exemplars=len(self.memory.icons)
+                    )
             return None
         if kind != "options":
             return None
@@ -168,7 +188,7 @@ class Associations:
         self.last_observation = None
         if self.pending or not speech.ready:
             return None
-        proposal = self.memory.query(result)
+        proposal = self.memory.query(result, image=image, objects=state["objects"])
         if proposal:
             return dict(source="association", **proposal)
 

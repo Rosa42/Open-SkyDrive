@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections import deque
 import re
 
+from freefall.perception.visual_records import field_icon, verify_icons
+
 if __package__:
     from .local_planner import Request, _complete, loads
 else:
@@ -15,7 +17,7 @@ The visible subject tags were observed during speech. Use them only to disambigu
 first person or omitted subjects. Never supply an unobserved name.
 Operation: swap two current values, restore an original value, assign a newly stated
 value, or unknown. For assign copy the requested short value verbatim, without
-articles or punctuation. Otherwise leave value empty. No inference from position.
+articles, quantities, units or punctuation. Otherwise leave value empty. No inference from position.
 Report unknown for negatives, unrelated speech, conflicting or unclear requests."""
 _FIELDS = dict(
     operation={"enum": ["swap", "restore", "assign", "unknown"]},
@@ -27,6 +29,61 @@ _SCHEMA = dict(type="object", properties=_FIELDS, required=list(_FIELDS), additi
 
 def terms(value):
     return " ".join(re.findall(r"\w+", value.casefold()))
+
+
+def _one_edit(a, b):
+    """Candidate retrieval for alphabetic labels only. Never sufficient proof."""
+    if not a.isalpha() or not b.isalpha() or min(len(a), len(b)) < 4 or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    short, long = sorted((a, b), key=len)
+    i = next((i for i, x in enumerate(short) if long[i] != x), len(short))
+    return short[i:] == long[i + 1 :]
+
+
+def _examples(image, rows):
+    values = [terms(row["value"]) for row in rows]
+    if image is None or len(values) != len(set(values)):
+        return {}
+    icons = {}
+    for row, value in zip(rows, values):
+        fields = row.get("fields", ())
+        if len(fields) != 2 or not row.get("stable") or any(f.get("ambiguous") for f in fields):
+            return {}
+        icon = field_icon(image, row["box"], [f["box"] for f in fields], 1)
+        if icon is None:
+            return {}
+        icons[value] = icon
+    return icons
+
+
+def _visual_option(image, objects, record, icons, answer):
+    if image is None or answer not in icons or not record.get("complete"):
+        return None
+    options = record["options"]
+    labels = [terms(o["text"]) for o in options]
+    if len(set(labels)) != len(labels) or not all(labels):
+        return None
+    near = [i for i, label in enumerate(labels) if _one_edit(answer, label)]
+    if len(near) != 1 or labels[near[0]] in icons:
+        return None
+    target = near[0]
+    if any(_one_edit(other, labels[target]) for other in icons if other != answer):
+        return None
+    by_id = {o["id"]: o for o in objects if o.get("text")}
+    visible = []
+    for opt in options:
+        ids = opt.get("text_ids", ())
+        if not opt.get("stable") or not opt.get("point") or not ids or any(i not in by_id for i in ids):
+            return None
+        boxes = [by_id[i]["box"] for i in ids]
+        x, y, r, b = zip(*boxes)
+        visible.append(field_icon(image, opt["box"], [[min(x), min(y), max(r), max(b)]], 0))
+    proof = verify_icons(list(icons.values()), visible, list(icons).index(answer), target)
+    if not proof:
+        return None
+    return options[target], dict(observed_value=labels[target], criterion="visual_and_text", visual=proof)
 
 
 def extract(text):
@@ -101,6 +158,7 @@ class Memory:
     def __init__(self):
         self.original = {}
         self.current = {}
+        self.icons = {}
         self.version = 0
         self.revision = 0
         self.seen = deque(maxlen=240)
@@ -111,13 +169,14 @@ class Memory:
     def clear(self):
         self.original = {}
         self.current = {}
+        self.icons = {}
         self.version += 1
         self.revision = 0
         self.seen.clear()
         self.answered.clear()
         self.since = None
 
-    def learn(self, rows, ms):
+    def learn(self, rows, ms, *, image=None):
         data = {terms(r["key"]): terms(r["value"]) for r in rows}
         if len(data) != len(rows) or len(data) < 2 or not all(data) or not all(data.values()):
             return False
@@ -128,6 +187,7 @@ class Memory:
         self.clear()
         self.original = data
         self.current = data.copy()
+        self.icons = _examples(image, rows)
         self.since = ms
         return True
 
@@ -168,7 +228,7 @@ class Memory:
             self.current[named[0]] = value
         return True
 
-    def query(self, record):
+    def query(self, record, *, image=None, objects=()):
         if record["kind"] != "options" or not record["stable"] or record["ambiguous"] or not record["query"]:
             return None
         key = terms(record["query"])
@@ -176,11 +236,24 @@ class Memory:
         if not answer or key in self.answered:
             return None
         candidates = [o for o in record["options"] if terms(o["text"]) == answer]
-        if len(candidates) != 1:
+        evidence = {}
+        if len(candidates) == 1:
+            hit = candidates[0]
+        elif not candidates:
+            result = _visual_option(image, objects, record, self.icons, answer)
+            if result is None:
+                return None
+            hit, evidence = result
+        else:
             return None
-        hit = candidates[0]
         if not hit["point"] or not hit["stable"]:
             return None
         return dict(
-            key=key, value=answer, box=hit["box"], point=hit["point"], version=self.version, revision=self.revision
+            key=key,
+            value=answer,
+            box=hit["box"],
+            point=hit["point"],
+            version=self.version,
+            revision=self.revision,
+            **evidence,
         )

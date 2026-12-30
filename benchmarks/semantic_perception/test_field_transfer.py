@@ -123,6 +123,35 @@ def test_formula_only_uses_explicit_contiguous_sheet_indices():
     assert not tx._sum_formula(cells[:1], total)
 
 
+def test_ranked_single_edit_requires_complete_unique_unmodified_subset_and_latches_receipt():
+    a = example()
+    rows, cols = ["Alder", "Oak", "Fir"], ["Mass", "Cost"]
+    fields = {(r, c): field(r, c, "" if c == "Mass" else "80") for r in rows for c in cols}
+    spec = dict(rank_by="Mass", extreme="max", column="Cost", delta=15, unchanged_only=True)
+    a._update(dict(ranked=spec), SimpleNamespace(id=3, text="Confirmed"), rows, cols)
+    data = [dict(row_label=r, column_label="Mass", confidence=0.93, value=str(v)) for r, v in zip(rows, [110, 87, 87])]
+    a._remember(fields)
+    with patch.object(aligned_values, "locate", return_value=data):
+        assert not a._match(fields, rows, cols, [])
+        a._remember(fields)
+        fields["Alder", "Cost"]["text"] = ""
+        assert not a._match(fields, rows, cols, [])
+        fields["Alder", "Cost"]["text"] = "125"
+        assert not a._match(fields, rows, cols, [])  # tie among unchanged rows
+        data[-1]["value"] = "85"
+        assert not a._match(fields, rows[:-1], cols, [])
+        data[-1]["confidence"] = 0.1
+        assert not a._match(fields, rows, cols, [])
+        data[-1]["confidence"] = 0.93
+        first = a._match(fields, list(reversed(rows)), cols, [])
+        assert first["row"] == "Oak" and first["kind"] == "adjust" and first["value"] == "95"
+        a.receipt(first)
+        assert not a._match(fields, rows, cols, [])
+        fields["Oak", "Cost"]["text"] = "95"
+        assert not a._match(fields, rows, cols, []) and first["token"] in a.verified
+        assert fields["Fir", "Cost"]["text"] == "80"
+
+
 def test_refresh_needs_new_authorization_and_prior_readback():
     a = example()
     rows, cols = ["Elm"], ["Height"]

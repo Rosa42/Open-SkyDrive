@@ -119,3 +119,83 @@ def test_only_confirm_a_visibly_placed_element():
         element["box"] = [x - 10, y - 10, x + 10, y + 10]
         assert not tick(5)
         assert tick(6)["action"] == "confirm"
+
+
+def session():
+    events = []
+    edits = steps.Edits(dict(confirm="Apply now", finish="Close"), lambda **event: events.append(event))
+    voice = SimpleNamespace(
+        ready=True, sentences=[SimpleNamespace(id=7, final=True, text="Make the layout wide", end_ms=1)]
+    )
+    d = layout()
+
+    def tick(n, *lines, epoch=1):
+        state = dict(seq=n, epoch=epoch, ms=n * 100, objects=[dict(text=t) for t in lines], phase="quiet")
+        with patch.object(steps, "analyze_controls", return_value=d):
+            return edits.observe(None, state, voice)
+
+    return edits, d, voice, events, tick
+
+
+def test_handback_must_be_new_affirmative_and_start_fresh():
+    edits, _, voice, _, tick = session()
+    assert not tick(1, "Your turn")
+    first = tick(2, "Your turn")
+    assert not tick(3, "Your turn", "Hands off")
+    assert not tick(4, "Your turn") and edits.paused
+    assert not tick(5, "Not your turn") and edits.paused
+    assert not tick(6, "Your", "turn") and edits.paused
+    voice.ready = False
+    assert not tick(7, "Back to you") and edits.paused
+    voice.ready = True
+    assert not tick(8, "Back to you") and not edits.paused
+    assert not tick(9) and not tick(10)
+    voice.sentences[0].id = 8
+    assert not tick(11)
+    assert tick(12)["revision"] > first["revision"]
+
+
+def test_confirmation_requires_same_site_and_consistent_single_selection():
+    edits, d, _, events, tick = session()
+    assert not tick(1)
+    edits.receipt(tick(2))
+    d["controls"][0]["selected"] = True
+    assert not tick(3) and not tick(4)
+    d["controls"][1]["selected"] = False
+    d["controls"][0]["box"] = [95, 1, 125, 60]
+    assert not tick(5) and not tick(6)
+    assert events[-1]["reason"] == "await_readback"
+    d["controls"][0].update(id=42, box=[0, 1, 30, 60])
+    assert not tick(7)
+    assert tick(8)["action"] == "confirm"
+
+
+def test_no_replay_after_source_change_or_change_of_mind():
+    edits, d, voice, _, tick = session()
+    assert not tick(1)
+    sent = tick(2)
+    edits.receipt(sent)
+    voice.sentences[0] = SimpleNamespace(id=8, text="Actually, make the layout compact", final=True, end_ms=240)
+    assert not tick(3) and not tick(4)
+    d["paragraphs"][0]["text"] = "Make the layout compact"
+    assert not tick(5)
+    updated = tick(6)
+    assert updated["action"] == "confirm" and updated["option"] == "Compact"
+    assert updated["revision"] != sent["revision"]
+    assert not tick(7, epoch=2) and not tick(8, epoch=2) and not tick(9, epoch=2)
+
+
+def test_finish_requires_visible_terminal_transition_and_two_observations():
+    edits, d, _, _, tick = session()
+    d["controls"][0]["selected"], d["controls"][1]["selected"] = True, False
+    assert not tick(1)
+    edits.receipt(tick(2))
+    d["controls"].append(dict(d["controls"][2], id=88, text="Close"))
+    assert not tick(3, "All done") and not tick(4, "All done")
+    d["controls"].pop(2)
+    assert not tick(5, "Not all done") and not tick(6, "Not all done")
+    assert not tick(7, "All done")
+    finish = tick(8, "All done")
+    assert finish["action"] == "finish" and finish["target"] == 88
+    edits.receipt(finish)
+    assert not tick(9, "All done") and not tick(10, "All done")

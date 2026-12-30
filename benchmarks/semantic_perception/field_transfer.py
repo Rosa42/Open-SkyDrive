@@ -99,6 +99,10 @@ def choose(decider, plan, offer):
             "The spoken correction gives the exact new value, row and column. The destination is visible.",
             "Enter the requested value into the named field in " + label + " and confirm with Enter",
         ),
+        "adjust": (
+            "A unique row meets the comparison and still has its original value. " + offer.get("calculation", ""),
+            "Apply the requested adjustment to the selected row of " + label + " and confirm with Enter",
+        ),
         "sum": (
             "The named column is filled. Its visible total cell is blank and the cell references are verified.",
             "Enter the formula for the visible total of " + label + " and confirm with Enter",
@@ -149,12 +153,96 @@ class Transfer:
         self.last_grid = None
         self.requests = 0
         self.last_signature = None
+        self.baseline = {}
+        self.prior_values = {}
+        self.comparison = None
+
+    def _remember(self, fields):
+        """Keep original nonempty readings confirmed twice before any local write."""
+        current = {}
+        for key, field in fields.items():
+            if key in self.written or key in self.baseline or field["entry"]:
+                continue
+            value = _numeric(field["text"])
+            if re.fullmatch(r"0|[1-9][0-9]{0,10}", value):
+                current[key] = value
+                if self.prior_values.get(key) == value:
+                    self.baseline[key] = value
+        self.prior_values = current
+
+    def _rank(self, fields, rows, values, counts):
+        """No ranking over a partial view or a stale set of original values."""
+        spec, voice, roster = self.comparison
+        col, by = spec["column"], spec["rank_by"]
+        if frozenset(r for r in rows if not _TOTAL.fullmatch(r)) != roster:
+            return None
+        candidates = {}
+        for row in roster:
+            key = row, col
+            if key not in self.baseline or key not in fields:
+                return None
+            if key in self.targets:
+                kind, _, value = self.targets[key]
+                if kind not in ("assign", "adjust") or _numeric(fields[key]["text"]) != value:
+                    return None
+                continue
+            if key in self.written:
+                return None
+            visible = _numeric(fields[key]["text"])
+            if fields[key]["entry"] or not _DIGITS.fullmatch(visible):
+                return None
+            if self.baseline[key] != visible:
+                continue
+            source = row, by
+            count = counts[source]
+            score = values.get(source, "")
+            if count != 1 or not re.fullmatch(r"0|[1-9][0-9]{0,10}", score) or source not in fields:
+                return None
+            reading = fields[source]
+            if not reading["entry"] and _numeric(reading["text"]) != score:
+                return None
+            candidates[row] = int(score)
+        if not candidates:
+            return None
+        pivot = (max if spec["extreme"] == "max" else min)(candidates.values())
+        rows = [r for r, value in candidates.items() if value == pivot]
+        if len(rows) != 1:
+            return None
+        key = rows[0], col
+        original = int(self.baseline[key])
+        result = str(original + spec["delta"])
+        if not safe_number(result):
+            return None
+        fact = f"{rows[0]} has {spec['extreme']} {by} of {pivot}. {col}: {original} {spec['delta']:+d} = {result}."
+        return key, ("adjust", voice, result), fact
 
     def _update(self, result, sentence, rows, cols):
+        if result and result.get("ranked"):
+            spec = result["ranked"]
+            roster = frozenset(r for r in rows if not _TOTAL.fullmatch(r))
+            if (
+                self.comparison
+                or self.unresolved
+                or not roster
+                or spec.get("column") not in cols
+                or spec.get("rank_by") not in cols
+                or spec["column"] == spec["rank_by"]
+                or spec.get("extreme") not in ("max", "min")
+                or spec.get("unchanged_only") is not True
+                or type(spec.get("delta")) is not int
+                or not 0 < abs(spec["delta"]) < 10**11
+            ):
+                self.unresolved = True
+                self.comparison = None
+                return
+            self.comparison = (spec, sentence, roster)
+            self.log(event="field_comparison", uid=sentence.id, comparison=spec)
+            return
         if not result or not any(result.get(key) for key in ("copy", "sum", "assign")):
             # Do not submit past an unparsed instruction. Individual previously
             # authorized, non-conflicting blank fields may still be completed.
             self.unresolved = True
+            self.comparison = None
             return
         for name in result.get("copy", []):
             if name in cols:
@@ -230,14 +318,24 @@ class Transfer:
         unique = Counter((v["row_label"], v["column_label"]) for v in seen)
         values = {(v["row_label"], v["column_label"]): _numeric(v["value"]) for v in seen if v["confidence"] >= 0.8}
         work = dict(self.targets)
+        calculation = ""
+        complete = True
+        if self.comparison:
+            resolved = self._rank(fields, rows, values, unique)
+            if resolved:
+                target, work_item, calculation = resolved
+                work[target] = work_item
+            else:
+                complete = False
         for col, sentence in self.sums.items():
             totals = [r for r in rows if _TOTAL.fullmatch(r) and (r, col) in fields]
             if len(totals) == 1:
                 cells = [fields[r, col] for r in rows if not _TOTAL.fullmatch(r) and (r, col) in fields]
                 if len(cells) == len(rows) - 1:
                     work[totals[0], col] = ("sum", sentence, _sum_formula(cells, fields[totals[0], col]))
-        complete = True
-        for key, (kind, sentence, amount) in sorted(work.items(), key=lambda p: (p[1][0] != "assign", -p[1][1].id)):
+        for key, (kind, sentence, amount) in sorted(
+            work.items(), key=lambda p: (p[1][0] not in ("assign", "adjust"), -p[1][1].id)
+        ):
             if key not in fields:
                 complete = False
                 continue
@@ -276,7 +374,7 @@ class Transfer:
                     and re.search(r"\b(?:latest|refresh|updated|newest|revised)\b", sentence.text, re.I)
                 ):
                     kind = "refresh"
-                elif kind != "assign":
+                elif kind not in ("assign", "adjust") or kind == "adjust" and not self.comparison:
                     continue
             return dict(
                 kind=kind,
@@ -288,6 +386,7 @@ class Transfer:
                 utterance=sentence.text[:220],
                 box=cell["box"],
                 point=cell["center"],
+                **({"calculation": calculation} if kind == "adjust" else {}),
             )
         return self._finish(external) if complete else None
 
@@ -311,8 +410,10 @@ class Transfer:
         if signature != self.fingerprint:
             self.fingerprint = signature
             self.previous = None
+            self.prior_values = {}
             self.log(event="field_layout", seq=state["seq"], rows=rows, columns=cols)
             return None
+        self._remember(fields)
         if self.committed or not self._hear(speech, workers, rows, cols):
             self.previous = None
             return None
@@ -329,3 +430,8 @@ class Transfer:
             self.committed = True
         else:
             self.written[offer["row"], offer["column"]] = offer["token"]
+            if offer["kind"] == "adjust":
+                # Freeze the selected row only after dispatch. Never promote
+                # the runner-up if the previous write has not been read back.
+                self.targets[offer["row"], offer["column"]] = ("adjust", self.comparison[1], offer["value"])
+                self.comparison = None

@@ -217,3 +217,18 @@ def test_matching_style_is_insufficient_if_several_names_have_it():
     assert placement.place(plan, "Caption top", s) is None
     s["elements"][0]["text"] = "Caption"
     assert placement.place(plan, "Caption top", s)["points"][0] == [231, 171]
+
+
+def test_only_graphics_own_exact_label_can_disambiguate():
+    s = snapshot()
+    plan = deepcopy(PLAN)
+    plan["objects"].append(dict(name="symbol", style="graphic"))
+    graphic = s["elements"][1]
+    s["elements"][0]["text"] = "Emblem"
+    assert placement.place(plan, "Move the emblem left", s) is None
+    graphic["text"] = "Symbol"
+    assert placement.place(PLAN, "Move the emblem left", s) is None
+    graphic["text"] = "Emblem"
+    assert placement.place(plan, "Move the emblem left", s)["points"][0] == [383, 245]
+    s["elements"].append(dict(graphic, box=[130, 230, 190, 300]))
+    assert placement.place(plan, "Move the emblem left", s) is None

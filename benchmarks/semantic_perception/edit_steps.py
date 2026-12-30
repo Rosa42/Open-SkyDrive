@@ -11,23 +11,14 @@ from freefall.perception.controls import analyze_controls
 from freefall.perception.workarea import analyze_workarea
 
 if __package__:
-    from . import placement
+    from . import edit_intent, placement
 else:
+    import edit_intent
     import placement
 
 _VERB = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,48}?)\s+after\s+(?:each|every)\s+\w+", re.I)
 _NEG = re.compile(r"\b(?:don't|don’t|not|never|avoid|without|unless|instead of|except|pause|cancel)\b", re.I)
 _END = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,40}?)\s+at\s+the\s+end\b", re.I)
-_PAUSE = re.compile(
-    r"\b(?:hands off|tak(?:e|ing) ?over|my turn|partner.s turn|partner is editing|let me (?:edit|handle)|wait for (?:me|handback))\b",
-    re.I,
-)
-_RESUME = re.compile(
-    r"\b(?:hand ?back|your turn|back to you|you (?:can |may )?(?:resume|continue)|take it back)\b", re.I
-)
-_COMPLETE = re.compile(
-    r"\b(?:completed|all done|all set|ready to (?:finish|submit|present|show)|final step|finished)\b", re.I
-)
 
 
 def words(text):
@@ -55,27 +46,13 @@ def _unique(controls, label):
 
 
 def _request(layout, utterance):
-    if not utterance or _NEG.search(utterance):
-        return None
-    said = set(words(utterance).split())
-    if len(said) < 2:
-        return None
-    corroborated = []
-    for row in layout["paragraphs"]:
-        text = row["text"]
-        if _NEG.search(text):
-            continue
-        seen = set(words(text).split())
-        overlap = len(seen & said)
-        if overlap >= 2 and overlap / max(len(seen), len(said)) >= 0.75:
-            corroborated.append(text)
-    return corroborated[0] if len(corroborated) == 1 else None
+    return edit_intent.request(layout, utterance)
 
 
 def propose(layout, plan, sentence):
     """Turn an unambiguous, active instruction into one edit or its confirmation."""
     controls = layout["controls"]
-    if any(_PAUSE.search(p["text"]) for p in layout["paragraphs"]):
+    if any(edit_intent.ownership(p["text"]) == "pause" for p in layout["paragraphs"]):
         return None
     confirmation = _unique(controls, plan["confirm"])
     if not confirmation or not sentence or not sentence.final:
@@ -91,7 +68,10 @@ def propose(layout, plan, sentence):
     if len(named) != 1:
         return None
     choice = _unique(controls, named[0]["text"])
-    if not choice or choice["selected"] is None:
+    if not choice or choice["id"] == confirmation["id"] or choice["selected"] is None:
+        return None
+    group = [o for o in controls if o["group"] == choice["group"]]
+    if sum(o["selected"] is True for o in group) != 1:
         return None
     if choice["selected"]:
         action, target = "confirm", confirmation
@@ -108,29 +88,33 @@ def propose(layout, plan, sentence):
         label=target["text"],
         box=target["box"],
         target=target["id"],
+        binding=dict(kind="selection", id=choice["id"], box=tuple(choice["box"])),
     )
 
 
 def placement_proposal(layout, plan, sentence, image, state):
+    if not sentence or not sentence.final:
+        return None
     request = _request(layout, sentence.text)
     commit = _unique(layout["controls"], plan["confirm"])
-    if not request or not commit or any(_PAUSE.search(p["text"]) for p in layout["paragraphs"]):
+    if not request or not commit or any(edit_intent.ownership(p["text"]) == "pause" for p in layout["paragraphs"]):
         return None
     area = analyze_workarea(image, state)
     observed = placement.place(plan["placement"], request, area)
     if not observed:
         return None
     item = dict(uid=sentence.id, request=request, option=observed["option"], reason=observed["reason"])
-    if observed["satisfied"]:
-        return dict(item, action="confirm", label=commit["text"], target=commit["id"], box=commit["box"])
     pt = observed["points"][0]
     elements = [
         o
         for o in area["elements"]
         if o["draggable"] and o["box"][0] <= pt[0] < o["box"][2] and o["box"][1] <= pt[1] < o["box"][3]
     ]
-    if len(elements) != 1:
+    if len(elements) != 1 or elements[0].get("id") in (None, commit["id"]):
         return None
+    item["binding"] = dict(kind="placement", id=elements[0]["id"], box=tuple(area["box"]))
+    if observed["satisfied"]:
+        return dict(item, action="confirm", label=commit["text"], target=commit["id"], box=commit["box"])
     return dict(
         item,
         action="place",
@@ -177,40 +161,111 @@ class Edits:
         self.paused = False
         self.checked_voice = None
         self.finished = set()
+        self.source = None
+        self.handbacks = set()
+        self.pending = None
+        self.confirmed = False
+        self.revision = 0
+        self.wait_reason = None
+
+    def _wait(self, state, reason):
+        if self.previous is not None:
+            self.revision += 1
+        self.previous = self.last_seq = None
+        if self.wait_reason != reason:
+            self.log(event="edit_wait", seq=state["seq"], reason=reason)
+            self.wait_reason = reason
+
+    def _invalidate(self):
+        self.pending = None
+        self.confirmed = False
+        self.previous = self.last_seq = None
+        self.revision += 1
+
+    def _control(self, messages, sentence, speech):
+        # Do not splice unrelated captions into a synthetic handback. A return
+        # already on screen at takeover cannot release a later pause.
+        visible = {words(s) for s in messages if edit_intent.ownership(s) == "return"}
+        released = bool(visible - self.handbacks)
+        command = None
+        if sentence and sentence.final and speech.ready:
+            voice = sentence.id, sentence.text
+            if voice != self.checked_voice:
+                self.checked_voice = voice
+                command = edit_intent.ownership(sentence.text)
+                if self.pending and self.pending["uid"] != sentence.id:
+                    self.pending = None
+                if not edit_intent.completed(sentence.text):
+                    self.confirmed = False
+        if command == "pause" or any(edit_intent.ownership(s) == "pause" for s in messages):
+            self.handbacks = visible
+            if not self.paused:
+                self._invalidate()
+            self.paused = True
+        elif self.paused and speech.ready and (command == "return" or released):
+            self.handbacks = visible
+            self.paused = False
+            self._invalidate()
+            if sentence:
+                self.done.add(sentence.id)
+            return True
+        elif speech.ready:
+            self.handbacks = visible
+        if self.paused and sentence:
+            self.done.add(sentence.id)
+        return False
+
+    def _readback(self, proposal):
+        sent = self.pending
+        if not sent:
+            return True
+        if proposal["action"] != "confirm" or any(proposal[k] != sent[k] for k in ("uid", "request", "option")):
+            return False
+        old, new = sent["binding"], proposal["binding"]
+        if old["kind"] != new["kind"]:
+            return False
+        if old["kind"] == "placement":
+            return old == new
+        # Selecting an option can redraw the control and change its OCR ID.
+        # Keep the unique caption and require the same physical site as well.
+        a, b = old["box"], new["box"]
+        return all(
+            min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i])
+            for i in (0, 1)
+        )
 
     def observe(self, image, state, speech):
-        status = " ".join(o.get("text", "") for o in state["objects"] if o.get("text"))
-        if speech.sentences and speech.sentences[-1].final and speech.sentences[-1].id != self.checked_voice:
-            status += " " + speech.sentences[-1].text
-            self.checked_voice = speech.sentences[-1].id
-        if _PAUSE.search(status):
-            self.paused = True
-            if speech.sentences:
-                self.done.add(speech.sentences[-1].id)
-        elif _RESUME.search(status):
-            self.paused = False
-        if (
-            self.paused
-            or not speech.ready
-            or not speech.sentences
-            or state["phase"] == "baseline"
-            or state.get("reset")
-        ):
-            self.previous = None
-            return None
-        sentence = speech.sentences[-1]
+        messages = [o["text"] for o in state["objects"] if o.get("text")]
+        sentence = speech.sentences[-1] if speech.sentences else None
+        source = state.get("stream"), state.get("epoch")
+        discontinuity = self.source is not None and (self.source != source or state.get("reset"))
+        self.source = source
+        if discontinuity:
+            self._invalidate()
+            if sentence:
+                self.done.add(sentence.id)
+        if self._control(messages, sentence, speech):
+            return self._wait(state, "reacquire_after_handback")
+        if self.paused:
+            return self._wait(state, "other_participant")
+        if state["phase"] == "baseline" or state.get("reset") or discontinuity:
+            return self._wait(state, "discontinuity")
+        if not speech.ready or not sentence or not sentence.final:
+            return self._wait(state, "await_final")
+        if not 0 <= state["ms"] - sentence.end_ms <= 25000:
+            return self._wait(state, "expired_request")
+        proposal = None
         final = self.plan.get("finish")
         if (
             final
-            and any(x[1] == "confirm" for x in self.sent)
-            and stated(status, final)
-            and _COMPLETE.search(status)
+            and self.confirmed
+            and any(edit_intent.completed(s) for s in messages)
             and sentence.id not in self.finished
         ):
             layout = analyze_controls(image, state["objects"])
             control = _unique(layout["controls"], final)
-            if control and not _unique(layout["controls"], self.plan["confirm"]):
-                return dict(
+            if control and not any(words(c["text"]) == words(self.plan["confirm"]) for c in layout["controls"]):
+                proposal = dict(
                     uid=sentence.id,
                     request=final,
                     option=final,
@@ -220,21 +275,31 @@ class Edits:
                     target=control["id"],
                     box=control["box"],
                 )
-        if sentence.id in self.done or not sentence.final or not 0 <= state["ms"] - sentence.end_ms <= 25000:
-            self.previous = None
-            return None
-        layout = analyze_controls(image, state["objects"])
-        proposal = propose(layout, self.plan, sentence)
-        if not proposal and self.plan.get("placement"):
-            proposal = placement_proposal(layout, self.plan, sentence, image, state)
-        key = None
-        if proposal:
-            key = tuple(proposal[k] for k in ("uid", "request", "option", "action", "label")) + (
-                tuple(proposal["box"]),
-                tuple(map(tuple, proposal.get("points", []))),
-            )
+        if not proposal:
+            if sentence.id in self.done:
+                return self._wait(state, "await_next_request")
+            layout = analyze_controls(image, state["objects"])
+            if not _request(layout, sentence.text):
+                return self._wait(state, "request_mismatch")
+            if not _unique(layout["controls"], self.plan["confirm"]):
+                return self._wait(state, "confirmation_unbound")
+            proposal = propose(layout, self.plan, sentence)
+            if not proposal and self.plan.get("placement"):
+                proposal = placement_proposal(layout, self.plan, sentence, image, state)
+        if not proposal:
+            return self._wait(state, "unresolved_target_or_state")
+        if not self._readback(proposal):
+            return self._wait(state, "await_readback")
+        if (sentence.id, proposal["action"]) in self.sent:
+            return self._wait(state, "already_dispatched")
+        key = tuple(proposal[k] for k in ("uid", "request", "option", "action", "label", "target")) + (
+            tuple(proposal["box"]),
+            tuple(map(tuple, proposal.get("points", []))),
+            proposal.get("binding"),
+        )
         stable = key and key == self.previous and self.last_seq == state["seq"] - 1
-        if self.previous != key:
+        if not stable:
+            self.revision += 1
             self.log(
                 event="edit_evidence",
                 seq=state["seq"],
@@ -244,13 +309,18 @@ class Edits:
             )
         self.previous = key
         self.last_seq = state["seq"]
-        if not stable or (sentence.id, proposal["action"]) in self.sent:
-            return None
-        return proposal
+        self.wait_reason = None
+        return dict(proposal, revision=self.revision) if stable else None
 
     def receipt(self, proposal):
         self.sent.add((proposal["uid"], proposal["action"]))
+        self.previous = self.last_seq = None
+        if proposal["action"] in ("choose", "place"):
+            self.pending = proposal
         if proposal["action"] == "confirm":
+            self.pending = None
+            self.confirmed = True
             self.done.add(proposal["uid"])
         if proposal["action"] == "finish":
+            self.confirmed = False
             self.finished.add(proposal["uid"])

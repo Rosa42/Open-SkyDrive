@@ -80,11 +80,17 @@ def validate(grant, command):
         _check(scope["key"].casefold() == command["value"].casefold(), "wrong_key")
     if source == "field":
         _check(scope[1] == command["column"] and scope[2] == command["instruction"], "wrong_field")
+        if scope[0] == "adjust":
+            _check(tuple(scope[5:7]) == (command["row"], command["value"]), "wrong_adjustment")
     if source == "edit":
-        _check(tuple(scope[2:]) == (command["role"], command["label"]), "wrong_edit")
+        _check(tuple(scope[2:4]) == (command["role"], command["label"]), "wrong_edit")
+        if len(scope) == 7:
+            _check(scope[6] == command["target"], "changed_edit_target")
     if source in ("association", "symbol"):
         item = command["evidence_record"]
-        _check(tuple(scope) == (source, item.get("key"), item.get("value")), "wrong_association")
+        _check(tuple(scope[:3]) == (source, item.get("key"), item.get("value")), "wrong_association")
+        if len(scope) == 5:
+            _check(tuple(scope[3:]) == (item.get("observed_value"), item.get("criterion")), "wrong_evidence")
 
 
 class Transport:

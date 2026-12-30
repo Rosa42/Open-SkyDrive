@@ -106,6 +106,31 @@ def test_one_confirmed_passage_cannot_swap_rows_or_inherit_a_previous_passage():
     good = plan(assign=[cell("80"), cell("15", "Spring")])
     assert extract(phrase, good)[0] == good
     assert extract(phrase, plan(assign=[cell("15"), cell("80", "Spring")]))[0] is None
+
+
+@pytest.mark.parametrize(
+    "rank,command,extreme,delta",
+    [
+        ("greatest orders", "add twelve to its cost", "max", 12),
+        ("fewest orders", "reduce the cost by four", "min", -4),
+        ("lowest orders", "subtract 12 from its cost", "min", -12),
+    ],
+)
+def test_comparative_edit_requires_named_unchanged_subset_and_local_approval(rank, command, extreme, delta):
+    text = f"Among rows with unchanged cost, choose the entry with the {rank} and {command}."
+    spec = dict(rank_by="Orders", column="Cost", extreme=extreme, delta=delta, unchanged_only=True)
+    assert extract(text, {"approve": True})[0] == dict(ranked=spec)
+    for reply in ({"approve": 1}, {"approve": False}, {"approve": True, "row": "Harbor"}):
+        assert not extract(text, reply)[0]
+    for altered in (
+        text.replace("unchanged", "new"),
+        "Do not " + text,
+        text + " Or ignore it.",
+        text.replace("rows", "west rows"),
+        text.replace(rank, "second " + rank),
+    ):
+        assert not extract(altered, {"approve": True})[0]
+    assert not extract(text, {"approve": True}, GUIDE + " Never change Cost.")[0]
     assert extract("Actually, make that ten.", plan(assign=[cell("10")]))[0] is None
 
 

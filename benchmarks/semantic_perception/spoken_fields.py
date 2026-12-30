@@ -445,6 +445,102 @@ def _checked(data, rows, columns, evidence):
     return dict(copy=data["copy"], assign=changes, sum=sums)
 
 
+_EXTREME = re.compile(r"\b(highest|most|greatest|largest|maximum|fewest|lowest|smallest|least|minimum)\s+(colref\d+)\b")
+_ARITHMETIC = re.compile(r"\b(add|subtract|increase|raise|decrease|reduce|lower)\b")
+
+
+def _ranked_request(static, speech, labels):
+    """Parse a unique extreme and a single, explicit integer delta. Never choose a row here."""
+    matches = list(_EXTREME.finditer(speech))
+    ops = list(_ARITHMETIC.finditer(speech))
+    if len(matches) != 1 or len(ops) != 1 or _ROW.search(speech):
+        return None
+    if (
+        _DENY.search(re.sub(r"\bunchanged(?=\s+colref\d+\b)", "original", speech))
+        or _UNSAFE.search(speech)
+        or _CORRECTION.search(speech)
+        or re.search(
+            r"\b(not|cancel|ignore|instead|except|all|every|percent|second|last|first|either|both|after|before|above|below|under|over|than)\b|[%+*/=]",
+            speech,
+        )
+    ):
+        return None
+    extremum, op = matches[0], ops[0]
+    direction, source = extremum.groups()
+    verb = op[1]
+    tail = speech[op.end() :].strip(" ,.!?")
+    label = r"(?:(?:its|their|the|that row's) )?(colref\d+)"
+    if verb in ("add", "subtract"):
+        joiner = " to " if verb == "add" else " from "
+        target = re.fullmatch(r"(.+?)" + joiner + label, tail)
+        if not target:
+            return None
+        literal, dest = target.groups()
+    else:
+        target = re.fullmatch(label + r" by (.+)", tail)
+        if not target:
+            return None
+        dest, literal = target.groups()
+    amount = _number(literal)
+    if not amount or not 0 < int(amount) < 10**11 or source == dest or extremum.end() > op.start():
+        return None
+    prefix = speech[: extremum.start()]
+    filters = re.findall(r"\b(?:original|unchanged|unmodified)\s+(colref\d+)\b", prefix)
+    if filters != [dest] or _COLUMN.findall(speech) != [dest, source, dest]:
+        return None
+    # Only the stated unchanged-value filter is supported. Additional row
+    # selectors, alternate scopes or more than one operation require review.
+    clean = _COLUMN.sub(" ", speech[: op.start()])
+    allowed = set(
+        "please look at consider among the rows entries items records with that still have their its an original unchanged unmodified value values find select choose pick identify one row entry item record and then for".split()
+    )
+    allowed.add(direction)
+    if set(_WORD.findall(clean)) - allowed or re.search(r"\d", clean):
+        return None
+    for clause in _clauses(static):
+        cols = set(_COLUMN.findall(clause))
+        if _DENY.search(clause) and dest in cols and not re.search(r"\bother\s+" + dest + r"\b", clause):
+            return None
+        if cols and dest not in cols and re.search(r"\bonly\b", clause):
+            return None
+        if (
+            _DENY.search(clause)
+            and not cols
+            and re.search(r"\b(edit|type|write|modify|fill|update|speech|spoken)\b", clause)
+        ):
+            return None
+    return dict(
+        rank_by=labels[int(source[6:])],
+        extreme="max" if direction in {"highest", "most", "greatest", "largest", "maximum"} else "min",
+        column=labels[int(dest[6:])],
+        delta=int(amount) * (1 if verb in {"add", "increase", "raise"} else -1),
+        unchanged_only=True,
+    )
+
+
+def _approve_ranked(instructions, utterance, candidate):
+    if not candidate:
+        return None
+    schema = dict(
+        type="object", properties={"approve": {"type": "boolean"}}, required=["approve"], additionalProperties=False
+    )
+    context = dict(instructions=instructions, utterance=utterance, candidate=candidate)
+    prompt = (
+        "Check a proposed interpretation of a spoken table edit. Approve only if it matches all instructions, "
+        "one superlative, one signed delta and a restriction to rows with an unchanged destination. "
+        "max means greatest, min means smallest. Do not infer missing conditions. Only return approve."
+    )
+    try:
+        reply = local_planner.loads(
+            local_planner._complete(local_planner.Request("planner", context, schema, prompt), 25)
+        )
+    except (TypeError, ValueError, RuntimeError, OSError):
+        return None
+    if isinstance(reply, dict) and set(reply) == {"approve"} and reply["approve"] is True:
+        return dict(ranked=candidate)
+    return None
+
+
 def extract(instructions, utterance, row_labels, column_labels):
     """Validate a local schema-constrained proposal against one final passage."""
     if not all(isinstance(s, str) and 0 < len(s.strip()) and len(s) <= 8192 for s in (instructions, utterance)):
@@ -457,6 +553,8 @@ def extract(instructions, utterance, row_labels, column_labels):
     speech = _mark(utterance, rows, columns)
     if static is None or speech is None or not _COLUMN.search(speech):
         return None
+    if _EXTREME.search(speech):
+        return _approve_ranked(instructions, utterance, _ranked_request(static, speech, column_labels))
     evidence = _evidence(static, speech)
     if not evidence or not any(evidence):
         return None

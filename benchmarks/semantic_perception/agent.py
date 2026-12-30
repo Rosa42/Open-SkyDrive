@@ -523,6 +523,8 @@ class Controller:
         if not item or not self.speech.ready or now() > state["expires_ms"]:
             return None
         key = (item["kind"], item.get("column"), item.get("voice"), item["utterance"], self.fields.version)
+        if item["kind"] == "adjust":
+            key += (item["row"], item["value"], item["calculation"])
         if key not in self.field_choices:
             self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
             return None
@@ -581,7 +583,7 @@ class Controller:
             self.association_choices[old] = result
         if not offer:
             return None
-        key = (offer["source"], offer.get("key"), offer.get("value"))
+        key = tuple(offer.get(k) for k in ("source", "key", "value", "observed_value", "criterion"))
         if key not in self.association_choices:
             instruction = facts.plan["answer" if offer["source"] == "association" else "match"]
             self.jobs["association"] = (
@@ -637,7 +639,7 @@ class Controller:
             self.edit_choices[old] = result
         if not offer or now() > state["expires_ms"]:
             return None
-        key = tuple(offer[k] for k in ("request", "option", "action", "label"))
+        key = tuple(offer.get(k) for k in ("request", "option", "action", "label", "uid", "revision", "target"))
         if key not in self.edit_choices:
             self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, offer), key
             return None
