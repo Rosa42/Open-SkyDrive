@@ -297,3 +297,54 @@ def test_header_change_before_input_requires_a_fresh_pair_and_reauthorization(co
         for n in (step + 2, step + 3):
             slots.ingest(sample(frame.image, n), reading)
         assert not slots.session or not slots.session.offer(frame.image, state(sample(frame.image, step + 3)))
+
+
+@pytest.mark.parametrize("fault", ["none", "cleared", "older", "expired", "stream", "reset"])
+def test_worker_resolves_on_private_history_and_cannot_resurrect_old_grid(fault, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import get_ident
+
+    slots, frame, reading = _remembered_schedule()
+    original = slots.history
+    source = original.latest
+    caller = get_ident()
+    resolved = []
+    real = slot_rules.resolve
+
+    def traced(*args):
+        resolved.append(get_ident())
+        return real(*args)
+
+    monkeypatch.setattr(slot_rules, "resolve", traced)
+    monkeypatch.setattr(slot_actions, "read", lambda *args: dict(reading))
+    clock = [dict(text=t) for t in reading["axes"]["times"]]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+
+        def compute(n):
+            observation = sample(frame.image, n)
+            slots.submit(observation, clock, pool)
+            slots.job[0].result(timeout=5)
+            return dict(state(observation), phase="quiet")
+
+        view = compute(4)
+        assert resolved and caller not in resolved
+        assert original.latest == source and not slots.previous
+        if fault == "cleared":
+            slots._clear()
+        elif fault == "older":
+            slots.history.latest = 6, 600
+        elif fault == "expired":
+            view["ms"] += 1800
+        elif fault == "stream":
+            view["stream"] = "other"
+        elif fault == "reset":
+            view.update(epoch=3, reset="time_gap", phase="baseline")
+        assert not slots.observe(frame.image, view)
+        if fault != "none":
+            assert slots.previous is None and not slots.session
+            return
+        assert slots.previous and not slots.session
+        assert slots.history.latest == (4, 400)
+        offer = slots.observe(frame.image, compute(6))
+        assert offer and offer["role"] == "select"
+        assert len(resolved) == 2 and caller not in resolved

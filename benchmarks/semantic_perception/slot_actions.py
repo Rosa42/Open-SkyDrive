@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 import re
 
 import cv2 as cv
@@ -66,9 +67,12 @@ def extract(text):
     return dict(plan, clause=clause, confirm=slot_rules.completion_authorized(clause))
 
 
+def _clock_labels(rows):
+    return sum(bool(re.fullmatch(r"\s*\d{1,2}[:.]\d{2}\s*", r.get("text", ""))) for r in rows) >= 2
+
+
 def read(sample, rows, confirm):
-    clocks = sum(bool(re.fullmatch(r"\s*\d{1,2}[:.]\d{2}\s*", r.get("text", ""))) for r in rows)
-    if clocks >= 2:
+    if _clock_labels(rows):
         grid = measure(sample.image)
         if grid["status"] == "observed":
             axes = bind_axes(sample.image, grid, rows)
@@ -89,6 +93,16 @@ def read(sample, rows, confirm):
     issues, proofs, revision = [], [], []
     clauses = slot_evidence.read(sample.image, rows, issues=issues, proofs=proofs, revision=revision)
     return dict(clauses=clauses, issues=issues, proofs=proofs, revision=revision)
+
+
+def _background(sample, rows, confirm, history, plan, scope):
+    reading = read(sample, rows, confirm)
+    if history is not None and reading.get("axes", {}).get("status") == "observed":
+        grid, axes = reading["grid"], reading["axes"]
+        linked = history.bind(sample, grid, axes)
+        result = slot_rules.resolve(plan, axes, grid, linked["records"]) if linked["status"] == "observed" else None
+        reading = dict(reading, prepared=(scope, history, linked, result))
+    return reading
 
 
 def choose(decider, plan, item):
@@ -196,9 +210,29 @@ class Slots:
             confirm = bool(
                 self.plan["confirm"] and self.session and self.session.stage == "confirm" and not self.session.submitted
             )
-            self.job = workers.submit(read, sample, rows, confirm), sample
+            # bind() advances its observation clock. Only the private copy
+            # may advance before the main loop accepts this source sample.
+            history = None
+            if self.history.rows and not self.session and not self.history.fault and _clock_labels(rows):
+                history = deepcopy(self.history)
+            self.job = (
+                workers.submit(_background, sample, rows, confirm, history, self.plan, self._scope(sample)),
+                sample,
+            )
         else:
             self.log(event="slot_overrun", seq=sample.seq)
+
+    def _scope(self, sample):
+        return (
+            self.version,
+            self.history.epoch,
+            self.history.latest,
+            self.history.fault,
+            sample.stream,
+            sample.epoch,
+            sample.seq,
+            sample.ms,
+        )
 
     def _note(self, sample, reason, **details):
         if reason != self.status:
@@ -206,6 +240,10 @@ class Slots:
             self.log(event="slot_observation", seq=sample.seq, version=self.version, reason=reason, **details)
 
     def ingest(self, sample, reading, *, audio=None):
+        prepared = reading.get("prepared")
+        if prepared and (prepared[0] != self._scope(sample) or self.session):
+            self.previous = None
+            return self._note(sample, "stale_assignment")
         prior, self.revision = self.revision, None
         conflict = bool(reading.get("issues"))
         if prior and prior.pending:
@@ -259,11 +297,16 @@ class Slots:
         elif self.rebinding and not self.rebinding[0].may_rebind(sample, grid, axes):
             self._clear()
             return self._note(sample, "recheck_failed")
-        linked = self.history.bind(sample, grid, axes)
+        if prepared:
+            _, self.history, linked, result = prepared
+        else:
+            linked = self.history.bind(sample, grid, axes)
+            result = None
         if linked["status"] != "observed":
             self.previous = None
             return self._note(sample, linked["status"], evidence=linked)
-        result = slot_rules.resolve(self.plan, axes, grid, linked["records"])
+        if result is None:
+            result = slot_rules.resolve(self.plan, axes, grid, linked["records"])
         if not result["assignment"]:
             self.previous = None
             return self._note(sample, result["reason"], evidence=linked)
