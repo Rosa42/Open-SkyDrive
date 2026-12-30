@@ -16,7 +16,7 @@
 | T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☑ |
 | T015-B3 | 真实接入与管理 | __main__.py、native.py、desktop.py、test_pm_cli.py、test_pm_native.py、test_pm_desktop.py | ☑ |
 | T015-C1 | 配对留出 | owned_form.py、paired.py、test_pm_owned.py、test_pm_paired.py、配对结果 | ☐ |
-| T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☐ |
+| T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☑ |
 | T015-C3 | 审查与交付 | spec.md、TASKS.md、acceptance.md、specs/README.md *、使用说明 | ☐ |
 
 ## 详细验收与执行记录
@@ -91,7 +91,7 @@ AC 落点为 AC-155，scripts/test_pm_paired.py。
 
 AC 落点为 AC-156，scripts/test_pm_evolution.py。
 
-执行记录：待执行。
+执行记录：先红为无 evolution 和 feedback_sensitivity，后 Python 3.12 与 3.13 分别各 5+5 绿。60 日×4 种子，各 1440 事件，共 4763 次模拟显式评价实际写入。独立重放复算动态 4986/5760，对照静态 3560、反序 3567、频次 3859。补自选自更新重放、偏好、未知回执缺失和切换首日反例。原始数据和开销见 results/evolution.json 与 feedback_sensitivity.json。
 
 ### T015-C3 审查与交付
 
