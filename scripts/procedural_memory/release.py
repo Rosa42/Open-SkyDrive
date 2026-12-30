@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from .catalog import Catalog
+from .catalog import Catalog, check_capacity
 from .contract import Draft, Profile, STATES, _id, assert_id
 from .mining import Miner
 from .trace import RETENTION_MS, TraceStore, _time
@@ -155,7 +155,7 @@ CREATE TABLE audit.pending(origin TEXT PRIMARY KEY, session TEXT NOT NULL);
 """
 
 
-def ensure_current(root: Path, identity: str, mids: tuple[str, ...], *, now: int) -> None:
+def ensure_current(root: Path, identity: str, mids: tuple[str, ...], *, now: int, entries=()) -> None:
     """Read only approval lifetimes, including when cleanup is offline.
 
     The caller checks the active catalog snapshot separately and holds its
@@ -175,9 +175,12 @@ def ensure_current(root: Path, identity: str, mids: tuple[str, ...], *, now: int
             db.execute("BEGIN")
             if db.execute("SELECT instance FROM library").fetchall() != [(identity,)]:
                 raise ValueError("review library changed")
+            by_mid = {e.mid: e for e in entries}
+            if entries and set(mids) != set(by_mid):
+                raise ValueError("mismatched approval set")
             for mid in mids:
                 row = db.execute(
-                    """SELECT validation,approved_at,retained,expires
+                    """SELECT validation,approved_at,retained,expires,payload
                       FROM certificate JOIN report USING(validation) WHERE mid=?""",
                     (assert_id(mid),),
                 ).fetchone()
@@ -186,8 +189,23 @@ def ensure_current(root: Path, identity: str, mids: tuple[str, ...], *, now: int
                 assert_id(row[0])
                 if not (row[2] == 1 and row[3] is None or row[2] == 0 and type(row[3]) is int and now < row[3]):
                     raise ValueError("expired approval")
+                if entries:
+                    _bound(by_mid[mid], row[0], row[4])
     except (OSError, sqlite3.Error):
         raise ValueError("review library unavailable") from None
+
+
+def _bound(entry, validation, payload):
+    proof = Proof._decode(payload)
+    if (
+        proof.key != validation
+        or validation != entry.validation
+        or proof.profile != entry.profile
+        or entry.pattern is None
+        or proof.pattern != entry.pattern.key
+        or sorted(proof.sources) != sorted(entry.sources)
+    ):
+        raise ValueError("approval does not cover current pattern")
 
 
 class _Batch(Catalog):
@@ -343,6 +361,7 @@ class Release:
         with self._transaction() as (db, catalog):
             expires = self._approve(db, draft, profile, proof, approved, now, retain)
             mid = catalog.publish(draft, approved=approved, validation=proof.key, now=now, replace=replace)
+            check_capacity(db, draft.profile, draft.pattern.button)
             db.execute("INSERT OR REPLACE INTO audit.certificate VALUES(?,?,?)", (mid, proof.key, expires))
             return mid
 
@@ -358,7 +377,27 @@ class Release:
             draft = Draft(entry.profile, entry.pattern, entry.sources)
             expires = self._approve(db, draft, profile, proof, approved, now, retain, previous=entry.validation)
             catalog.revalidate(mid, approved=approved, validation=proof.key, now=now)
+            check_capacity(db, draft.profile, draft.pattern.button)
             db.execute("INSERT OR REPLACE INTO audit.certificate VALUES(?,?,?)", (mid, proof.key, expires))
+
+    def rollback(self, mid, *, approved, now):
+        with self._transaction() as (db, catalog):
+            parent = catalog.rollback(mid, approved=approved, now=now)
+            row = db.execute(
+                """SELECT validation,approved_at,retained,expires,payload FROM audit.certificate
+                JOIN audit.report USING(validation) WHERE mid=?""",
+                (parent,),
+            ).fetchone()
+            if (
+                not row
+                or _time(row[1]) > now
+                or not (row[2] == 1 and row[3] is None or row[2] == 0 and now < _time(row[3]))
+            ):
+                raise ValueError("rollback approval unavailable")
+            entry = catalog.get(parent)
+            _bound(entry, row[0], row[4])
+            check_capacity(db, entry.profile, entry.pattern.button)
+            return parent
 
     def _remove(self, session: str, now: int, *, expiry: bool):
         _time(now)
@@ -408,6 +447,8 @@ class Release:
                 db.execute("""DELETE FROM audit.alias WHERE origin NOT IN (
                     SELECT a.origin FROM audit.alias a JOIN evidence e ON a.session=e.source)""")
             if raw:
+                # Close every recorder before starting fallible physical erasure.
+                db.execute("UPDATE traces.pm_session SET status='withdrawn',has_gap=1 WHERE origin=?", (origin,))
                 db.execute("INSERT OR IGNORE INTO audit.pending VALUES(?,?)", (origin, raw[0]))
         if raw:
             self._finish(origin, raw[0])

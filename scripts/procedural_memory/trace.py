@@ -153,7 +153,7 @@ class TraceStore:
             if alias:
                 origin = alias[0]
             if db.execute(
-                "SELECT 1 FROM pm_tombstone WHERE id=? AND NOT EXISTS (SELECT 1 FROM pm_session WHERE origin=?)",
+                "SELECT 1 FROM pm_tombstone WHERE id=? AND NOT EXISTS (SELECT 1 FROM pm_session WHERE origin=? AND status!='withdrawn')",
                 (origin, origin),
             ).fetchone():
                 raise ValueError("withdrawn source")

@@ -127,7 +127,10 @@ class Effects:
         if reason not in _REASONS:
             raise ValueError("unknown decision reason")
         with self._db() as db:
-            self._active(db, task)
+            if reason not in ("recording_gap", "feedback_gap"):
+                self._active(db, task)
+            else:
+                assert_id(task)
             db.execute(
                 "INSERT OR IGNORE INTO note VALUES(?,?,?)",
                 (task, reason, "" if memory is None else assert_id(memory)),

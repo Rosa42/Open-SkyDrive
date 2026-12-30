@@ -581,23 +581,35 @@ def main(argv=None):
     import argparse
     import sys
 
-    parser = argparse.ArgumentParser(description="Opt-in recorder for an approved single-window native form")
+    class Parser(argparse.ArgumentParser):
+        def error(self, message):
+            # Never reflect a mistyped parameter or path into terminal logs.
+            self.exit(2, "Invalid recording options. See --help.\n")
+
+    parser = Parser(description="Opt-in recorder for an approved single-window native form", allow_abbrev=False)
     parser.add_argument("--profile", required=True, type=Path)
     parser.add_argument("--hwnd", required=True, type=lambda x: int(x, 0))
     parser.add_argument("--mode", required=True, choices=("routine", "demo", "correction"))
-    parser.add_argument("--parent", help="Session ID to correct")
+    parser.add_argument("--parent", type=assert_id, help="Session ID to correct")
     parser.add_argument("--seconds", type=int, default=120)
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--consent", action="store_true", required=True)
     args = parser.parse_args(argv)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         parser.error("recording requires a visible interactive terminal")
-    from freefall.private_dir import ensure_private_dir
+    from .private import protect, recheck
     from .trace import TraceStore
 
     profile = Profile.load(args.profile)
-    ensure_private_dir(args.directory, "procedural memory")
-    store = TraceStore(args.directory / "traces.sqlite")
+    identity = protect(args.directory)
+
+    class RecordingStore(TraceStore):
+        def transaction(self, *, write=False):
+            # The user may spend a long time switching to the chosen target.
+            recheck(args.directory, identity)
+            return super().transaction(write=write)
+
+    store = RecordingStore(args.directory / "traces.sqlite")
     session = record_window(
         store, profile, args.hwnd, args.mode, consent=args.consent, seconds=args.seconds, parent=args.parent
     )

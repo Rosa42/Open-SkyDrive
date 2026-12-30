@@ -263,7 +263,19 @@ class Catalog:
             )
             return [_entry(db, row) for row in rows]
 
-    def rank(self, profile: str, *, now: int, policy="dynamic") -> list[Entry]:
+    def decision_inputs(self, profile, button, *, now):
+        """One consistent snapshot. Reject overloaded buckets without hiding candidates."""
+        with self._open() as db:
+            check_capacity(db, profile, button)
+            view = _DuringRead(db)
+            programs = view.rank(profile, now=now, button=button)
+            return self._stamp(db)[1], programs, view.guards(profile, button), view.related(profile, button)
+
+    def uncertain(self, mid, *, now):
+        with self._open() as db:
+            return _uncertain(db, _one(db, mid), now)
+
+    def rank(self, profile: str, *, now: int, policy="dynamic", button=None) -> list[Entry]:
         """Rank within one application/goal/version. Caller must still check live applicability."""
         _time(now)
         if policy not in ("static", "frequency", "dynamic"):
@@ -271,8 +283,8 @@ class Catalog:
         with self._open() as db:
             rows = db.execute(
                 """SELECT * FROM memory WHERE profile=? AND kind='program' AND status='active'
-                   AND checked<=? ORDER BY created,rowid""",
-                (assert_id(profile), now),
+                   AND checked<=? AND (? IS NULL OR button=?) ORDER BY created,rowid""",
+                (assert_id(profile), now, button, button),
             )
             entries = [_entry(db, row) for row in rows]
             if policy == "dynamic":
@@ -391,6 +403,7 @@ class Catalog:
                 "independent_evidence_count": len(e.sources),
                 "source_refs": list(e.sources),
                 "confidence": estimate_now.confidence,
+                "needs_review": _uncertain(db, row, now),
                 "score": estimate_now.score,
                 "explanation": estimate_now.details(),
             }
@@ -528,3 +541,35 @@ class Catalog:
             if self._stamp(db) != (assert_id(identity), _time(epoch)):
                 raise ValueError("publication changed")
             yield
+
+
+class _DuringRead(Catalog):
+    def __init__(self, db):
+        self.db = db
+
+    @contextmanager
+    def _open(self, *, write=False):
+        if write:
+            raise ValueError("read-only view")
+        yield self.db
+
+
+def check_capacity(db, profile, button):
+    for kind in ("program", "semantic", "recovery"):
+        if db.execute(
+            """SELECT 1 FROM memory WHERE profile=? AND kind=? AND status='active'
+                   AND button=? LIMIT 1 OFFSET 20""",
+            (assert_id(profile), kind, button),
+        ).fetchone():
+            raise ValueError("review crowded publication bucket")
+
+
+def _uncertain(db, row, now):
+    # Missing outcomes can be selective. Never infer failures from missing
+    # data, but require independent revalidation before automatic reuse.
+    latest = db.execute(
+        """SELECT outcome FROM usage WHERE mid=? AND used>=? AND used<=?
+        ORDER BY used DESC,rowid DESC LIMIT 16""",
+        (row["mid"], row["checked"], _time(now)),
+    ).fetchall()
+    return row["kind"] == "program" and len(latest) >= 6 and sum(r[0] == "unknown" for r in latest) * 2 >= len(latest)

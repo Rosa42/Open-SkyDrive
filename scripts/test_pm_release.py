@@ -352,3 +352,63 @@ def test_missing_or_empty_library_component_is_not_reinitialized(tmp_path, name)
     path.touch()
     with pytest.raises((OSError, ValueError)):
         Release(tmp_path)
+
+
+@pytest.mark.parametrize("paused", [False, True])
+def test_pending_erasure_immediately_ends_consent(tmp_path, monkeypatch, paused):
+    r = Release(tmp_path)
+    store = TraceStore(tmp_path / "traces.sqlite")
+    session = store.start(APP, "routine", now=1, consent=True)
+    if paused:
+        store.pause(session)
+
+    def full(*a):
+        raise OSError
+
+    monkeypatch.setattr(r.store, "delete", full)
+    with pytest.raises(OSError):
+        r.delete(session, now=2)
+    assert not store.active(session, now=3)
+    with pytest.raises(ValueError):
+        store.resume(session, consent=True, now=3)
+    with pytest.raises(ValueError):
+        store.append(session, 1, "edit", 0, "idle", now=3)
+    with pytest.raises(ValueError):
+        store.start(APP, "demo", consent=True, now=3, origin=session)
+    assert Release(tmp_path).maintain(now=4)["resumed"] == 1
+    assert not store.sessions()
+
+
+def test_expired_rollback_leaves_valid_retained_version_active(tmp_path):
+    r = Release(tmp_path)
+    record(r.store)
+    d = draft(r)
+    old = publish(r, d)
+    new = r.publish(d, APP, report(d, now=12), approved=True, retain=True, now=13, replace=old)
+    with pytest.raises(ValueError):
+        r.rollback(new, approved=True, now=RETENTION_MS)
+    assert r.catalog.get(new).status == "active"
+    assert r.rollback(new, approved=True, now=14) == old
+
+
+def test_too_many_active_sequences_requires_review_without_silently_hiding_a_winner(tmp_path):
+    from itertools import permutations
+    from procedural_memory.contract import Pattern
+
+    app = replace(APP, fields=("One", "Two", "Three", "Four"))
+    r = Release(tmp_path)
+    for i, order in enumerate(permutations(range(4))):
+        sid = r.store.start(app, "demo", consent=True, now=0)
+        for j, slot in enumerate(order, 1):
+            r.store.append(sid, j, "edit", slot, "idle", now=j)
+        r.store.append(sid, 5, "state", -1, "valid", now=5)
+        r.store.append(sid, 6, "invoke", 0, "valid", now=6)
+        r.store.append(sid, 7, "state", -1, "ready", now=7)
+        r.store.finish(sid, now=8)
+        d = Draft(app.key, Pattern("program", order, 0, "valid", "any"), (sid,))
+        if i == 20:
+            with pytest.raises(ValueError):
+                r.publish(d, app, report(d), approved=True, now=11)
+            assert len(r.catalog.rank(app.key, now=11)) == 20
+            break
+        r.publish(d, app, report(d), approved=True, now=11)

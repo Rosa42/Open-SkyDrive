@@ -13,8 +13,8 @@
 | T015-A3 | 经验库和动态评分 | catalog.py、ranking.py、test_pm_catalog.py、test_pm_ranking.py | ☑ |
 | T015-A4 | 独立原生观察 | windows_source.py、test_pm_windows.py、native_observation.py | ☑ |
 | T015-B1 | 发布与登记 | release.py、effects.py、catalog.py *、test_pm_release.py、test_pm_effects.py | ☑ |
-| T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☐ |
-| T015-B3 | 真实接入与管理 | __main__.py、native.py、desktop.py、test_pm_cli.py、test_pm_native.py、test_pm_desktop.py | ☐ |
+| T015-B2 | 计划与执行 | online.py、screen_control/{loop,core,worker}.py *、test_pm_online.py | ☑ |
+| T015-B3 | 真实接入与管理 | __main__.py、native.py、desktop.py、test_pm_cli.py、test_pm_native.py、test_pm_desktop.py | ☑ |
 | T015-C1 | 配对留出 | owned_form.py、paired.py、test_pm_owned.py、test_pm_paired.py、配对结果 | ☐ |
 | T015-C2 | 自演进和性能 | evolution.py、test_pm_evolution.py、演进结果与计时 | ☐ |
 | T015-C3 | 审查与交付 | spec.md、TASKS.md、acceptance.md、specs/README.md *、使用说明 | ☐ |
@@ -67,7 +67,7 @@ AC 落点为 AC-152、AC-154，scripts/test_pm_release.py。
 
 AC 落点为 AC-154，scripts/test_pm_online.py。
 
-执行记录：待执行。
+执行记录：首轮导入失败→12 绿。追加跨进程序列化、状态漂移、共享 Journal 过早确认、发前停止、审核凭据及失效后保留等反例。独立审查提出的 6 项 P1 与 1 项 P2 已按风险加测整改。B1/B2 及原回归 283 passed，18 个子测试通过。另测单目录超过 20 个同作用域同类候选须先明确下线旧项，绝不在运行时任意截断。
 
 ### T015-B3 真实接入与管理
 
@@ -75,7 +75,7 @@ AC 落点为 AC-154，scripts/test_pm_online.py。
 
 AC 落点为 AC-151、AC-153、AC-154，scripts/test_pm_cli.py、scripts/test_pm_native.py。
 
-执行记录：待执行。
+执行记录：管理命令首轮导入失败，后台控制和批准 19 绿。视图缺 flags 和运行身份漂移先红，新增粗粒度时钟、终态复核反例后通过。交互入口先缺模块，权限警告、联接、链接和误参数先红，修复三入口存储保护后 3.12 和 3.13 各 107 passed（含 windows、cli）。独立守护进程暂停、恢复、删除使用隔离临时库。受限前台 UIA 未实测。
 
 ### T015-C1 配对留出
 
