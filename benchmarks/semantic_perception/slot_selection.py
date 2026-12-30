@@ -31,26 +31,31 @@ def stable(prior, image, members):
     return (delta.max(axis=2) > 38).sum() <= 0.04 * min(map(_scale, members)) ** 2
 
 
-def _identities(initial, image, members, selected):
+def _identities(initial, image, members, selected, gallery=None):
     """Redetect the group and require mutual, unambiguous nearest matches."""
     sizes = list(map(_scale, members))
     lo, hi = min(sizes) * 0.7, max(sizes) * 1.4
     x, y, region = _region(image, members)
     icons = [(x + a, y + t, x + b, y + d) for a, t, b, d in propose_symbols(region) if lo <= min(b - a, d - t) <= hi]
-    if len(icons) != len(members) or len(icons) < 2:
+    if len(icons) != len(members) or len(icons) < (1 if gallery else 2):
         return False
-    old = [_describe(initial, b) for b in members]
+    reference, originals, ids = gallery or (initial, members, range(len(members)))
+    if len(originals) < 2 or len(ids) != len(members):
+        return False
+    old = [_describe(reference, b) for b in originals]
     new = [_describe(image, b) for b in icons]
     if any(value is None for value in old + new):
         return False
     scores = np.array([[_score(a, b) for b in new] for a in old])
-    for i, box in enumerate(members):
+    for i, box in zip(ids, members, strict=True):
         j = int(scores[i].argmax())
-        runner = max(np.delete(scores[i], j).max(), np.delete(scores[:, j], i).max())
+        runner = np.delete(scores[:, j], i).max()
+        if len(icons) > 1:
+            runner = max(runner, np.delete(scores[i], j).max())
         if scores[i, j] < 0.85 or scores[i, j] - runner < 0.15 or not _aligned(box, icons[j]):
             return False
         ratio = _scale(icons[j]) / _scale(box)
-        if not (1.04 <= ratio <= 1.35 if i == selected else 0.85 <= ratio <= 1.15):
+        if not (1.04 <= ratio <= 1.35 if i == ids[selected] else 0.85 <= ratio <= 1.15):
             return False
     return True
 
@@ -91,12 +96,12 @@ def registered(before, image, source, outline):
     return (delta[margin:-margin, margin:-margin] > 38).mean() <= 0.10 and (delta > 76).mean() >= 0.10
 
 
-def observe(initial, before, image, members, selected):
+def observe(initial, before, image, members, selected, *, gallery=None):
     source = members[selected]
     outline = _outline(before, image, source)
     if not outline or not all(registered(old, image, source, outline) for old in (initial, before)):
         return None
-    if not _identities(initial, image, members, selected):
+    if not _identities(initial, image, members, selected, gallery):
         return None
     # A glow can overlap the padding of an adjacent member. It must not
     # affect its core, or any edge outside the measured frame's vicinity.

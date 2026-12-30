@@ -9,8 +9,9 @@ from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory, propose_symbols
 
 if __package__:
-    from . import slot_selection
+    from . import slot_reflow, slot_selection
 else:
+    import slot_reflow
     import slot_selection
 
 
@@ -61,6 +62,7 @@ class Placement:
         self.original.remember(sample.image, sample.ms, sample.epoch, sample.seq, grid["members"])
         self.source = None
         self.submitted = False
+        self.row = self._reflow = None
         members = set(range(len(grid["members"])))
         if (
             not solution
@@ -146,8 +148,49 @@ class Placement:
             and tuple(ranked[0]["source"]["box"]) == tuple(self.grid["members"][self.selected])
         )
 
+    def _sites(self):
+        if self.row:
+            return self.row.frame.image, self.row.boxes, self.row.ids
+        return self.initial.image, self.grid["members"], tuple(range(len(self.grid["members"])))
+
+    def _survivors(self, sample, grid, axes):
+        """When a row closes up, prove the placement and every survivor twice."""
+        remaining = set(self.solution) - self.done - {self.selected}
+        if self.partial or not remaining:
+            return True
+        originals = self.grid["members"]
+        if not self.row and not self._reflow and all(
+            _delta(self.initial.image, sample.image, originals[i], -0.16) <= 0.1 for i in remaining
+        ):
+            return True
+        prior, self._reflow = self._reflow, None
+        if (
+            axes.get("tag_axis") != self.axes.get("tag_axis")
+            or axes.get("repaired_indices")
+            or any(
+                len(axes[field]) != len(self.axes[field])
+                or not all(_close(a, b) for a, b in zip(axes[field], self.axes[field]))
+                for field in ("tag_boxes", "time_boxes")
+            )
+            or any(
+                cell["occupancy"] != self.cells[k]["occupancy"]
+                for k, cell in _cells(grid).items() if k not in self.solution.values()
+            )
+        ):
+            return False
+        candidate = slot_reflow.measure(self.initial.image, originals, sample, grid, remaining)
+        if not candidate:
+            return False
+        if not prior or not candidate.agrees(prior, originals) or any(
+            _delta(prior.frame.image, sample.image, c["box"], -0.15) > 0.04 for c in self.cells.values()
+        ):
+            self._reflow = candidate
+            return False
+        self.row = candidate
+        return True
+
     def _measure_outline(self, sample, grid, axes, source):
-        members = self.grid["members"]
+        base, members, ids = self._sites()
         if (
             self.partial
             or grid.get("member_status") not in ("observed", "unknown")
@@ -160,7 +203,9 @@ class Placement:
         ):
             return False
         if (grid["member_status"] == "observed" or grid.get("members")) and (
-            len(grid["members"]) != len(members) or not all(_close(a, b) for a, b in zip(members, grid["members"]))
+            len(grid["members"]) != len(members)
+            or any(sum(_close(a, b) for b in grid["members"]) != 1 for a in members)
+            or (not self.row and not all(_close(a, b) for a, b in zip(members, grid["members"])))
         ):
             return False
         occupied = {self.solution[i] for i in self.done}
@@ -168,7 +213,8 @@ class Placement:
             expected = "occupied" if key in occupied else self.cells[key]["occupancy"]
             if cell["occupancy"] != expected:
                 return False
-        return slot_selection.observe(self.initial.image, source, sample.image, members, self.selected)
+        gallery = (self.initial.image, self.grid["members"], ids) if self.row else None
+        return slot_selection.observe(base, source, sample.image, members, ids.index(self.selected), gallery=gallery)
 
     def _expanded(self, sample, grid, axes):
         previous, self._candidate = self._candidate, None
@@ -245,9 +291,10 @@ class Placement:
             if sample.ms - stamp > 3500:
                 self.reason = "unconfirmed"
                 return
-            src = self.grid["members"][self.selected]
             dst = cells[self.solution[self.selected]]
             if role == "select":
+                _, members, ids = self._sites()
+                src = members[ids.index(self.selected)]
                 if _delta(self.source, sample.image, src, 0.15) < 0.045:
                     self._candidate = None
                     return
@@ -256,7 +303,7 @@ class Placement:
                     or _delta(self.source, sample.image, src, -0.18) > 0.12
                     or any(
                         i != self.selected and i not in self.done and _delta(self.source, sample.image, b, 0.12) > 0.04
-                        for i, b in enumerate(self.grid["members"])
+                        for i, b in zip(ids, members)
                     )
                 ) and not self._expanded(sample, grid, axes):
                     return
@@ -264,6 +311,9 @@ class Placement:
                 self.highlight = sample.image
             elif role == "assign":
                 if dst["occupancy"] != "occupied" or not self._placed(sample, dst["box"]):
+                    self._reflow = None
+                    return
+                if not self._survivors(sample, grid, axes):
                     return
                 self.done.add(self.selected)
                 x, y, r, b = dst["box"]
@@ -316,8 +366,11 @@ class Placement:
             if self.selected is not None and self.selected != member:
                 return None
             cell = self.solution[member]
-            src = self.grid["members"][member]
+            base, members, ids = self._sites()
+            src = members[ids.index(member)]
             dst = self.cells[cell]["box"]
+            if self.row and self.stage == "select" and not slot_selection.stable(base, image, self.grid["members"]):
+                return None
             if self._outline:
                 stamp, outline, _, sent = self._outline
                 if (
@@ -326,10 +379,10 @@ class Placement:
                     or state["ms"] - sent > 3500
                     or not slot_selection.stable(self.highlight, image, self.grid["members"])
                     or any(_delta(self.highlight, image, c["box"], -0.15) > 0.04 for c in self.cells.values())
-                    or not slot_selection.registered(self.initial.image, image, src, outline)
+                    or not slot_selection.registered(base, image, src, outline)
                 ):
                     return None
-            elif _delta(self.initial.image, image, src, -0.16) > 0.1:
+            elif _delta(base, image, src, -0.16) > 0.1:
                 return None
             if (
                 self.stage == "assign"
