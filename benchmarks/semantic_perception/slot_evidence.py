@@ -16,6 +16,11 @@ import numpy as np
 from freefall.perception.symbol_memory import spanning_stroke
 from freefall.perception.visual_clauses import observe_clauses
 
+if __package__:
+    from . import slot_fragments
+else:
+    import slot_fragments
+
 
 _TIME = re.compile(r"([01]?[0-9]|2[0-3])\s*([:.])\s*([0-5][0-9])")
 _ORDER = re.compile(r"(?:(?:exactly )?([1-9][0-9]*) (?:[a-z]+(?:\(s\))? )?)?(before|after)")
@@ -275,6 +280,14 @@ def _request(subject, parts, image):
     if tags:
         out["tag"] = tags[0]["box"]
         parts.remove(tags[0])
+        nested = [p for p in parts if _same_cell(p, tags[0])]
+        if (
+            subject is not None
+            and len(nested) == 1
+            and any(p["kind"] == "number" and p.get("group") is not None and not _same_cell(p, tags[0]) for p in parts)
+            and slot_fragments.illustrated(image, tags[0], nested[0])
+        ):
+            parts.remove(nested[0])
     for p in list(parts):
         match = _TIME.fullmatch(_text(p))
         if not match:
@@ -373,8 +386,76 @@ def _banner(parts, image):
     return dict(result, kind="closed")
 
 
+def _split_clock(clause, image):
+    """Only split an OCR run when a second, unlabeled pass independently separates its ink."""
+    parts = clause.get("fragments", ())
+    if (
+        image is None
+        or clause.get("kind") != "bubble"
+        or not clause.get("pointer")
+        or not clause.get("subject")
+        or clause.get("ambiguous")
+        or clause.get("missing")
+        or len(parts) != 1
+        or parts[0]["kind"] != "text"
+    ):
+        return clause
+    raw = parts[0]
+    literal = re.fullmatch(r"(\S)\s+([0-9]{2}[:.][0-9]{2})", raw.get("text", "").strip())
+    if not literal or not slot_fragments.pictogram(literal[1]) or not _TIME.fullmatch(literal[2]):
+        return clause
+    cell = _group_bounds(image, raw)
+    if not cell or not _crosses(raw.get("stroke"), raw["box"]) or raw["stroke"].get("scope") != "fragment":
+        return clause
+    visual = observe_clauses(image, ())
+    if visual.get("status") != "observed" or len(visual["clauses"]) != 1:
+        return clause
+    other = visual["clauses"][0]
+    if (
+        any(other.get(k) != clause.get(k) for k in ("kind", "box", "pointer", "subject"))
+        or other.get("ambiguous")
+        or set(other.get("missing", ())) != {"ocr"}
+        or [p["kind"] for p in other["fragments"]] != ["symbol", "unread"]
+    ):
+        return clause
+    dial, digits = other["fragments"]
+    if (
+        dial.get("stroke")
+        or not _same_cell(dial, digits)
+        or any(_group_bounds(image, p) != cell for p in (dial, digits))
+        or not slot_fragments.inside(digits["box"], raw["box"])
+        or not _crosses(digits.get("stroke"), digits["box"])
+        or digits["stroke"].get("scope") != "fragment"
+    ):
+        return clause
+    ax, ay, ar, ab = raw["box"]
+    x, y, r, b = dial["box"]
+    if r > digits["box"][0] or digits["box"][0] - r > 0.5 * (b - y):
+        return clause
+    if max(0, min(ar, r) - max(ax, x)) * max(0, min(ab, b) - max(ay, y)) < 0.85 * (r - x) * (b - y):
+        return clause
+    # Check the measured line against the isolated digits again. The two
+    # detections can follow opposite edges of the same nonzero-width stroke.
+    line = spanning_stroke(image, digits["box"])
+    if not _crosses(line, digits["box"]) or not _crosses(raw.get("stroke"), digits["box"]):
+        return clause
+    x, y, r, b = digits["box"]
+    a, c, d, e = raw["stroke"]["line"]
+    l, t, u, v = line["line"]
+    if max(abs(c + (p - a) * (e - c) / (d - a) - t - (p - l) * (v - t) / (u - l)) for p in (x, r)) > 0.2 * (b - y):
+        return clause
+    number = dict(digits, kind="number", text=literal[2], stroke=raw["stroke"])
+    if not _clock(image, dial, number, raw["stroke"]):
+        return clause
+    return dict(clause, fragments=[dial, number])
+
+
 def parse(clause, image=None):
     """Return only complete evidence. Supplying the source frame enables glyph checks."""
+    return _parse(_split_clock(clause, image), image)
+
+
+def _parse(clause, image):
     missing = set(clause.get("missing", ())) - {"ocr"}
     if clause.get("ambiguous") or missing - {"subject"}:
         return None
@@ -416,7 +497,7 @@ def _clock_source(image, clause, result):
     return dict(raw=_text(number), clipped=clipped, patch=cv.cvtColor(patch, cv.COLOR_BGR2GRAY))
 
 
-def read(image, rows, *, issues=None, proofs=None, revision=None):
+def read(image, rows, *, issues=None, proofs=None, revision=None, bubble=None):
     """Interpret already-available OCR observations paired with their source frame."""
     lines = rows["objects"] if isinstance(rows, dict) else rows
     unique = {
@@ -427,7 +508,25 @@ def read(image, rows, *, issues=None, proofs=None, revision=None):
     observed = observe_clauses(image, unique.values())
     results = []
     for clause in observed["clauses"]:
-        result = parse(clause, image)
+        if (
+            bubble is not None
+            and observed.get("status") == "observed"
+            and len(observed["clauses"]) == 1
+            and clause.get("kind") == "bubble"
+            and clause.get("pointer")
+            and not clause.get("ambiguous")
+            and not set(clause.get("missing", ())) - {"subject"}
+            and clause.get("fragments")
+            and all(
+                (not _text(p) and p["kind"] in ("symbol", "tag"))
+                or _TIME.fullmatch(_text(p))
+                or (_text(p) in ("before", "after") and not p.get("stroke"))
+                for p in clause["fragments"]
+            )
+        ):
+            bubble.append(clause)
+        clause = _split_clock(clause, image)
+        result = _parse(clause, image)
         if (
             revision is not None
             and len(observed["clauses"]) == 1

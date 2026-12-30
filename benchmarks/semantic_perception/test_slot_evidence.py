@@ -194,6 +194,162 @@ def test_read_retains_only_successful_clauses():
         assert len(observe.call_args.args[1]) == 1
 
 
+@pytest.mark.parametrize(
+    "fault",
+    ["none", "missing", "change", "closed", "symbol", "unknown", "embedded", "ambiguous", "status", "banner", "two"],
+)
+def test_only_a_unique_unrevised_bubble_can_supply_a_prospective_subject_hint(fault):
+    src = dict(clause(TAG), pointer=(130, 122, 155, 142), missing=[], ambiguous=False)
+    if fault == "missing":
+        src.update(subject=None, missing=["subject"])
+    if fault in ("change", "closed", "symbol", "unknown"):
+        value = {"change": "Change", "closed": "Closed", "symbol": "→", "unknown": "Cancel"}
+        src["fragments"].insert(0, fragment("text", value[fault]))
+    if fault == "embedded":
+        src["fragments"].insert(0, fragment("text", "1 change before"))
+    if fault == "ambiguous":
+        src["ambiguous"] = True
+    if fault == "banner":
+        src["kind"] = "banner"
+    before = deepcopy(src)
+    evidence = dict(status="missing" if fault == "status" else "observed", clauses=[src] * (2 if fault == "two" else 1))
+    hints = []
+    with patch.object(se, "observe_clauses", return_value=evidence):
+        assert se.read(None, [], bubble=hints) == se.read(None, [])
+    assert hints == ([before] if fault in ("none", "missing") else [])
+
+
+def _duplicate_pictogram(mark="◆"):
+    image = np.full((110, 249, 3), 211, np.uint8)
+    image[19:88, 19:104] = (130, 54, 110)
+    cv.fillConvexPoly(image, np.array([[60, 31], [82, 53], [60, 75], [38, 53]]), (72, 198, 177))
+    group = (14, 14, 110, 94)
+    tag = dict(fragment("tag", box=(19, 19, 104, 88)), group_box=group, confidence=0.96)
+    nested = dict(fragment("text", mark, (36, 29, 86, 78)), group_box=group)
+    number = fragment("number", "16:50", (125, 32, 228, 78), group=1)
+    cv.putText(image, number["text"], (128, 63), 0, 0.86, (24, 41, 47), 2)
+    return image, clause(tag, nested, number)
+
+
+@pytest.mark.parametrize("inverted", [True, False])
+def test_an_independently_measured_pictogram_retains_the_original_tag(inverted):
+    image, src = _duplicate_pictogram()
+    before = deepcopy(src)
+    result = se.parse(src, 255 - image if inverted else image)
+    assert result == dict(kind="request", subject=src["subject"], time="16:50", tag=src["fragments"][0]["box"])
+    assert before == src
+
+
+@pytest.mark.parametrize(
+    "mark", ["No", "Move", "Closed", "1", "x", "−", "×", "+", "→", "➜", "✕", "❌", "✚", "🚫", "⛔", "✓", "◀", "◆◆"]
+)
+def test_nested_text_modifiers_and_operators_are_never_decoration(mark):
+    image, src = _duplicate_pictogram(mark)
+    assert not se.parse(src, image)
+
+
+@pytest.mark.parametrize(
+    "fault", ["other", "outside", "stroked", "extra", "empty", "thin", "missing", "merged", "ungrouped"]
+)
+def test_no_deduplication_without_one_contained_illustration(fault):
+    image, src = _duplicate_pictogram()
+    tag, text, number = src["fragments"]
+    if fault == "other":
+        text["group"] = 3
+    if fault == "outside":
+        text["box"] = (10, 30, 87, 80)
+    if fault == "stroked":
+        text["stroke"] = STRIKE
+    if fault == "extra":
+        cv.circle(image, (32, 39), 5, (20, 230, 160), -1)
+    if fault in ("empty", "thin"):
+        image[19:88, 19:104] = (130, 54, 110)
+    if fault == "thin":
+        cv.line(image, (39, 53), (81, 53), (72, 198, 177), 2)
+    if fault == "missing":
+        image = None
+    if fault == "merged":
+        number["group"] = tag["group"]
+    if fault == "ungrouped":
+        number["group"] = None
+    assert not se.parse(src, image)
+
+
+def _merged_dial(text="● 13.05"):
+    image = np.full((96, 250, 3), 225, np.uint8)
+    cv.circle(image, (45, 42), 17, (43, 36, 38), 2, cv.LINE_AA)
+    for end in ((45, 33), (52, 45)):
+        cv.line(image, (45, 42), end, (12, 39, 31), 2)
+    cv.putText(image, "13:05", (76, 50), 0, 0.88, (45, 36, 39), 2, cv.LINE_AA)
+    cv.line(image, (20, 61), (170, 38), (67, 84, 230), 3, cv.LINE_AA)
+    cell = (12, 12, 179, 73)
+    raw = dict(fragment("text", text, (24, 21, 169, 63)), group_box=cell)
+    raw["stroke"] = dict(se.spanning_stroke(image, raw["box"]), scope="fragment")
+    src = dict(clause(raw), box=(5, 5, 190, 90), pointer=(75, 90, 99, 105), missing=[], ambiguous=False)
+    ink = dict(fragment("unread"), group_box=cell)
+    ink["stroke"] = dict(se.spanning_stroke(image, ink["box"]), scope="fragment")
+    split = dict(src, fragments=[dict(BADGE, group_box=cell), ink], missing=["ocr"])
+    return image, src, split
+
+
+@pytest.mark.parametrize("suffix", ["13.05", "13:05"])
+def test_a_joint_ocr_box_can_only_recover_the_original_crossed_suffix(suffix):
+    image, src, split = _merged_dial("● " + suffix)
+    original = deepcopy(src)
+    proof = []
+    with patch.object(se, "observe_clauses", side_effect=[dict(status="observed", clauses=[c]) for c in (src, split)]):
+        records = se.read(image, [], proofs=proof)
+    assert records == [dict(kind="request", subject=src["subject"], excluded_times=["13:05"])]
+    assert proof[0]["raw"] == suffix and not proof[0]["clipped"]
+    assert src == original
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "prefix",
+        "extra",
+        "operator",
+        "short",
+        "bare",
+        "wrong",
+        "poster",
+        "ambiguous",
+        "ink",
+        "no_line",
+        "gap",
+        "clip",
+        "group",
+        "foreign",
+    ],
+)
+def test_a_joint_ocr_box_cannot_create_a_clock_or_cancellation(fault):
+    text = dict(prefix="no 13:05", extra="● 13:05 am", operator="✖ 13:05", short="● 3.05")
+    image, src, split = _merged_dial(text.get(fault, "● 13.05"))
+    if fault == "bare":
+        src["fragments"][0]["stroke"] = None
+    if fault == "wrong":
+        split["fragments"][0]["group"] = 1
+    if fault == "poster":
+        split["subject"] = (90, 151, 144, 204)
+    if fault == "ambiguous":
+        split["ambiguous"] = True
+    if fault == "ink":
+        split["fragments"].append(fragment("unread", box=(166, 13, 172, 30)))
+    if fault == "no_line":
+        image[:] = 255
+    if fault == "gap":
+        split["fragments"][1]["box"] = (90, 26, 222, 63)
+    if fault == "clip":
+        src["fragments"][0]["box"] = (65, 21, 169, 63)
+    if fault == "group":
+        src["fragments"][0]["stroke"]["scope"] = "group"
+    if fault == "foreign":
+        split["fragments"][1]["group_box"] = (72, 14, 170, 73)
+    with patch.object(se, "observe_clauses", return_value=dict(status="observed", clauses=[split])):
+        assert not se.parse(src, image)
+
+
 def _framed_clock():
     image = np.full((148, 356, 3), (73, 144, 136), np.uint8)
     image[46:104, 90:241] = (116, 183, 160)
