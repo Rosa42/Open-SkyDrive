@@ -168,11 +168,14 @@ class Receipt:
 
 
 class Controller:
-    def __init__(self, journal, stop, report=lambda _: None, *, binding=None, facts=None, require_direct=False):
+    def __init__(
+        self, journal, stop, report=lambda _: None, *, binding=None, facts=None, require_direct=False, memory=None
+    ):
         self.journal = journal
         self.stop = stop
         self.report = report
         self.binding = binding
+        self.memory = memory
         self._facts = facts
         self._require_direct = require_direct is True
         self._step = 0
@@ -226,12 +229,14 @@ class Controller:
             return snap
 
         first = observe()
+        if self.memory is not None:
+            first = self.memory.before(step, first, observe)
         if step.expect and outcome_items(first, step.expect):
             raise Refused("预期结果已存在，无法确认本次操作效果")
-        scope = knowledge.scope_of(w)
+        scope = knowledge.scope_of(w) if self.memory is None else ""
         if self.binding:
             self.binding.check(step, first)
-        if not any(matches(step, e) for e in first.items) and not first.ocr:
+        if self.memory is None and not any(matches(step, e) for e in first.items) and not first.ocr:
             first = observe(need_ocr=True, timeout=10)
             if step.expect and outcome_items(first, step.expect):
                 raise Refused("预期结果已存在，无法确认本次操作效果")
@@ -257,9 +262,14 @@ class Controller:
                     self.check()
                     if state != "direct" or self.journal.pending(w):
                         raise Refused("未取得当前控件的独立采集证据")
-            self.report("4B 选择控件")
+            self.report("4B 选择控件" if self.memory is None else "核对已授权的唯一控件")
             before = time.monotonic()
-            element = choose(step, options, scope=scope) if scope else choose(step, options)
+            if self.memory is None:
+                element = choose(step, options, scope=scope) if scope else choose(step, options)
+            else:
+                element = next(e for e in options if matches(step, e))
+                if element.source != "uia" or not element.key:
+                    raise Refused("程序记忆需要唯一原生控件")
             elapsed = round((time.monotonic() - before) * 1000)
             self.check()
             visual = element.source == "ocr"
@@ -280,24 +290,32 @@ class Controller:
             req = Request(w, "click", point=element.center, action_id=action_id)
         else:
             req = Request(w, step.kind, label=element.label, text=step.text, runtime=element.key, action_id=action_id)
+        if self.memory is not None:
+            req = self.memory.reserve(req, now)
         self.report("执行并核验")
         self.check()
         result = dispatch(self.journal.path, req, now.frame, epoch, None, self.stop)
+        if self.memory is not None:
+            self.memory.dispatched(req, result)
         if result.status in ("sent", "verified") and step.expect:
             sent = time.monotonic()
             deadline = sent + 6
             refresh = False
             while time.monotonic() < deadline:
                 snap = observe(after=sent, need_ocr=refresh, timeout=deadline - time.monotonic())
+                if self.memory is not None:
+                    self.memory.readback(snap, sent)
                 if fresh_outcome(now, snap, step.expect, sent):
                     self.check()
-                    if result.status == "sent" and not self.journal.confirm(w, action_id):
+                    if self.memory is None and result.status == "sent" and not self.journal.confirm(w, action_id):
                         raise Refused("无法登记核验结果，请接管")
                     break
                 refresh = now.ocr and any(e.source == "ocr" for e in outcome_items(snap, step.expect))
                 self.stop.wait(0.12)
             else:
                 raise Refused("未读回预期结果，请看屏核对。不会补点")
+        elif self.memory is not None and step.kind == "set" and result.status == "sent":
+            pass  # The independent memory reader must confirm the edit in the same journal.
         elif result.status != "verified":
             raise Refused(result.message)
         return Receipt(action_id, result.route, element.source, elapsed, round((time.monotonic() - start) * 1000))
