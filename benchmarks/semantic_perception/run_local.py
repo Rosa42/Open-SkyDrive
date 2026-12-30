@@ -391,7 +391,7 @@ def main():
         render_requested=args.render,
         snapshot_interval=args.interval if args.snapshots else None,
         florence=bool(args.florence),
-        action_trace_version=3,
+        action_trace_version=4,
         arena=arena,
         archive_sha256=hashlib.sha256((args.output / "sources.zip").read_bytes()).hexdigest(),
         source_hashes=hashes,

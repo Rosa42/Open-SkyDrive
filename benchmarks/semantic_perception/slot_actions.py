@@ -190,7 +190,7 @@ class Slots:
         self.last_image = self.drag = None
         self.subject_hint = None
         self.session = self.previous = self.status = None
-        self.partial_audio = None
+        self.partial_context = None
         self.rebinding = None
         self.rebound = False
         self.revision = None
@@ -272,7 +272,7 @@ class Slots:
     def _subject_scope(self, sample, audio):
         return sample.stream, sample.epoch, sample.image.shape, self.version, audio
 
-    def submit(self, sample, rows, workers, *, audio=None):
+    def submit(self, sample, rows, workers, *, audio=None, voice=None):
         if self.job is None:
             confirm = bool(
                 self.plan["confirm"] and self.session and self.session.stage == "confirm" and not self.session.submitted
@@ -299,6 +299,8 @@ class Slots:
                     _background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary, search
                 ),
                 sample,
+                audio,
+                voice,
             )
         else:
             self.subject_hint = None
@@ -391,7 +393,7 @@ class Slots:
         self.log(event="slot_subject_reobserved", seq=sample.seq, origin=hint[1])
         return dict(reading, clauses=[fact], proofs=[slot_evidence._clock_source(sample.image, current, fact)])
 
-    def ingest(self, sample, reading, *, audio=None):
+    def ingest(self, sample, reading, *, audio=None, voice=None):
         hint, self.subject_hint = self.subject_hint, None
         prepared = reading.get("prepared")
         boundary = reading.get("boundary")
@@ -482,17 +484,20 @@ class Slots:
             return self._note(sample, result["reason"], evidence=linked)
         current = (axes["time_axis"], axes["times"], linked["records"], solution)
         if partial:
+            if type(audio) is not int or type(voice) is not int or min(audio, voice) < 0:
+                self.previous = None
+                return self._note(sample, "unconfirmed_voice")
             # A free cell outside the proposed subset can matter to the proof.
             # Both readings must account for every member and the full grid.
             occupancy = tuple(sorted((c["row"], c["col"], c["occupancy"]) for c in grid["cells"]))
-            current += ("partial", audio, occupancy, grid["members"])
+            current += ("partial", audio, voice, occupancy, grid["members"])
         if self.rebinding and current != self.rebinding[1]:
             self._clear()
             return self._note(sample, "solution_changed")
         if self.previous == current:
             self.version += 1
             self.session = Placement(sample, grid, axes, solution, self.version, partial=partial)
-            self.partial_audio = audio if partial else None
+            self.partial_context = (audio, voice) if partial else None
             self.rebinding = None
             self._note(sample, result["status"], evidence=linked, solution=result)
         self.previous = current
@@ -500,6 +505,7 @@ class Slots:
     def observe(self, image, state, speech=None):
         epoch = (state["stream"], state["epoch"])
         audio = getattr(speech, "discontinuities", None)
+        voice = getattr(speech, "revision", None) if getattr(speech, "ready", False) else None
         if self.epoch != epoch or state.get("reset"):
             resume = self._resume(image, state, epoch, audio, speech)
             moved = bool(self.drag)
@@ -510,17 +516,21 @@ class Slots:
         self.drag = self.last_image = None
         if self.continued_audio is not None and audio != self.continued_audio:
             self._clear()
-        if self.partial_audio is not None and audio != self.partial_audio:
+        if self.partial_context is not None and (audio, voice) != self.partial_context:
             self._clear()
         if self.job and self.job[0].done():
-            job, sample = self.job
+            job, sample, captured_audio, captured_voice = self.job
             self.job = None
             self.pending_view = None
             reading = job.result()
-            if (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500:
-                self.ingest(sample, reading, audio=audio)
+            if (
+                (sample.stream, sample.epoch) == epoch and 0 <= state["ms"] - sample.ms < 1500
+                and captured_audio == audio
+            ):
+                self.ingest(sample, reading, audio=audio, voice=voice if captured_voice == voice else None)
             else:
                 self.subject_hint = None
+                self.previous = None
         if self.history.rows and not self.seen_grid and self.continued_audio is None:
             if self.anchor is None:
                 self.initial_audio = audio

@@ -48,7 +48,7 @@ def _manifest(tmp_path):
     return manifest
 
 
-@pytest.mark.parametrize("version", [1, 2, 3])
+@pytest.mark.parametrize("version", [1, 2, 3, 4])
 def test_trace_schema_enforces_only_its_recorded_checks(monkeypatch, tmp_path, version):
     manifest = _manifest(tmp_path)
     _put(tmp_path / "manifest.json", dict(manifest, action_trace_version=version))
@@ -59,7 +59,44 @@ def test_trace_schema_enforces_only_its_recorded_checks(monkeypatch, tmp_path, v
     monkeypatch.setattr(ledger, "check_actions", lambda rows, **flags: checks.append(flags))
     report = ledger.audit(tmp_path)
     assert report["issues"] == ["incomplete_model_provenance"] and report["individual_count"] == len(ledger.TASKS)
-    assert checks == [dict(require_release=version >= 2, require_association_scope=version >= 3)] * len(ledger.TASKS)
+    assert checks == [
+        dict(require_release=version >= 2, require_association_scope=version >= 3, require_allocation_scope=version >= 4)
+    ] * len(ledger.TASKS)
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ("revision", "wrong_slot_revision"),
+        ("epoch", "wrong_slot_epoch"),
+        ("omit_partial", "wrong_slot_partial"),
+        ("partial_confirmation", "partial_confirmation"),
+    ],
+)
+def test_v4_excludes_mismatched_allocation_even_with_fresh_digests(monkeypatch, tmp_path, change, reason):
+    if __package__:
+        from .test_action_trace import _allocation, _digest, sample
+    else:
+        from test_action_trace import _allocation, _digest, sample
+
+    manifest = _manifest(tmp_path)
+    _put(tmp_path / "manifest.json", dict(manifest, action_trace_version=4))
+    approval, command = _allocation("confirm", False)
+    records = sample(approval, [command])
+    _, grant, proposal, sent = records
+    if change == "omit_partial":
+        del proposal["command"]["partial"]
+    elif change == "partial_confirmation":
+        grant["scope"][-1] = proposal["command"]["partial"] = True
+    else:
+        proposal[change] += 1
+    proposal["scope_sha256"] = _digest(grant["scope"])
+    proposal["command_sha256"] = sent["command_sha256"] = _digest(proposal["command"])
+    task = ledger.TASKS[0]
+    (tmp_path / task / "trace.jsonl").write_text("".join(json.dumps(row) + "\n" for row in records), encoding="utf8")
+    monkeypatch.setattr(ledger, "check_one", lambda f, t, *args: (0, t, t, 1))
+    report = ledger.audit(tmp_path)
+    assert report["tasks"][task] == dict(status="excluded", reason=reason)
 
 
 @pytest.mark.parametrize("delta,success", [(-1, False), (0, True), (1, True)])

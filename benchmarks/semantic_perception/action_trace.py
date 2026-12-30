@@ -73,7 +73,27 @@ def _validate_association(scope, command, item):
     )
 
 
-def validate(grant, command, *, require_association_scope=True):
+def _slot_scope(scope):
+    _check(isinstance(scope, (tuple, list)) and len(scope) == 8, "wrong_slot_scope")
+    version, epoch, role, member, cell, box, revision, partial = scope
+    _check(_indices((version, epoch, revision), 3) and type(partial) is bool, "wrong_slot_scope")
+    _check(role in ("select", "assign", "confirm"), "wrong_slot_role")
+    _check(_indices(box, 4) and box[0] < box[2] and box[1] < box[3], "wrong_slot_box")
+    if role == "confirm":
+        _check(not partial, "partial_confirmation")
+        _check(member is None and cell is None, "wrong_slot")
+    else:
+        _check(_indices((member,), 1) and _indices(cell, 2), "wrong_slot")
+
+
+def _slot_current(scope, epoch, revision):
+    _check(_indices((epoch, revision), 2), "invalid_slot_version")
+    _check(scope[1] == epoch, "wrong_slot_epoch")
+    if len(scope) == 8:
+        _check(scope[6] == revision, "wrong_slot_revision")
+
+
+def validate(grant, command, *, require_association_scope=True, require_allocation_scope=True):
     """Reject missing choices, observers, review flags and mismatched action bindings."""
     _check(isinstance(grant, dict) and grant.get("review") is False, "missing_or_unapproved_decision")
     _check(re.fullmatch("zeroshot|expert:[0-4]", grant["route"]), "unknown_decider_route")
@@ -106,7 +126,20 @@ def validate(grant, command, *, require_association_scope=True):
         centers = [[(x + r) // 2, (y + b) // 2] for x, y, r, b in boxes]
         _check(command["points"] == centers and len(centers) == (1 if op == "click" else 2), "wrong_comparison_points")
     if source == "allocation":
-        version, _, role, member, cell, (x, y, r, b) = scope
+        _check(isinstance(scope, (list, tuple)), "wrong_slot_scope")
+        # Only historical traces may omit both fields. Mixing formats
+        # must never downgrade an eight-field decision or its command.
+        if require_allocation_scope or len(scope) != 6 or "partial" in command or "speech_revision" in command:
+            _slot_scope(scope)
+            _check(command.get("partial") is scope[7], "wrong_slot_partial")
+            _check(
+                type(command.get("speech_revision")) is int and command["speech_revision"] == scope[6],
+                "wrong_slot_revision",
+            )
+            _check(_indices((command.get("version"),), 1), "wrong_slot")
+            if scope[2] != "confirm":
+                _check(_indices((command.get("member"),), 1) and _indices(command.get("cell"), 2), "wrong_slot")
+        version, _, role, member, cell, (x, y, r, b) = scope[:6]
         _check(choice == role == command["role"] and role in ("select", "assign", "confirm"), "wrong_slot_role")
         _check((version, member, cell) == (command["version"], command["member"], command["cell"]), "wrong_slot")
         _check([tuple(p) for p in command["points"]] == [((x + r) // 2, (y + b) // 2)], "wrong_slot_point")
@@ -163,9 +196,13 @@ class Transport:
         grant = proposal.get("grant")
         if self.held is not None:
             _check(grant is None and command["op"] in ("move", "release"), "overlapping_hold")
+            _check(command.get("source") != "allocation", "wrong_hold")
             grant = self.held
         else:
             validate(grant, command)
+            if command.get("source") == "allocation":
+                _check(controller.speech.ready, "slot_speech_pending")
+                _slot_current(grant["scope"], state["epoch"], controller.speech.revision)
             if command.get("source") == "association":
                 item = command["evidence_record"]
                 observer = controller.associations
@@ -218,7 +255,7 @@ def _relation_snapshot(row, previous):
     return stamp, seq
 
 
-def verify(events, *, require_release=False, require_association_scope=False):
+def verify(events, *, require_release=False, require_association_scope=False, require_allocation_scope=False):
     """Replay ID, decision, binding, deadline and receipt checks. Never infer success."""
     decisions, used, sent = {}, set(), Counter()
     serial, last_seq, held, pending = 0, -1, None, None
@@ -245,6 +282,8 @@ def verify(events, *, require_release=False, require_association_scope=False):
             n = row["decision_id"]
             _check(type(n) is int and n == len(decisions) + 1, "decision_order")
             _check(event == row["decision_event"] and (active or event in _STANDING), "wrong_decision_event")
+            if event == "slot_choice" and require_allocation_scope:
+                _slot_scope(row.get("scope"))
             decisions[n] = row
             if event == "association_choice" and relation:
                 # A late reply can be recorded for diagnosis, but cannot be
@@ -261,11 +300,15 @@ def verify(events, *, require_release=False, require_association_scope=False):
             _check(math.isfinite(row["observed_ms"]) and row["observed_ms"] <= row["expires_ms"], "binding_time")
             if held:
                 _check(n == held[0] and cmd["op"] in ("move", "release"), "wrong_hold")
+                _check(cmd.get("source") != "allocation", "wrong_hold")
                 if cmd["op"] == "move":
                     _check((row["epoch"], row["revision"]) == held[1:], "old_hold")
                 mode = "release" if cmd["op"] == "release" else "continuation"
             else:
-                validate(grant, cmd, require_association_scope=require_association_scope)
+                validate(
+                    grant, cmd, require_association_scope=require_association_scope,
+                    require_allocation_scope=require_allocation_scope,
+                )
                 if cmd.get("source") == "association" and len(grant["scope"]) == len(_ASSOCIATION):
                     item = cmd["evidence_record"]
                     _check(
@@ -278,7 +321,7 @@ def verify(events, *, require_release=False, require_association_scope=False):
                         "withdrawn_association",
                     )
                 if cmd.get("source") == "allocation":
-                    _check(grant["scope"][1] == row["epoch"], "wrong_slot_epoch")
+                    _slot_current(grant["scope"], row["epoch"], row["revision"])
                 mode = "standing" if grant["event"] in _STANDING else ("reused" if n in used else "first_use")
             pending, last_seq = row, seq
         if event in ("sent", "denied"):

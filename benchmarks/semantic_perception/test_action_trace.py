@@ -28,7 +28,7 @@ def decision(event="cue_choice", choice="0", scope=((("Apply", "z", "Apply", "")
 
 def sample(grant, commands):
     ledger = Transport()
-    controller = SimpleNamespace(speech=SimpleNamespace(revision=5))
+    controller = SimpleNamespace(speech=SimpleNamespace(revision=5, ready=True))
     events = [dict(event="start"), grant]
     for i, cmd in enumerate(commands):
         controller.proposed = dict(grant=grant) if ledger.held is None else None
@@ -50,6 +50,74 @@ def sample(grant, commands):
 
 def cue():
     return dict(op="press", value="z", source="cue")
+
+
+def _allocation(role="select", partial=True):
+    member, cell = (None, None) if role == "confirm" else (3, [2, 0])
+    scope = (7, 1, role, member, cell, [12, 8, 18, 22], 5, partial)
+    grant = decision("slot_choice", role, scope)
+    command = dict(
+        source="allocation", op="click", role=role, member=member, cell=cell, version=7,
+        points=[[15, 15]], speech_revision=5, partial=partial,
+    )
+    return grant, command
+
+
+@pytest.mark.parametrize("role,partial", [
+    ("select", True), ("assign", True), ("select", False), ("assign", False), ("confirm", False),
+])
+def test_all_allocation_actions_bind_epoch_and_speech_at_proposal_and_replay(role, partial):
+    grant, cmd = _allocation(role, partial)
+    rows = sample(grant, [cmd])
+    assert verify(rows, require_allocation_scope=True)["sent"] == {"first_use": 1}
+    for key in ("epoch", "revision"):
+        changed = deepcopy(rows)
+        changed[2][key] += 1
+        with pytest.raises(ValueError, match="wrong_slot_" + key):
+            verify(changed, require_allocation_scope=True)
+    for epoch, revision, ready in [(2, 5, True), (1, 6, True), (1, 5, False)]:
+        controller = SimpleNamespace(
+            latest=dict(epoch=epoch, ms=100, expires_ms=200), proposed=dict(grant=grant),
+            speech=SimpleNamespace(revision=revision, ready=ready),
+        )
+        with pytest.raises(ValueError):
+            Transport().propose(controller, cmd)
+
+
+def test_partial_confirmation_and_malformed_or_downgraded_allocation_grants_are_rejected():
+    with pytest.raises(ValueError, match="partial_confirmation"):
+        validate(*_allocation("confirm", True))
+    grant, cmd = _allocation()
+    for rev, partial in [(True, True), (-1, True), (5.0, True), (5, 1), (5, None)]:
+        bad = dict(grant, scope=(*grant["scope"][:6], rev, partial))
+        with pytest.raises(ValueError):
+            validate(bad, dict(cmd, speech_revision=rev, partial=partial))
+    for change in [dict(partial=False), dict(partial=1), dict(speech_revision=6), dict(speech_revision=5.0)]:
+        with pytest.raises(ValueError):
+            validate(grant, dict(cmd, **change))
+    for key in ("speech_revision", "partial"):
+        with pytest.raises(ValueError):
+            validate(grant, {k: v for k, v in cmd.items() if k != key})
+    with pytest.raises(ValueError):
+        validate(dict(grant, scope=grant["scope"][:6]), cmd, require_allocation_scope=False)
+
+
+def test_only_archived_v1_to_v3_accept_six_field_allocation_scopes():
+    grant, cmd = _allocation("assign", False)
+    events = sample(grant, [cmd])
+    _, recorded, proposal, sent = events
+    recorded["scope"] = recorded["scope"][:6]
+    proposal["scope_sha256"] = _digest(recorded["scope"])
+    for name in ("speech_revision", "partial"):
+        del proposal["command"][name]
+    proposal["command_sha256"] = sent["command_sha256"] = _digest(proposal["command"])
+    for version in (1, 2, 3):
+        report = verify(events, require_release=version >= 2, require_association_scope=version >= 3)
+        assert report["sent"] == {"first_use": 1}
+    with pytest.raises(ValueError, match="wrong_slot_scope"):
+        validate(recorded, proposal["command"])
+    with pytest.raises(ValueError, match="wrong_slot_scope"):
+        verify(events, require_allocation_scope=True)
 
 
 def association():

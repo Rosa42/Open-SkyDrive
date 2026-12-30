@@ -109,7 +109,12 @@ def test_two_separate_grid_reads_after_recalled_observations_then_real_transport
     ctrl.latest = dict(state(sample(frame.image, 5)), phase="change", expires_ms=950)
     assert not ctrl._slots(frame.image, ctrl.latest)
     ctrl.jobs["slot"][0].result()
+    voice.revision += 1
+    assert not ctrl._slots(frame.image, ctrl.latest)
+    ctrl.jobs["slot"][0].result()
     action = ctrl._slots(frame.image, ctrl.latest)
+    assert action["speech_revision"] == voice.revision and not action["partial"]
+    assert ctrl.proposed["grant"]["scope"][-2:] == (voice.revision, False)
     assert action["member"] == 0 and action["role"] == "select"
     validate(ctrl.proposed["grant"], action)
     assert not slots.session.pending
@@ -122,8 +127,9 @@ def test_two_separate_grid_reads_after_recalled_observations_then_real_transport
 
 
 def test_trace_rejects_swapped_cell_and_old_location():
-    grant = decision("slot_choice", "assign", (11, 1, "assign", 2, [1, 0], [43, 50, 67, 70]))
-    cmd = dict(op="click", source="allocation", role="assign", member=2, cell=[1, 0], version=11, points=[[55, 60]])
+    grant = decision("slot_choice", "assign", (11, 1, "assign", 2, [1, 0], [43, 50, 67, 70], 5, False))
+    cmd = dict(op="click", source="allocation", role="assign", member=2, cell=[1, 0], version=11,
+               points=[[55, 60]], speech_revision=5, partial=False)
     trace = receipts(grant, [cmd])
     assert verify(trace)["sent"]["first_use"] == 1
     for changes in (dict(member=1), dict(role="select"), dict(cell=[0, 1]), dict(version=10), dict(points=[[44, 60]])):
@@ -415,7 +421,10 @@ def test_worker_resolves_on_private_history_and_cannot_resurrect_old_grid(fault,
         assert len(resolved) == 2 and caller not in resolved
 
 
-@pytest.mark.parametrize("fault", ["none", "audio", "occupancy", "changed", "incomplete", "pending", "no_proof"])
+@pytest.mark.parametrize("fault", [
+    "none", "audio", "occupancy", "changed", "incomplete", "pending", "no_proof", "voice",
+    "delayed_gap", "delayed_revision", "final_after_proof", "await_final",
+])
 def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monkeypatch, fault):
     from concurrent.futures import ThreadPoolExecutor
     from copy import deepcopy
@@ -449,14 +458,18 @@ def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monke
     monkeypatch.setattr(slot_actions, "read", lambda *args: deepcopy(snapshot))
     monkeypatch.setattr(slot_actions.Callouts, "bind", bind)
     clock = [dict(text=t) for t in reading["axes"]["times"]]
-    speech = SimpleNamespace(ready=True, discontinuities=0)
+    speech = SimpleNamespace(ready=True, discontinuities=0, revision=2)
 
     with ThreadPoolExecutor(max_workers=1) as pool:
 
         def query(n):
             f = sample(frame.image, n)
-            slots.submit(f, clock, pool, audio=speech.discontinuities)
+            slots.submit(f, clock, pool, audio=speech.discontinuities, voice=speech.revision)
             slots.job[0].result(timeout=5)
+            if n == 3 and fault == "delayed_gap":
+                speech.discontinuities += 1
+            if n == 3 and fault == "delayed_revision":
+                speech.revision += 1
             return slots.observe(frame.image, dict(state(f), phase="quiet"), speech)
 
         assert not query(3)
@@ -466,10 +479,14 @@ def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monke
             snapshot["grid"]["cells"][-1]["occupancy"] = "occupied"
         if fault == "audio":
             speech.discontinuities += 1
+        if fault == "voice":
+            speech.revision += 1
+        if fault == "await_final":
+            speech.ready = False
         if fault == "pending":
             slots.ingest(sample(frame.image, 4), dict(issues=["revision"], clauses=[]))
         item = query(5)
-        if fault != "none":
+        if fault not in ("none", "final_after_proof"):
             assert not item and not slots.session
             return
         assert len(observed) == 2 and get_ident() not in observed
@@ -477,7 +494,10 @@ def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monke
         assert slots.session.partial and slots.session.solution == {0: (0, 0), 1: (0, 1)}
         proof = recorded[-1]["solution"]
         assert proof["assignment"] is None and proof["forced"] == slots.session.solution
-        speech.discontinuities += 1
+        if fault == "final_after_proof":
+            speech.revision += 1
+        else:
+            speech.discontinuities += 1
         assert not slots.observe(frame.image, dict(state(sample(frame.image, 7)), phase="quiet"), speech)
         assert slots.session is None
 
@@ -506,3 +526,26 @@ def test_in_flight_grid_probe_is_only_a_short_scheduling_hint(condition, monkeyp
     assert slots.reading_grid(pixels, ms) is (condition == "clocks")
     assert not slots.session and not slots.grid_view and not slots.seen_grid
     assert not slots.observe(frame.image, dict(state(current), phase="quiet"))
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_delayed_ocr_cannot_relabel_capture_as_a_new_speech_revision(ready):
+    captured = []
+    speech = SimpleNamespace(revision=3, discontinuities=1, ready=ready)
+    c = agent.Controller("Observe the schedule.", None, None, speech)
+    c.readers["text"] = lambda image: []
+    c.stream = SimpleNamespace(
+        sample=lambda image: SimpleNamespace(image=image, stream="s", epoch=1, seq=1, ms=100),
+        annotate=lambda *args, **kwargs: 0,
+    )
+    c.slots = SimpleNamespace(submit=lambda *args, **kwargs: captured.append(kwargs))
+    try:
+        state = dict(stream="s", epoch=1, ms=100, seq=1)
+        c._read(None, state)
+        c.jobs["text"][0].result(timeout=2)
+        speech.revision, speech.discontinuities, speech.ready = 7, 2, True
+        c._read(None, dict(state, ms=200, seq=2))
+        assert captured == [dict(audio=1, voice=3 if ready else None)]
+        assert c.slot_capture is None
+    finally:
+        c.close()

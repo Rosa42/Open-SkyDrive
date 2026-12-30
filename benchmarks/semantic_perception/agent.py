@@ -385,6 +385,7 @@ class Controller:
         self.comparison_choices = {}
         self.slots = None
         self.slot_choices = {}
+        self.slot_capture = None
         self.cancelled = False
         self.last_voice = None
         self.decision_count = 0
@@ -604,7 +605,7 @@ class Controller:
             self.slot_choices[key] = reply
         if not item or not self.speech.ready or now() > state["expires_ms"]:
             return None
-        key = item["scope"]
+        key = item["scope"] + (self.speech.revision, item["partial"])
         if key not in self.slot_choices:
             self.jobs["slot"] = self.workers.submit(slot_actions.choose, self.decider, self.slots.plan, item), key
             return None
@@ -618,6 +619,8 @@ class Controller:
             role=item["role"],
             member=item["member"],
             cell=item["cell"],
+            speech_revision=self.speech.revision,
+            partial=item["partial"],
             version=key[0],
             points=[center(item["box"])],
         )
@@ -1087,7 +1090,13 @@ class Controller:
                 if self.edits and k == "text":
                     self.edits.submit_text(sample, rows, n)
                 if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):
-                    self.slots.submit(sample, rows, self.workers, audio=self.speech.discontinuities)
+                    # The asynchronous OCR result belongs to the audio context
+                    # at image capture, never the revision at delivery.
+                    if self.slot_capture and self.slot_capture[0] is sample:
+                        _, audio, voice = self.slot_capture
+                        self.slots.submit(sample, rows, self.workers, audio=audio, voice=voice)
+                if k == "text":
+                    self.slot_capture = None
                 self.log(
                     event=k,
                     seq=sample.seq,
@@ -1100,6 +1109,10 @@ class Controller:
                 )
             if state["ms"] >= self.deadlines.get(k, 0):
                 sample = self.stream.sample(image)
+                if self.slots and k == "text":
+                    self.slot_capture = (
+                        sample, self.speech.discontinuities, self.speech.revision if self.speech.ready else None,
+                    )
                 self.jobs[k] = self.workers.submit(fn, sample.image), sample
                 self.deadlines[k] = sample.ms + (420 if k == "text" else 3000)
                 if k == "text" and self.readback_scans:
