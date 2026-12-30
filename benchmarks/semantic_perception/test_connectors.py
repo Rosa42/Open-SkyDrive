@@ -6,8 +6,10 @@ import pytest
 
 if __package__:
     from .connectors import Paths, _sample, parse, paths, select
+    from .path_continuity import same_route
 else:
     from connectors import Paths, _sample, parse, paths, select
+    from path_continuity import same_route
 
 
 def instruction(direction="right"):
@@ -188,3 +190,107 @@ def test_waypoint_motion_must_agree_with_the_surfaces():
         moved["gaps"][0][key][0] += 37
     moved["groups"][0].update(center=[412, 115], box=[370, 105, 454, 125])
     assert "curve" in step(4, moved)[2]
+
+
+def _pieces(boxes):
+    bounds = [fn(box[i] for box in boxes) for i, fn in enumerate((min, min, max, max))]
+    x, y, r, b = bounds
+    return dict(box=bounds, center=[(x + r - 1) // 2, (y + b - 1) // 2], members=boxes, confidence=0.78)
+
+
+def _split_scene(dx, count, cut):
+    scene = observation()
+    a, b = scene["surfaces"]
+    a["box"] = [40 + dx, 230, 300 + dx, 276]
+    b["box"] = [600 + dx, 180, 840 + dx, 226]
+    scene["gaps"][0].update(start=[299 + dx, 230], end=[600 + dx, 180], width=300, dy=-50)
+    spacing = 60 if count == 3 else 48
+    xs = [435 + dx + round((i - (count - 1) / 2) * spacing) for i in range(count)]
+    items = [[x, 72, x + 30, 86] for x in xs]
+    scene["groups"] = [_pieces(items)] if cut is None else [_pieces(items[:cut]), _pieces(items[cut:])]
+    return scene
+
+
+@pytest.mark.parametrize("direction,dx,count,first,last", [
+    ("left", -13, 4, 1, -1),
+    ("right", 16, 3, 1, -1),
+    ("right", 13, 4, 1, None),
+    ("left", -22, 3, None, 1),
+])
+def test_changed_partition_only_replans_the_current_complete_member_set(direction, dx, count, first, last):
+    request = instruction(direction)
+    c = Paths(parse(request, ". ".join(request.values())), lambda **kw: None)
+    before, after = _split_scene(0, count, first), _split_scene(dx, count, last)
+    complete = _split_scene(dx, count, None)
+    proposals = [paths(g, g["gaps"][0], c.plan) for g in (before, after, complete)]
+    assert len(proposals[0]["curve"][1]) != len(proposals[1]["curve"][1])
+    state = dict(ms=100, seq=1, epoch=0, phase="changing")
+    assert c.observe(None, state, geometry=before) is None
+    offer = c.observe(None, dict(state, seq=2, ms=180), geometry=after)
+    assert offer and offer[1] == after["gaps"][0] and offer[2] == proposals[2]
+    c.receipt(offer[0], offer[1], 181)
+    assert c.observe(None, dict(state, seq=3, ms=265), geometry=before) is None
+
+
+@pytest.mark.parametrize("fault", [
+    "missing", "extra", "duplicate_before", "duplicate_after", "weak", "independent", "competing",
+    "opposite_edge", "marker", "reset", "skipped", "epoch", "source", "late", "second_opening",
+])
+def test_repartition_cannot_supply_missing_or_ambiguous_evidence(fault):
+    request = instruction()
+    c = Paths(parse(request, ". ".join(request.values())), lambda **kw: None)
+    before, after = _split_scene(0, 3, 1), _split_scene(16, 3, -1)
+    state = dict(ms=100, seq=1, epoch=0, phase="changing", stream="one")
+    new = dict(state, seq=2, ms=180)
+    if fault == "missing":
+        after["groups"].pop()
+    elif fault == "extra":
+        after["groups"][-1]["members"].append([529, 72, 540, 86])
+    elif fault.startswith("duplicate"):
+        scene = before if fault == "duplicate_before" else after
+        scene["groups"].append(_pieces(scene["groups"][0]["members"][:1]))
+    elif fault == "weak":
+        before["groups"][0]["confidence"] = 0.3
+    elif fault == "independent":
+        before["groups"][0] = _pieces([[358, 72, 388, 86]])
+    elif fault == "competing":
+        after["groups"].append(_pieces([[422, 110, 496, 128]]))
+    elif fault == "opposite_edge":
+        after["gaps"][0].update(end=[636, 180], width=320)
+    elif fault == "marker":
+        after["gaps"][0]["start_markers"] = [dict(center=[274, 230], confidence=0.97)]
+    elif fault == "second_opening":
+        for scene in (before, after):
+            # Both independent tracks would require repartition. Do not pick one.
+            shift = 900
+            for surface in list(scene["surfaces"]):
+                x, y, r, b = surface["box"]
+                scene["surfaces"].append(dict(id=surface["id"] + 100, box=[x + shift, y, r + shift, b]))
+            for group in list(scene["groups"]):
+                scene["groups"].append(_pieces([[x + shift, y, r + shift, b] for x, y, r, b in group["members"]]))
+            gap = scene["gaps"][0]
+            scene["gaps"].append(dict(
+                gap, left_id=114, right_id=105, start=[gap["start"][0] + shift, 230], end=[gap["end"][0] + shift, 180]
+            ))
+    elif fault == "reset":
+        after["reset"] = "time_gap"
+    elif fault == "skipped":
+        new["seq"] += 1
+    elif fault == "epoch":
+        new["epoch"] += 1
+    elif fault == "source":
+        new["stream"] = "two"
+    elif fault == "late":
+        new["ms"] = 800
+    assert c.observe(None, state, geometry=before) is None
+    assert c.observe(None, new, geometry=after) is None
+
+
+@pytest.mark.parametrize("direction", [1, -1])
+def test_different_samples_must_bound_the_error_at_every_vertex(direction):
+    line = [[10, 80], [110, 80]][::direction]
+    bent = [[10, 80], [45, 52], [110, 80]][::direction]
+    more_samples = [[10, 80], [30, 64], [45, 52], [110, 80]][::direction]
+    assert same_route(bent, more_samples, 100)
+    assert not same_route(bent, line, 100)
+    assert not same_route(line, bent, 100)

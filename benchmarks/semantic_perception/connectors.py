@@ -12,8 +12,10 @@ import math
 import re
 
 if __package__:
+    from . import path_continuity
     from .local_planner import Request, _complete, loads
 else:
+    import path_continuity
     from local_planner import Request, _complete, loads
 
 
@@ -217,6 +219,37 @@ def _consistent(previous, gap, choices, seq):
     return True
 
 
+def _repartition(previous, gap, choices, seq, before, geometry, plan):
+    """Recheck a changed partition only after both frames passed all path gates."""
+    old_gap, old_choices, seen = previous
+    if seen + 1 != seq or "curve" not in choices or old_choices.keys() != choices.keys():
+        return None
+    frames = (before, geometry)
+    targets = []
+    for scene, opening in zip(frames, (old_gap, gap)):
+        if opening.get("start_markers") or opening.get("end_markers"):
+            return None
+        roots = [
+            i for i, group in enumerate(scene["groups"])
+            if _waypoint([group], opening["start"], opening["end"], plan["offset"])
+        ]
+        if len(roots) != 1:
+            return None
+        targets.append(roots[0])
+    groups = path_continuity.regroup(before["groups"], geometry["groups"], targets, old_gap, gap)
+    if not groups:
+        return None
+    revised = []
+    for scene, opening, group, original in zip(frames, (old_gap, gap), groups, (old_choices, choices)):
+        menu = paths(dict(surfaces=scene["surfaces"], groups=[group]), opening, plan)
+        if menu.keys() != original.keys() or not path_continuity.same_route(
+            original["curve"][1], menu["curve"][1], opening["width"]
+        ):
+            return None
+        revised.append(menu)
+    return revised[1] if _consistent((old_gap, revised[0], seen), gap, revised[1], seq) else None
+
+
 class Paths:
     """Require consecutive observations and track consumed edges through scrolling."""
 
@@ -224,6 +257,7 @@ class Paths:
         from freefall.perception.surfaces import SurfaceStream
 
         self.stream = SurfaceStream()
+        self.max_gap_ms = self.stream.max_gap_ms
         self.plan = plan
         self.log = log
         self.tracks = {}
@@ -232,6 +266,7 @@ class Paths:
         self.last = None
         self.epoch = None
         self.dispatched = []
+        self.previous_scene = None
 
     def receipt(self, ident, gap, ms):
         self.used.add(ident)
@@ -242,13 +277,21 @@ class Paths:
             geometry = self.stream.feed(
                 image, state["ms"], seq=state["seq"], epoch=state["epoch"], objects=state["regions"]
             )
-        if state.get("reset") or geometry.get("reset") or state["epoch"] != self.epoch:
+        previous = self.previous_scene
+        if (
+            state.get("reset")
+            or geometry.get("reset")
+            or state["epoch"] != self.epoch
+            or previous and (previous[0] != state.get("stream") or not 0 < state["ms"] - previous[1] <= self.max_gap_ms)
+        ):
             self.tracks.clear()
             self.epoch = state["epoch"]
+        scene = dict(surfaces=geometry["surfaces"], groups=geometry["groups"])
+        self.previous_scene = (state.get("stream"), state["ms"], scene)
         old = self.tracks
         self.dispatched = [(ms, g) for ms, g in self.dispatched if state["ms"] - ms < 4000]
         self.tracks = {}
-        candidates = []
+        candidates, changed = [], []
         links = [[i for i, (g, _, _) in old.items() if _aligned(g, gap)] for gap in geometry["gaps"]]
         counts = Counter(i for matches in links for i in matches)
         for gap, matches in zip(geometry["gaps"], links):
@@ -261,10 +304,22 @@ class Paths:
                 ident = matches[0]
             choices = paths(geometry, gap, self.plan) if ident not in self.used else {}
             self.tracks[ident] = (gap, choices, state["seq"])
-            if not matches or not choices or not _consistent(old[ident], gap, choices, state["seq"]):
+            if not matches or not choices:
                 continue
-            if not any(_aligned(g, gap) for _, g in self.dispatched):
+            if any(_aligned(g, gap) for _, g in self.dispatched):
+                continue
+            if _consistent(old[ident], gap, choices, state["seq"]):
                 candidates.append((ident, gap, choices))
+            else:
+                changed.append((ident, gap, choices))
+        # Never resolve competing openings by regrouping. Keep the raw
+        # observations in the tracks so reconstruction cannot feed itself.
+        if len(changed) == 1 and all(sum(bool(v[1]) for v in tracks.values()) == 1 for tracks in (old, self.tracks)):
+            ident, gap, choices = changed[0]
+            revised = _repartition(old[ident], gap, choices, state["seq"], previous[2], geometry, self.plan)
+            if revised:
+                candidates.append((ident, gap, revised))
+                self.log(event="connection_regroup", seq=state["seq"], relation=ident)
         for ident, (gap, _, seen) in old.items():
             if ident not in self.tracks and ident in self.used and state["seq"] - seen < 12:
                 self.tracks[ident] = (gap, {}, seen)
