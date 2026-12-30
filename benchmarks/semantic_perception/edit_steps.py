@@ -13,11 +13,13 @@ from freefall.perception.workarea import analyze_workarea
 if __package__:
     from . import edit_intent, placement, stepper
     from .drag_result import DragProof
+    from .text_drag import TextDragProof
 else:
     import edit_intent
     import placement
     import stepper
     from drag_result import DragProof
+    from text_drag import TextDragProof
 
 _VERB = re.compile(r"\b(?:click|tap|select|press|choose)\s+([^\n.!?;,]{1,48}?)\s+after\s+(?:each|every)\s+\w+", re.I)
 _NEG = re.compile(r"\b(?:don't|don’t|not|never|avoid|without|unless|instead of|except|pause|cancel)\b", re.I)
@@ -209,6 +211,11 @@ def placement_proposal(layout, plan, sentence, image, state):
         region=tuple(elements[0]["box"]),
         inspector=observed.get("inspector"),
     )
+    element = elements[0]
+    if element.get("text_like"):
+        if not element.get("text") or element.get("text_ids") != [element["id"]]:
+            return None
+        item["binding"]["caption"] = element["text"]
     if observed["satisfied"]:
         return dict(item, action="confirm", label=commit["text"], target=commit["id"], box=commit["box"])
     return dict(
@@ -297,6 +304,7 @@ class Edits:
         self.revision = 0
         self.wait_reason = None
         self.drag_proof = self.preview = None
+        self.early_confirmation = None
         self.readings = None
         self.prior_readings = None
         self.blank = None
@@ -373,6 +381,12 @@ class Edits:
         if old["kind"] != new["kind"]:
             return False
         if old["kind"] == "placement":
+            if old.get("caption") or new.get("caption"):
+                return bool(
+                    self.drag_proof
+                    and old.get("caption") == new.get("caption")
+                    and self.drag_proof.reacquired(image, state, new)
+                )
             if old["id"] == new["id"]:
                 return old["box"] == new["box"] and old.get("inspector") == new.get("inspector")
             return bool(self.drag_proof and self.drag_proof.reacquired(image, state, new))
@@ -382,6 +396,26 @@ class Edits:
         return all(
             min(a[i + 2], b[i + 2]) - max(a[i], b[i]) >= 0.7 * max(a[i + 2] - a[i], b[i + 2] - b[i]) for i in (0, 1)
         )
+
+    def _observe_sent_text(self, image, state, speech):
+        """Collect readback only while the next utterance is still being heard."""
+        if (
+            not self.pending
+            or not self.drag_proof
+            or self.pending["action"] != "place"
+            or not self.pending["binding"].get("caption")
+        ):
+            return
+        last = next((u for u in reversed(speech.sentences) if u.final), None)
+        if not last or last.id != self.pending["uid"]:
+            return
+        view = edit_view(state)
+        layout = analyze_controls(image, view["objects"])
+        if not _request(layout, last.text):
+            layout = edit_intent.regroup(layout, view, self.readings, last.text)
+        result = placement_proposal(layout, self.plan, last, image, view)
+        if result and result["action"] == "confirm":
+            self._readback(result, image, view)
 
     def _after_blank(self, proposal, layout, state, sentence, packet):
         """A silent endpoint can only verify an already sent edit, never initiate one."""
@@ -420,6 +454,7 @@ class Edits:
         )
 
     def observe(self, image, state, speech):
+        self.early_confirmation = None
         prior, self.prior_readings = self.prior_readings, None
         messages = [o["text"] for o in state["objects"] if o.get("text")]
         sentence = speech.sentences[-1] if speech.sentences else None
@@ -442,7 +477,10 @@ class Edits:
             return self._wait(state, "other_participant")
         if state["phase"] == "baseline" or state.get("reset") or discontinuity:
             return self._wait(state, "discontinuity")
-        if not speech.ready or not sentence or not sentence.final:
+        if not speech.ready:
+            self._observe_sent_text(image, state, speech)
+            return self._wait(state, "await_final")
+        if not sentence or not sentence.final:
             return self._wait(state, "await_final")
         if blank and (not self.pending or self.pending["uid"] != sentence.id):
             return self._wait(state, "await_next_request")
@@ -516,7 +554,12 @@ class Edits:
                 and self.readings[3] <= state["ms"]
                 and self._after_blank(proposal, layout, state, sentence, prior)
             ):
-                return self._wait(state, "await_fresh_readback")
+                self._wait(state, "await_fresh_readback")
+                # The translation has two fresh reads. The control and
+                # instruction must still be verified together before dispatch.
+                if proposal["binding"].get("caption") and self.drag_proof and self.drag_proof.confirmed:
+                    self.early_confirmation = dict(proposal, revision=self.revision + 1)
+                return None
         if _sent_key(proposal) in self.sent:
             return self._wait(state, "already_dispatched")
         key = tuple(proposal[k] for k in ("uid", "request", "option", "action", "label", "target")) + (
@@ -538,8 +581,12 @@ class Edits:
         self.last_seq = state["seq"]
         self.wait_reason = None
         self.preview = None
-        if stable and image is not None and proposal["action"] == "place" and proposal["binding"].get("inspector"):
-            self.preview = DragProof(image, state, proposal["binding"], proposal["points"][-1])
+        if stable and image is not None and proposal["action"] == "place":
+            site = proposal["binding"]
+            if site.get("caption"):
+                self.preview = TextDragProof(image, state, site, proposal["points"][-1])
+            elif site.get("inspector"):
+                self.preview = DragProof(image, state, site, proposal["points"][-1])
         return dict(proposal, revision=self.revision) if stable else None
 
     def receipt(self, proposal):

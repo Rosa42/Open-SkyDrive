@@ -191,6 +191,55 @@ def test_pause_blocks_old_request_after_handback():
         assert tick(6)["action"] == "choose"
 
 
+def test_text_translation_offers_only_a_unique_proven_caption():
+    request = "Move the heading to the bottom"
+    utterance = SimpleNamespace(id=1, text=request, final=True, end_ms=10)
+    plan = dict(confirm="Apply now", placement={"objects": [dict(name="heading", style="text")]})
+    item = dict(id=39, box=[40, 26, 90, 42], draggable=True, text_like=True, text="Nova", text_ids=[39])
+    area = dict(reason="observed", box=[0, 0, 120, 100], ambiguous=False, elements=[item])
+    view = layout()
+    view["paragraphs"] = [dict(text=request)]
+    with patch.object(steps, "analyze_workarea", return_value=area):
+        offer = steps.placement_proposal(view, plan, utterance, None, {})
+        assert offer["binding"]["caption"] == "Nova"
+        item["text_ids"].append(40)
+        assert not steps.placement_proposal(view, plan, utterance, None, {})
+    edits = steps.Edits(plan, lambda **kw: None)
+    edits.pending = offer
+    same_id = dict(offer, action="confirm")
+    assert not edits._readback(same_id)
+    other = dict(offer, action="confirm", binding=dict(offer["binding"], id=40))
+    assert not edits._readback(other)
+
+
+@pytest.mark.parametrize("fault", ["ok", "old_instruction", "different_request", "unreceipted", "takeover"])
+def test_while_listening_only_read_back_a_sent_caption_never_issue_a_confirmation(fault):
+    request = "Move the heading to the bottom"
+    plan = dict(confirm="Apply now", placement={"objects": [dict(name="heading", style="text")]})
+    sent = dict(
+        uid=1, request=request, action="place", option="Move heading",
+        binding=dict(kind="placement", id=31, caption="Nova"),
+    )
+    edits = steps.Edits(plan, lambda **kw: None)
+    calls = []
+    edits.preview = SimpleNamespace(reacquired=lambda image, state, new: calls.append(new["id"]) or True)
+    if fault != "unreceipted":
+        edits.receipt(sent)
+    previous = SimpleNamespace(id=8 if fault == "old_instruction" else 1, text=request, final=True, end_ms=10)
+    pending = SimpleNamespace(id=9, final=False, text="Someone", end_ms=43)
+    voice = SimpleNamespace(ready=False, sentences=[previous, pending])
+    new = dict(sent, action="confirm", binding=dict(sent["binding"], id=32))
+    if fault == "different_request":
+        new["request"] = "Move the heading to the top"
+    state = dict(seq=2, ms=60, objects=[dict(text="My turn")] if fault == "takeover" else [], phase="quiet")
+    with patch.object(steps, "analyze_controls", return_value=layout()), patch.object(
+        steps, "placement_proposal", return_value=new
+    ):
+        assert edits.observe(None, state, voice) is None and edits.previous is None
+        assert not edits.confirmed and not edits.done.intersection({1})
+    assert calls == ([32] if fault == "ok" else [])
+
+
 def test_only_confirm_a_visibly_placed_element():
     request = "Move the emblem to the upper left"
     voice = SimpleNamespace(ready=True, sentences=[SimpleNamespace(id=1, text=request, final=True, end_ms=10)])

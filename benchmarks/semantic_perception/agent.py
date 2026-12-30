@@ -717,6 +717,7 @@ class Controller:
 
     def _edit(self, image, state):
         offer = self.edits.observe(image, state, self.speech)
+        candidate = offer or self.edits.early_confirmation
         if "edit" in self.jobs:
             job, old = self.jobs["edit"]
             if not job.done():
@@ -725,11 +726,20 @@ class Controller:
             result = job.result()
             self._record("edit_choice", result, old)
             self.edit_choices[old] = result
-        if not offer or now() > state["expires_ms"]:
+        if not candidate or not self.speech.ready or now() > state["expires_ms"]:
             return None
-        key = tuple(offer.get(k) for k in ("request", "option", "action", "label", "uid", "revision", "target"))
+        key = tuple(candidate.get(k) for k in ("request", "option", "action", "label", "uid", "revision", "target"))
+        binding = candidate.get("binding") or {}
+        if binding.get("caption") and candidate["action"] == "confirm":
+            scope = (
+                candidate["revision"], self.speech.revision, state["epoch"], tuple(candidate["box"]),
+                binding["id"], binding["caption"],
+            )
+            key = (*key[:5], scope, candidate["target"])
         if key not in self.edit_choices:
-            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, offer), key
+            self.jobs["edit"] = self.workers.submit(edit_steps.decide, self.decider, candidate), key
+            return None
+        if not offer:
             return None
         result = self.edit_choices[key]
         operation = "drag" if offer["action"] == "place" else "click"
