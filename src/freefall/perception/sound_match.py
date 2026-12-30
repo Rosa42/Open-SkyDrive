@@ -12,6 +12,10 @@ from math import isfinite
 import numpy as np
 
 
+_ACTIVITY_DB = 32
+_PROFILE_FLOOR_DB = 35
+
+
 def _clock(ms):
     if not isfinite(ms) or ms < 0:
         raise ValueError("expected finite, nonnegative capture time in ms")
@@ -43,7 +47,7 @@ def _represent(rows):
     envelope = relative - relative.mean(axis=1, keepdims=True)
     # De-emphasise the spectral shape of quiet intervals. Time centering
     # rejects a stationary filter response shared by many different events.
-    gate = np.clip((relative + 35) / 20, 0, 1)
+    gate = np.clip((relative + _PROFILE_FLOOR_DB) / 20, 0, 1)
     profile = x[:, :, 1:] - x[:, :, 1:].mean(axis=2, keepdims=True)
     profile *= gate[:, :, None]
     dynamics = profile - profile.mean(axis=1, keepdims=True)
@@ -87,6 +91,13 @@ def _contrast(profile):
     return soft - soft.mean(axis=2, keepdims=True)
 
 
+def _one_sided_gap(signal, other):
+    """Sustained activity versus the profile floor, away from isolated jitter."""
+    absent = (signal >= -_ACTIVITY_DB) & (other <= -_PROFILE_FLOOR_DB)
+    # Require a full three-cell smoothing neighborhood in one direction.
+    return (absent[:, :-2] & absent[:, 1:-1] & absent[:, 2:]).any(axis=1)
+
+
 def _consistent(template, rows, *, counts=None):
     """A short change in broad-band balance can hide in an excellent mean.
 
@@ -95,10 +106,21 @@ def _consistent(template, rows, *, counts=None):
     """
     env, profile, _, _ = _represent(rows)
     base, reference, _, _ = template
+    ref_level = base - base.max(axis=1, keepdims=True)
+    level = env - env.max(axis=1, keepdims=True)
+    # Shared loud cells alone cannot reveal an omitted quieter passage.
+    # This veto applies to both comparison paths, including exact contrasts.
+    gap = _one_sided_gap(ref_level, level) | _one_sided_gap(level, ref_level)
     loud = base > base.max(axis=1, keepdims=True) - 15
     active = env > env.max(axis=1, keepdims=True) - 15
     shared = active & loud
     width = max(4, round(base.shape[1] / 10))
+
+    def record(name, mask):
+        if counts is not None and (n := int(np.count_nonzero(mask))):
+            counts[name] = counts.get(name, 0) + n
+
+    record("reject_gap", gap)
 
     def sums(array):
         prefix = np.concatenate([np.zeros((len(rows), 1)), np.cumsum(array, axis=1)], axis=1)
@@ -113,7 +135,7 @@ def _consistent(template, rows, *, counts=None):
         worst = np.minimum(worst, window.max(axis=1))
     direct = supported & (worst <= 3)
     if direct.all():
-        return direct
+        return direct & ~gap
 
     # Interference in very quiet bands can dominate an unweighted dB
     # difference. Check peak-relative contrasts with no band shift, and
@@ -129,18 +151,19 @@ def _consistent(template, rows, *, counts=None):
     def maximum(error):
         return (sums(error * shared) / np.maximum(0.65 * width, count)).max(axis=1)
 
-    alternative = (
-        supported
-        & coverage
-        & (shared.sum(axis=1) >= width)
-        & ((difference * shared).sum(axis=1) <= 1.15 * size)
-        & (maximum(difference) < 1.5)
-        & (maximum(drift) <= 1.25)
-    )
-    added = int(np.count_nonzero(alternative & ~direct))
-    if counts is not None and added:
-        counts["contrast_only"] = counts.get("contrast_only", 0) + added
-    return direct | alternative
+    coverage &= shared.sum(axis=1) >= width
+    contrast = ((difference * shared).sum(axis=1) <= 1.15 * size) & (maximum(difference) < 1.5)
+    stable = maximum(drift) <= 1.25
+    alternative = supported & coverage & contrast & stable
+    # Count each rejected eligible window once, without keeping timestamps
+    # or a history of cell measurements.
+    pending = ~(gap | direct)
+    record("reject_support", pending & ~supported)
+    record("reject_coverage", pending & supported & ~coverage)
+    record("reject_contrast", pending & supported & coverage & ~contrast)
+    record("reject_drift", pending & supported & coverage & contrast & ~stable)
+    record("contrast_only", pending & alternative)
+    return (direct | alternative) & ~gap
 
 
 class SoundMatch:
@@ -228,7 +251,7 @@ class SoundMatch:
         # A stronger second event must not determine which parts of the
         # first event are retained. Reject any internal split in that prefix.
         prefix = level[:cut]
-        principal = np.flatnonzero(prefix >= max(-68, int(prefix.max()) - 32))
+        principal = np.flatnonzero(prefix >= max(-68, int(prefix.max()) - _ACTIVITY_DB))
         if np.any(np.diff(principal) * cell > 480):
             return None
         return principal[0]
@@ -247,7 +270,7 @@ class SoundMatch:
             # past a silence into the next sound. Only use the first complete
             # burst, with short internal pauses preserved. Never seek or replay.
             level = np.asarray([int(row[0]) for row in rows])
-            active = np.flatnonzero(level >= max(-68, int(level.max()) - 32))
+            active = np.flatnonzero(level >= max(-68, int(level.max()) - _ACTIVITY_DB))
             if not active.size:
                 return False
             breaks = np.flatnonzero(np.diff(active) * self._step / self._rate > 0.48)

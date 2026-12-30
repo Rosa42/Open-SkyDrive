@@ -145,6 +145,46 @@ def test_complete_match_needs_local_agreement_inside_a_similar_noise_envelope(se
     assert not matches(changed)
 
 
+@pytest.mark.parametrize("block", [160, 320])
+@pytest.mark.parametrize("seed", [0, 5, 11])
+@pytest.mark.parametrize("gap", ["reference", "candidate", "both", "neither"])
+def test_complete_match_requires_presence_below_loud_intersection(seed, block, gap):
+    rng = np.random.default_rng(seed)
+    n = 19200
+    noise_input = rng.uniform(-1, 1, n)
+    envelope = np.interp(np.arange(n), np.arange(0, n, 960), rng.uniform(0.01, 0.6, n // 960))
+    envelope[640:3520] *= 0.02
+    envelope[7680:10880] = 0.034
+    reference = noise_input * envelope
+    candidate = reference.copy()
+    # This entire interval contributes to reference activity but lies
+    # below the common loud mask. A shared pause is legitimate.
+    if gap in ("reference", "both"):
+        reference[8000:10560] = 0
+    if gap in ("candidate", "both"):
+        candidate[8000:10560] = 0
+    if gap == "neither":
+        candidate *= 0.24
+    m = SoundMatch(16000, complete=True)
+    m.begin(0)
+    blocks(m, reference, block=block)
+    assert m.end(1200, isolated=True)
+    reports = blocks(m, np.r_[candidate, np.zeros(1600)], 1200, block=block)
+    agree = gap in ("both", "neither")
+    assert any(r["matched"] for r in reports) is agree
+    counts = m.counts()
+    assert counts["eligible"] > 0
+    if not agree:
+        assert counts["reject_gap"] > 0
+    _check_rejections(counts)
+
+
+def _check_rejections(counts):
+    reasons = ("reject_gap", "reject_support", "reject_coverage", "reject_contrast", "reject_drift")
+    assert counts["eligible"] == counts["coherent"] + sum(counts.get(k, 0) for k in reasons)
+    assert all(type(v) is int and v >= 0 for v in counts.values())
+
+
 def blocks(matcher, x, start=0, rate=16000, block=320):
     out = []
     for offset in range(0, len(x), block):
@@ -221,6 +261,7 @@ def test_background_perturbation_of_weak_bands_requires_complete_local_agreement
     blocks(matcher, source, block=170)
     assert matcher.end(1200, isolated=True)
     reports = blocks(matcher, observed, 1200, block=170)
+    _check_rejections(matcher.counts())
     if change == "none":
         assert any(report["matched"] for report in reports)
         assert 0 < matcher.counts()["contrast_only"] <= matcher.counts()["eligible"]
