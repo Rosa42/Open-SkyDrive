@@ -102,6 +102,17 @@ def test_no_approximate_authority_from_spelling_alone(shown):
     assert not query(learned(), symbols=shown)
 
 
+def test_spacing_alias_needs_the_same_independent_icon_evidence():
+    m = learned()
+    names = ("Calendar", "Fold er", "Archive")
+    assert query(m, names=names)["observed_value"] == "fold er"
+    assert not query(m, names=names, symbols=(2, 1, 0))
+    assert not query(m, names=("Folder s", "Fold er", "Archive"), symbols=(2, 1, 0))
+    assert not query(m, names=("Fol der", "Fold er", "Archive"))
+    assert not query(m, names=("Calendar", "F old er", "Archive"))
+    assert not query(m, names=("Calendar", "Folde r", "Archive"))
+
+
 def test_duplicate_source_or_label_competition_refuses():
     assert not query(learned((0, 0, 2)))
     m = learned()

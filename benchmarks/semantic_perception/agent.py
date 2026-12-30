@@ -546,6 +546,8 @@ class Controller:
         key = (item["kind"], item.get("column"), item.get("voice"), item["utterance"], self.fields.version)
         if item["kind"] != "finish":
             key += (item["row"], item["value"], item.get("calculation", ""))
+        else:
+            key += (item["status"], item["count"], item["label"])
         if key not in self.field_choices:
             self.jobs["field"] = (self.workers.submit(field_transfer.choose, self.decider, self.fields.plan, item), key)
             return None
@@ -1158,6 +1160,10 @@ class Controller:
             self.cycles.clear()
             if self.gesture:
                 self.cancelled = True
+            if self.associations:
+                for event in events:
+                    if event["kind"] in ("gap", "error"):
+                        self.associations.interrupt(state, event)
         if self.follow:
             pts = self._continue(state, image)
             if isinstance(pts, str):

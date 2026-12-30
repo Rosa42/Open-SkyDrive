@@ -140,9 +140,10 @@ def test_only_observed_whole_status_can_include_a_missing_word_break():
     form.targets["one", "two"] = True
     status = dict(text="Meetingended", box=[30, 4, 130, 22])
     control = dict(text="Submit", box=[12, 24, 77, 44])
-    assert form._finish([status, control])
+    assert form._finish([status, control], 1)
+    assert not form._finish([status, control], 0)
     for text in ("Meeting still active", "Meetingending", "Unrelated meeting ended", "Meeting not ended"):
-        assert not form._finish([dict(status, text=text), control])
+        assert not form._finish([dict(status, text=text), control], 1)
 
 
 def test_partial_roster_cannot_shrink_a_confirmed_assignment_or_submit():

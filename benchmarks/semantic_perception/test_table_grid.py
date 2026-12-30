@@ -274,6 +274,33 @@ def test_missing_index_transcript_needs_both_visual_rules_and_an_independent_lab
     assert analyze_table(im, state)["rows"] < len(ys) - 1
 
 
+@pytest.mark.parametrize("missing", [2, 3, 4])
+@pytest.mark.parametrize("invert", [True, False])
+def test_interrupted_column_index_still_requires_the_actual_ink_and_two_rulers(missing, invert):
+    im, state, xs, ys = _interrupted()
+    state["objects"] = [o for o in state["objects"] if o["id"] != missing]
+
+    def check():
+        return analyze_table(255 - im if invert else im, state)
+
+    result = check()
+    assert result["x_edges"] == pytest.approx(xs, abs=3)
+    assert result["cells"][missing]["text"] == ""
+    cell = result["cells"][2 * result["cols"] + missing]
+    assert cell["column_labels"] == ["", f"M{missing}"] and cell["entry"]
+    baseline = im.copy()
+    for edge in (missing, missing + 1):
+        im[:] = baseline
+        im[ys[0] + 2 : ys[1] - 2, xs[edge] - 3 : xs[edge] + 3] = (133, 94, 74)
+        assert check()["x_edges"] != pytest.approx(xs, abs=3)
+    im[:] = baseline
+    im[ys[0] + 2 : ys[1] - 2, xs[missing] + 3 : xs[missing + 1] - 3] = (133, 94, 74)
+    assert check()["x_edges"] != pytest.approx(xs, abs=3)
+    im[:] = baseline
+    state["objects"] = [o for o in state["objects"] if o["id"] != 100 + missing]
+    assert check()["x_edges"] != pytest.approx(xs, abs=3)
+
+
 def test_index_labels_without_evidence_of_a_drawn_index_cannot_extend_a_grid():
     im, state, xs, ys = _interrupted()
     im[ys[4] + 3 : ys[5] - 3, xs[0] + 3 : xs[1] - 3] = (133, 94, 74)
@@ -319,3 +346,59 @@ def test_narrow_trailing_sliver_is_excluded_only_when_unlabeled():
     state["objects"].append(dict(id=2222, box=[xs[-1] + 7, ys[5] + 14, end - 6, ys[5] + 33], text="Ink"))
     conflict = analyze_table(im, state, measurement=m)
     assert conflict["ambiguous"] and not conflict["cells"]
+
+
+def test_a_parallel_panel_needs_an_empty_gutter_and_consistent_interior_rules():
+    from freefall.perception.table_grid import _refines
+
+    candidate = dict(
+        x_edges=[180, 245, 360, 455, 564, 682],
+        y_edges=[10, 45, 88, 131, 174, 217],
+        header_rows=[0, 1],
+        header_cols=[0, 1],
+        reason="observed",
+        body_box=[360, 88, 682, 217],
+    )
+    cells = [dict(col=j, ink=j == 0, text="nearby" if j == 0 else "", ambiguous=False) for j in range(7)]
+    local = dict(
+        partial=True,
+        reason="unclassified",
+        x_edges=[5, 165, 180, 245, 455, 564, 682, 710],
+        y_edges=[10, 45, 88, 131],
+        cells=cells,
+    )
+    assert _refines(local, candidate)
+    # Terminal width is measured relative to its immediate neighbor.
+    wide = dict(candidate, x_edges=[180, 245, 360, 455, 564, 715])
+    assert _refines(dict(local, x_edges=[5, 165, 180, 245, 455, 564, 715, 770]), wide)
+    assert not _refines(dict(local, x_edges=[5, 165, 180, 245, 455, 564, 715, 795]), wide)
+    assert not _refines(dict(local, reason="observed"), candidate)
+    assert not _refines(local, dict(candidate, header_cols=[0]))
+    assert not _refines(dict(local, x_edges=[5, 165, 180, 245, 480, 564, 682, 710]), candidate)
+    assert not _refines(dict(local, y_edges=[10, 45, 88, 162]), candidate)
+    assert not _refines(dict(local, x_edges=[5, 125, 180, 245, 455, 564, 682, 710]), candidate)
+    for changes in (dict(ink=True), dict(text="adjacent"), dict(ambiguous=True)):
+        assert not _refines(dict(local, cells=[*cells, dict(cells[1], **changes)]), candidate)
+
+
+def test_only_jointly_compatible_unclassified_fragments_can_be_refined(monkeypatch):
+    from freefall.perception import table_grid as tables
+
+    im, state, xs, ys = _interrupted()
+    _, view, fragments = tables.measure_grid(im)
+    describe = tables._describe
+
+    def unclassified(*args):
+        table = describe(*args)
+        if len(args) == 7:
+            table.update(reason="unclassified", header_rows=[], header_cols=[], body_box=None)
+        return table
+
+    monkeypatch.setattr(tables, "_describe", unclassified)
+    result = tables.analyze_table(im, state, measurement=(im, view, fragments * 2))
+    assert result["y_edges"] == pytest.approx(ys, abs=3)
+    assert result["x_edges"] == pytest.approx(xs, abs=3)
+    altered = deepcopy(fragments[0])
+    a, b = altered[0][2]
+    altered[0][2] = (a + 18, b + 18)
+    assert not tables.analyze_table(im, state, measurement=(im, view, [*fragments, altered]))["cells"]

@@ -411,6 +411,49 @@ def _index_rows(image, labels, xs, index, top, first):
     return ys
 
 
+def _recover_column(strip, centers, row):
+    """An unread index glyph may resemble a rule. Verify the enclosing cell.
+
+    Require a label in the next row, a visible central mark at the top and
+    two measured separators. This supplies geometry only, never an address.
+    """
+    pitch = float(np.median(np.diff(centers)))
+    missing = []
+    for left, right in zip(centers, centers[1:]):
+        if not 1.45 * pitch < right - left < 2.7 * pitch:
+            continue
+        possible = [x for x, _, _ in row if min(x - left, right - x) > 0.55 * pitch]
+        if len(possible) != 1:
+            continue
+        x = possible[0]
+        edges = _strip_bands(strip)
+        rulers = []
+        for lo, hi in ((left, x), (x, right)):
+            choices = [
+                e for e in edges if abs(_mid(e) - (lo + hi) / 2) < 0.18 * (hi - lo) and e[1] - e[0] < 0.11 * (hi - lo)
+            ]
+            if len(choices) == 1:
+                rulers.append(choices[0])
+        if len(rulers) != 2:
+            continue
+        l, r = rulers[0][1], rulers[1][0]
+        if not l < x < r or abs(x - (l + r) / 2) > 0.12 * (r - l):
+            continue
+        crop = strip[:, l:r]
+        level = np.median(crop, axis=(0, 1))
+        ink = np.any(np.abs(crop - level) > 16, axis=2)
+        _, xx = np.nonzero(ink)
+        if len(xx) < max(5, 0.005 * ink.size) or len(xx) > ink.size * 0.4:
+            continue
+        if abs(np.median(xx) + l - x) > 0.17 * (r - l) or np.ptp(xx) < 2:
+            continue
+        # A uniform straight separator passing through a caption is not an index glyph.
+        if np.mean(ink[:, int(xx.min()) : int(xx.max() + 1)]) > 0.88:
+            continue
+        missing.append(x)
+    return sorted([*centers, *missing])
+
+
 def _indexed(image, objects):
     """Sparse interior separators can still be measured on both index margins."""
     labels = [(*_center(o["box"]), o["box"][3] - o["box"][1]) for o in objects if o.get("text")]
@@ -436,17 +479,18 @@ def _indexed(image, objects):
             vertical = {round(b) for a, b, _ in labels if abs(x - a) < 0.42 * h and b >= y}
             if len(vertical) < 3:
                 continue
-            candidates.append((top, centers, x, y))
+            candidates.append((top, centers, x, y, row))
     if len(candidates) > 12:
         return None
     result = None
-    for top, centers, x, first in candidates:
+    for top, centers, x, first, row in candidates:
         y = int(np.median([p[1] for p in top]))
         a = max(3, int(min(p[2] for p in top) * 0.30))
         if y < a:
             continue
-        columns = sorted([x, *centers])
-        xs = _index_rules(image[y - a : y + a], columns)
+        strip = image[y - a : y + a]
+        columns = sorted([x, *_recover_column(strip, centers, row)])
+        xs = _index_rules(strip, columns)
         index = columns.index(x)
         if len(xs) < 4 or index not in (0, len(xs) - 2):
             continue
@@ -461,10 +505,48 @@ def _indexed(image, objects):
     return result
 
 
+def _separate_panel(local, indexed):
+    """Exclude a neighboring panel only beyond an empty, narrow gutter.
+
+    Both outside boundaries and multiple internal rulings must be visible
+    in the fragment, and both a margin and a header on each indexed axis.
+    """
+    edges, wider = indexed["x_edges"], local["x_edges"]
+    if (
+        local["reason"] != "unclassified"
+        or not local["partial"]
+        or not indexed["body_box"]
+        or min(len(indexed[k]) for k in ("header_cols", "header_rows")) < 2
+    ):
+        return wider
+    ends = [[i for i, x in enumerate(wider) if abs(x - edge) <= 3] for edge in (edges[0], edges[-1])]
+    if any(len(row) != 1 for row in ends):
+        return wider
+    left, right = ends[0][0], ends[1][0]
+    if right - left < 3:
+        return wider
+    pitch = float(np.median(np.diff(edges)))
+    lo, hi = 0, len(wider)
+    for col in (left - 1, right):
+        if not 0 <= col < len(wider) - 1 or wider[col + 1] - wider[col] >= 0.22 * pitch:
+            continue
+        if any(c["text"] or c["ambiguous"] or c["ink"] for c in local["cells"] if c["col"] == col):
+            continue
+        if col == right:
+            hi = right + 1
+        else:
+            lo = left
+    return wider[lo:hi]
+
+
 def _refines(local, indexed):
-    """Every local ruling must agree, except an unlabeled terminal sliver."""
+    """Every ruling on the same panel must agree, except an unlabeled terminal sliver."""
     for axis in ("x_edges", "y_edges"):
         old, new = local[axis], indexed[axis]
+        offset = 0
+        if axis == "x_edges":
+            old = _separate_panel(local, indexed)
+            offset = local[axis].index(old[0])
         pitch = np.median(np.diff(new))
         tolerance = max(3, 0.08 * pitch)
         matches = []
@@ -477,8 +559,10 @@ def _refines(local, indexed):
                 return False
             # A clipped last column may end at the viewport, without an
             # exterior separator on the index. Never drop a labeled column.
-            col = 0 if not i else i - 1
-            if not 0 < (new[0] - pos if not i else pos - new[-1]) < 0.5 * pitch:
+            col = offset + (0 if not i else i - 1)
+            adjacent = new[1] - new[0] if not i else new[-1] - new[-2]
+            bound = max(pitch, min(1.25 * pitch, adjacent)) if len(old) < len(local[axis]) else pitch
+            if not 0 < (new[0] - pos if not i else pos - new[-1]) < 0.5 * bound:
                 return False
             if any(c["text"] or c["ambiguous"] for c in local["cells"] if c["col"] == col):
                 return False
@@ -538,7 +622,8 @@ def analyze_table(image, state, *, measurement=None):
         return dict(empty, reason="different_frame")
     ratios = w / view.shape[1], h / view.shape[0]
     tables = [_describe(view, objects, xs, ys, edges, ratios, partial) for xs, ys, edges, partial in lattices]
-    if not tables or (len(tables) == 1 and tables[0]["partial"]):
+    fragments = all(t["partial"] and t["reason"] == "unclassified" for t in tables)
+    if fragments or (len(tables) == 1 and tables[0]["partial"]):
         indexed = _indexed(image, objects)
         if indexed:
             xs, ys, index = indexed
@@ -547,13 +632,17 @@ def analyze_table(image, state, *, measurement=None):
                 return [(round(a / k), round(b / k)) for a, b in bands]
 
             xs, ys = low(xs, ratios[0]), low(ys, ratios[1])
-            more_rows = not tables or len(ys) > len(tables[0]["y_edges"])
+            more_rows = all(len(ys) > len(table["y_edges"]) for table in tables)
             if more_rows and all(v[0] - u[1] >= 5 for bands in (xs, ys) for u, v in zip(bands, bands[1:])):
                 edges = cv.bitwise_not(
                     cv.inRange(cv.morphologyEx(view, cv.MORPH_GRADIENT, None), (0, 0, 0), (12, 12, 12))
                 )
                 candidate = _describe(view, objects, xs, ys, edges, ratios, True, index)
-                if tables and not _refines(tables[0], candidate):
+                if len(tables) > 1 and (
+                    not candidate["body_box"] or min(len(candidate[k]) for k in ("header_cols", "header_rows")) < 2
+                ):
+                    return dict(empty, ambiguous=True, reason="competing_grids")
+                if any(not _refines(table, candidate) for table in tables):
                     return dict(empty, ambiguous=True, reason="competing_grids")
                 tables = [candidate]
     if not tables:

@@ -67,7 +67,7 @@ def choose(decider, instruction, offer):
             )
         elif offer.get("criterion") == "visual_and_text":
             context += (
-                f"The visible label '{offer['observed_value']}' differs by one character. "
+                f"The visible label '{offer['observed_value']}' differs by one character or space. "
                 "Its icon and the stored example for the value are unique mutual matches."
             )
         else:
@@ -199,6 +199,13 @@ class Associations:
         self.previous = None
         self.candidate = None
         self.last_observation = None
+
+    def interrupt(self, state, event):
+        if self.stage == "match" and not state.get("reset"):
+            self.memory.observe(state)
+            affected = self.memory.interrupt(event)
+            if affected:
+                self.log(event="relation_gap", seq=state["seq"], uid=event["utterance_id"], subjects=affected)
 
     def _speech(self, state, speech, workers):
         m = self.memory

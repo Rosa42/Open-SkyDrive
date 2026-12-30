@@ -41,6 +41,31 @@ def test_names_must_be_visible_when_the_reference_was_spoken():
     assert m.current["r1"] == "invoice" and m.current["r2"] == "invoice"
 
 
+def test_interrupted_change_invalidates_only_subjects_observed_during_that_request():
+    m = memory()
+    m.observe(dict(ms=800, objects=[dict(text="R1", evidence={"text": {"ms": 740}})]))
+    gap = dict(utterance_id=10, t0_ms=500, end_ms=900)
+    assert not m.interrupt(dict(gap, t0_ms=None))
+    assert not m.interrupt(dict(gap, t0_ms=95))
+    assert m.interrupt(gap) == ("r1",)
+    assert not m.interrupt(gap)
+    assert m.current == {"r1": None, "r2": "memo"} and m.original["r1"] == "invoice"
+    assert not m.apply(
+        m.version, voice(10, "restore original"), ("r1",), dict(operation="restore", subjects=["r1"], value="")
+    )
+    assert m.apply(
+        m.version, voice(11, "restore original"), ("r1",), dict(operation="restore", subjects=["r1"], value="")
+    )
+    assert m.current == m.original
+
+
+def test_an_unresolved_gap_with_multiple_possible_speakers_cannot_retain_stale_values():
+    m = memory()
+    m.seen_icons.extend([(650, "r1"), (700, "r2")])
+    assert m.interrupt(dict(utterance_id=10, t0_ms=500, end_ms=900)) == ("r1", "r2")
+    assert not any(m.current.values())
+
+
 def test_assignment_requires_support_and_explicit_current_choice():
     m = memory()
     cmd = voice(8, "Change this to a letter")

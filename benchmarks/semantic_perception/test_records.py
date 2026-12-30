@@ -189,3 +189,107 @@ def test_ambiguous_identity_never_returns_a_target(mode):
         state["objects"][4 if mode == "duplicate_key" else 3]["text"] = state["objects"][1]["text"]
     r = analyze_records(im, state)
     assert r["reason"] == mode and r["ambiguous"] and not r["options"] and not r["records"]
+
+
+def illustrated_choices(side=False, *, ink="•"):
+    """A caption and a pictogram per option. OCR also read a detail of one icon."""
+    im, state = screen()
+    caption(im, state, "Delta", 202 if side else 370, 217 if side else 100)
+    for i, name in enumerate(("Soil", "Air", "Cloud")):
+        x, y = (265, 47 + i * 114) if side else (117 + i * 181, 146)
+        w, h = (196, 95) if side else (150, 130)
+        region(im, state, i + 10, x, y, w, h)
+        a, b = (x + 48, y + 48) if side else (x + 75, y + 45)
+        cv.rectangle(im, (a - 20, b - 22), (a + 20, b + 22), (189, 227, 221), -1)
+        cv.line(im, (a - 19, b - 13), (a + 19, b - 13), (45, 117, 127), 2)
+        if i == 1:
+            cv.circle(im, (a, b + 4), 7, (216, 87, 24), -1)
+            spot = [a - 9, b - 5, a + 9, b + 13]
+        label = (x + 120, b) if side else (a, y + 98)
+        caption(im, state, name, *label)
+    state["objects"].append(dict(deepcopy(state["objects"][-1]), id=200, text=ink, box=spot))
+    return im, state
+
+
+@pytest.mark.parametrize("side", [True, False])
+def test_one_isolated_icon_detail_can_be_kept_separate_from_option_text(side):
+    im, state = illustrated_choices(side)
+    state["objects"].reverse()
+    before = deepcopy(state)
+    result = analyze_records(255 - im if side else im, state)
+    assert state == before
+    assert result["kind"] == "options" and result["stable"] and result["complete"]
+    assert result["query"] == "Delta"
+    assert [o["text"] for o in result["options"]] == ["Soil", "Air", "Cloud"]
+    owner = result["options"][1]
+    assert owner["id"] == 11 and owner["point"] and 200 not in owner["text_ids"]
+    assert owner["embedded_mark"]["text_ids"] == [200]
+    assert owner["embedded_mark"]["sources"] == [{"id": 200, "seq": 5, "ms": 150}]
+
+
+@pytest.mark.parametrize("ink", ["+", "2", "x", "↔", ".."])
+def test_real_secondary_labels_are_not_filtered_by_position(ink):
+    im, state = illustrated_choices(ink=ink)
+    r = analyze_records(im, state)
+    assert r["kind"] == "unknown" and r["ambiguous"] and not r["options"]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["outside", "plain", "printed", "no_peer", "conflict", "different_packet", "expired", "future", "reset"],
+)
+def test_uncertain_icon_detail_still_blocks_the_group(fault):
+    im, state = illustrated_choices()
+    mark = state["objects"][-1]
+    l, t, r, b = mark["box"]
+    if fault == "outside":
+        mark["box"] = [l + 50, t, r + 50, b]
+    elif fault in ("plain", "printed"):
+        im[t:b, l:r] = (189, 227, 221)
+        if fault == "printed":
+            mark["text"] = "?"
+            cv.putText(im, "?", (l + 2, b - 2), 0, 0.56, (61, 44, 25), 2)
+    elif fault == "no_peer":
+        im[160:220, 150:231] = (82, 108, 145)
+    elif fault == "conflict":
+        state["objects"].append(dict(mark, id=201, text="7"))
+    elif fault == "different_packet":
+        mark["evidence"]["text"] = dict(seq=4, ms=120)
+    elif fault == "expired":
+        state["ms"] = 4500
+        state["expires_ms"] = 4620
+    elif fault == "future":
+        mark["evidence"]["text"] = dict(seq=9, ms=270)
+    else:
+        state["reset"] = "gap"
+    result = analyze_records(im, state)
+    assert result["kind"] == "unknown" and not result["options"]
+
+
+def test_a_symbol_used_as_the_only_label_remains_a_real_option():
+    im, state = choices()
+    state["objects"][1]["text"] = "•"
+    result = analyze_records(im, state)
+    assert result["kind"] == "options" and result["options"][0]["text"] == "•"
+
+
+@pytest.mark.parametrize("fault", ["missing_expiry", "expired_state", "partial_caption", "moving_mark", "rival"])
+def test_embedded_details_must_not_override_stale_or_competing_sources(fault):
+    im, state = illustrated_choices()
+    if fault == "missing_expiry":
+        state["expires_ms"] = None
+    elif fault == "expired_state":
+        state["expires_ms"] = state["ms"] - 1
+    elif fault == "partial_caption":
+        label = state["objects"][2]
+        l, t, r, b = label["box"]
+        caption(im, state, "A", r + 10, (t + b) // 2)
+        state["objects"][-1]["evidence"]["text"] = dict(seq=4, ms=120)
+    elif fault == "moving_mark":
+        mark = state["objects"][-1]
+        state["objects"].append(dict(mark, id=202, evidence=dict(text=dict(seq=4, ms=120))))
+        mark["status"] = "moved"
+    else:
+        # A different pictogram is a second plausible owner of this caption.
+        cv.circle(im, (574, 225), 5, (213, 222, 225), -1)
+    assert not analyze_records(im, state)["options"]

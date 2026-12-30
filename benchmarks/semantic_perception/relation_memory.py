@@ -51,6 +51,9 @@ def terms(value):
 
 def _one_edit(a, b):
     """Candidate retrieval for alphabetic labels only. Never sufficient proof."""
+    if a.isalpha() and b.count(" ") == 1:
+        left, right = b.split(" ")
+        return min(len(left), len(right)) >= 2 and left + right == a
     if not a.isalpha() or not b.isalpha() or min(len(a), len(b)) < 4 or abs(len(a) - len(b)) > 1:
         return False
     if len(a) == len(b):
@@ -306,6 +309,29 @@ class Memory:
                 if key in self.original:
                     union = {key}
         return tuple(sorted(union)) if 0 < len(union) <= 2 else ()
+
+    def interrupt(self, event):
+        """Withdraw affected facts after an unfinished utterance. Never interpret its words."""
+        uid, start, end = (event.get(k) for k in ("utterance_id", "t0_ms", "end_ms"))
+        if (
+            not self.current
+            or type(uid) is not int
+            or uid in self.inferred
+            or type(start) not in (int, float)
+            or type(end) not in (int, float)
+            or not self.since <= start <= end
+        ):
+            return ()
+        keys = {k for stamp, k in self.seen if start - 450 <= stamp <= end and k in self.original}
+        keys.update(k for stamp, k in self.seen_icons if start <= stamp <= end and k in self.original)
+        affected = tuple(sorted(keys or self.current))
+        for k in affected:
+            self.current[k] = None
+        self.inferred.add(uid)
+        self.revision += 1
+        # Revoke pending work that started from the previous state.
+        self.version += 1
+        return affected
 
     def apply(self, version, utterance, subjects, result):
         if version != self.version or utterance.id in self.inferred or not utterance.final:

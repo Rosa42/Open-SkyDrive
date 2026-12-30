@@ -36,6 +36,7 @@ def extract(text):
     return dict(
         action=entry[0],
         finish=ends[0] if len(ends) == 1 else None,
+        finish_instruction=next((s for s in lines if _SUBMIT.fullmatch(s)), "") if len(ends) == 1 else "",
         sums=any(re.search(r"\bsum\b", s, re.I) for s in lines),
     )
 
@@ -188,18 +189,23 @@ def choose(decider, plan, offer):
             "The named column is filled. Its visible total cell is blank and the cell references are verified.",
             "Enter the formula for the visible total of " + label + " and confirm with Enter",
         ),
-        "finish": (
-            "The required preceding activity has ended on screen and every requested value has been read back.",
-            "Select " + label + " to complete the verified form",
-        ),
     }
-    fact, action = descriptions[kind]
-    if kind != "finish":
+    if kind == "finish":
+        subject = plan["finish"][1]
+        prompt = (
+            f"Instruction: {offer['utterance']}.\nCurrent status: {offer['status']}. "
+            f"All {offer['count']} required entries have been verified on screen. "
+            f"The {label} button is visible."
+        )
+        menu = {
+            "apply": f"Click {label} to submit the verified form after the {subject} ended",
+            "wait": f"Wait because the {subject} is still active or required entries are incomplete",
+        }
+    else:
+        fact, action = descriptions[kind]
         fact += f" Current row: {offer['row']}. Proposed {label}: {offer['value']}."
-    menu = {"apply": action, "wait": "Wait if the request, displayed numbers or destination remain unclear"}
-    prompt = (
-        ((" ".join(plan["finish"])) if kind == "finish" else plan["action"]) + "\n" + offer["utterance"] + "\n" + fact
-    )
+        menu = {"apply": action, "wait": "Wait if the request, displayed numbers or destination remain unclear"}
+        prompt = plan["action"] + "\n" + offer["utterance"] + "\n" + fact
     result = decider.choose(prompt, menu)
     return dict(
         menu=menu,
@@ -412,14 +418,21 @@ class Transfer:
             return False
         return speech.ready
 
-    def _finish(self, external):
+    def _finish(self, external, count):
         if not self.plan["finish"] or self.committed or not self.targets or self.unresolved:
             return None
         label, subject = self.plan["finish"]
-        if not any(
-            re.fullmatch(re.escape(subject) + r"\s*(?:ended|finished|complete|completed|over)", o["text"].strip(), re.I)
+        statuses = {
+            o["text"].strip()
             for o in external
-        ):
+            if re.fullmatch(
+                re.escape(subject) + r"\s*(?:ended|finished|complete|completed|over)", o["text"].strip(), re.I
+            )
+        }
+        active = re.compile(
+            r"\b" + re.escape(subject) + r"\s+(?:is\s+)?(?:active|ongoing|in progress|pending|not\b|resumed)", re.I
+        )
+        if count < 1 or len(statuses) != 1 or any(active.search(o["text"]) for o in external):
             return None
         buttons = [o for o in external if re.sub("[^a-zA-Z ]", "", o["text"]).strip().casefold() == label.casefold()]
         if len(buttons) != 1:
@@ -428,7 +441,9 @@ class Transfer:
         return dict(
             kind="finish",
             label=label,
-            utterance=" ".join(self.plan["finish"]),
+            utterance=self.plan.get("finish_instruction") or f"{label} after the {subject}",
+            status=statuses.pop(),
+            count=count,
             box=[x, y, r, b],
             point=[(x + r) // 2, (y + b) // 2],
             token=("finish", self.version),
@@ -465,7 +480,7 @@ class Transfer:
                 # Wait for any narrower spoken instruction before using a default.
                 or not rule["explicit"]
                 and self.plan["finish"]
-                and not self._finish(external)
+                and not self._finish(external, len(work))
             ):
                 complete = False
                 continue
@@ -529,7 +544,7 @@ class Transfer:
                 point=cell["center"],
                 **({"calculation": calculation} if kind == "adjust" else {}),
             )
-        return self._finish(external) if complete else None
+        return self._finish(external, len(work)) if complete else None
 
     def observe(self, image, state, speech, workers, measurement=None):
         sent, self.dispatched = self.dispatched, None

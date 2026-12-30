@@ -34,7 +34,7 @@ def _distance(box, label):
     return dx + dy
 
 
-def field_icon(image, box, labels, target):
+def _icon_region(image, box, labels, target):
     """Find one compact shape adjacent to this field, excluding all text.
 
     The field must be its unique closest aligned label. Multiple icons at
@@ -50,7 +50,9 @@ def field_icon(image, box, labels, target):
     if scale < 1:
         crop = cv.resize(crop, None, fx=scale, fy=scale, interpolation=cv.INTER_AREA)
     h, w = crop.shape[:2]
-    gradient = cv.morphologyEx(crop, cv.MORPH_GRADIENT, None).max(axis=2)
+    # The same channel maximum is evaluated once per sibling on a busy panel.
+    blue, green, red = cv.split(cv.morphologyEx(crop, cv.MORPH_GRADIENT, None))
+    gradient = cv.max(cv.max(blue, green), red)
     split, _ = cv.threshold(gradient, 0, 255, cv.THRESH_OTSU)
     edges = cv.compare(gradient, max(22, 0.5 * split), cv.CMP_GT)
     pad = max(3, round(min(h, w) * 0.05))
@@ -82,7 +84,15 @@ def field_icon(image, box, labels, target):
         candidates.append((bounds, contour))
     if len(candidates) != 1:
         return None
-    (x, y, r, b), contour = candidates[0]
+    return crop, scale, *candidates[0]
+
+
+def field_icon(image, box, labels, target):
+    """Describe the unique shape for a field without retaining the source frame."""
+    region = _icon_region(image, box, labels, target)
+    if region is None:
+        return None
+    crop, _, (x, y, r, b), contour = region
     silhouette = np.zeros((b - y, r - x), np.uint8)
     cv.drawContours(silhouette, [contour], 0, 255, -1, offset=(-x, -y))
     shape = cv.resize(silhouette, (32, 32), interpolation=cv.INTER_LINEAR) > 127
@@ -90,6 +100,52 @@ def field_icon(image, box, labels, target):
     colors = cv.resize(crop[y:b, x:r], (32, 32), interpolation=cv.INTER_LINEAR)
     colors[~core] = 0
     return Icon((r - x) / (b - y), shape, core, colors)
+
+
+def _solid_detail(region, mark, box):
+    """A filled spot embedded in a larger silhouette, not a separate printed stroke."""
+    crop, scale, (x, y, r, b), contour = region
+    origin = (box[0], box[1]) * 2
+    l, t, u, v = (round((p - k) * scale) for p, k in zip(mark, origin, strict=True))
+    w, h = u - l, v - t
+    if min(w, h) < 5 or w * h > 0.32 * (r - x) * (b - y):
+        return False
+    if any(cv.pointPolygonTest(contour, (i, j), False) <= 0 for i in (l, u - 1) for j in (t, v - 1)):
+        return False
+    # Measure the central component, allowing OCR padding and slight off-centering.
+    pad = max(2, min(w, h) // 3)
+    patch = crop[max(y, t - pad) : min(b, v + pad), max(x, l - pad) : min(r, u + pad)]
+    cx, cy = l + w // 2 - max(x, l - pad), t + h // 2 - max(y, t - pad)
+    tone = np.median(patch[cy - 1 : cy + 2, cx - 1 : cx + 2], axis=(0, 1))
+    mask = (np.abs(patch - tone).max(axis=2) <= 36).astype(np.uint8)
+    contours = cv.findContours(mask, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE)[0]
+    inside = [c for c in contours if cv.pointPolygonTest(c, (cx, cy), False) > 0]
+    if len(inside) != 1:
+        return False
+    blob = inside[0]
+    a, d, width, height = cv.boundingRect(blob)
+    area = cv.contourArea(blob)
+    return (
+        min(a, d, patch.shape[1] - a - width, patch.shape[0] - d - height) > 0
+        and 0.20 <= area / (w * h) <= 0.85
+        and min(width, height) >= 0.7 * max(width, height)
+        and mask[d : d + height, a : a + width].mean() >= 0.62
+        and 4 * np.pi * area >= 0.70 * cv.arcLength(blob, True) ** 2
+    )
+
+
+def embedded_detail(image, cells, index, mark):
+    """Verify an interior detail against independently identified sibling pictograms."""
+    if not 0 <= index < len(cells):
+        return False
+    positions = []
+    for i, (box, label) in enumerate(cells):
+        region = _icon_region(image, box, [label], 0)
+        if region is None or (i == index and not _solid_detail(region, mark, box)):
+            return False
+        crop, _, (x, y, r, b), _ = region
+        positions.append(((x + r) / (2 * crop.shape[1]), (y + b) / (2 * crop.shape[0])))
+    return all(max(axis) - min(axis) <= 0.16 for axis in zip(*positions))
 
 
 def _compare(a, b):

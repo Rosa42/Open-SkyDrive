@@ -89,7 +89,19 @@ def test_named_amendment_has_priority_and_needs_readback():
         assert not a.verified
         for item in (first, second, third):
             fields[item["row"], item["column"]].update(text=item["value"], entry=False)
-        assert poll()["kind"] == "finish"
+        finish = poll()
+        assert finish["kind"] == "finish" and finish["status"] == "Meeting ended"
+        assert finish["utterance"] == "Submit after the meeting" and finish["count"] == 3
+
+        def choose(prompt, menu):
+            assert "Submit after the meeting" in prompt and "Meeting ended" in prompt
+            assert "3" in prompt and "Submit" in menu["apply"] and "meeting" in menu["wait"]
+            return SimpleNamespace(choice="wait", needs_review=False, confidence=0.92, route="mock", latency_ms=0)
+
+        assert tx.choose(SimpleNamespace(choose=choose), a.plan, finish)["selection"] == "wait"
+        external.append(dict(text="Meeting in progress", box=[30, 31, 81, 54]))
+        assert not poll()
+        external.pop()
         assert len(a.verified) == 3 and fields["Elm", "Depth"]["text"] == "20"
         external.pop()
         assert not poll()

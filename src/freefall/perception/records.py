@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from collections import Counter
 from math import isfinite
+from unicodedata import category
 
 from .controls import _area, _center, _components, _intersection, _iou, _objects, _siblings, _size
 from .controls import _surface_boxes, _target, _union
 from .visual_change import _validate
+from .visual_records import embedded_detail
 
 
 def _steady(state, obj):
@@ -135,6 +137,53 @@ def _position(line, box):
     return (x - box[0]) / w, (y - box[1]) / h
 
 
+def _illustrated_options(image, state, members, query):
+    """Resolve a single extra OCR mark only within a repeated icon/caption layout."""
+    extra = [i for i, (_, fields) in enumerate(members) if len(fields) != 1]
+    if len(members) < 3 or len(extra) != 1 or not query:
+        return None
+    index = extra[0]
+    fields = members[index][1]
+    marks = [f for f in fields if len(f["text"]) == 1 and category(f["text"]) == "Po"]
+    if len(fields) != 2 or len(marks) != 1:
+        return None
+    mark = marks[0]
+    # The mark, captions and query must be corroborated in the same recent OCR packet.
+    stamps = set()
+    sources = {o["id"]: o for o in state["objects"] if type(o.get("id")) is int}
+    for f in [query, *(field for _, group in members for field in group)]:
+        if not f["stable"] or f["ambiguous"] or (f is not mark and not any(c.isalnum() for c in f["text"])):
+            return None
+        if any(type(s["seq"]) is not int or type(s["ms"]) not in (float, int) for s in f["sources"]):
+            return None
+        stamp = max((s["seq"], s["ms"]) for s in f["sources"])
+        current = [sources[s["id"]] for s in f["sources"] if (s["seq"], s["ms"]) == stamp]
+        if not all(_steady(state, obj) for obj in current):
+            return None
+        # An older neighboring OCR fragment cannot complete a current caption.
+        fresh = _merge(_lines(state, current))
+        if len(fresh) != 1 or fresh[0]["text"] != f["text"]:
+            return None
+        stamps.add(stamp)
+    if len(stamps) != 1:
+        return None
+    seq, ms = stamps.pop()
+    if not 0 <= seq <= state["seq"] or not 0 <= state["ms"] - ms <= 1200:
+        return None
+    expiry = state.get("expires_ms")
+    if type(expiry) not in (float, int) or not isfinite(expiry) or state["ms"] > expiry:
+        return None
+    rows = [(box, [f for f in group if f is not mark]) for box, group in members]
+    positions = [_position(group[0], box) for box, group in rows]
+    if any(max(axis) - min(axis) > 0.16 for axis in zip(*positions)):
+        return None
+    cells = [(box, group[0]["box"]) for box, group in rows]
+    if not embedded_detail(image, cells, index, mark["box"]):
+        return None
+    rows[index][1][0]["embedded_mark"] = mark
+    return rows
+
+
 def _ordered_fields(members):
     """Find a consistent axis and repeated slots without assuming a particular field count."""
     counts = Counter(len(fields) for _, fields in members if len(fields) >= 2)
@@ -229,7 +278,8 @@ def analyze_records(image, state):
         return dict(result, reason="competing_groups", ambiguous=True)
     if any(lines[i]["ambiguous"] for i in used):
         return dict(result, reason="conflicting_text", ambiguous=True)
-    if any(len(fields) > 1 for _, fields in members):
+    multi = sum(len(fields) > 1 for _, fields in members)
+    if multi > 1:
         relation = _ordered_fields(members)
         if not relation:
             return dict(result, reason="inconsistent_fields", ambiguous=True)
@@ -259,6 +309,11 @@ def analyze_records(image, state):
             reason="observed" if complete else "partial",
         )
     query, ambiguous = _query(members, [line for i, line in enumerate(lines) if i not in used])
+    if multi:
+        # One odd field cannot establish a repeated key/value relation.
+        members = _illustrated_options(image, state, members, query)
+        if not members:
+            return dict(result, reason="inconsistent_fields", ambiguous=True)
     if query is None:
         return dict(result, reason="competing_queries" if ambiguous else "no_query", ambiguous=ambiguous)
     options = []
@@ -277,6 +332,7 @@ def analyze_records(image, state):
                 stable=stable,
                 text_ids=field.get("text_ids", []),
                 sources=field.get("sources", []),
+                **({"embedded_mark": field["embedded_mark"]} if "embedded_mark" in field else {}),
             )
         )
     named = [o for o in options if o["text"]]
