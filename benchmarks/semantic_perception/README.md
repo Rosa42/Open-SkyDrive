@@ -4,7 +4,7 @@
 
 ## 从输入到执行
 
-[第二版开发记录](NEXT.md)列出新增的通用操作、证据要求、失败条件和验证顺序。[实测记录](RESULTS.md)仅报告已核验的结果。[四个零分项的诊断](ZERO-SCORE-ANALYSIS.md)区分实测阻塞点与待验证原因。[决策与执行预测双路方案](../../specs/13-adaptive/research/decision-and-prediction.md)讨论下一步实验，尚未接入运行时。
+[第二版开发记录](NEXT.md)列出新增的通用操作、证据要求、失败条件和验证顺序。[实测记录](RESULTS.md)仅报告已核验的结果。[四个零分项的诊断](ZERO-SCORE-ANALYSIS.md)区分实测阻塞点与待验证原因。[双路方案](../../specs/13-adaptive/research/decision-and-prediction.md)给出设计。[预测实验和在线核验](PREDICTION.md)记录接入隔离评测的只读观察器和运行证据，默认桌面控制器不变。
 
 1. [场地](arena_host.py)用隔离的离线 Chromium 打开英文连续模式。选题、启动和导出属于评测器。候选生成器看不到题号、标题、操作场地的浏览器对象、正式得分导出和人工框。传入的是删去标题行的公开说明、遮住控制栏的画面和浏览器进程树实际播放的声音。场地校验使用的固定坐标、界面指纹和颜色仅在场地侧。策略没有接入竞技场专用解题脚本。代码按接口分层，尚未使用系统沙箱将策略进程与评测进程分开。
 2. [SemanticStream](../../src/freefall/perception/semantic.py)在全屏上发现区域，更新身份和速度，结合三帧变化及空间关系。慢速识别结果必须通过当前画面复核。文字在容器内移动时，[MovingText](../../src/freefall/perception/moving_text.py)按历史框投影并检查局部外观。断流、漏帧和身份歧义会废弃相关绑定。
