@@ -19,6 +19,11 @@ def event(uid, text, onset, end, kind="final"):
     "fault",
     [
         "ok",
+        "no_comma",
+        "no_comma_negated",
+        "no_comma_quoted",
+        "no_comma_conditional",
+        "no_comma_missing_word",
         "lingering",
         "delivery_lag",
         "single",
@@ -45,6 +50,16 @@ def test_spoken_handoff_requires_two_live_panel_reads_and_same_utterance(fault):
     header = "Collaborator"
     capture = "Your turn — preserve my edits"
     text = "Your turn, preserve my edits. Enable notes"
+    if fault.startswith("no_comma"):
+        text = text.replace(", ", " ")
+    if fault == "no_comma_negated":
+        text = "Not " + text
+    if fault == "no_comma_quoted":
+        text = "They said " + text
+    if fault == "no_comma_conditional":
+        text = text.replace(" preserve", " if ready preserve")
+    if fault == "no_comma_missing_word":
+        text = text.replace(" my ", " ")
     if fault == "negated":
         text = "Not " + text
     if fault == "quoted":
@@ -104,7 +119,32 @@ def test_spoken_handoff_requires_two_live_panel_reads_and_same_utterance(fault):
         ]
     )
     tick(85 if fault == "late" else 8, "Enable notes")
-    assert edits.paused is (fault not in ("ok", "lingering", "delivery_lag"))
+    assert edits.paused is (fault not in ("ok", "no_comma", "lingering", "delivery_lag"))
     if fault == "ok":
         assert edits.pending is None and edits.successor is None and not edits.sent
         assert 1 in edits.done
+
+
+@pytest.mark.parametrize("old,new,same", [
+    ("Your turn —", "Your turn -", True),
+    ("You may resume–", "You may resume —", True),
+    ("Wait —", "Wait -", False),
+    ("Do not resume —", "Do not resume -", False),
+    ("Your turn —", "Your turn?", False),
+    ("New price —", "New price -", False),
+])
+def test_line_ending_return_dash_only_unifies_equivalent_clauses(old, new, same):
+    def reading(i, line, status="observed", x=20):
+        return dict(
+            id=i, status=status, text=line, box=[x, 30, x + 170, 60], since=i,
+            evidence=dict(text=dict(seq=i, ms=100 * i)),
+        )
+
+    def visible(*objects):
+        return steps.edit_view(dict(seq=5, ms=500, objects=list(objects)))["objects"]
+
+    first, second = reading(1, old), reading(2, new)
+    assert visible(first, second) == ([second] if same else [first, second])
+    assert len(visible(reading(1, old, "tracked"), second)) == 2
+    assert len(visible(first, reading(2, new, x=230))) == 2
+    assert len(visible(first, reading(1, new))) == 2

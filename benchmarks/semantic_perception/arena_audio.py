@@ -233,6 +233,7 @@ class _Decoder:
         self.model, self.emit = model, emit
         self.stream = model.create_stream()
         self.last_end = None
+        self.prior_packet = None
         self.utterance = 0
         self._clear()
 
@@ -263,8 +264,9 @@ class _Decoder:
         self._clear()
         self.stream = self.model.create_stream()
         self.last_end = None
+        self.prior_packet = None
 
-    def feed(self, t, flags, pcm, dropped):
+    def feed(self, t, flags, pcm, dropped, position=None):
         if not np.isfinite(t) or t <= 0 or flags & 4:  # AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR
             self._gap("unreliable_clock")
             return
@@ -274,6 +276,12 @@ class _Decoder:
             # A driver boundary can have apparently contiguous timestamps.
             # Report the two observations separately. Either invalidates state.
             boundary = dict(flagged=bool(flags & 1), offset_ms=round(t - self.last_end, 3))
+            # Compare device counter deltas with delivered sample counts
+            # offline. A resampled device clock need not be in PCM units.
+            # These measurements never authorize bridging a discontinuity.
+            if self.prior_packet and type(position) is int and position >= 0:
+                previous, count = self.prior_packet
+                boundary.update(device_step=position - previous, prior_pcm_frames=count)
             self._gap("discontinuity", boundary=boundary)
         samples = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
         end = t + 1000 * len(samples) / RATE
@@ -282,6 +290,7 @@ class _Decoder:
         # Keep the measured endpoint, larger overlaps and all gaps intact.
         start = self.last_end if self.last_end is not None and 0 < self.last_end - t < 1000 / RATE else t
         self.last_end = end
+        self.prior_packet = (position, len(samples)) if type(position) is int and position >= 0 else None
         if not self.active:
             if np.mean(samples * samples) > 0.004**2:
                 if self.candidate is None:
@@ -341,10 +350,10 @@ class ArenaAudio:
         except Full:
             self._fail(BufferError("unconsumed speech events"))
 
-    def _send(self, qpc, _position, flags, pcm):
+    def _send(self, qpc, position, flags, pcm):
         self.packets += 1
         try:
-            self._input.put_nowait((qpc, flags, pcm, self._dropped))
+            self._input.put_nowait((qpc, flags, pcm, self._dropped, position))
             self._dropped = False
         except Full:
             self._dropped = True
@@ -373,7 +382,7 @@ class ArenaAudio:
                     continue
                 self.active_packets += int(np.max(np.abs(np.frombuffer(packet[2], np.int16).astype(np.int32))) > 128)
                 if self.acoustic_observer is not None:
-                    self.acoustic_observer.feed(*packet)
+                    self.acoustic_observer.feed(*packet[:4])
                 worker.feed(*packet)
         except Exception as exc:
             self._fail(exc)

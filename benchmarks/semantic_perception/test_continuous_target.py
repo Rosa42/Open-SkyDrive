@@ -26,6 +26,83 @@ class TargetTests(unittest.TestCase):
         self.moving = item(5, "Aster", box=self.box)
         self.match = dict(target=5, label="Aster", evidence="Follow Aster", source="speech")
 
+    def test_status_caption_can_only_corroborate_a_complete_independent_request(self):
+        for line in ("Active / Aster", "On air/ Aster", "LIVE／Aster", "in progress / Aster", "Running/Aster"):
+            with self.subTest(line=line):
+                obj = item(7, line, "observed", box=[10, 3, 210, 28])
+                for request in ("Follow Aster", "Trace the Aster"):
+                    result = locate(state(obj, self.moving), self.plan["targets"], request)
+                    self.assertEqual(result, dict(self.match, evidence=request))
+                    self.assertTrue(targets.occluded_request(state(obj), self.plan, result, self.box, request))
+                self.assertIsNone(locate(state(obj, self.moving), self.plan["targets"]))
+                self.assertIsNone(locate(state(obj, self.moving), self.plan["targets"], "Follow Birch"))
+                self.assertTrue(targets.request_veto(line, self.plan["targets"]))
+                self.assertFalse(targets.occluded_request(
+                    state(obj), self.plan, dict(self.match, source="screen", evidence=line), self.box, ""
+                ))
+
+    def test_status_never_excuses_an_instruction_or_an_ambiguous_label(self):
+        for line in (
+            "Active / Birch", "Aster / Birch", "Active / Aster / Birch", "Active / Aster or Birch",
+            "Active / Aster?", "Trace / Aster", "Active / Aster and remove", "Never live / Aster",
+            "Wait / Aster", "Aster / Active", "On air / Aster or other", "Ready / Aster",
+            "Active / Aster; cancel", "Active / Aster, now", "Stop tracking / Aster",
+        ):
+            with self.subTest(line=line):
+                obj = item(7, line, "observed", box=[10, 3, 210, 28])
+                self.assertIsNone(locate(state(obj, self.moving), self.plan["targets"], "Follow Aster"))
+                self.assertFalse(targets.occluded_request(state(obj), self.plan, self.match, self.box, "Follow Aster"))
+        for status in ("ambiguous", "reappeared"):
+            obj = item(7, "Active / Aster", status, box=[10, 3, 210, 28])
+            self.assertIsNone(locate(state(obj, self.moving), self.plan["targets"], "Follow Aster"))
+            self.assertFalse(targets.occluded_request(state(obj), self.plan, self.match, self.box, "Follow Aster"))
+
+    def test_caption_cannot_ignore_neighboring_text_or_damaged_readings(self):
+        obj = item(7, "Active / Aster", "observed", box=[10, 3, 210, 28])
+        for suffix in ("not now", "if ready", "or other", "/ other", "But stop", "No"):
+            for adjacent in ([212, 3, 296, 27], [8, 3, 42, 26], [32, 24, 105, 46], [10, 29, 210, 50], None):
+                peer = item(9, suffix, "observed", box=adjacent)
+                self.assertIsNone(locate(state(obj, self.moving, peer), self.plan["targets"], "Follow Aster"))
+                self.assertFalse(targets.occluded_request(state(obj, peer), self.plan, self.match, self.box, "Follow Aster"))
+        for change in (
+            dict(box=None), dict(box=[5, 5, 5, 7]), dict(status="unknown"), dict(text="Active /\nAster"),
+            dict(text="Active / Aster\n"), dict(text_rows=[dict(text="if ready")]), dict(box=[8, 12, 7, 10]),
+        ):
+            suspect = dict(obj, **change)
+            self.assertIsNone(locate(state(suspect, self.moving), self.plan["targets"], "Follow Aster"))
+            self.assertFalse(targets.occluded_request(state(suspect), self.plan, self.match, self.box, "Follow Aster"))
+        for symbol in ("⁄", "∕"):
+            invalid = dict(obj, text=f"Active {symbol} Aster")
+            self.assertIsNone(locate(state(invalid, self.moving), self.plan["targets"]))
+            self.assertTrue(targets.request_veto(f"Trace {symbol} Aster", self.plan["targets"]))
+
+    def test_caption_with_prior_split_needs_same_order_evidence_geometry_and_text(self):
+        old = {"text": dict(seq=13, ms=250)}
+        new = {"text": dict(seq=15, ms=420)}
+        obj = item(7, "Active / Aster", "observed", box=[10, 3, 210, 28], evidence=new)
+        first = item(8, "Active", "tracked", box=[12, 4, 80, 27], evidence=old)
+        second = item(9, "Aster", "tracked", box=[112, 6, 207, 26], evidence=old)
+        voice = "Follow Aster"
+
+        def check(expected, *items):
+            self.assertEqual(bool(locate(state(obj, *items, self.moving), self.plan["targets"], voice)), expected)
+            self.assertEqual(targets.occluded_request(state(obj, *items), self.plan, self.match, self.box, voice), expected)
+
+        check(True, second, first)
+        check(False, first)
+        check(False, first, second, dict(first, id=10))
+        check(False, dict(first, text="Aster"), dict(second, text="Active"))
+        for data in (
+            dict(text="Active?"), dict(status="observed"), dict(text_rows=[dict(text="Active")]),
+            dict(velocity=[1, 0]), dict(evidence=dict(old, moving_text={})), dict(box=[9, 4, 80, 27]),
+            dict(box=[12, 4, 115, 27]), dict(box=[12, 4, 50, 27]), dict(box=[12, 17, 80, 27]),
+            dict(box=[28, 4, 80, 27]), dict(evidence=new),
+        ):
+            check(False, dict(first, **data), second)
+        for stamp in ({}, new, {"text": dict(seq=12, ms=420)}, {"text": dict(seq=15, ms=241)},
+                      {"text": dict(seq=True, ms=240)}, {"text": dict(seq=14, ms=float("nan"))}):
+            check(False, dict(first, evidence=stamp), dict(second, evidence=stamp))
+
     def test_nonaffirmative_text_never_starts_or_renews_a_hold(self):
         for phrase in (
             "Don't trace Aster", "Do NOT follow Aster", "Don’t trace Aster", "Never choose Aster",

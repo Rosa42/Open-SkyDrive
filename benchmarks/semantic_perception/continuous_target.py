@@ -63,7 +63,7 @@ def _unsafe(text, name, *, directive=False):
         return True
     if directive:
         # An unrecognised second name is not removed by vocabulary filtering.
-        if re.search(r"[?;,&+/]|[.!]\s+\w", raw) or _hits(context, (name,)):
+        if re.search(r"[?;,&+/⁄∕]|[.!]\s+\w", raw) or _hits(context, (name,)):
             return True
         if after.strip() not in ("", "please", "now", "right now"):
             return True
@@ -205,6 +205,75 @@ class FollowMotion:
         return tuple(point)
 
 
+def _caption_box(obj):
+    box = obj.get("box")
+    if not isinstance(box, (list, tuple)) or len(box) != 4 or any(type(v) is not int for v in box):
+        return None
+    x, y, r, b = box
+    return box if 0 <= x < r and 0 <= y < b else None
+
+
+def _old_caption_parts(obj, parts, text):
+    """Only an earlier split reading of the same complete caption may be redundant."""
+    if len(parts) != 2:
+        return False
+    x, y, r, b = obj["box"]
+    parts = sorted(parts, key=lambda p: p["box"][0])
+    left, right = parts
+    if left["box"][2] >= right["box"][0] or right["box"][0] - left["box"][2] > 2 * (b - y):
+        return False
+    if left["box"][0] - x > (b - y) / 2 or r - right["box"][2] > (b - y) / 2:
+        return False
+    for piece, expected in zip(parts, text.split("/"), strict=True):
+        l, t, u, v = piece["box"]
+        if (
+            piece.get("status") != "tracked" or piece.get("text_rows") or any(piece.get("velocity") or ())
+            or "moving_text" in piece.get("evidence", {}) or not isinstance(piece.get("text"), str)
+            or unicodedata.normalize("NFKC", piece["text"]).casefold().strip(" \t") != expected.strip(" \t")
+            or not (x <= l < u <= r and y <= t < v <= b and v - t >= 0.7 * (b - y))
+        ):
+            return False
+    old, peer, new = (p.get("evidence", {}).get("text") for p in (left, right, obj))
+    if not isinstance(old, dict) or old != peer or not isinstance(new, dict):
+        return False
+    for stamp in old, new:
+        if type(stamp.get("seq")) is not int or type(stamp.get("ms")) not in (float, int):
+            return False
+    return 0 <= old["seq"] < new["seq"] and 0 <= old["ms"] < new["ms"] < float("inf")
+
+
+def _live_caption(line, name, spoken, obj, state):
+    """A single isolated active-status caption may corroborate an existing spoken directive."""
+    if (
+        not spoken or obj.get("status") not in ("observed", "tracked")
+        or obj.get("text") != line or obj.get("text_rows") or not isinstance(line, str)
+        or line.splitlines() != [line] or _unsafe(line, name)
+    ):
+        return False
+    text = unicodedata.normalize("NFKC", line).casefold().strip(" \t")
+    if not re.fullmatch(r"(?:live|on air|active|in progress|running|tracking)[ \t]*/[ \t]*" + re.escape(name), text):
+        return False
+    bounds = _caption_box(obj)
+    if not bounds:
+        return False
+    x, y, r, b = bounds
+    # A separate adjacent fragment can negate or qualify an otherwise
+    # complete reading. Never turn a fragment into a new instruction.
+    parts = []
+    for other in state["objects"]:
+        if other is obj or other.get("status") in ("missing", "lost", "disappeared") or not _lines(other):
+            continue
+        peer = _caption_box(other)
+        if not peer:
+            return False
+        l, t, u, v = peer
+        beside = min(v, b) > max(y, t) and max(l - r, x - u) <= 2 * (b - y)
+        stacked = min(u, r) > max(x, l) and max(t - b, y - v) <= b - y
+        if beside or stacked:
+            parts.append(other)
+    return not parts or _old_caption_parts(obj, parts, text)
+
+
 def occluded_request(state, plan, original, box, request):
     """Check an existing request while its original label is obscured.
 
@@ -244,7 +313,10 @@ def occluded_request(state, plan, original, box, request):
                 continue
             if name in names and (
                 obj.get("status") in ("ambiguous", "reappeared")
-                or _unsafe(line, name, directive=not moving and not overlap)
+                or (
+                    _unsafe(line, name, directive=not moving and not overlap)
+                    and not _live_caption(line, name, spoken and names == {name} and not moving and not overlap, obj, state)
+                )
             ):
                 return False
             if overlap:
@@ -300,17 +372,20 @@ def locate(state, labels, request="", *, excluded=()):
         else:
             if any(_independent_stop(line) for line, _ in lines):
                 return None
-            static.extend((obj.get("box"), line, hits) for line, hits in lines if hits)
+            static.extend((obj, line, hits) for line, hits in lines if hits)
     if not mobile:
         return None
     visible = set().union(*(names for _, names in mobile))
     screen = {}
-    for box, line, hits in static:
+    for obj, line, hits in static:
+        box = obj.get("box")
         if len(hits) != 1 or hits & forbidden.keys():
             return None
         name = next(iter(hits))
         echo = any(name in names and _inside(box, obj.get("box")) for obj, names in mobile)
-        if _unsafe(line, name, directive=not echo):
+        if _unsafe(line, name, directive=not echo) and not _live_caption(
+            line, name, speech == {name} and not echo, obj, state
+        ):
             return None
         if echo:
             continue

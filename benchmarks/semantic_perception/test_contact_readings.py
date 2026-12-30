@@ -121,3 +121,14 @@ def test_fresh_veto_applies_even_without_an_alternating_turn_rule(message):
     observer.stream = SimpleNamespace(feed=lambda *_: dict(reset=False, events=[{}]))
     assert observer.propose(None, dict(state, expires_ms=1600), lambda: 1530) is None
     assert observer.counts == {"turn_unconfirmed": 1}
+
+
+@pytest.mark.parametrize("future", ["Up next", "Coming soon", "Next:", "Later", "Upcoming", "Afterwards"])
+def test_future_turn_must_not_be_treated_as_current(future):
+    c = contact.Contacts(dict(selection="respond", review=False), lambda **kw: None, "Alternate turns.")
+    now = dict(text="Your turn", status="tracked", evidence={"text": {"seq": 10, "ms": 1000}})
+    later = dict(now, text=future)
+    for objects in ([now, later], [later, now]):
+        assert not c.active(dict(seq=11, ms=1100, objects=objects))
+    old = dict(later, evidence={"text": {"seq": 1, "ms": 100}})
+    assert c.active(dict(seq=11, ms=1100, objects=[now, old]))

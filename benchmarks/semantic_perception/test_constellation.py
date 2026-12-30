@@ -641,3 +641,123 @@ def test_assignment_agrees_with_exhaustive_tiny_instances():
         expected = min(sum(costs[i][k] for i, k in enumerate(choice)) for choice in permutations(range(n + 2), n))
         assert len(set(indices)) == n
         assert value == pytest.approx(expected)
+
+
+def _partial_inversion(vertical=False, reflected=False, fault=None):
+    """Two directly observed peers meet, and one emerging fringe is narrow."""
+    tracker = Constellation()
+    steps = [(0, 0, 0), (0, 0, 0), (9, 8, 7), (58, 11, 10), (87, 5, 5)]
+    for q, (travel, up, down) in enumerate(steps):
+        image = np.full((360, 560, 3), 30, np.uint8)
+        boxes = []
+        if q == 3 and fault == "approach":
+            travel = 42
+        for j, x in enumerate((76, 180, 276, 410)):
+            y, end = 120, 200
+            if j == 1:
+                x += travel
+                y += 2 + down
+                end += down
+            if j == 2:
+                x -= travel
+                y -= up
+                end -= up
+            if q == 4 and j == 3 and fault == "bystander":
+                x -= 5
+            boxes.append((x - 32, y, x + 32, end))
+            image[y + 5 : end, x - 32 : x + 32] = (141, 190, 163)
+            image[y + 3 : y + 5, x - 20 : x + 20] = (141, 190, 163)
+            image[y : y + 3, x - 3 : x + 3] = (141, 190, 163)
+            image[y + 26 : y + 38, x - 23 : x + 23] = (202, 122, 91)
+        if q < 2 and fault == "unclean":
+            image[120:122, 148:212] = 85
+        if q == 2 and fault == "approach_rival":
+            boxes.append((308, 55, 372, 135))
+        if q == 3:
+            a, b = boxes[1:3]
+            boxes[1:3] = [(min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))]
+            if fault == "merge_rival":
+                boxes.append((308, 55, 372, 135))
+            if fault == "nested_peer":
+                boxes.append((201, 122, 255, 190))
+            if fault == "missing_during_merge":
+                boxes.pop()
+            if fault == "unobserved_merge":
+                boxes.pop(1)
+        if q == 4:
+            if fault == "rival":
+                image[118:120, 380:403] = 189
+            if fault == "no_strong_column":
+                image[115:118] = 30
+            if fault == "other_side":
+                image[200:] = 30
+            if fault == "weak":
+                image[118:120, :186] = image[118:120, 192:] = 30
+            if fault == "new":
+                boxes.append((308, 55, 372, 135))
+            if fault == "missing":
+                boxes.pop()
+            if fault == "appearance":
+                image[140:176, 168:201] = 31
+            if fault == "overlap":
+                boxes[1] = (215, 127, 279, 205)
+        if reflected:
+            image = image[::-1].copy()
+            boxes = [(x, len(image) - b, r, len(image) - y) for x, y, r, b in boxes]
+        if vertical:
+            image = image.transpose(1, 0, 2).copy()
+            boxes = [(y, x, b, r) for x, y, r, b in boxes]
+        if q == 4:
+            sides = tracker._sides
+            assert sides and sides.samples == 2 and not sides.crossed and not sides._ends(image)
+        result = tracker.update(
+            image,
+            q * 75 + (130 if fault == "late" and q == 4 else 0),
+            int(fault == "epoch" and q == 4),
+            q + int(fault == "gap" and q == 4),
+            [{"box": b} for b in boxes],
+        )
+        if q == 0:
+            owner = next(m.id for m in tracker._members if m.box == boxes[2])
+            tracker._relation = {"id": owner, "seq": 0, "ms": 0, "kind": "revealed"}
+            tracker._certainty = 1
+        if q == 3:
+            assert result["reason"] == "overlap" and not result["box"]
+    return result, owner, boxes[2]
+
+
+@pytest.mark.parametrize("vertical", [False, True])
+@pytest.mark.parametrize("reflected", [False, True])
+def test_narrow_fringe_can_finish_a_directly_observed_partial_inversion(vertical, reflected):
+    result, owner, box = _partial_inversion(vertical, reflected)
+    assert result["target"] == owner and result["box"] == list(box)
+    assert result["moving"] and result["stable_ms"] == 0 and result["confidence"] <= 0.8
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "approach",
+        "bystander",
+        "unclean",
+        "rival",
+        "no_strong_column",
+        "weak",
+        "other_side",
+        "new",
+        "missing",
+        "appearance",
+        "overlap",
+        "late",
+        "epoch",
+        "gap",
+        "approach_rival",
+        "merge_rival",
+        "nested_peer",
+        "missing_during_merge",
+        "unobserved_merge",
+    ],
+)
+def test_partial_inversion_needs_complete_uncontested_evidence(fault):
+    result, *_ = _partial_inversion(fault=fault)
+    assert not result["target"] and not result["box"]

@@ -54,6 +54,45 @@ class TestAudio(unittest.TestCase):
         self.d = _Decoder(self.model, self.events.append)
         self.pcm = np.full(160, 1500, np.int16).tobytes()
 
+    def test_gap_reports_relative_device_step_without_authorizing_continuity(self):
+        for delta in (0, 160, 320, -640):
+            events = []
+            decoder = _Decoder(self.model, events.append)
+            decoder.feed(1000, 0, self.pcm, False, 640)
+            decoder.feed(1020, 0, self.pcm, False, 640 + delta)
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["kind"], "gap")
+            self.assertEqual(events[0]["boundary"], dict(
+                flagged=False, offset_ms=10, device_step=delta, prior_pcm_frames=160
+            ))
+            self.assertIsNone(decoder.onset)
+
+    def test_device_counter_never_bridges_unreliable_clock_or_queue_loss(self):
+        self.d.feed(1000, 0, self.pcm, False, 400)
+        self.d.feed(1010, 4, self.pcm, False, 560)
+        self.d.feed(1110, 0, self.pcm, False, 2160)
+        self.d.feed(1120, 0, self.pcm, True, 2320)
+        self.d.feed(1130, 1, self.pcm, False, 2480)
+        self.assertEqual([e["reason"] for e in self.events], [
+            "unreliable_clock", "queue_overrun", "discontinuity"
+        ])
+        self.assertEqual(self.events[-1]["boundary"], dict(
+            flagged=True, offset_ms=0, device_step=160, prior_pcm_frames=160
+        ))
+
+    def test_acoustic_observer_only_receives_its_original_four_fields(self):
+        calls = []
+        session = ArenaAudio(None, self.model)
+        def consume(*args):
+            calls.append(args)
+            session._stop.set()
+        observer = type("Observer", (), {"feed": staticmethod(consume)})
+        session.acoustic_observer = observer()
+        session._send(1000, 8432, 0, self.pcm)
+        session._transcribe()
+        self.assertIsNone(session._failure)
+        self.assertEqual(calls, [(1000, 0, self.pcm, False)])
+
     def test_energy_timestamp_and_revision(self):
         for t in [1000, 1010, 1020]:
             self.d.feed(t, 0, self.pcm, False)

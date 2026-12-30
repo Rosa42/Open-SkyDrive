@@ -38,7 +38,13 @@ def _spoken(text):
         or edit_intent._REPAIR.search(rest)
     ):
         return None
-    return _message(head)
+    # ASR may drop the pause between two intact clauses. This reading is
+    # never used alone. The same pair must be present in the signed panel.
+    direct = _message(head)
+    if direct:
+        return direct
+    candidate = re.sub(r"(?<=[a-z]) +(?=(?:preserve|keep|retain) )", ", ", head, count=1, flags=re.I)
+    return _message(candidate)
 
 
 def _scope(state, speech):

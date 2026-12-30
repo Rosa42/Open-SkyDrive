@@ -107,6 +107,15 @@ def _projected_duplicate(obj, groups, now):
     return True
 
 
+def _reading_key(text):
+    # Only a complete return clause followed by a line-ending dash can
+    # supersede an older OCR dash variant at the same site.
+    key = text.strip().casefold()
+    if key.endswith(("-", "–", "—")) and edit_intent.ownership(key[:-1]) == "return":
+        return key[:-1].rstrip() + " —"
+    return key
+
+
 def edit_view(state):
     """Retire superseded OCR-only rectangles, leaving the source and all tracks intact."""
     groups, tracked = {}, {}
@@ -127,7 +136,7 @@ def edit_view(state):
         if not obj.get("since", 0) <= seq <= state["seq"] or not 0 <= ms <= state["ms"]:
             continue
         target = tracked if obj["status"] == "tracked" else groups
-        target.setdefault(obj["text"].strip().casefold(), []).append((seq, ms, obj))
+        target.setdefault(_reading_key(obj["text"]), []).append((seq, ms, obj))
     superseded = set()
     for name, readings in groups.items():
         # An independent track with a newer direct reading can supersede

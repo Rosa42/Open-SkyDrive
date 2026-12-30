@@ -276,6 +276,26 @@ class SplitLabelProof:
                 or not self._update(image, sample, accepted, raw)
             ):
                 self.split = None
+        if self.split and self.split[1]["status"] == "tracked":
+            # A stale, clipped caption may veto the union, but can never
+            # supply the label. Require that exact rival on every frame.
+            word = self.split[0]
+            old = [o for o in state["objects"] if o.get("text") == word["text"] + self.key[0]]
+            if len(old) != 1 or not _box(old[0]):
+                self.split = None
+                return
+            obj = old[0]
+            stamp = _reading(obj).get("ms")
+            signature = obj.get("id"), tuple(obj["box"]), _seq(obj), stamp, obj.get("since")
+            if (
+                obj.get("id") is None or obj.get("status") != "observed"
+                or "visual" in obj.get("evidence", {}) or not 0 <= _seq(obj) < _seq(word)
+                or type(stamp) not in (float, int) or not 0 <= stamp < self.split_ms
+                or self.fragment is not None and self.fragment != signature
+            ):
+                self.split = None
+                return
+            self.fragment = signature
         if self.split and self.count >= 2:
             self.current = self._resolve(state["objects"])
 
@@ -298,11 +318,20 @@ class SplitLabelProof:
         ):
             return False
         words = [o for o in rows if o["text"].casefold() == self.title and o.get("status") == "tracked"]
-        keys = [o for o in rows if o["text"] == self.key and o.get("status") == "observed"]
+        keys = [o for o in rows if o["text"] == self.key and o.get("status") in ("observed", "tracked")]
         if len(rows) == 2 and len(words) == len(keys) == 1:
             word, key = words[0], keys[0]
             a, b = word["box"], key["box"]
-            if word["id"] == key["id"] or not a[0] < b[0] < a[2] < b[2]:
+            detached = key["status"] == "tracked"
+            if word["id"] == key["id"]:
+                return False
+            if detached:
+                if (
+                    not _same_line(a, b) or not a[2] < b[0] or max(word["since"], key["since"]) >= sample.seq
+                    or len(self.key) < 3 or not self.key[0].isupper() or not word["text"][-1].islower()
+                ):
+                    return False
+            elif not a[0] < b[0] < a[2] < b[2]:
                 return False
             box = a[0], min(a[1], b[1]), b[2], max(a[3], b[3])
             patch = _crop(sample.image, box)
@@ -314,6 +343,12 @@ class SplitLabelProof:
                 return False
             if b[0] < left[2] - (left[2] - left[0]) / len(self.title):
                 return False
+            if detached:
+                for obj, ink, other in ((word, left, right), (key, right, left)):
+                    direct = [o for o in raw if o.get("text") == obj["text"]]
+                    if len(direct) != 1 or not (crop := _box(direct[0])) or not _contains(crop, ink) or _touches(crop, other):
+                        return False
+                self.fragment = None
             self.box, self.patch, self.groups = box, patch.copy(), groups
             self.split, self.split_ms = (word, key), sample.ms
             self.count, self.joined = 0, None
@@ -360,9 +395,40 @@ class SplitLabelProof:
                 self.title + " "
             ):
                 return None
-        if expected or (extras and not self._old_overprint(extras)):
+        if expected:
+            return None
+        if self.split[1]["status"] == "tracked":
+            if len(extras) != 1 or not self._initial_only(extras[0]):
+                return None
+            # All original uniqueness and spatial checks must independently
+            # accept the two live words after accounting for the old crop.
+            rest = [o for o in objects if o is not extras[0]]
+            if match_label(rest, self.title, self.key, self.instructions) is not result:
+                return None
+        elif extras and not self._old_overprint(extras):
             return None
         return result
+
+    def _initial_only(self, old):
+        """Only an older, OCR-only crop ending inside the first isolated ink run."""
+        box = _box(old)
+        if (
+            not box or old.get("status") != "observed" or "visual" in old.get("evidence", {})
+            or (old.get("id"), tuple(box), _seq(old), _reading(old).get("ms"), old.get("since")) != self.fragment
+            or old.get("text") != self.split[0]["text"] + self.key[0]
+            or " " + _norm(old["text"]) + " " in " " + _norm(self.instructions) + " "
+        ):
+            return False
+        left, right = self.groups
+        if not _contains(self.box, box) or not _same_line(self.box, box) or not _contains(box, left):
+            return False
+        glyph = (right[2] - right[0]) / len(self.key)
+        if not 0.5 * glyph <= box[2] - right[0] <= glyph:
+            return False
+        columns = cv.Canny(self.patch, 60, 160).any(axis=0)
+        run = columns[right[0] - self.box[0] : right[2] - self.box[0]]
+        gaps = np.flatnonzero(~run)
+        return bool(len(gaps) and box[2] - right[0] <= gaps[0] <= 1.5 * glyph)
 
     def _old_overprint(self, extras):
         """A tight older key track may also have lent its first glyph to the title."""

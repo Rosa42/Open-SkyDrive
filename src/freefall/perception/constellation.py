@@ -14,7 +14,7 @@ import cv2 as cv
 import numpy as np
 
 from .regions_fast import discover
-from .side_motion import SideMotion
+from .side_motion import SideMotion, _consistent, _inset, _sample
 from .visual_change import _validate
 
 
@@ -385,6 +385,135 @@ def _edge_layout(members, image, boxes, sides, ms, max_gap, merged, *, registere
     return result
 
 
+def _visible_merge(members, image, boxes, sides, sites, ms, direct):
+    """One compact outline must account for both strips, with every other peer still visible."""
+    if (
+        not sites
+        or not sides
+        or sides.invalid
+        or sides.crossed
+        or not sides.near
+        or sides.samples != 2
+        or not sides.ids
+        or sides.seen_ms != ms
+        or ms - direct != sides.interval
+        or sides.sign * (sides.last[0] - sides.last[1]) <= 0
+        or sites.keys() != {m.id for m in members}
+        or any(m.misses or m.ms != direct for m in members)
+    ):
+        return False
+    axis = sides.axis
+    size = _size(members[0].base)
+    combined = [
+        b
+        for b in boxes
+        if _scale(b, size) <= 0.60
+        and _size(b)[axis] > 1.1 * sides.width
+        and b[axis] < min(sides.last) <= max(sides.last) < b[axis + 2]
+    ]
+    if len(combined) != 1:
+        return False
+    outline = combined[0]
+    moving = [m.box for m in members if m.id in sides.ids]
+    lo = min(b[axis] for b in [outline, *moving])
+    hi = max(b[axis + 2] for b in [outline, *moving])
+    stationary = {m.box for m in members if m.id not in sides.ids}
+    for m in members:
+        if m.id in sides.ids:
+            if not outline[1 - axis] < _center(m.box)[1 - axis] < outline[3 - axis]:
+                return False
+            continue
+        if (
+            m.box not in boxes
+            or (m.box[axis] < hi and lo < m.box[axis + 2])
+            or _appearance(_thumb(image, m.box), sites[m.id][1]) > 0.04
+        ):
+            return False
+    # A nested detail cannot be a full, independently assignable peer.
+    return all(
+        b in stationary
+        or b == outline
+        or (
+            _coverage(b, outline) == 1
+            and _coverage(outline, b) < 0.5
+            and all(_scale(b, _size(m.base)) > 0.21 for m in members)
+        )
+        for b in boxes
+        if _scale(b, size) <= 0.33
+    )
+
+
+def _inverted_reunion(members, image, boxes, sides, sites, ms, max_gap, direct, merged):
+    """Verify an incipient crossing against separate contours before and after the merge."""
+    if (
+        not sites
+        or sides.invalid
+        or sides.crossed
+        or not sides.near
+        or sides.samples != 2
+        or not sides.ids
+        or direct is None
+        or merged is None
+        or merged != sides.seen_ms
+        or merged - direct != sides.interval
+        or not 0 < ms - direct <= max_gap
+        or sides.sign * (sides.last[0] - sides.last[1]) <= 0
+        or not sides._inside
+        or sites.keys() != sides.starts.keys()
+        or sites.keys() != {m.id for m in members}
+        or any(m.misses or m.ms != direct for m in members)
+    ):
+        return None
+    axis = sides.axis
+    normal = 1 - axis
+    pool = [b for b in boxes if _scale(b, _size(members[0].base)) <= 0.33]
+    if len(pool) != len(members) or any(_coverage(a, b) for i, a in enumerate(pool) for b in pool[:i]):
+        return None
+    for m in members:
+        if m.id not in sides.ids:
+            if m.status != "tracked" or m.box != sites[m.id][0]:
+                return None
+            continue
+        i = sides.ids.index(m.id)
+        sign = sides.sign if not i else -sides.sign
+        if m.status != "moved" or sign * m.velocity[axis] <= 0 or sign * (sides.last[i] - _center(m.box)[axis]) <= 0:
+            return None
+    checked = _recheck_fringe(members, image, boxes, sides, sites, ms, max_gap, narrow=True)
+    if not checked:
+        return None
+    restored, signals = checked
+    current = {m.id: box for m, box in zip(members, restored)}
+    for m, box in zip(members, restored):
+        center, size = _center(box), _size(m.box)
+        if (
+            _scale(box, size) > 0.10
+            or _appearance(_thumb(image, box), sites[m.id][1]) > 0.04
+            or not _consistent(_sample(image, _inset(box)), sides.interiors[m.id][1])
+        ):
+            return None
+        if m.id not in sides.ids:
+            if _distance(center, _center(m.box), size) > 0.038:
+                return None
+            continue
+        i = sides.ids.index(m.id)
+        direction = 1 if i else -1
+        if (
+            direction * (center[normal] - _center(sites[m.id][0])[normal]) < 0.035 * size[normal]
+            or abs(center[normal] - _center(m.box)[normal]) > 0.038 * size[normal]
+        ):
+            return None
+        # Check the full original strip, including everywhere outside the local probe.
+        x = sides.bands[i][0]
+        signal = signals[i]
+        a, b = box[axis::2]
+        c, d = current[sides.ids[1 - i]][axis::2]
+        rival = x + np.flatnonzero(signal >= 2)
+        rival = rival[(rival < a) | (rival >= b)]
+        if np.any((rival < c) | (rival >= d)) or np.any(signal[rival - x] >= len(sides._inside[i])):
+            return None
+    return restored
+
+
 def _local_reunion(members, image, boxes, sides, sites, ms, max_gap):
     """Recheck one shallow fringe against measured background outside a shorter outline.
 
@@ -415,14 +544,26 @@ def _local_reunion(members, image, boxes, sides, sites, ms, max_gap):
             return None
         pool.remove(hits[0])
 
+    checked = _recheck_fringe(members, image, boxes, sides, sites, ms, max_gap, narrow=False)
+    return checked[0] if checked else None
+
+
+def _recheck_fringe(members, image, boxes, sides, sites, ms, max_gap, *, narrow):
+    """Use measured exterior only. Re-run the ordinary depth, width and crossing tests."""
+    axis = sides.axis
     plane = image if axis == 0 else image.transpose(1, 0, 2)
     probe = copy(sides)
     probe.bands = list(sides.bands)
+    signals = []
     extended = False
     for i, (x, y, sample) in enumerate(sides.bands):
         h, w = sample.shape[:2]
         signal = (cv.absdiff(plane[y : y + h, x : x + w], sample).max(axis=2) > 24).sum(axis=0)
-        if signal.max() >= max(2, 0.08 * h):
+        signals.append(signal)
+        strong = np.count_nonzero(signal >= max(2, 0.08 * h))
+        if narrow and not strong:
+            return None
+        if strong >= (0.12 * sides.width if narrow else 1):
             continue
         # The original exterior must already identify one continuous run.
         # Do not crop out any competing activity or repair two missing ends.
@@ -449,7 +590,7 @@ def _local_reunion(members, image, boxes, sides, sites, ms, max_gap):
     if not extended:
         return None
     probe.observe(members, image, ms, max_gap)
-    if probe.invalid or probe.seen_ms != ms:
+    if probe.invalid or probe.seen_ms != ms or not probe.crossed or probe.samples != sides.samples + 1:
         return None
     restored = _reunite(members, image, boxes, ms, probe)
     if not restored:
@@ -457,7 +598,7 @@ def _local_reunion(members, image, boxes, sides, sites, ms, max_gap):
     for m, box in zip(members, restored):
         if m.id in probe.ids and abs(probe.last[probe.ids.index(m.id)] - _center(box)[axis]) > 0.038 * probe.width:
             return None
-    return restored
+    return restored, signals
 
 
 def _isolated_layout(members, uid, image, boxes, sides, ms, max_gap, merged):
@@ -592,6 +733,7 @@ class Constellation:
         self._isolated = False
         self._sides = None
         self._sites = None
+        self._approach_ms = None
         self._just_separated = False
 
     def _measure(self, image, boxes):
@@ -688,7 +830,20 @@ class Constellation:
             restored = _reunite(members, image, boxes, ms, self._sides)
             if self._sides and self._sides.seen_ms != ms:
                 if not restored and near and self._merged is not None and ms - self._merged <= self.max_gap:
-                    restored = _local_reunion(members, image, boxes, self._sides, self._sites, ms, self.max_gap)
+                    if self._sides.crossed:
+                        restored = _local_reunion(members, image, boxes, self._sides, self._sites, ms, self.max_gap)
+                    else:
+                        restored = _inverted_reunion(
+                            members,
+                            image,
+                            boxes,
+                            self._sides,
+                            self._sites,
+                            ms,
+                            self.max_gap,
+                            self._approach_ms,
+                            self._merged,
+                        )
                 # No second chance after any interruption in paired observations.
                 self._sites = None
             if restored:
@@ -715,6 +870,10 @@ class Constellation:
                     self._certainty = min(self._certainty, 0.80)
                     return
             if self._merged is None:
+                if self._approach_ms is not None and not _visible_merge(
+                    members, image, boxes, self._sides, self._sites, ms, self._approach_ms
+                ):
+                    self._approach_ms = None
                 self._merged = ms
             return
         plausible = [box for box in boxes if _scale(box, _size(members[0].base)) <= 0.6]
@@ -755,6 +914,17 @@ class Constellation:
                 if matched and self._relation and m.id == self._relation["id"]:
                     self._certainty = min(self._certainty, 1 / (1 + 0.2 * m.misses), 0.5 + 1.5 * (alternate - best))
             m.observe(plausible[j] if matched else None, ms)
+
+        if self._sides and self._sides.samples == 1 and self._sides.seen_ms == ms and self._sites:
+            # The last separate contours must be direct observations, never local predictions.
+            peers = {b for b in boxes if _scale(b, _size(members[0].base)) <= 0.33}
+            if (
+                len(peers) == len(members)
+                and not any(m.misses for m in members)
+                and peers == {m.box for m in members}
+                and not any(_coverage(a, b) for a in peers for b in peers if a != b)
+            ):
+                self._approach_ms = ms
 
     def _reveal(self, boxes, ms, seq):
         # A committed reference can only expire or be retired. Fragments

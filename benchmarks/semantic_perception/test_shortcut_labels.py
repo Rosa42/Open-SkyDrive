@@ -84,6 +84,74 @@ class TestSplitLabelProof(unittest.TestCase):
             with self.subTest(failure=failure):
                 self.assertIsNone(self.play(**failure))
 
+    def _paired(self, fault=""):
+        title = dict(self.title, box=[36, 36, 153, 69])
+        key = dict(self.legend, status="tracked", since=1, box=[184, 36, 275, 69])
+        old = dict(self.fragment, text="LaunchE", box=[32, 32, 202, 72])
+        if fault == "other":
+            old["text"] = "LaunchZ"
+        if fault == "second_letter":
+            old["box"][2] = 214
+        if fault == "no_initial":
+            old["box"][2] = 190
+        if fault == "visual":
+            old = dict(old, evidence={**old["evidence"], "visual": {}})
+        if fault == "unconfirmed":
+            key["since"] = 2
+        if fault == "new":
+            old["evidence"] = dict(text=dict(seq=2, ms=100))
+        if fault == "tracked":
+            old["status"] = "tracked"
+        if fault == "alias":
+            old["id"] = title["id"]
+        if fault == "reading":
+            old["evidence"] = dict(text=dict(seq=1, ms=110))
+        instructions = self.instructions + (" LaunchE is different." if fault == "licensed" else "")
+        proof = shortcut_labels.SplitLabelProof.build(self.entries, instructions)
+        for seq in range(1, 9):
+            if seq == 5 and fault == "skip":
+                continue
+            image = self.picture.copy()
+            if fault == "pixel" and seq == 5:
+                image[43, 103, 0] ^= 1
+            rows = [old] if seq < 4 else [old, title, key]
+            if fault == "lost_old" and seq == 5:
+                rows.remove(old)
+            if fault == "rival":
+                rows.append(row("Cancel", [45, 35, 135, 65], uid=9))
+            if seq in (3, 5, 7):
+                sample = SimpleNamespace(stream="s", epoch=1, seq=seq-1, ms=(seq-1)*50, image=self.picture)
+                if seq == 3:
+                    accepted = [title, key]
+                else:
+                    newest = dict(self.merged, evidence={"text": dict(seq=seq-1, ms=(seq-1)*50)})
+                    accepted = [newest]
+                raw = list(accepted)
+                if fault == "raw" and seq == 3:
+                    raw.append(row("Cancel", [72, 33, 199, 68], uid=9))
+                if fault == "foreign_raw" and seq == 3:
+                    raw[0] = dict(raw[0], box=[10, 10, 45, 70])
+                if fault == "rejected" and seq == 5:
+                    accepted = []
+                proof.submit(sample, accepted, raw)
+            if seq >= 6:
+                rows.append(self.merged if seq >= 8 else dict(self.merged, evidence={"text": dict(seq=4, ms=200)}))
+            state = dict(stream="s", epoch=1, seq=seq, ms=seq*50, phase="quiet", objects=rows)
+            proof.observe(image, state)
+            if seq in (6, 7):
+                self.assertIsNone(proof.current)
+        return match_label(rows, "launch", "Enter", instructions, proof=proof)
+
+    def test_separate_tracked_words_and_later_direct_crops_confirm_only_a_clipped_initial(self):
+        self.assertIs(self._paired(), self.merged)
+
+    def test_separate_words_never_remove_other_conflicts_or_refresh_old_evidence(self):
+        for fault in ("other", "second_letter", "no_initial", "visual", "unconfirmed", "new", "tracked",
+                      "reading", "alias", "licensed", "skip", "pixel", "raw", "rival", "lost_old",
+                      "foreign_raw", "rejected"):
+            with self.subTest(fault=fault):
+                self.assertIsNone(self._paired(fault))
+
     def test_other_words_multiple_controls_and_unpaired_key_fragments_remain_conflicts(self):
         for others in (
             (self.fragment,),

@@ -183,6 +183,16 @@ def _check_rejections(counts):
     reasons = ("reject_gap", "reject_support", "reject_coverage", "reject_contrast", "reject_drift")
     assert counts["eligible"] == counts["coherent"] + sum(counts.get(k, 0) for k in reasons)
     assert all(type(v) is int and v >= 0 for v in counts.values())
+    _check_diagnostics(counts)
+
+
+def _check_diagnostics(counts):
+    family = ("coverage_ratio", "coverage_local", "coverage_minimum")
+    contrast = ("contrast_mean", "contrast_peak", "contrast_both")
+    assert sum(counts.get(k, 0) for k in family) == counts.get("reject_coverage", 0)
+    assert sum(counts.get(k, 0) for k in contrast) == counts.get("reject_contrast", 0)
+    assert counts.get("coverage_alone", 0) <= counts.get("reject_coverage", 0)
+    assert counts.get("contrast_alone", 0) <= counts.get("reject_contrast", 0)
 
 
 def blocks(matcher, x, start=0, rate=16000, block=320):

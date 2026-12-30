@@ -141,8 +141,8 @@ def _consistent(template, rows, *, counts=None):
     # difference. Check peak-relative contrasts with no band shift, and
     # require a single gain adjustment to explain every loud interval.
     size = np.maximum(1, shared.sum(axis=1))
-    coverage = size >= 0.90 * np.maximum(loud.sum(axis=1), active.sum(axis=1))
-    coverage &= sums(active ^ loud).max(axis=1) < width / 2
+    ratio = size >= 0.90 * np.maximum(loud.sum(axis=1), active.sum(axis=1))
+    local = sums(active ^ loud).max(axis=1) < width / 2
     difference = np.abs(_contrast(profile) - _contrast(reference)).mean(axis=2)
     residual = env - base
     gain = (residual * shared).sum(axis=1, keepdims=True) / size[:, None]
@@ -151,8 +151,10 @@ def _consistent(template, rows, *, counts=None):
     def maximum(error):
         return (sums(error * shared) / np.maximum(0.65 * width, count)).max(axis=1)
 
-    coverage &= shared.sum(axis=1) >= width
-    contrast = ((difference * shared).sum(axis=1) <= 1.15 * size) & (maximum(difference) < 1.5)
+    coverage = ratio & local & (shared.sum(axis=1) >= width)
+    mean = (difference * shared).sum(axis=1) <= 1.15 * size
+    peak = maximum(difference) < 1.5
+    contrast = mean & peak
     stable = maximum(drift) <= 1.25
     alternative = supported & coverage & contrast & stable
     # Count each rejected eligible window once, without keeping timestamps
@@ -163,6 +165,21 @@ def _consistent(template, rows, *, counts=None):
     record("reject_contrast", pending & supported & coverage & ~contrast)
     record("reject_drift", pending & supported & coverage & contrast & ~stable)
     record("contrast_only", pending & alternative)
+    if counts is not None:
+        # Partition each rejection category. The two *_alone counters are
+        # separate subsets, never additional rejections or measurements.
+        missed = pending & supported & ~coverage
+        failed = pending & supported & coverage & ~contrast
+        if missed.any():
+            record("coverage_ratio", missed & ~ratio)
+            record("coverage_local", missed & ratio & ~local)
+            record("coverage_minimum", missed & ratio & local)
+            record("coverage_alone", missed & contrast & stable)
+        if failed.any():
+            record("contrast_mean", failed & ~mean & peak)
+            record("contrast_peak", failed & mean & ~peak)
+            record("contrast_both", failed & ~mean & ~peak)
+            record("contrast_alone", failed & stable)
     return (direct | alternative) & ~gap
 
 
@@ -209,7 +226,7 @@ class SoundMatch:
 
     def counts(self):
         """Aggregate window counts only. No signal or time series."""
-        return self._counts.copy()
+        return dict(sorted(self._counts.items()))
 
     def _clear_pending(self):
         self._sum = np.zeros(len(self._widths), np.float64)
