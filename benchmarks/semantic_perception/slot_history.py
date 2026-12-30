@@ -19,8 +19,10 @@ from freefall.perception.axis_binding import TagMatcher
 from freefall.perception.symbol_memory import SymbolMemory
 
 if __package__:
+    from . import slot_peer
     from .slot_fade import redundant_exit
 else:
+    import slot_peer
     from slot_fade import redundant_exit
 
 
@@ -32,6 +34,7 @@ class _Observation:
     tag: object
     proof: dict | None
     geometry: tuple | None = None
+    peer: tuple | None = None
 
 
 def _key(row):
@@ -143,6 +146,12 @@ class Callouts:
         self.fault = None
         self.latest = self.epoch = None
         self.descriptor_epoch = None
+        self.peer_audio = None
+
+    def _discard_peers(self):
+        self.peer_audio = None
+        for row in self.rows:
+            row.peer = None
 
     def resume(self, previous, current):
         """Only called after the owner independently verified stream continuity."""
@@ -155,13 +164,18 @@ class Callouts:
         ):
             return False
         self.epoch = current
+        self._discard_peers()
         return True
 
-    def _step(self, sample):
+    def _step(self, sample, audio):
         if self.epoch != (sample.stream, sample.epoch):
             self.reset()
             self.epoch = sample.stream, sample.epoch
             self.descriptor_epoch = sample.epoch
+            if type(audio) is int and audio >= 0:
+                self.peer_audio = audio
+        if self.peer_audio is not None and (type(audio) is not int or audio != self.peer_audio):
+            self._discard_peers()
         if self.latest and (sample.seq <= self.latest[0] or sample.ms <= self.latest[1]):
             self.fault = "out_of_order"
         if self.rows and sample.ms - self.rows[0].ms >= self.lifetime:
@@ -169,8 +183,8 @@ class Callouts:
         self.latest = sample.seq, sample.ms
         return not self.fault
 
-    def add(self, sample, clauses, *, proofs=None):
-        if not self._step(sample) or not clauses:
+    def add(self, sample, clauses, *, proofs=None, audio=None):
+        if not self._step(sample, audio) or not clauses:
             return 0
         if len(self.rows) + len(clauses) > self.capacity:
             self.fault = "overflow"
@@ -195,8 +209,11 @@ class Callouts:
                 if row["kind"] == "change":
                     self.fault = "unresolved_revision"
                 continue
+            peer = None
             if row.get("relation"):
                 rel = row["relation"]
+                if row["kind"] == "request" and self.peer_audio is not None:
+                    peer = slot_peer.capture(sample.image, rel["other"])
                 rel["other"] = ids.get(tuple(rel["other"]))
                 if rel["other"] is None:
                     if row["kind"] == "change":
@@ -213,13 +230,13 @@ class Callouts:
                 if subject is not None and row["kind"] == "request":
                     geometry = sample.epoch, tuple(subject), (x, y, r, b)
             proof = proofs[i] if proofs and len(proofs) == len(clauses) else None
-            self.rows.append(_Observation(sample.seq, sample.ms, row, tag, proof, geometry))
+            self.rows.append(_Observation(sample.seq, sample.ms, row, tag, proof, geometry, peer))
             count += 1
         return count
 
-    def bind(self, sample, grid, axes):
+    def bind(self, sample, grid, axes, *, audio=None):
         """Require two independent samples per fact, preserving update order."""
-        if not self._step(sample):
+        if not self._step(sample, audio):
             return dict(status=self.fault, records=[])
         if not self.rows:
             return dict(status="empty", records=[])
@@ -237,6 +254,27 @@ class Callouts:
         evidence = []
         unmatched = 0
         match_tag = None
+        tags = {}
+
+        def label(item):
+            nonlocal match_tag
+            if id(item) not in tags:
+                if match_tag is None:
+                    match_tag = TagMatcher(sample.image, axes)
+                h, w = item.tag.shape[:2]
+                tags[id(item)] = match_tag(item.tag, (0, 0, w, h))
+            return tags[id(item)]
+
+        # Extra registration cannot resolve other missing identities or
+        # uncertain axis tags. Require those to stand on their own first.
+        peers = {}
+        if (
+            self.peer_audio is not None
+            and any(row.peer and row.content["relation"]["other"] not in matches for row in self.rows)
+            and all(row.content["uid"] is None or row.content["uid"] in matches for row in self.rows)
+            and all(label(row) is not None for row in self.rows if row.tag is not None)
+        ):
+            peers = slot_peer.verify(self.rows, sample, members, result, matches)
         for item in self.rows:
             row = deepcopy(item.content)
             if row["uid"] is not None:
@@ -246,15 +284,13 @@ class Callouts:
                     continue
             if row.get("relation"):
                 rel = row["relation"]
-                rel["other"] = matches.get(rel["other"])
+                other = rel["other"]
+                rel["other"] = matches.get(other, peers.get(other) if item.peer else None)
                 if rel["other"] is None or rel["other"] == row["uid"]:
                     unmatched += 1
                     continue
             if item.tag is not None:
-                h, w = item.tag.shape[:2]
-                if match_tag is None:
-                    match_tag = TagMatcher(sample.image, axes)
-                row["tag"] = match_tag(item.tag, (0, 0, w, h))
+                row["tag"] = label(item)
             evidence.append((item, row))
         unknown = [i for i, (_, row) in enumerate(evidence) if "tag" in row and row["tag"] is None]
         for i in unknown:

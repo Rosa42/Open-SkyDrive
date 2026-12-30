@@ -450,7 +450,7 @@ def test_forced_only_after_agreeing_complete_views_without_a_full_solution(monke
         observed.append(get_ident())
         return run(*args)
 
-    def bind(self, sample, grid, axes):
+    def bind(self, sample, grid, axes, *, audio=None):
         self.latest = sample.seq, sample.ms
         return dict(status="observed", records=deepcopy(rows))
 

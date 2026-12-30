@@ -119,7 +119,7 @@ def _resolve(plan, axes, grid, records):
     return result
 
 
-def _background(sample, rows, confirm, history, plan, scope, boundary=None, search=None):
+def _background(sample, rows, confirm, history, plan, scope, boundary=None, search=None, audio=None):
     reading = read(sample, rows, confirm)
     if reading.get("bubble"):
         result = None
@@ -139,7 +139,7 @@ def _background(sample, rows, confirm, history, plan, scope, boundary=None, sear
             reading = dict(reading, boundary=(scope, valid))
             if not valid:
                 return reading
-        linked = history.bind(sample, grid, axes)
+        linked = history.bind(sample, grid, axes, audio=audio)
         result = _resolve(plan, axes, grid, linked["records"]) if linked["status"] == "observed" else None
         reading = dict(reading, prepared=(scope, history, linked, result))
     return reading
@@ -296,7 +296,7 @@ class Slots:
                 search = self._subject_scope(sample, audio), self.subject_hint
             self.job = (
                 workers.submit(
-                    _background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary, search
+                    _background, sample, rows, confirm, history, self.plan, self._scope(sample), boundary, search, audio
                 ),
                 sample,
                 audio,
@@ -432,7 +432,7 @@ class Slots:
             if clauses:
                 if self.seen_grid:
                     self._clear()
-                n = self.history.add(sample, clauses, proofs=reading.get("proofs"))
+                n = self.history.add(sample, clauses, proofs=reading.get("proofs"), audio=audio)
                 if n != 1 or self.history.fault:
                     self.subject_hint = None
                 if n and not self.history.fault:
@@ -470,7 +470,7 @@ class Slots:
         if prepared:
             _, self.history, linked, result = prepared
         else:
-            linked = self.history.bind(sample, grid, axes)
+            linked = self.history.bind(sample, grid, axes, audio=audio)
             result = None
         if linked["status"] != "observed":
             self.previous = None
