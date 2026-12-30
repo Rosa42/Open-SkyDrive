@@ -220,6 +220,14 @@ def choose(decider, plan, offer):
     )
 
 
+def _roster(fingerprint):
+    return tuple(frozenset(x.casefold() for x in axis) for axis in fingerprint)
+
+
+def _addresses(targets):
+    return frozenset((row.casefold(), column.casefold()) for row, column in targets)
+
+
 class Transfer:
     def __init__(self, instructions, plan, log):
         self.instructions = instructions
@@ -231,10 +239,20 @@ class Transfer:
         # Session-local, negative evidence only. It can never authorize
         # a refresh, identify a panel, or replace a current readback.
         self.prior_writes = set()
+        self.interrupted = set()
+        self.fingerprint = None
         self.audio_generation = None
         self._clear()
 
     def _clear(self):
+        if self.fingerprint and not self.committed:
+            # Negative evidence only. A later, short instruction must not
+            # make a half-completed worksheet appear ready for submission.
+            scope = _roster(self.fingerprint)
+            if self.pending or self.deferred or self.overflow or self.unresolved or self.comparison or self.sums:
+                self.interrupted.add((scope, None))
+            elif self.targets:
+                self.interrupted.add((scope, _addresses(self.targets)))
         self.version += 1
         self.preview = self.dispatched = self.recovery = None
         self.panel = self.paused_panel = None
@@ -453,6 +471,12 @@ class Transfer:
             or self.uncertain_originals - self.targets.keys()
         ):
             return None
+        if self.fingerprint and self.interrupted:
+            rows, columns = _roster(self.fingerprint)
+            current = _addresses(self.targets)
+            for (names, labels), missing in self.interrupted:
+                if rows <= names and columns <= labels and (missing is None or not missing <= current):
+                    return None
         label, subject = self.plan["finish"]
         statuses = {
             o["text"].strip()

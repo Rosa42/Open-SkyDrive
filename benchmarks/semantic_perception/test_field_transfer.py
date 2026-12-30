@@ -13,6 +13,33 @@ else:
 INSTRUCTIONS = "Select a cell, type a number and press Enter. Use SUM. Submit after the meeting."
 
 
+@pytest.mark.parametrize("fault", ["lost", "reordered", "incomplete", "new_form", "repeated", "unknown", "committed", "clean"])
+def test_a_partial_rebuild_cannot_claim_all_requested_work_is_done(fault):
+    external = [dict(text="Submit", box=[1, 3, 20, 22]), dict(text="Meeting ended", box=[30, 4, 81, 24])]
+    a = example()
+    rows, cols = ["Pine","Oak"],["Mass","Height"]
+    a.fingerprint=(rows,cols)
+    voice = SimpleNamespace(id=1, text="Copy height")
+    if fault!="clean":
+        a._update(dict(copy=["Height"]),voice,rows,cols)
+    if fault=="unknown":
+        a._withdraw(voice,"unknown")
+    if fault=="committed":
+        a.committed=True
+    a._clear()
+    if fault=="new_form":
+        rows=["Alder","Cedar"]
+    if fault=="reordered":
+        rows,cols=["oak","Pine"],cols[::-1]
+    if fault=="incomplete":
+        rows=["Oak"]
+    a.fingerprint=(rows,cols)
+    a._update(dict(copy=["Mass"]),SimpleNamespace(id=2,text="Copy mass"),rows,cols)
+    if fault in ("repeated","unknown"):
+        a._update(dict(copy=["Height"]),SimpleNamespace(id=3,text="Copy height"),rows,cols)
+    assert bool(a._finish(external,len(a.targets))) is (fault in ("clean","committed","new_form","repeated"))
+
+
 @pytest.mark.parametrize(
     "value", ["", '=RUN("a")', "=sum(D2:D6)", "2;3", "=SUM(C2:D3)", "2(3)", "1\n2", "1e4", "$4", "=SUM(B0:B4)"]
 )
