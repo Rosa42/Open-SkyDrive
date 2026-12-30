@@ -920,8 +920,24 @@ class Controller:
             return "tracking_" + tracker.reason
         if not occluded_request(state, self.gesture, match, box, self._request(state)):
             return "request_unconfirmed"
-        self.log(event="perimeter", seq=state["seq"], support=tracker.support, box=box)
-        return [center(box)]
+        if __package__:
+            from .continuous_target import FollowMotion
+        else:
+            from continuous_target import FollowMotion
+
+        # The tracker is created only for this hold. Velocity cannot carry
+        # across a release, a new target, or a failed current observation.
+        if not hasattr(tracker, "hold_motion"):
+            tracker.hold_motion = FollowMotion()
+        if isinstance(pts, str) and pts in ("changed", "reacquired"):
+            point = center(box)
+        else:
+            point = tracker.hold_motion.update(state, tracker, self.gesture, match)
+        if now() > state["expires_ms"]:
+            return "stale_frame"
+        self.log(event="perimeter", seq=state["seq"], support=tracker.support, box=box,
+                 center=center(box), point=point)
+        return [point]
 
     def _wait_cue(self, state, reason):
         if reason != self.cue_wait:
@@ -1070,7 +1086,7 @@ class Controller:
                 if self.edits and k == "text":
                     self.edits.submit_text(sample, rows, n)
                 if self.slots and k == "text" and (sample.stream, sample.epoch) == (state["stream"], state["epoch"]):
-                    self.slots.submit(sample, rows, self.workers)
+                    self.slots.submit(sample, rows, self.workers, audio=self.speech.discontinuities)
                 self.log(
                     event=k,
                     seq=sample.seq,

@@ -7,6 +7,8 @@ on each observation and verify identity and freshness before using a result.
 
 from __future__ import annotations
 
+from collections import deque
+from math import hypot
 import re
 import unicodedata
 
@@ -47,6 +49,103 @@ def _inside(inner, outer):
     l, t, u, v = outer
     intersection = max(0, min(r, u) - max(x, l)) * max(0, min(b, v) - max(y, t))
     return intersection > (r - x) * (b - y) * 0.5
+
+
+def _overlap(a, b):
+    return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+
+
+def _area(b):
+    return (b[2] - b[0]) * (b[3] - b[1])
+
+
+def _clearance(state, box, plan, match):
+    """Require one independent enclosing contour and check comparable shapes plus named exclusions."""
+    w, h = box[2] - box[0], box[3] - box[1]
+    shapes = []
+    for region in state.get("regions", ()):
+        b = region["box"]
+        if w / 2 <= b[2] - b[0] <= 2 * w and h / 2 <= b[3] - b[1] <= 2 * h:
+            shapes.append(b)
+    corroboration = [b for b in shapes if _overlap(b, box) >= 0.65 * (_area(b) + _area(box) - _overlap(b, box))]
+    if len(corroboration) != 1:
+        return ()
+    # Internal contours of the same region do not establish any clearance.
+    peers = [b for b in shapes if _overlap(b, corroboration[0]) < 0.9 * _area(b)]
+    if not peers:
+        return ()
+    name = _normalize(match["label"])
+    vocabulary = _phrases((*plan["targets"], *plan["avoid"], *plan["release"]))
+    for obj in state["objects"]:
+        if obj.get("id") == match["target"] and obj.get("status") in ("ambiguous", "reappeared", "lost", "missing"):
+            return ()
+        names = {item for line in (*_lines(obj), obj.get("label")) for item in _hits(line, vocabulary)}
+        if name in names and obj.get("status") in ("ambiguous", "reappeared"):
+            return ()
+        if names - {name}:
+            if not obj.get("box"):
+                return ()
+            peers.append(obj["box"])
+    if any(_overlap(b, box) for b in peers):
+        return ()
+    return peers
+
+
+class FollowMotion:
+    """One already authorized hold. Returns no permission, target or prediction of a missing box."""
+
+    def __init__(self):
+        self._history = deque(maxlen=3)
+        self._scope = None
+
+    def update(self, state, tracker, plan, match):
+        box = tracker.box
+        x, y, r, b = box
+        center = (x + r) // 2, (y + b) // 2
+        size = r - x, b - y
+        seq, ms = state["seq"], state["ms"]
+        scope = state["stream"], state["epoch"], match["target"], match["label"], size
+        if (
+            state.get("reset")
+            or state.get("phase") == "baseline"
+            or tracker.reason
+            or tracker.support < 3
+            or (tracker.epoch, tracker.seq, tracker.ms) != (state["epoch"], seq, ms)
+            or not (0 <= x < r <= state.get("width", 0) and 0 <= y < b <= state.get("height", 0))
+        ):
+            self._history.clear()
+            return center
+        if self._scope != scope or (
+            self._history
+            and (seq != self._history[-1][0] + 1 or not 0 < ms - self._history[-1][1] <= tracker.max_gap_ms)
+        ):
+            self._history.clear()
+        self._scope = scope
+        # Store only measured centers, never a previous pointer adjustment.
+        self._history.append((seq, ms, center))
+        if len(self._history) != 3:
+            return center
+        (_, t0, p0), (_, t1, p1), _ = self._history
+        previous = [p1[i] - p0[i] for i in range(2)]
+        delta = [center[i] - p1[i] for i in range(2)]
+        change = [delta[i] - previous[i] * (ms - t1) / (t1 - t0) for i in range(2)]
+        if hypot(*change) > 0.25 * hypot(*delta):
+            return center
+        peers = _clearance(state, box, plan, match)
+        if not peers:
+            return center
+        point = list(center)
+        for i, step in enumerate(delta):
+            amount = min(abs(step) // 2, size[i] // 10)
+            if amount < 2 or step * previous[i] <= 0:
+                continue
+            # Only move outwards along an axis with every other object beyond
+            # the opposite side of the footprint, plus one measured step.
+            if step > 0 and all(peer[i + 2] + step <= box[i] for peer in peers):
+                point[i] += amount
+            if step < 0 and all(peer[i] + step >= box[i + 2] for peer in peers):
+                point[i] -= amount
+        return tuple(point)
 
 
 def occluded_request(state, plan, original, box, request):

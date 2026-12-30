@@ -49,6 +49,29 @@ def test_partial_cover_uses_visible_perimeter(started, monkeypatch):
     assert started._continue(sample(3, []), scene(135, covered=True)) == [agent.center(rectangle(135))]
 
 
+def test_only_established_hold_may_offset_and_trace_current_point(started, monkeypatch):
+    history = []
+    started.log = lambda **row: history.append(row)
+    action = started.follow[0]
+    assert action["points"] == [agent.center(rectangle())]
+    for seq, x in enumerate((122, 134, 146), 2):
+        monkeypatch.setattr(agent, "now", lambda seq=seq: seq * 60 + 5)
+        frame = dict(
+            sample(seq, []), width=400, height=260, regions=[dict(box=rectangle(x)), dict(box=[6, 22, 98, 68])]
+        )
+        actual = started._continue(frame, scene(x, covered=True))
+        px, py = agent.center(rectangle(x))
+        assert actual == [(px + (6 if seq == 4 else 0), py)]
+    last = history[-1]
+    assert last["event"] == "perimeter" and tuple(last["center"]) == (px, py)
+    assert tuple(last["point"]) == actual[0]
+    # The old velocity cannot replace an unavailable current measurement.
+    seq = 5
+    missing = scene()
+    missing[:] = 0
+    assert isinstance(started._continue(dict(frame, seq=seq, ms=300, expires_ms=400), missing), str)
+
+
 @pytest.mark.parametrize(
     "case", ["stale", "onset", "revision", "release", "gap", "wrong", "duplicate", "replaced", "absent"]
 )
