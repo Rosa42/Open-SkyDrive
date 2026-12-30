@@ -165,3 +165,19 @@ def test_final_layout_is_separate_from_calibration_and_development():
 
 def test_frozen_manifest_fingerprint():
     assert bench.manifest_hash() == "c844df8d6798fa50a93bdd5934336c90e49ad95033ff382f4b7987367aadb9f9"
+
+
+def test_saved_report_matches_each_frozen_arm_and_all_decisions():
+    import json
+    from pathlib import Path
+
+    doc = json.loads((Path(bench.__file__).parent / "results" / "paired.json").read_text(encoding="utf8"))
+    assert doc["manifest"] == bench.manifest_hash()
+    assert doc["summary"] == bench.summarize(doc["rows"])
+    assert doc["composite_summary"] == bench.transfer_summary(doc["composite"])
+    assert doc["summary"]["eligible"] and doc["composite_summary"]["eligible"]
+    assert len(doc["composite_summary"]["added_by_guards"]) >= 2
+    assert len(doc["composite_summary"]["added_by_programs"]) >= 2
+    assert all(row["trace_events"] == 0 for row in doc["rows"])
+    assert doc["adaptation"]["first"] == "unknown" and doc["adaptation"]["second"] == "verified"
+    assert doc["adaptation"]["became_preferred"] and doc["adaptation"]["positive"] == 1

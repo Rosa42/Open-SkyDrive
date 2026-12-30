@@ -260,7 +260,7 @@ def canary(root):
     return False
 
 
-def run_one(root, arm, c, *, record=True):
+def run_one(root, arm, c, *, record=True, on_confirmed=None):
     prof = profile(c.job)
     planner = Planner(root)
     journal = Journal(root / "actions.sqlite")
@@ -286,6 +286,9 @@ def run_one(root, arm, c, *, record=True):
             record=record,
         )
         total_ms = (time.perf_counter_ns() - started) / 1e6
+        if on_confirmed is not None and result.status == "verified":
+            app.verify(tuple(enumerate(c.values)), expected="ready")
+            on_confirmed(app.values)
         row = judge(
             c,
             effects=app.effects,
