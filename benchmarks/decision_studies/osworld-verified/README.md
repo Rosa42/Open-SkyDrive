@@ -4,6 +4,8 @@
 
 目标是让本机策略在受信评测进程已创建的专用 Ubuntu 来宾中，按截图单步操作，由固定版上游评分器判定终态。代码不创建、下载或启动虚拟机。这里只验证协议和失败边界。成绩必须在真实环境中另行测量。
 
+在专用虚拟机上接通前，先核对[快照复位和关机回执](VM_RESET.md)。受信调用方可注入独立命令执行器，等待复位结束再配置任务。单题结束若清理未确认，不计入已核实成绩。该接口目前用模拟执行器验证，未提供自动下载或接管现有 VMware 实例的入口。
+
 ## 接口与约定
 
 * 受信方用[已核对任务版本](../osworld-perception/check_cards.py)的原始 JSON 调用 `verified_adapter.episode(env, config, decide)`。逐题新建无跨题缓存的策略，独占一个 [DesktopEnv](https://github.com/xlang-ai/OSWorld/blob/ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42/desktop_env/desktop_env.py#L82-L197)，指定 `computer_13`、`Ubuntu`、1920×1080，关闭辅助树和终端观察，不挂载主机文件。受信启动器须在构造环境之前清除子进程的 `OSWORLD_VM_SECRET_MOUNTS`。上游即使显式传空列表，仍会合并这个环境变量。
