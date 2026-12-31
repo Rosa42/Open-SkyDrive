@@ -109,11 +109,13 @@ class Policy:
         self.ask = ask
         self.lite = lite
         self.feedback_steps = feedback_steps
-        self.trace = Trace()
+        self.trace = Trace(lite=lite)
+        self.stage = "initial"
         self.last = None
         self.waited = False
 
     def __call__(self, instruction, png, history):
+        self.stage = "observation"
         if not history:
             self.last = None
             self.waited = False
@@ -123,6 +125,7 @@ class Policy:
             if image.size != verified.SIZE or getattr(image, "n_frames", 1) != 1:
                 raise ValueError("unexpected guest screen")
             pixels = image.convert("RGB")
+            self.stage = "history"
             previous = [proposal(record, self.lite) for record in history[-5:]]
             self.trace.observe(pixels, previous)
             data = dict(goal=instruction, previous_actions=previous)
@@ -134,14 +137,23 @@ class Policy:
                 system += progress_feedback.GUIDANCE
             query = json.dumps(data, ensure_ascii=False)
             messages = [dict(role="system", content=system), dict(role="user", content=owl.content(image, query))]
+        self.stage = "vision_request"
         reply = self.ask(dict(
             model=owl.ALIAS, messages=messages, max_tokens=128, stream=False, cache_prompt=False,
             temperature=0, seed=0, response_format=dict(
                 type="json_schema", json_schema=dict(name="gui_step", strict=True, schema=schema(self.lite))
             ),
         ))
+        self.stage = "visual_response"
+        options = reply.get("choices") if type(reply) is dict else None
+        if (type(options) is list and len(options) == 1 and type(options[0]) is dict
+                and options[0].get("finish_reason") == "length"):
+            self.stage = "generation_limit"
         choice = owl.output(reply)
+        self.stage = {"type": "validate_type", "key": "validate_key",
+                      "left_click": "validate_point"}.get(str(choice.get("action")), "validate_action")
         result = action(choice, self.lite)
+        self.stage = "selection"
         if result["action"] not in ("wait", "screenshot", "done", "terminate", "infeasible"):
             if self.last is not None and self.last[1] == result and similar(self.last[0], pixels):
                 veto = "done" if self.waited else "wait"

@@ -1,0 +1,49 @@
+{
+  "tier": "L1",
+  "dataset": "OSWorld-G",
+  "source": "daa6bd8e0e629f0917ad2984df930bf0bd967540",
+  "images": 10,
+  "scope": "subset",
+  "cohort": "3ceeac3caf16acab0ae0371024375740bfceff025009891daf0f068fd7f0610b",
+  "policy": "lexical",
+  "metrics": {
+    "total": 29,
+    "targets": 29,
+    "clicks_correct": 1,
+    "refusals_correct": 0,
+    "abstained": 14,
+    "raw_covered": 16,
+    "covered": 7,
+    "by_shape": {
+      "bbox": {
+        "n": 29,
+        "correct": 1
+      },
+      "polygon": {
+        "n": 0,
+        "correct": 0
+      },
+      "refusal": {
+        "n": 0,
+        "correct": 0
+      }
+    },
+    "ocr_ms": {
+      "p50": 2029.074,
+      "p95": 3152.429,
+      "n": 10
+    },
+    "first_ms": 3152.429,
+    "choose_ms": {
+      "p50": 0.184,
+      "p95": 0.372,
+      "n": 29
+    }
+  },
+  "schema": "opensky.bench/1",
+  "python": "3.13.13",
+  "platform": "Windows",
+  "revision": "7f33f40c8ead77dbaa427f725f38ecb45efb2f13",
+  "rows": 29,
+  "trials_sha256": "586d05b69fbdaedac85e2e17a3ddfd2d521a103648674155a4d98ac6670c34c2"
+}

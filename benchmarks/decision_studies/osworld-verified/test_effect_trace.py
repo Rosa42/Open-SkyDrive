@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from PIL import Image
 
 from effect_trace import Trace
@@ -55,3 +56,46 @@ def test_region_clips_and_does_not_log_coordinates():
     trace.observe(screen(), [corner])
     assert trace.events[0]["next_view"] == dict(changed=0, near_click=0, area=49*49)
     assert "coordinate" not in json.dumps(trace.events)
+
+
+def test_lite_rounds_but_verified_truncates_at_the_same_position():
+    choice = {"action": "left_click", "coordinate": [501, 500]}
+    after = screen()
+    # 0.501 * 1920 = 961.92. Only the rounded 97x97 neighbourhood includes x=1010.
+    after.putpixel((1010, 540), (0, 0, 0))
+    for lite in (True, False):
+        trace = Trace(lite=lite)
+        trace.observe(screen(), [])
+        trace.choose(choice, choice)
+        trace.observe(after, [choice])
+        assert trace.events[0]["next_view"] == dict(changed=1, near_click=int(lite), area=9409)
+
+
+def test_equal_change_counts_do_not_prove_alternation():
+    def run(values):
+        trace, history = Trace(), []
+        for value in values:
+            frame = Image.new("RGB", (100, 100), value)
+            trace.observe(frame, history)
+            trace.choose(CLICK, CLICK)
+            history.append(CLICK)
+        return trace
+
+    alternating = run([0, 1, 0, 1])
+    changing = run([0, 1, 2, 3])
+    for item in (alternating, changing):
+        assert [e["next_view"]["changed"] for e in item.events[:3]] == [10000]*3
+    assert alternating.events[2]["next_view"]["alternating_frames"] is True
+    assert "alternating_frames" not in json.dumps(changing.events)
+    assert "alternating_frames" not in json.dumps(run([1, 1, 1, 1]).events)
+    assert "alternating_frames" not in json.dumps(run([0, 1, 0]).events)
+    assert "alternating_frames" not in json.dumps(run([0, 1, 0, 2]).events)
+
+
+@pytest.mark.parametrize("gap", [[], [WAIT]])
+def test_alternation_must_not_cross_unknown_or_new_task(gap):
+    trace = Trace()
+    for value, history in [(0, []), (1, [CLICK]), (0, gap), (1, [CLICK])]:
+        trace.observe(Image.new("RGB", (100, 100), value), history)
+        trace.choose(CLICK, CLICK)
+    assert "alternating_frames" not in json.dumps(trace.events)

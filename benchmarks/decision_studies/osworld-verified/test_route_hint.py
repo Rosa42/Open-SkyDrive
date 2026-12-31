@@ -107,3 +107,67 @@ def test_planner_reports_only_counts_and_timings():
              SimpleNamespace(append=out.append))
     assert out[0]["planning"].keys() == {"milestones", "shortcut", "plan_ms", "vision_start_ms"}
     assert "A3" not in json.dumps(out) and "private goal" not in json.dumps(out)
+
+
+@pytest.mark.parametrize("plan_s,load_s,ask_s,expected", [
+    (105, 0, 0, ["plan"]), (60, 45, 0, ["plan", "load"]), (45, 34, 27, ["plan", "load", "ask"]),
+])
+def test_whole_step_deadline_suppresses_late_decision(plan_s, load_s, ask_s, expected):
+    now = [10]
+    calls = []
+
+    def plan(*args):
+        calls.append("plan")
+        now[0] += plan_s
+        return HINT
+
+    def start():
+        calls.append("load")
+        now[0] += load_s
+        return ask
+
+    def ask(body):
+        calls.append("ask")
+        now[0] += ask_s
+        return {"choices": [{"finish_reason": "stop", "message": {"content": '{"action":"wait"}'}}]}
+
+    decide = Route(plan, start, lite=True, clock=lambda: now[0])
+    with pytest.raises(TimeoutError):
+        decide("task", PNG.getvalue(), [])
+    assert calls == expected and decide.trace.events == []
+    with pytest.raises(ValueError):
+        decide("task", PNG.getvalue(), [])
+    assert calls == expected
+
+
+@pytest.mark.parametrize("reply,stage", [
+    ({"choices": [{"finish_reason": "length"}]}, "generation_limit"),
+    ({"choices": [{"finish_reason": "stop", "message": {"content": "invalid"}}]}, "visual_response"),
+    ({"choices": [{"finish_reason": "stop", "message": {"content": '{"action":"type","text":"\\n"}'}}]},
+     "validate_type"),
+    ({"choices": [{"finish_reason": "stop", "message": {"content": '{"action":"private data"}'}}]},
+     "validate_action"),
+])
+def test_diagnosis_uses_only_a_fixed_failure_stage(reply, stage):
+    decide = Route(lambda *_: HINT, lambda: lambda _: reply, lite=True)
+    with pytest.raises(ValueError):
+        decide("task", PNG.getvalue(), [])
+    assert decide.stage == stage
+    assert not decide.trace.events
+
+
+def test_route_decoder_does_not_request_out_of_range_points():
+    bodies = []
+    def ask(body):
+        bodies.append(body)
+        return {"choices": [{"finish_reason": "stop", "message": {"content": '{"action":"done"}'}}]}
+    decide = Route(lambda *_: HINT, lambda: ask, lite=True)
+    decide("task", PNG.getvalue(), [])
+    assert bodies[0]["max_tokens"] == 256
+    options = bodies[0]["response_format"]["json_schema"]["schema"]["oneOf"]
+    for item in options:
+        fields = item["properties"]
+        if "coordinate" in fields:
+            assert fields["coordinate"]["items"] == dict(type="integer", minimum=0, maximum=999)
+        if "text" in fields:
+            assert fields["text"]["pattern"] == "^[ -~]{1,128}$"

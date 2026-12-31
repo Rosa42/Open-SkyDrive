@@ -31,6 +31,8 @@ def run_plan(desktop, ids, steps, make_policy, journal):
         row = desktop.evaluate(task, True, steps, decide)
         if isinstance(decide, owl_policy.Policy):
             row["decisions"] = decide.trace.events
+            if row["status"] == "policy_error":
+                row["failed_stage"] = decide.stage
         if isinstance(decide, Route):
             row["planning"] = decide.summary
         journal.append(row)

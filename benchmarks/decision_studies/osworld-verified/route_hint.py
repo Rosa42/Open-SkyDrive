@@ -62,12 +62,28 @@ def local_plan(goal, keys):
 class Route(Policy):
     """Only a fresh instance can start a task. No simultaneous planner and visual child."""
 
-    def __init__(self, plan, start_vision, *, lite=False):
+    def __init__(self, plan, start_vision, *, lite=False, clock=perf_counter):
         super().__init__(self._forward, lite=lite)
         self.plan = plan
         self.start_vision = start_vision
         self.goal = self.hint = self.vision = None
         self.summary = None
+        self._clock = clock
+        self._expired = False
+
+    def _current(self):
+        if self.lite and self._clock() - self._start >= 105:
+            self._expired = True
+            self.stage = "step_timeout"
+            raise TimeoutError("guest policy window exhausted")
+
+    def __call__(self, instruction, png, history):
+        if self._expired:
+            raise ValueError("discard expired policy")
+        self._start = self._clock()
+        result = super().__call__(instruction, png, history)
+        self._current()
+        return result
 
     def _forward(self, body):
         # The common policy has already checked the frame, goal and history.
@@ -75,19 +91,35 @@ class Route(Policy):
         text = user["content"][-1]
         data = loads(text["text"])
         if self.goal is None:
+            self.stage = "planner"
             if data["previous_actions"]:
                 raise ValueError("must start with first observation")
             self.goal = data["goal"]
             keys = LITE_KEYS if self.lite else VERIFIED_KEYS
-            start = perf_counter()
+            self._current()
+            start = self._clock()
             self.hint = checked(self.plan(self.goal, keys), keys)
-            prepared = perf_counter()
+            self._current()
+            prepared = self._clock()
+            self.stage = "load_vision"
             self.vision = self.start_vision()
             self.summary = dict(milestones=len(self.hint["milestones"]), shortcut=self.hint["shortcut"] != "none",
                                 plan_ms=round(1000*(prepared-start), 3),
-                                vision_start_ms=round(1000*(perf_counter()-prepared), 3))
+                                vision_start_ms=round(1000*(self._clock()-prepared), 3))
         elif self.vision is None or not data["previous_actions"] or self.goal != data["goal"]:
             raise ValueError("cannot reuse a route across tasks or after failure")
         system["content"] += GUIDANCE
         text["text"] = json.dumps(dict(data, route_hint=self.hint), ensure_ascii=False)
-        return self.vision(body)
+        # Restrict generation to the same ranges as the non-negotiable action checks.
+        body["max_tokens"] = 256
+        for variant in body["response_format"]["json_schema"]["schema"]["oneOf"]:
+            fields = variant["properties"]
+            if "coordinate" in fields:
+                fields["coordinate"]["items"].update(minimum=0, maximum=999)
+            if "text" in fields:
+                fields["text"]["pattern"] = "^[ -~]{1,128}$"
+        self.stage = "vision_request"
+        self._current()
+        response = self.vision(body)
+        self._current()
+        return response
