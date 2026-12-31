@@ -1,0 +1,113 @@
+{
+  "index": "8d8f210461a16702b99410658b605708f963b70aa5fc03fca897b4bafd9e3962",
+  "images": "19611deac31ce052dbfe573e8021d4402ca03b0efb792297d2d5869512783b96",
+  "reference_sha256": "2917266bc267681b84ef32faf19f4a35328bc2c02a57471d9ff2512fdd9fd2e5",
+  "pilot": {
+    "ms": {
+      "full": {
+        "n": 16,
+        "first": 10.9,
+        "p50": 11.769,
+        "p95": 17.298
+      },
+      "tiles": {
+        "n": 16,
+        "first": 63.252,
+        "p50": 67.185,
+        "p95": 93.523
+      }
+    },
+    "budgets": {
+      "32": {
+        "candidates": 512,
+        "images": 16,
+        "cases": 34,
+        "targets": 31,
+        "raw_missing": 12,
+        "allowed": 13,
+        "ocr": 7,
+        "full": 7,
+        "full_new": 0,
+        "full_extra_allowed": 1,
+        "tiles": 8,
+        "tiles_new": 0,
+        "tiles_extra_allowed": 1,
+        "grid": 1,
+        "grid_new": 0,
+        "grid_extra_allowed": 1
+      },
+      "128": {
+        "candidates": 1237,
+        "images": 16,
+        "cases": 34,
+        "targets": 31,
+        "raw_missing": 12,
+        "allowed": 13,
+        "ocr": 7,
+        "full": 7,
+        "full_new": 0,
+        "full_extra_allowed": 1,
+        "tiles": 15,
+        "tiles_new": 4,
+        "tiles_extra_allowed": 5,
+        "grid": 6,
+        "grid_new": 0,
+        "grid_extra_allowed": 1
+      }
+    }
+  },
+  "remainder": {
+    "ms": {
+      "full": {
+        "n": 235,
+        "first": 16.783,
+        "p50": 11.635,
+        "p95": 17.301
+      },
+      "tiles": {
+        "n": 235,
+        "first": 79.168,
+        "p50": 59.527,
+        "p95": 106.663
+      }
+    },
+    "budgets": {
+      "32": {
+        "candidates": 7420,
+        "images": 235,
+        "cases": 530,
+        "targets": 479,
+        "raw_missing": 170,
+        "allowed": 172,
+        "ocr": 61,
+        "full": 75,
+        "full_new": 15,
+        "full_extra_allowed": 22,
+        "tiles": 85,
+        "tiles_new": 15,
+        "tiles_extra_allowed": 25,
+        "grid": 37,
+        "grid_new": 6,
+        "grid_extra_allowed": 9
+      },
+      "128": {
+        "candidates": 18267,
+        "images": 235,
+        "cases": 530,
+        "targets": 479,
+        "raw_missing": 170,
+        "allowed": 172,
+        "ocr": 61,
+        "full": 118,
+        "full_new": 26,
+        "full_extra_allowed": 43,
+        "tiles": 150,
+        "tiles_new": 33,
+        "tiles_extra_allowed": 59,
+        "grid": 68,
+        "grid_new": 21,
+        "grid_extra_allowed": 31
+      }
+    }
+  }
+}

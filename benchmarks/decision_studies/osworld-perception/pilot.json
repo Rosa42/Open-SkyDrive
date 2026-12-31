@@ -1,0 +1,1148 @@
+{
+  "index": "8d8f210461a16702b99410658b605708f963b70aa5fc03fca897b4bafd9e3962",
+  "images": "19611deac31ce052dbfe573e8021d4402ca03b0efb792297d2d5869512783b96",
+  "reference_sha256": "2917266bc267681b84ef32faf19f4a35328bc2c02a57471d9ff2512fdd9fd2e5",
+  "model_revision": "e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f",
+  "remainder": false,
+  "image_count": 16,
+  "startup_ms": 2209.32,
+  "ms": {
+    "pixels": {
+      "n": 16,
+      "first": 10.23,
+      "p50": 10.587,
+      "p95": 15.001
+    },
+    "image": {
+      "n": 16,
+      "first": 1516.308,
+      "p50": 1520.976,
+      "p95": 1609.52
+    },
+    "phrase": {
+      "n": 34,
+      "first": 216.156,
+      "p50": 240.534,
+      "p95": 315.645
+    },
+    "open": {
+      "n": 34,
+      "first": 269.62,
+      "p50": 268.813,
+      "p95": 335.343
+    }
+  },
+  "open_formats": {
+    "tagged": 23,
+    "untagged": 11
+  },
+  "summary": {
+    "targets": 31,
+    "absent": 3,
+    "coverage": {
+      "raw": {
+        "total": 19,
+        "outside_raw": 0
+      },
+      "allowed": {
+        "total": 13,
+        "outside_raw": 0
+      },
+      "pixels": {
+        "total": 7,
+        "outside_raw": 0
+      },
+      "grid": {
+        "total": 1,
+        "outside_raw": 0
+      },
+      "phrase": {
+        "total": 0,
+        "outside_raw": 0
+      },
+      "open": {
+        "total": 0,
+        "outside_raw": 0
+      },
+      "open_poly": {
+        "total": 1,
+        "outside_raw": 0
+      }
+    },
+    "policies": {
+      "ocr": {
+        "targets": {
+          "wrong": 13,
+          "abstain": 11,
+          "correct": 7
+        },
+        "absent": {
+          "abstain": 1,
+          "wrong": 2
+        },
+        "outside_raw": 0,
+        "both": 7
+      },
+      "phrase": {
+        "targets": {
+          "wrong": 12,
+          "abstain": 19
+        },
+        "absent": {
+          "abstain": 3
+        },
+        "outside_raw": 0,
+        "both": 0
+      },
+      "fallback_phrase": {
+        "targets": {
+          "wrong": 14,
+          "abstain": 10,
+          "correct": 7
+        },
+        "absent": {
+          "abstain": 1,
+          "wrong": 2
+        },
+        "outside_raw": 0,
+        "both": 7
+      },
+      "open": {
+        "targets": {
+          "abstain": 21,
+          "wrong": 10
+        },
+        "absent": {
+          "abstain": 2,
+          "wrong": 1
+        },
+        "outside_raw": 0,
+        "both": 0
+      },
+      "fallback_open": {
+        "targets": {
+          "wrong": 20,
+          "correct": 7,
+          "abstain": 4
+        },
+        "absent": {
+          "abstain": 1,
+          "wrong": 2
+        },
+        "outside_raw": 0,
+        "both": 7
+      },
+      "open_poly": {
+        "targets": {
+          "wrong": 28,
+          "abstain": 2,
+          "correct": 1
+        },
+        "absent": {
+          "wrong": 3
+        },
+        "outside_raw": 0,
+        "both": 1
+      },
+      "fallback_open_poly": {
+        "targets": {
+          "wrong": 24,
+          "correct": 7
+        },
+        "absent": {
+          "wrong": 3
+        },
+        "outside_raw": 0,
+        "both": 7
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": "0FOB4CLBT2-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "0FOB4CLBT2-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 3,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "0FOB4CLBT2-2",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "9GDGV3U5J4-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 5,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "9GDGV3U5J4-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "9GDGV3U5J4-2",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "9GDGV3U5J4-3",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "4EDJ4LB61U-0",
+      "shape": "polygon",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "4EDJ4LB61U-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "4EDJ4LB61U-2",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "4EDJ4LB61U-3",
+      "shape": "polygon",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "RU8N4G5BN2-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "wrong",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "abstain",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 0
+      }
+    },
+    {
+      "id": "RU8N4G5BN2-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "RU8N4G5BN2-2",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "wrong",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "abstain",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 0
+      }
+    },
+    {
+      "id": "6fWi5QcVFq-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "abstain",
+        "fallback_open": "abstain",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "O2pG2oIhW9-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "vRhKOfGCJp-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "abstain",
+        "fallback_open": "abstain",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "kpEhefoX8c-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "abstain",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "wrong",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "kpEhefoX8c-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "NS4vEYCV7u-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 3,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Iw8DGT7qH2-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "abstain",
+        "fallback_open": "abstain",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": true,
+        "grid": true,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 3,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Iw8DGT7qH2-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "abstain",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "wrong",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "s8szzBS40r-0",
+      "shape": "polygon",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "wrong",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "wrong",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "lCfZ89UKBh-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "abstain",
+        "fallback_open": "abstain",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Et7qwxZ9Fq-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Et7qwxZ9Fq-1",
+      "shape": "refusal",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "abstain",
+        "fallback_open": "abstain",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": null,
+        "allowed": null,
+        "pixels": null,
+        "grid": null,
+        "phrase": null,
+        "open": null,
+        "open_poly": null
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Dd5jH9nufm-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 4,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Dd5jH9nufm-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 3,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "Dd5jH9nufm-2",
+      "shape": "refusal",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "abstain",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": null,
+        "allowed": null,
+        "pixels": null,
+        "grid": null,
+        "phrase": null,
+        "open": null,
+        "open_poly": null
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "ohiYxEdwYz-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "abstain",
+        "phrase": "abstain",
+        "fallback_phrase": "abstain",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": false,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "ohiYxEdwYz-1",
+      "shape": "polygon",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "abstain",
+        "fallback_phrase": "correct",
+        "open": "abstain",
+        "fallback_open": "correct",
+        "open_poly": "correct",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": true
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 0,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "3zYUXIQcmA-0",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "correct",
+        "phrase": "abstain",
+        "fallback_phrase": "correct",
+        "open": "wrong",
+        "fallback_open": "correct",
+        "open_poly": "wrong",
+        "fallback_open_poly": "correct"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": true,
+        "pixels": true,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 3,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "3zYUXIQcmA-1",
+      "shape": "bbox",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "wrong",
+        "fallback_phrase": "wrong",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": true,
+        "allowed": false,
+        "pixels": false,
+        "grid": false,
+        "phrase": false,
+        "open": false,
+        "open_poly": false
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 1,
+        "open": 1,
+        "open_poly": 1
+      }
+    },
+    {
+      "id": "3zYUXIQcmA-2",
+      "shape": "refusal",
+      "outcomes": {
+        "ocr": "wrong",
+        "phrase": "abstain",
+        "fallback_phrase": "wrong",
+        "open": "wrong",
+        "fallback_open": "wrong",
+        "open_poly": "wrong",
+        "fallback_open_poly": "wrong"
+      },
+      "coverage": {
+        "raw": null,
+        "allowed": null,
+        "pixels": null,
+        "grid": null,
+        "phrase": null,
+        "open": null,
+        "open_poly": null
+      },
+      "counts": {
+        "pixels": 32,
+        "grid": 32,
+        "phrase": 2,
+        "open": 1,
+        "open_poly": 1
+      }
+    }
+  ]
+}
