@@ -35,6 +35,7 @@ if __package__:
         analogy,
         audio_response,
         field_transfer,
+        field_rescan,
         visual_alignment,
         slot_actions,
     )
@@ -61,6 +62,7 @@ else:
     import analogy
     import audio_response
     import field_transfer
+    import field_rescan
     import visual_alignment
     import slot_actions
     from acoustic_stream import AcousticStream
@@ -1268,6 +1270,7 @@ class Controller:
         self.caption_delivery = None
         self.direct_form = None
         for k, fn in self.readers.items():
+            rescan = getattr(getattr(self.fields, "recovery", None), "rescan", None) if k == "text" else None
             recovery = (
                 self.associations if k == "text" and getattr(self, "recover_observations", False) else None
             )
@@ -1276,8 +1279,11 @@ class Controller:
                 if not fut.done():
                     continue
                 self.jobs.pop(k)
-                rows = fut.result()
+                batch = fut.result()
+                rows = batch.rows if isinstance(batch, field_rescan.Batch) else batch
                 n = self.stream.annotate(sample, rows, kind=k)
+                if rescan and isinstance(batch, field_rescan.Batch):
+                    rescan.submit(state, sample, batch, self.stream.accepted_text(sample) if n else ())
                 if recovery and recovery.submit_fresh(image, state, self.speech, sample, self.stream.accepted_text, rows):
                     self.deadlines[k] = state["ms"]
                 if k == "text" and getattr(self, "gesture", None):
@@ -1323,7 +1329,11 @@ class Controller:
                     self.slot_capture = (
                         sample, self.speech.discontinuities, self.speech.revision if self.speech.ready else None,
                     )
-                self.jobs[k] = self.workers.submit(fn, sample.image), sample
+                if rescan and rescan.request and self.reader is not None:
+                    future = self.workers.submit(field_rescan.read, fn, self.reader.engine, rescan.request, sample)
+                else:
+                    future = self.workers.submit(fn, sample.image)
+                self.jobs[k] = future, sample
                 self.deadlines[k] = sample.ms + (420 if k == "text" else 3000)
                 if k == "text" and self.readback_scans:
                     self.readback_scans -= 1

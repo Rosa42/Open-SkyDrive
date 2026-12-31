@@ -12,11 +12,13 @@ if __package__:
     from . import field_index
     from .field_literal import Literal
     from .field_readback import ColumnCheck, SameTable
+    from .field_rescan import Rescan
     from .field_unchanged import Unchanged
 else:
     import field_index
     from field_literal import Literal
     from field_readback import ColumnCheck, SameTable
+    from field_rescan import Rescan
     from field_unchanged import Unchanged
 
 
@@ -256,6 +258,7 @@ class Checkpoint:
     index: tuple | None = None
     unchanged: Unchanged | None = None
     column: ColumnCheck | None = None
+    rescan: Rescan | None = None
 
     def follows(self, state, speech, image=None):
         valid = (
@@ -273,6 +276,8 @@ class Checkpoint:
             self.unchanged = None
         if valid and self.table and not self.unchanged and self.token[0] in ("assign", "copy", "adjust"):
             self.column = ColumnCheck(self.table)
+        if valid and self.table and self.rescan:
+            self.rescan.begin(state, image)
         return valid
 
     def check(self, state, speech, fields, grid=None, image=None, *, delivered=False):
@@ -412,7 +417,7 @@ def expectation(state, speech, fields, offer, grid=None, image=None, *, verified
         and len(offer["token"]) == 5 and offer["token"][:4] == ("copy", *key, expected)
     ):
         unchanged = Unchanged.prepare(state, grid, image, fields, key, verified_writes, _reading)
-    return Checkpoint(
+    proof = Checkpoint(
         offer["token"], _identity(state, speech), state["epoch"], state["seq"], state["ms"], signature, before,
         numbers=_capture_numbers(state, image, grid, fields, key) if offer["kind"] != "sum" else None,
         table=SameTable.prepare(grid) if offer["kind"] != "sum" else None,
@@ -420,3 +425,6 @@ def expectation(state, speech, fields, offer, grid=None, image=None, *, verified
         if offer["kind"] != "sum" and grid else None,
         unchanged=unchanged,
     )
+    if proof.table and image is not None:
+        proof.rescan = Rescan.prepare(proof, state, image, grid, speech, (fields[key]["row"], fields[key]["col"]))
+    return proof

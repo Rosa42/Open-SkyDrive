@@ -823,6 +823,15 @@ class Transfer:
                 if self._projection and not self._projection.closed:
                     rechecked = self._projection.check(proof,image,state,speech,grid,measurement,conflicts=evidence)
                 result = rechecked if rechecked is not None else proof.check(state, speech, fields, grid, image=image)
+            local_read = False
+            scan = getattr(proof, "rescan", None)
+            if scan and scan.request:
+                if result == "wait" and not direct and rechecked is None:
+                    local_read = scan.check(proof, image, state, speech, grid)
+                    if local_read:
+                        result = "verified"
+                else:
+                    proof.rescan = None
             # A single fresh readback may overlap *decision work* with
             # the second sample. Never mark a field verified on this path.
             if (
@@ -853,7 +862,7 @@ class Transfer:
                 # A slow frame can immediately follow the second readback.
                 # Only a complete fresh panel, never the pre-edit pixels,
                 # may establish continuity for a later observation gap.
-                if self.fingerprint and not direct and rechecked is None:
+                if self.fingerprint and not direct and rechecked is None and not local_read:
                     self.panel = field_pause.capture(image, state, speech, grid, fields, self.fingerprint)
                     if self._copy_start and self.panel:
                         self._copy_first = copy_observation.retain(
@@ -868,6 +877,7 @@ class Transfer:
                     reacquired=True,
                     delivered=bool(direct),
                     projected=rechecked is not None,
+                    local_read=local_read,
                     seq=state["seq"],
                     version=self.version,
                     first=proof.first,
