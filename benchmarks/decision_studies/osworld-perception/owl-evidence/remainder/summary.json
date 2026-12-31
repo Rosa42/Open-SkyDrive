@@ -1,0 +1,47 @@
+{
+  "index": "8d8f210461a16702b99410658b605708f963b70aa5fc03fca897b4bafd9e3962",
+  "images": "19611deac31ce052dbfe573e8021d4402ca03b0efb792297d2d5869512783b96",
+  "model": "a0592aa615540e507a918bc6281fdbfc1b441361",
+  "remainder": true,
+  "inputs": {
+    "owl.py": "7fbf3f93e6dadb4978794a46467b3109e2da7e3066070cfc8480096529cb2039",
+    "owl_run.py": "a1d725a306cb9de4c245f028444875a73a1b6b4f2479794da3ade6e4052b2cfc",
+    "grounding_probe.py": "9088a1acdde5f0ecc517716d75bfad6168f272bef628580a8d9d7d1fdda649e2"
+  },
+  "reference_sha256": "2917266bc267681b84ef32faf19f4a35328bc2c02a57471d9ff2512fdd9fd2e5",
+  "startup_ms": 9732.004,
+  "image_count": 235,
+  "summary": {
+    "n": 530,
+    "target": {
+      "abstain": 19,
+      "wrong": 182,
+      "correct": 278
+    },
+    "absent": {
+      "wrong": 36,
+      "refused": 10,
+      "abstain": 5
+    },
+    "ref_target": {
+      "abstain": 209,
+      "wrong": 209,
+      "correct": 61
+    },
+    "ref_absent": {
+      "wrong": 28,
+      "abstain": 23
+    },
+    "gained": 221,
+    "lost": 4,
+    "outside_raw": 64,
+    "invalid": 20,
+    "ms": {
+      "n": 530,
+      "first": 2203.351,
+      "p50": 1217.793,
+      "p95": 4070.319
+    }
+  },
+  "rows_sha256": "9d21a9b7e26438ae8f1b743e07941b6caf4b37afb3fbb97b042d928cab53cafe"
+}

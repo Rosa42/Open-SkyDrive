@@ -1,0 +1,34 @@
+{"id": "0FOB4CLBT2-0", "kind": "bbox", "prediction": [1432, 342], "status": "ok", "ms": 19026.542, "prompt": 2167, "cached": 0, "result": "correct", "raw": true, "reference": "wrong"}
+{"id": "0FOB4CLBT2-1", "kind": "bbox", "prediction": [1292, 528], "status": "ok", "ms": 1380.162, "prompt": 2170, "cached": 0, "result": "correct", "raw": true, "reference": "wrong"}
+{"id": "0FOB4CLBT2-2", "kind": "bbox", "prediction": "refuse", "status": "ok", "ms": 1471.04, "prompt": 2163, "cached": 0, "result": "wrong", "raw": false, "reference": "abstain"}
+{"id": "9GDGV3U5J4-0", "kind": "bbox", "prediction": [902, 104], "status": "ok", "ms": 1579.929, "prompt": 2168, "cached": 0, "result": "correct", "raw": false, "reference": "wrong"}
+{"id": "9GDGV3U5J4-1", "kind": "bbox", "prediction": [318, 143], "status": "ok", "ms": 1311.678, "prompt": 2164, "cached": 0, "result": "correct", "raw": false, "reference": "abstain"}
+{"id": "9GDGV3U5J4-2", "kind": "bbox", "prediction": [554, 146], "status": "ok", "ms": 1393.054, "prompt": 2164, "cached": 0, "result": "correct", "raw": false, "reference": "abstain"}
+{"id": "9GDGV3U5J4-3", "kind": "bbox", "prediction": [865, 622], "status": "ok", "ms": 1479.002, "prompt": 2177, "cached": 0, "result": "wrong", "raw": false, "reference": "wrong"}
+{"id": "4EDJ4LB61U-0", "kind": "polygon", "prediction": [1257, 196], "status": "ok", "ms": 1546.014, "prompt": 2164, "cached": 0, "result": "wrong", "raw": true, "reference": "abstain"}
+{"id": "4EDJ4LB61U-1", "kind": "bbox", "prediction": [1257, 271], "status": "ok", "ms": 1448.355, "prompt": 2173, "cached": 0, "result": "wrong", "raw": false, "reference": "wrong"}
+{"id": "4EDJ4LB61U-2", "kind": "bbox", "prediction": [405, 295], "status": "ok", "ms": 1448.26, "prompt": 2180, "cached": 0, "result": "wrong", "raw": true, "reference": "wrong"}
+{"id": "4EDJ4LB61U-3", "kind": "polygon", "prediction": "refuse", "status": "ok", "ms": 1361.805, "prompt": 2171, "cached": 0, "result": "wrong", "raw": false, "reference": "abstain"}
+{"id": "RU8N4G5BN2-0", "kind": "bbox", "prediction": [762, 233], "status": "ok", "ms": 1427.11, "prompt": 2166, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "RU8N4G5BN2-1", "kind": "bbox", "prediction": [842, 232], "status": "ok", "ms": 1575.334, "prompt": 2165, "cached": 0, "result": "wrong", "raw": true, "reference": "wrong"}
+{"id": "RU8N4G5BN2-2", "kind": "bbox", "prediction": [844, 221], "status": "ok", "ms": 6251.998, "prompt": 2167, "cached": 0, "result": "wrong", "raw": true, "reference": "correct"}
+{"id": "6fWi5QcVFq-0", "kind": "bbox", "prediction": [890, 778], "status": "ok", "ms": 4175.261, "prompt": 2166, "cached": 0, "result": "wrong", "raw": true, "reference": "abstain"}
+{"id": "O2pG2oIhW9-0", "kind": "bbox", "prediction": [1864, 236], "status": "ok", "ms": 4106.489, "prompt": 2167, "cached": 0, "result": "wrong", "raw": true, "reference": "wrong"}
+{"id": "vRhKOfGCJp-0", "kind": "bbox", "prediction": [1852, 20], "status": "ok", "ms": 1368.376, "prompt": 2163, "cached": 0, "result": "correct", "raw": true, "reference": "abstain"}
+{"id": "kpEhefoX8c-0", "kind": "bbox", "prediction": [760, 147], "status": "ok", "ms": 845.305, "prompt": 1009, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "kpEhefoX8c-1", "kind": "bbox", "prediction": null, "status": "invalid", "ms": 634.268, "prompt": 1009, "cached": 0, "result": "abstain", "raw": false, "reference": "wrong"}
+{"id": "NS4vEYCV7u-0", "kind": "bbox", "prediction": [1144, 577], "status": "ok", "ms": 1449.125, "prompt": 2170, "cached": 0, "result": "correct", "raw": true, "reference": "wrong"}
+{"id": "Iw8DGT7qH2-0", "kind": "bbox", "prediction": [520, 57], "status": "ok", "ms": 688.991, "prompt": 1003, "cached": 0, "result": "wrong", "raw": true, "reference": "abstain"}
+{"id": "Iw8DGT7qH2-1", "kind": "bbox", "prediction": [643, 67], "status": "ok", "ms": 747.056, "prompt": 1002, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "s8szzBS40r-0", "kind": "polygon", "prediction": [1031, 450], "status": "ok", "ms": 1600.604, "prompt": 2162, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "lCfZ89UKBh-0", "kind": "bbox", "prediction": [168, 556], "status": "ok", "ms": 1600.533, "prompt": 2163, "cached": 0, "result": "correct", "raw": true, "reference": "abstain"}
+{"id": "Et7qwxZ9Fq-0", "kind": "bbox", "prediction": [346, 526], "status": "ok", "ms": 1068.213, "prompt": 1007, "cached": 0, "result": "correct", "raw": false, "reference": "wrong"}
+{"id": "Et7qwxZ9Fq-1", "kind": "refusal", "prediction": [769, 478], "status": "ok", "ms": 971.306, "prompt": 1015, "cached": 0, "result": "wrong", "raw": null, "reference": "abstain"}
+{"id": "Dd5jH9nufm-0", "kind": "bbox", "prediction": [1271, 157], "status": "ok", "ms": 681.975, "prompt": 1012, "cached": 0, "result": "wrong", "raw": false, "reference": "abstain"}
+{"id": "Dd5jH9nufm-1", "kind": "bbox", "prediction": null, "status": "invalid", "ms": 836.007, "prompt": 1011, "cached": 0, "result": "abstain", "raw": false, "reference": "wrong"}
+{"id": "Dd5jH9nufm-2", "kind": "refusal", "prediction": "refuse", "status": "ok", "ms": 683.732, "prompt": 1005, "cached": 0, "result": "refused", "raw": null, "reference": "wrong"}
+{"id": "ohiYxEdwYz-0", "kind": "bbox", "prediction": [885, 770], "status": "ok", "ms": 2030.901, "prompt": 2161, "cached": 0, "result": "wrong", "raw": false, "reference": "abstain"}
+{"id": "ohiYxEdwYz-1", "kind": "polygon", "prediction": [1862, 777], "status": "ok", "ms": 1543.903, "prompt": 2163, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "3zYUXIQcmA-0", "kind": "bbox", "prediction": [176, 48], "status": "ok", "ms": 846.663, "prompt": 1009, "cached": 0, "result": "correct", "raw": true, "reference": "correct"}
+{"id": "3zYUXIQcmA-1", "kind": "bbox", "prediction": [561, 43], "status": "ok", "ms": 827.542, "prompt": 1005, "cached": 0, "result": "correct", "raw": true, "reference": "wrong"}
+{"id": "3zYUXIQcmA-2", "kind": "refusal", "prediction": [1255, 87], "status": "ok", "ms": 614.45, "prompt": 1008, "cached": 0, "result": "wrong", "raw": null, "reference": "wrong"}
