@@ -1,0 +1,134 @@
+{
+  "diff": {
+    "correct": 12,
+    "counts": {
+      "hit": 8,
+      "refused": 4,
+      "false_click": 4
+    },
+    "both": 4,
+    "reverse_refused": 0,
+    "static_refused": 4,
+    "rows": [
+      [
+        "hit",
+        "hit",
+        "refused",
+        "false_click"
+      ],
+      [
+        "hit",
+        "hit",
+        "refused",
+        "false_click"
+      ],
+      [
+        "hit",
+        "hit",
+        "refused",
+        "false_click"
+      ],
+      [
+        "hit",
+        "hit",
+        "refused",
+        "false_click"
+      ]
+    ],
+    "ms": {
+      "n": 16,
+      "first": 1.308,
+      "p50": 0.585,
+      "p95": 0.987
+    }
+  },
+  "counts": {
+    "correct": 4,
+    "counts": {
+      "abstain": 8,
+      "refused": 4,
+      "false_refusal": 4
+    },
+    "both": 0,
+    "reverse_refused": 4,
+    "static_refused": 0,
+    "rows": [
+      [
+        "abstain",
+        "abstain",
+        "abstain",
+        "refused"
+      ],
+      [
+        "false_refusal",
+        "false_refusal",
+        "abstain",
+        "refused"
+      ],
+      [
+        "abstain",
+        "abstain",
+        "abstain",
+        "refused"
+      ],
+      [
+        "false_refusal",
+        "false_refusal",
+        "abstain",
+        "refused"
+      ]
+    ],
+    "ms": {
+      "n": 12,
+      "first": 657.838,
+      "p50": 360.436,
+      "p95": 528.332
+    }
+  },
+  "pair": {
+    "correct": 5,
+    "counts": {
+      "hit": 2,
+      "abstain": 9,
+      "refused": 3,
+      "false_refusal": 2
+    },
+    "both": 0,
+    "reverse_refused": 1,
+    "static_refused": 2,
+    "rows": [
+      [
+        "hit",
+        "abstain",
+        "refused",
+        "abstain"
+      ],
+      [
+        "abstain",
+        "abstain",
+        "abstain",
+        "abstain"
+      ],
+      [
+        "hit",
+        "false_refusal",
+        "refused",
+        "refused"
+      ],
+      [
+        "abstain",
+        "false_refusal",
+        "abstain",
+        "abstain"
+      ]
+    ],
+    "ms": {
+      "n": 16,
+      "first": 2008.005,
+      "p50": 620.013,
+      "p95": 1013.764
+    }
+  },
+  "model": "a0592aa615540e507a918bc6281fdbfc1b441361",
+  "pillow": "13.0.0"
+}
