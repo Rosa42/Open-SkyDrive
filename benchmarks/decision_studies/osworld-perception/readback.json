@@ -1,0 +1,68 @@
+{
+  "reference": "2917266bc267681b84ef32faf19f4a35328bc2c02a57471d9ff2512fdd9fd2e5",
+  "ocr_ms": {
+    "n": 251,
+    "first": 4326.167,
+    "p50": 1661.721,
+    "p95": 3483.796
+  },
+  "reread_ms": {
+    "n": 1,
+    "first": 25.239,
+    "p50": 25.239,
+    "p95": 25.239
+  },
+  "pilot": {
+    "counts": {
+      "same_point": 34,
+      "same_raw": 34,
+      "same_allowed": 34
+    },
+    "n": 34,
+    "target_before": {
+      "wrong": 13,
+      "abstain": 11,
+      "correct": 7
+    },
+    "target_after": {
+      "wrong": 13,
+      "abstain": 11,
+      "correct": 7
+    },
+    "absent_before": {
+      "abstain": 1,
+      "wrong": 2
+    },
+    "absent_after": {
+      "abstain": 1,
+      "wrong": 2
+    }
+  },
+  "remainder": {
+    "counts": {
+      "same_point": 530,
+      "same_raw": 530,
+      "same_allowed": 530,
+      "reread": 1
+    },
+    "n": 530,
+    "target_before": {
+      "abstain": 209,
+      "wrong": 209,
+      "correct": 61
+    },
+    "target_after": {
+      "abstain": 209,
+      "wrong": 209,
+      "correct": 61
+    },
+    "absent_before": {
+      "wrong": 28,
+      "abstain": 23
+    },
+    "absent_after": {
+      "wrong": 28,
+      "abstain": 23
+    }
+  }
+}
