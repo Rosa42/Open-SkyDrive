@@ -1,0 +1,484 @@
+{
+  "run": "4782f4ca140b4d74b727c17be4b04142",
+  "source": "96ccd9b7371e84f04180b69d334fd91ce3f9b7b8",
+  "review": "f713b25e786abd21837487be7e83efca65019e1e",
+  "product_files_changed": [],
+  "scripts": [
+    "scripts/adaptive/__init__.py",
+    "scripts/adaptive/broker.py",
+    "scripts/adaptive/strict_json.py",
+    "scripts/local_llama.py"
+  ],
+  "total": 6587,
+  "issues": [],
+  "source_counts": {
+    "benchmarks/semantic_perception": 93,
+    "src/freefall": 55,
+    "scripts/adaptive": 3,
+    "scripts/local_llama.py": 1,
+    "packaging/ppocr": 1
+  },
+  "newline_only": 10,
+  "manifest": "ca756e1c18bc2473a076456f877e238ccbfc51baf8eb5bf9f30503e64f321574",
+  "totals": {
+    "frame": 59416,
+    "proposed": 1177,
+    "sent": 1176,
+    "denied": 1,
+    "safety_release": 1,
+    "plan": 56,
+    "decision": 55,
+    "readback": 391,
+    "scheduled": 37,
+    "matched_ready": 12
+  },
+  "tasks": {
+    "A1": {
+      "score": 867,
+      "frame": 2346,
+      "proposed": 10,
+      "sent": 10,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 10,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 19.4,
+      "loop_p95_ms": 66.16,
+      "operations": {
+        "click": 10
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "relation": 10
+      },
+      "choices": {
+        "referent_choice": 1
+      },
+      "trajectory": []
+    },
+    "A2": {
+      "score": 919,
+      "frame": 2505,
+      "proposed": 20,
+      "sent": 20,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 20,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 15.7,
+      "loop_p95_ms": 88.74,
+      "operations": {
+        "drag": 20
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "connection": 20
+      },
+      "choices": {
+        "path_choice": 2
+      },
+      "trajectory": []
+    },
+    "E3": {
+      "score": 608,
+      "frame": 3488,
+      "proposed": 817,
+      "sent": 817,
+      "denied": 0,
+      "safety_release": 1,
+      "plan": 0,
+      "decision": 0,
+      "readback": 32,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 17.1,
+      "loop_p95_ms": 82.58,
+      "operations": {
+        "follow": 32,
+        "move": 754,
+        "release": 31
+      },
+      "moves": {
+        "pairs": 722,
+        "new_frame": 722,
+        "under_250_ms": 722,
+        "median_ms": 75.7
+      },
+      "sources": {
+        "matched_text": 32,
+        "(untagged)": 785
+      },
+      "choices": {
+        "tracking_choice": 5
+      },
+      "trajectory": [
+        {
+          "forecasts": 722,
+          "matched": 696,
+          "censored": 26
+        }
+      ]
+    },
+    "C1": {
+      "score": 851,
+      "frame": 2873,
+      "proposed": 78,
+      "sent": 77,
+      "denied": 1,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 77,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 20.8,
+      "loop_p95_ms": 68.72,
+      "operations": {
+        "press": 77
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "cue": 77
+      },
+      "choices": {
+        "cue_choice": 8
+      },
+      "trajectory": []
+    },
+    "B1": {
+      "score": 995,
+      "frame": 4706,
+      "proposed": 15,
+      "sent": 15,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 56,
+      "decision": 55,
+      "readback": 15,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 26.6,
+      "loop_p95_ms": 50.95,
+      "operations": {
+        "click": 15
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "recall": 15
+      },
+      "choices": {},
+      "trajectory": []
+    },
+    "B3": {
+      "score": 12,
+      "frame": 2574,
+      "proposed": 1,
+      "sent": 1,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 1,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 15.2,
+      "loop_p95_ms": 103.06,
+      "operations": {
+        "press": 1
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "visual_event": 1
+      },
+      "choices": {
+        "event_choice": 5
+      },
+      "trajectory": []
+    },
+    "C2": {
+      "score": 355,
+      "frame": 8816,
+      "proposed": 24,
+      "sent": 24,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 24,
+      "scheduled": 16,
+      "matched_ready": 7,
+      "effective_hz": 19.9,
+      "loop_p95_ms": 76.58,
+      "operations": {
+        "click": 18,
+        "drag": 6
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "edit": 24
+      },
+      "choices": {
+        "edit_choice": 26
+      },
+      "trajectory": []
+    },
+    "D1": {
+      "score": 840,
+      "frame": 5221,
+      "proposed": 78,
+      "sent": 78,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 78,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 20.2,
+      "loop_p95_ms": 69.82,
+      "operations": {
+        "click": 78
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "symbol": 62,
+        "association": 16
+      },
+      "choices": {
+        "association_choice": 17
+      },
+      "trajectory": []
+    },
+    "E2": {
+      "score": 924,
+      "frame": 4635,
+      "proposed": 80,
+      "sent": 80,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 80,
+      "scheduled": 18,
+      "matched_ready": 5,
+      "effective_hz": 13.2,
+      "loop_p95_ms": 96.45,
+      "operations": {
+        "type": 77,
+        "click": 3
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "field": 77,
+        "completed_form": 3
+      },
+      "choices": {
+        "field_choice": 81
+      },
+      "trajectory": []
+    },
+    "D2": {
+      "score": 216,
+      "frame": 9610,
+      "proposed": 54,
+      "sent": 54,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 54,
+      "scheduled": 3,
+      "matched_ready": 0,
+      "effective_hz": 14.3,
+      "loop_p95_ms": 97.49,
+      "operations": {
+        "drag": 15,
+        "click": 39
+      },
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {
+        "comparison": 45,
+        "allocation": 9
+      },
+      "choices": {
+        "comparison_choice": 73,
+        "slot_choice": 9
+      },
+      "trajectory": []
+    },
+    "B2": {
+      "score": 0,
+      "frame": 4454,
+      "proposed": 0,
+      "sent": 0,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 0,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 22.5,
+      "loop_p95_ms": 64.76,
+      "operations": {},
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {},
+      "choices": {
+        "sound_choice": 1
+      },
+      "trajectory": []
+    },
+    "E1": {
+      "score": 0,
+      "frame": 2543,
+      "proposed": 0,
+      "sent": 0,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 0,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 16.3,
+      "loop_p95_ms": 89.12,
+      "operations": {},
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {},
+      "choices": {
+        "contact_choice": 1
+      },
+      "trajectory": []
+    },
+    "E4": {
+      "score": 0,
+      "frame": 5645,
+      "proposed": 0,
+      "sent": 0,
+      "denied": 0,
+      "safety_release": 0,
+      "plan": 0,
+      "decision": 0,
+      "readback": 0,
+      "scheduled": 0,
+      "matched_ready": 0,
+      "effective_hz": 14.7,
+      "loop_p95_ms": 86.51,
+      "operations": {},
+      "moves": {
+        "pairs": 0,
+        "new_frame": 0,
+        "under_250_ms": 0,
+        "median_ms": null
+      },
+      "sources": {},
+      "choices": {
+        "alignment_choice": 1
+      },
+      "trajectory": []
+    }
+  },
+  "synthetic": [
+    {
+      "fps": 4,
+      "max_gap_ms": 120,
+      "steps": 5,
+      "resets": 5,
+      "retained": 0,
+      "current_at_151": 0
+    },
+    {
+      "fps": 4,
+      "max_gap_ms": 250,
+      "steps": 5,
+      "resets": 0,
+      "retained": 5,
+      "current_at_151": 0
+    },
+    {
+      "fps": 3.99,
+      "max_gap_ms": 250,
+      "steps": 5,
+      "resets": 5,
+      "retained": 0,
+      "current_at_151": 0
+    },
+    {
+      "fps": 3,
+      "max_gap_ms": 250,
+      "steps": 5,
+      "resets": 5,
+      "retained": 0,
+      "current_at_151": 0
+    },
+    {
+      "fps": 3,
+      "max_gap_ms": 375,
+      "steps": 5,
+      "resets": 0,
+      "retained": 4,
+      "current_at_151": 0
+    }
+  ]
+}

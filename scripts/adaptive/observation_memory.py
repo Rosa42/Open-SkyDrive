@@ -43,6 +43,7 @@ class ObservationMemory:
                         self._counts["unknown"] += 1
 
     def record(self, *, index, origin, seq, taken, continuous):
+        """Return True only for a direct observation, False for late publication, None if unavailable."""
         with self._lock:
             if self._closed:
                 return
@@ -61,9 +62,12 @@ class ObservationMemory:
             if fact is None:
                 self._drop()
                 self._counts["unknown"] += 1
-                self._counts["expired"] += 1
+                if self._memory.clock() > stamp + 150:
+                    self._counts["expired"] += 1
+                    return False
                 return
             self._counts["direct"] += 1
             self._counts[origin] += 1
             if prior is not None and prior.value == fact.value:
                 self._counts["continued"] += 1
+            return True

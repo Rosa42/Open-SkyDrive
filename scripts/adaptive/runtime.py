@@ -334,7 +334,7 @@ class Runtime:
             return _PASSIVE
         capability = checkpoint.step.capability_id
         if capability in self._adapter.deterministic:
-            if not self._adapter.ready(self._goal, checkpoint):
+            if not self._adapter.ready(self._goal, checkpoint, snapshot=self._snapshot):
                 return _PASSIVE
             return (Option("ACT", "act"), *_PASSIVE)
         if not self._goal.controls or ("text_slot" in TOOLS[capability].parameters.model_fields and not self._goal.text_slots):

@@ -73,11 +73,12 @@ def load_probe(report):
         reader.close()
 
 
-def run(w, journal, view, report, *, record_facts=False):
+def run(w, journal, view, report, *, record_facts=False, require_direct=False):
     from smoke_desktop_loop import TASK, verify
 
     steps = parse(TASK.replace("填写", "键入"))
-    with RealAdapter(w, view, journal, steps, approved=True, record_facts=record_facts) as adapter, InferenceBroker() as broker:
+    with RealAdapter(w, view, journal, steps, approved=True, record_facts=record_facts,
+                     require_direct=require_direct) as adapter, InferenceBroker() as broker:
         rt = Runtime(broker, adapter, action_timeout=15)
         start = monotonic()
         report["roles"] = []
@@ -138,11 +139,11 @@ def run(w, journal, view, report, *, record_facts=False):
             report["fixture_verified"] = True
         finally:
             report.update(routes=adapter.routes, ledger=list(rt.ledger.values()), submitted=len(adapter.sent))
-            if record_facts:
+            if record_facts or require_direct:
                 report["fact_stats"] = adapter.fact_stats
 
 
-def live(report, *, record_facts=False):
+def live(report, *, record_facts=False, require_direct=False):
     import local_llama
     from smoke_desktop_loop import target
 
@@ -166,7 +167,8 @@ def live(report, *, record_facts=False):
         check(w)
         view = View(w, uuid4().hex).start()
         try:
-            run(w, Journal(Path(folder) / "actions.sqlite"), view, report, record_facts=record_facts)
+            run(w, Journal(Path(folder) / "actions.sqlite"), view, report, record_facts=record_facts,
+                require_direct=require_direct)
         finally:
             view.close()
     return True
@@ -178,9 +180,10 @@ def main():
     mode.add_argument("--load", action="store_true", help="imports and synthetic OCR only")
     mode.add_argument("--live-fixture", action="store_true", help="authorize only the built-in temporary window")
     parser.add_argument("--record-facts", action="store_true", help="count direct observations on the isolated fixture")
+    parser.add_argument("--require-direct", action="store_true", help="require a direct observation before offering ACT")
     args = parser.parse_args()
-    if args.load and args.record_facts:
-        parser.error("--record-facts requires --live-fixture")
+    if args.load and (args.record_facts or args.require_direct):
+        parser.error("observation options require --live-fixture")
     multiprocessing.set_executable(str(Path(sys.executable).with_name("pythonw.exe")))
     ensure_dpi_aware()
     report = {"mode": "load" if args.load else "live-fixture", "submitted": 0}
@@ -188,7 +191,7 @@ def main():
         report["desktop"] = desktop()
         if args.load:
             load_probe(report)
-        elif not live(report, record_facts=args.record_facts):
+        elif not live(report, record_facts=args.record_facts, require_direct=args.require_direct):
             report["status"] = "blocked"
             return 2
         report["status"] = "passed"

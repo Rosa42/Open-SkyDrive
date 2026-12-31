@@ -1,0 +1,277 @@
+[
+  {
+    "path": "pill",
+    "condition": "recover",
+    "mode": "off",
+    "selected": 1,
+    "result": "verified",
+    "facts": {},
+    "reads": 3,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "recover",
+    "mode": "shadow",
+    "selected": 1,
+    "result": "verified",
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1,
+      "direct": 1,
+      "uia": 1
+    },
+    "reads": 3,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "recover",
+    "mode": "direct",
+    "selected": 1,
+    "result": "verified",
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1,
+      "direct": 2,
+      "uia": 2,
+      "continued": 1
+    },
+    "reads": 4,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "late",
+    "mode": "off",
+    "selected": 1,
+    "result": "verified",
+    "facts": {},
+    "reads": 3,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "late",
+    "mode": "shadow",
+    "selected": 1,
+    "result": "verified",
+    "facts": {
+      "uia_unaligned": 2,
+      "unknown": 2
+    },
+    "reads": 3,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "late",
+    "mode": "direct",
+    "selected": 0,
+    "result": "refused",
+    "facts": {
+      "uia_unaligned": 2,
+      "unknown": 2
+    },
+    "reads": 2,
+    "sent": 0,
+    "pending": false
+  },
+  {
+    "path": "pill",
+    "condition": "persistent",
+    "mode": "off",
+    "selected": 1,
+    "result": "refused",
+    "facts": {},
+    "reads": 51,
+    "sent": 1,
+    "pending": true
+  },
+  {
+    "path": "pill",
+    "condition": "persistent",
+    "mode": "shadow",
+    "selected": 1,
+    "result": "refused",
+    "facts": {
+      "uia_unaligned": 2,
+      "unknown": 2
+    },
+    "reads": 51,
+    "sent": 1,
+    "pending": true
+  },
+  {
+    "path": "pill",
+    "condition": "persistent",
+    "mode": "direct",
+    "selected": 0,
+    "result": "refused",
+    "facts": {
+      "uia_unaligned": 2,
+      "unknown": 2
+    },
+    "reads": 2,
+    "sent": 0,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "recover",
+    "mode": "off",
+    "offered": true,
+    "result": "DONE",
+    "decision": "ACT",
+    "ledger": [
+      "verified"
+    ],
+    "facts": {},
+    "reads": 5,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "recover",
+    "mode": "shadow",
+    "offered": true,
+    "result": "DONE",
+    "decision": "ACT",
+    "ledger": [
+      "verified"
+    ],
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1
+    },
+    "reads": 5,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "recover",
+    "mode": "direct",
+    "offered": true,
+    "result": "DONE",
+    "decision": "ACT",
+    "ledger": [
+      "verified"
+    ],
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1,
+      "direct": 1,
+      "uia": 1
+    },
+    "reads": 6,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "late",
+    "mode": "off",
+    "offered": true,
+    "result": "DONE",
+    "decision": "ACT",
+    "ledger": [
+      "verified"
+    ],
+    "facts": {},
+    "reads": 5,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "late",
+    "mode": "shadow",
+    "offered": true,
+    "result": "DONE",
+    "decision": "ACT",
+    "ledger": [
+      "verified"
+    ],
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1
+    },
+    "reads": 5,
+    "sent": 1,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "late",
+    "mode": "direct",
+    "offered": false,
+    "result": "READY",
+    "decision": "OBSERVE",
+    "ledger": [],
+    "facts": {
+      "uia_unaligned": 2,
+      "unknown": 2,
+      "direct": 1,
+      "uia": 1
+    },
+    "reads": 3,
+    "sent": 0,
+    "pending": false
+  },
+  {
+    "path": "adaptive",
+    "condition": "persistent",
+    "mode": "off",
+    "offered": true,
+    "result": "UNKNOWN",
+    "decision": "ACT",
+    "ledger": [
+      "unknown"
+    ],
+    "facts": {},
+    "reads": 4,
+    "sent": 1,
+    "pending": true
+  },
+  {
+    "path": "adaptive",
+    "condition": "persistent",
+    "mode": "shadow",
+    "offered": true,
+    "result": "UNKNOWN",
+    "decision": "ACT",
+    "ledger": [
+      "unknown"
+    ],
+    "facts": {
+      "uia_unaligned": 1,
+      "unknown": 1
+    },
+    "reads": 4,
+    "sent": 1,
+    "pending": true
+  },
+  {
+    "path": "adaptive",
+    "condition": "persistent",
+    "mode": "direct",
+    "offered": false,
+    "result": "READY",
+    "decision": "OBSERVE",
+    "ledger": [],
+    "facts": {
+      "uia_unaligned": 4,
+      "unknown": 4
+    },
+    "reads": 4,
+    "sent": 0,
+    "pending": false
+  }
+]

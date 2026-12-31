@@ -371,16 +371,161 @@ def test_shadow_is_opt_in_at_the_isolated_fixture_entry(monkeypatch, enabled):
     monkeypatch.setattr(smoke, "desktop", lambda: {})
     monkeypatch.setattr(smoke, "ensure_dpi_aware", lambda: None)
     monkeypatch.setattr(smoke.multiprocessing, "set_executable", lambda path: None)
-    monkeypatch.setattr(smoke, "live", lambda report, *, record_facts: seen.append(record_facts) or True)
+    monkeypatch.setattr(smoke, "live", lambda report, *, record_facts, require_direct:
+                        seen.append((record_facts, require_direct)) or True)
     monkeypatch.setattr(sys, "argv", ["smoke", "--live-fixture"] + (["--record-facts"] if enabled else []))
     assert smoke.main() == 0
-    assert seen == [enabled]
+    assert seen == [(enabled, False)]
 
 
 def test_no_approval_no_observation(desk):
     with pytest.raises(Refused):
         RealAdapter(desk.w, desk, desk.journal, (TYPE,))
     assert not desk.reads
+
+
+@pytest.mark.parametrize("mode", ["off", "shadow", "direct"])
+@pytest.mark.parametrize("fault", ["cached", "recovered", "expired", "changed", "missing", "future", "error"])
+def test_direct_evidence_controls_executor_offer(desk, monkeypatch, mode, fault):
+    # Keep the first observation resolvable and valid except for the source clock.
+    desk.seq = 1
+    strict = mode == "direct"
+    if fault == "expired":
+        monkeypatch.setattr("adaptive.observation_memory._milliseconds",
+                            lambda: monotonic() * 1000 + (250 if desk.seq == 2 else 0))
+
+    def alter(snap):
+        seq, t = snap.uia_capture
+        if fault in {"expired", "error"}:
+            return snap
+        if seq == 2 or fault == "cached":
+            stamp = {"missing": None, "future": (seq + 1, t + 1)}.get(fault, (seq - 1, t - 0.1))
+            return replace(snap, uia_capture=stamp)
+        if seq == 3 and fault == "changed":
+            desk.child += 1
+        return snap
+
+    timed(desk, monkeypatch, change=alter)
+    requests = []
+
+    def answer(req, timeout):
+        requests.append(req)
+        return '{"decision":"ACT","option_id":"act"}'
+
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, record_facts=mode == "shadow",
+                     require_direct=strict) as a, InferenceBroker(answer) as broker:
+        if fault == "error" and a._facts:
+            monkeypatch.setattr(a._facts, "record", lambda **kw: 1 / 0)
+        rt = Runtime(broker, a)
+        rt.post(Event("goal", a.goal))
+        rt.pump()
+        rt.post(Event("guide", guide(a), rt.version))
+        reread = strict and fault in {"cached", "recovered", "changed", "expired"}
+        assert len(desk.reads) == 1 + reread
+        if strict and fault in {"cached", "recovered", "expired", "missing", "future"}:
+            assert a.fact_stats["unknown"] == (2 if fault == "cached" else 1)
+        rt.tick().result(2)
+        rt.pump()
+        offer = not strict or fault in {"recovered", "expired"}
+        context = requests[0].context
+        assert any(o["decision"] == "ACT" for o in context["options"]) == offer
+        assert bool(context["observation"]["controls"]) == offer
+        assert TYPE.text not in repr(context) and TYPE.label not in repr(context)
+        if not offer or fault == "changed":
+            assert not rt.ledger and not desk.calls and not rt.inflight_id
+            assert rt.status == ("READY" if not offer else "BLOCKED")
+            assert not desk.journal.pending(desk.w)
+        else:
+            complete(rt, a)
+            assert rt.status == "DONE" and len(desk.calls) == 1
+            assert [state for _, state in rt.transitions] == ["claimed", "sent", "verified"]
+            assert len(desk.reads) == 5 + reread
+
+
+def test_direct_evidence_no_replay_and_no_act_between_steps(desk, monkeypatch):
+    def cache(snap):
+        seq, taken = snap.ocr_capture
+        if seq == 2:
+            return replace(snap, ocr_capture=(seq - 1, taken - 0.1))
+        return snap
+
+    timed(desk, monkeypatch, change=cache)
+    desk.seq = 1
+    with RealAdapter(desk.w, desk, desk.journal, (LAUNCH, TYPE), approved=True, require_direct=True) as a:
+        rt = start(a)
+        assert len(desk.reads) == 2 and desk.reads[-1][1]
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        rt.tick(deterministic=True)
+        assert len(desk.calls) == 1 and rt.status == "READY"
+        desk.effect = False
+        rt.post(Event("observe", a.change()))
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        rt.tick(deterministic=True)
+        assert len(desk.calls) == 2 and rt.status == "UNKNOWN"
+
+
+@pytest.mark.parametrize("fault", ["missing", "effect", "two_times", "reversed", "same_time", "ambiguous"])
+def test_direct_evidence_cannot_skip_a_changed_target_or_conflicting_clocks(desk, monkeypatch, fault):
+    desk.seq = 3
+    clocks = {"two_times": (2, 0.2), "reversed": (3, 0.2), "same_time": (3, 0.1)}
+
+    def alter(snap):
+        seq, t = snap.uia_capture
+        if seq == 4:
+            if fault in clocks:
+                origin, age = clocks[fault]
+                return replace(snap, uia_capture=(2, t - 0.1), ocr_capture=(origin, t - age))
+            return replace(snap, uia_capture=(3, t - 0.1))
+        if seq == 5:
+            items = {"missing": (), "effect": (READY,), "ambiguous": (BUTTON, BUTTON)}[fault]
+            return replace(snap, items=items, ocr=False, ocr_capture=None)
+        return snap
+
+    timed(desk, monkeypatch, change=alter)
+    step = LAUNCH if fault in clocks else RUN
+    with RealAdapter(desk.w, desk, desk.journal, (step,), approved=True, require_direct=True) as a:
+        rt = start(a)
+        assert len(desk.reads) == (1 if fault in clocks else 2)
+        rt.tick(deterministic=True)
+        assert not a.observe().controls and not desk.calls and not rt.ledger
+
+
+def test_direct_evidence_only_for_published_observation(desk):
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, require_direct=True) as a:
+        desk.items = ()
+        rt = start(a)
+        desk.items = (EDIT,)
+        update = a.change()
+        rt.tick(deterministic=True)
+        assert rt.status == "READY" and not desk.calls and not rt.ledger
+        rt.post(Event("observe", update))
+        rt.tick(deterministic=True)
+        complete(rt, a)
+        assert len(desk.calls) == 1 and rt.status == "DONE"
+
+
+def test_direct_evidence_unavailable_recorder(desk, monkeypatch):
+    monkeypatch.setattr("adaptive.observation_memory.ObservationMemory", lambda task: None)
+    with RealAdapter(desk.w, desk, desk.journal, (TYPE,), approved=True, require_direct=True) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert not desk.reads and not desk.calls and not rt.ledger
+
+
+def test_direct_evidence_fixture_entry(monkeypatch):
+    import sys
+    import smoke_adaptive_real as smoke
+
+    seen = []
+    monkeypatch.setattr(smoke, "desktop", lambda: {})
+    monkeypatch.setattr(smoke, "ensure_dpi_aware", lambda: None)
+    monkeypatch.setattr(smoke.multiprocessing, "set_executable", lambda path: None)
+    monkeypatch.setattr(smoke, "live", lambda report, **kw: seen.append(kw) or True)
+    monkeypatch.setattr(sys, "argv", ["smoke", "--live-fixture", "--require-direct"])
+    assert smoke.main() == 0
+    assert seen[0]["require_direct"] is True
 
 
 @pytest.mark.parametrize("mutation", [

@@ -9,6 +9,7 @@ import uuid
 
 import local_llama
 from .core import Refused, Request, check_patch
+from .evidence import check_refresh, record_control
 from .worker import dispatch
 from . import knowledge
 
@@ -167,12 +168,13 @@ class Receipt:
 
 
 class Controller:
-    def __init__(self, journal, stop, report=lambda _: None, *, binding=None, facts=None):
+    def __init__(self, journal, stop, report=lambda _: None, *, binding=None, facts=None, require_direct=False):
         self.journal = journal
         self.stop = stop
         self.report = report
         self.binding = binding
         self._facts = facts
+        self._require_direct = require_direct is True
         self._step = 0
 
     def _observe_control(self, snap, item, previous=None):
@@ -180,20 +182,9 @@ class Controller:
             return
         try:
             frame = snap.frame
-            stamp = frame.seq, frame.taken
-            if not snap.uia or snap.uia_capture != stamp:
-                self._facts.discard(reason="uia_unaligned")
-                return
-            if item.source not in ("uia", "ocr") or (item.source == "uia" and not item.key):
-                self._facts.discard(reason="unbound")
-                return
-            if item.source == "ocr" and (not snap.ocr or snap.ocr_capture != stamp):
-                self._facts.discard(reason="ocr_unaligned")
-                return
             continuous = (previous is not None and frame.seq == previous.seq + 1 and previous.taken < frame.taken
                           and previous.image.crop(item.box).tobytes() == frame.image.crop(item.box).tobytes())
-            self._facts.record(index=self._step, origin=item.source, seq=frame.seq, taken=frame.taken,
-                               continuous=continuous)
+            return record_control(self._facts, self._step, snap, item, continuous=continuous)
         except Exception:
             self._discard_control(reason="error")
 
@@ -222,6 +213,8 @@ class Controller:
 
     def perform(self, step, source, w, epoch, action_id):
         start = time.monotonic()
+        if self._require_direct and self._facts is None:
+            raise Refused("无法核对当前控件的采集证据")
         if self.journal.pending(w):
             raise Refused("上一步待核对，不重复派发")
 
@@ -246,7 +239,24 @@ class Controller:
         self._step += 1
         try:
             if self._facts is not None:
-                self._observe_control(first, next(e for e in options if matches(step, e)))
+                item = next(e for e in options if matches(step, e))
+                state = self._observe_control(first, item)
+                if self._require_direct:
+                    if state == "refresh":
+                        self.report("重新读取控件")
+                        after = time.monotonic()
+                        fresh = observe(after=after, need_ocr=item.source == "ocr" or bool(step.expect))
+                        if self.binding:
+                            self.binding.check(step, fresh)
+                        options = candidates(step, fresh)
+                        if item not in options or (step.expect and outcome_items(fresh, step.expect)):
+                            raise Refused("重读时目标或预期结果已变化")
+                        check_refresh(first, fresh, item, after)
+                        first = fresh
+                        state = self._observe_control(first, item)
+                    self.check()
+                    if state != "direct" or self.journal.pending(w):
+                        raise Refused("未取得当前控件的独立采集证据")
             self.report("4B 选择控件")
             before = time.monotonic()
             element = choose(step, options, scope=scope) if scope else choose(step, options)

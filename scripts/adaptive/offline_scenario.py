@@ -236,7 +236,7 @@ class ScenarioAdapter(FixtureAdapter):
             return self.saved and not self.reopened and self.target_path.exists() and self.front == "notepad"
         return False
 
-    def ready(self, goal, checkpoint):
+    def ready(self, goal, checkpoint, *, snapshot):
         if goal.target != self.target or goal.outcome not in self.outcomes:
             return False
         name = checkpoint.step.capability_id

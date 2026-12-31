@@ -1,0 +1,267 @@
+{
+  "L0": {
+    "cohort": "3ceeac3caf16acab0ae0371024375740bfceff025009891daf0f068fd7f0610b",
+    "rows": 29,
+    "trials": [
+      "3f1a28cbc9946cdb76ab40c9d161d9bb34fe33082763bbfa75b90b552d0b2159",
+      "21e69a095abea497f63897b2a2c0291eb5402984292e509c52f5edf22b218df1"
+    ],
+    "policies": [
+      "lexical",
+      "lexical"
+    ],
+    "different_columns": [
+      "choose_ms",
+      "ocr_ms"
+    ],
+    "metrics": [
+      {
+        "total": 29,
+        "targets": 29,
+        "clicks_correct": 1,
+        "refusals_correct": 0,
+        "abstained": 14,
+        "raw_covered": 16,
+        "covered": 7,
+        "by_shape": {
+          "bbox": {
+            "n": 29,
+            "correct": 1
+          },
+          "polygon": {
+            "n": 0,
+            "correct": 0
+          },
+          "refusal": {
+            "n": 0,
+            "correct": 0
+          }
+        },
+        "ocr_ms": {
+          "p50": 1902.134,
+          "p95": 2534.315,
+          "n": 10
+        },
+        "first_ms": 2534.315,
+        "choose_ms": {
+          "p50": 0.175,
+          "p95": 0.367,
+          "n": 29
+        }
+      },
+      {
+        "total": 29,
+        "targets": 29,
+        "clicks_correct": 1,
+        "refusals_correct": 0,
+        "abstained": 14,
+        "raw_covered": 16,
+        "covered": 7,
+        "by_shape": {
+          "bbox": {
+            "n": 29,
+            "correct": 1
+          },
+          "polygon": {
+            "n": 0,
+            "correct": 0
+          },
+          "refusal": {
+            "n": 0,
+            "correct": 0
+          }
+        },
+        "ocr_ms": {
+          "p50": 1967.606,
+          "p95": 2578.037,
+          "n": 10
+        },
+        "first_ms": 2578.037,
+        "choose_ms": {
+          "p50": 0.178,
+          "p95": 0.366,
+          "n": 29
+        }
+      }
+    ]
+  },
+  "L1": {
+    "cohort": "e72224ea488fc6bf8815d19c6bfdc47a9dc1aad8ca075e743c4edbcf3fc35728",
+    "rows": 10,
+    "trials": [
+      "f642ac5b2b2fa06c4d0f633b010b6c839e357c4cfab9fd8b859f9005c0f2e53a",
+      "1a015d40a30f02585d14c603dd1c970a4c65866d34d864db2ae1c3cb01016804"
+    ],
+    "policies": [
+      "ChangeStream",
+      "ChangeStream"
+    ],
+    "different_columns": [
+      "core_ms",
+      "jpeg_core_ms"
+    ],
+    "metrics": [
+      {
+        "synthetic_events": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "arena_clips": 5,
+        "arena_frames": 3226
+      },
+      {
+        "synthetic_events": {
+          "tp": 10,
+          "fp": 0,
+          "fn": 0
+        },
+        "arena_clips": 5,
+        "arena_frames": 3226
+      }
+    ]
+  },
+  "L2": {
+    "cohort": "6b058d4c6e9dd6b112f7a976ebe2ec819a9b4a3e489032dbb4805a3953ae7bf4",
+    "rows": 2,
+    "trials": [
+      "efb6d4278a2fe88778bda54e6ed343e50cd5c0e2b96bc281eae700e21db9259a",
+      "468d0182c1473b857c51e3cf249b34202cc9ec3ffdc22fa7c678be25ea4982cd"
+    ],
+    "policies": [
+      "osd-owl-instruct-2b",
+      "osd-owl-instruct-2b"
+    ],
+    "changed_sources": [
+      "benchmarks/decision_studies/osworld-verified/visible_policy.py"
+    ],
+    "rev": [
+      "02aff3f44c4f82ab75c715acdbbf3318b4ba5093",
+      "f713b25e786abd21837487be7e83efca65019e1e"
+    ],
+    "metrics": [
+      {
+        "scheduled": 2,
+        "scored": 2,
+        "full": 0,
+        "mean_reward": 0.0,
+        "complete_mean": 0.0,
+        "status": {
+          "scored": 2
+        }
+      },
+      {
+        "scheduled": 2,
+        "scored": 2,
+        "full": 0,
+        "mean_reward": 0.0,
+        "complete_mean": 0.0,
+        "status": {
+          "scored": 2
+        }
+      }
+    ],
+    "per_arm": [
+      [
+        {
+          "task": "osworld_vlc_215dfd39",
+          "status": "scored",
+          "episodes": [
+            [
+              "noop",
+              0.0,
+              "ok",
+              null
+            ],
+            [
+              "oracle",
+              1.0,
+              "ok",
+              null
+            ],
+            [
+              "agent",
+              0.0,
+              "ok",
+              null
+            ]
+          ]
+        },
+        {
+          "task": "osworld_vs_code_276cc624",
+          "status": "scored",
+          "episodes": [
+            [
+              "noop",
+              0.0,
+              "ok",
+              null
+            ],
+            [
+              "oracle",
+              1.0,
+              "ok",
+              null
+            ],
+            [
+              "agent",
+              0.0,
+              "ok",
+              null
+            ]
+          ]
+        }
+      ],
+      [
+        {
+          "task": "osworld_vlc_215dfd39",
+          "status": "scored",
+          "episodes": [
+            [
+              "noop",
+              0.0,
+              "ok",
+              null
+            ],
+            [
+              "oracle",
+              1.0,
+              "ok",
+              null
+            ],
+            [
+              "agent",
+              0.0,
+              "ok",
+              null
+            ]
+          ]
+        },
+        {
+          "task": "osworld_vs_code_276cc624",
+          "status": "scored",
+          "episodes": [
+            [
+              "noop",
+              0.0,
+              "ok",
+              null
+            ],
+            [
+              "oracle",
+              1.0,
+              "ok",
+              null
+            ],
+            [
+              "agent",
+              0.0,
+              "ok",
+              null
+            ]
+          ]
+        }
+      ]
+    ]
+  }
+}

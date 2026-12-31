@@ -94,7 +94,7 @@ class FixtureAdapter:
     def observe(self):
         return self.snapshot
 
-    def ready(self, goal, checkpoint):
+    def ready(self, goal, checkpoint, *, snapshot):
         return True
 
     def change(self, **changes):

@@ -4,7 +4,9 @@
 
 ## 结论
 
-develop 已完成 [Arena 13 项单轮验收](../../../benchmarks/decision_studies/system-integration/FULL24.md)，总分 6,587。该测试由评测控制器运行。真实桌面仍按下面的独立验证路径推进。
+develop 已完成 [Arena 独立评测控制器的 13 项单轮验收](../../../benchmarks/decision_studies/system-integration/FULL24.md)，总分 6,587。产品入口尚无可比总分。[执行链路审计](../../../benchmarks/decision_studies/system-integration/EXECUTION.md)列出了共用代码、未经过的权限与执行路径、动作时间分布和产品复测标准。
+
+最新实验让药丸和 Adaptive 可以[在选择前要求同帧的直接观察](desktop-candidate-evidence.md)。只在额外开启实验选项时影响候选。真实本机模型与模拟窗口的对照中，能拒绝持续错帧，也会错过稍晚恢复的目标。尚未启用为默认策略。
 
 已把[统一的动作前后证据检查](desktop-outcome-evidence.md)接入药丸的单窗口操作和 Adaptive 的点击核验。药丸可以显式打开两次选控件取景的内存统计。窗口权限、模型选择和派发仍由原路径掌管。改动后的离线回归通过，原生窗口复测被前台检查拒绝。
 

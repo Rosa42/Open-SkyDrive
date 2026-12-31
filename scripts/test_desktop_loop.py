@@ -291,6 +291,78 @@ class LoopTests(unittest.TestCase):
                     for word in (INPUT.label, "demo", "not for export", str(INPUT.box)):
                         self.assertNotIn(word, str(stats))
 
+    def test_direct_evidence_before_local_selection(self):
+        from adaptive.observation_memory import ObservationMemory
+
+        for fault in ("fresh", "cached", "recovered", "changed", "key", "duplicate", "effect", "missing",
+                      "future", "mixed", "epoch", "stop", "failure", "order", "closed", "unknown"):
+            with self.subTest(fault=fault):
+                stop = threading.Event()
+                memory = ObservationMemory("task")
+                controller = Controller(self.journal, stop, facts=memory, require_direct=True)
+                if fault == "failure":
+                    memory.record = Mock(side_effect=RuntimeError("private"))
+                if fault == "closed":
+                    memory.discard(close=True)
+                source = Mock()
+
+                def read(token, source=source, fault=fault, **kw):
+                    n = source.read.call_count
+                    snap = shot(n + 1, RUN)
+                    stamp = snap.frame.seq, snap.frame.taken
+                    old = (1, stamp[1] - 0.1)
+                    if n == 1:
+                        stamp = {"fresh": stamp, "missing": None, "mixed": (1, stamp[1]),
+                                 "failure": stamp, "closed": stamp, "future": (3, stamp[1] + 1)}.get(fault, old)
+                    elif n == 2 and fault != "fresh":
+                        self.assertIn("after", kw)
+                        if fault == "stop":
+                            token.set()
+                        if fault == "order":
+                            snap = replace(snap, frame=replace(snap.frame, seq=2))
+                        if fault == "epoch":
+                            snap = replace(snap, frame=replace(snap.frame, epoch="other"))
+                        if fault == "changed":
+                            snap.frame.image.putpixel(RUN.center, (1, 2, 3))
+                        if fault == "key":
+                            snap = replace(snap, items=(replace(RUN, key=(9,)),))
+                        if fault == "cached":
+                            stamp = old
+                        if fault in ("duplicate", "effect"):
+                            snap = replace(snap, items=(RUN, RUN if fault == "duplicate" else DONE))
+                    if n == (3 if fault == "fresh" else 4):
+                        snap = replace(snap, items=(DONE,))
+                    return replace(snap, uia_capture=stamp)
+
+                source.read.side_effect = read
+                status = "unknown" if fault == "unknown" else "verified"
+                with (patch("screen_control.loop.choose", return_value=RUN) as select,
+                      patch("screen_control.loop.dispatch", return_value=Result(status, "P0", "")) as send):
+                    if fault in ("fresh", "recovered"):
+                        self.assertEqual(len(controller.run(self.steps[1:2], source, W, "test")), 1)
+                    else:
+                        with self.assertRaises(Refused):
+                            controller.run(self.steps[1:2], source, W, "test")
+                allowed = fault in ("fresh", "recovered", "unknown")
+                self.assertEqual(select.call_count, int(allowed))
+                self.assertEqual(send.call_count, int(allowed))
+                self.assertFalse(memory._memory._facts)
+                reads = {"fresh": 3, "recovered": 4, "missing": 1, "future": 1, "mixed": 1, "failure": 1,
+                         "closed": 1, "unknown": 3}
+                self.assertEqual(source.read.call_count, reads.get(fault, 2))
+
+    def test_direct_evidence_pill_recorder_failure_is_not_a_fallback(self):
+        from pill_screen import control_facts
+
+        with patch("adaptive.observation_memory.ObservationMemory", side_effect=ImportError):
+            facts = control_facts(require_direct=True)
+        source = Mock()
+        with patch("screen_control.loop.choose") as select, self.assertRaises(Refused):
+            ctrl = Controller(self.journal, self.stop, facts=facts, require_direct=True)
+            ctrl.run(self.steps[:1], source, W, "test")
+        source.read.assert_not_called()
+        select.assert_not_called()
+
     def test_refusal_discards_first_observation(self):
         from adaptive.observation_memory import ObservationMemory
 

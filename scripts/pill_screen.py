@@ -49,9 +49,9 @@ ACTIONS = {
 GREEN = "#087e63"
 
 
-def control_facts():
+def control_facts(*, require_direct=False):
     """Optional in-memory counters for one approved sequence. No screen acquisition."""
-    if os.environ.get("FREEFALL_CONTROL_FACTS") == "1":
+    if require_direct or os.environ.get("FREEFALL_CONTROL_FACTS") == "1":
         try:
             from adaptive.observation_memory import ObservationMemory
 
@@ -640,11 +640,12 @@ class ScreenPanel:
         if brief:
             self.job.set("")
         self.hide(clear_screen=False)
-        facts = control_facts()
+        require_direct = os.environ.get("FREEFALL_REQUIRE_DIRECT_CONTROL") == "1"
+        facts = control_facts(require_direct=require_direct)
         self.fact_stats = {}
         control = Controller(
             self.journal, self.stop_event, lambda text: self.events.put(("progress", text)),
-            binding=binding, facts=facts,
+            binding=binding, facts=facts, require_direct=require_direct,
         )
 
         def execute_steps():

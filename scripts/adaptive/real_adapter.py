@@ -15,6 +15,7 @@ from uuid import uuid4
 from local_guides import RISK, SENSITIVE
 from screen_control import windows, worker
 from screen_control.core import Grounding, Journal, Refused, Request, Window, check_patch
+from screen_control.evidence import check_refresh, record_control
 from screen_control.loop import Step, candidates, fresh_outcome, matches, norm, outcome_items
 from screen_control.scene import Element, Snapshot, View
 
@@ -76,7 +77,8 @@ class RealAdapter(FixtureAdapter):
 
     block_on_refusal = True
 
-    def __init__(self, window: Window, view: View, journal: Journal, steps, *, approved=False, record_facts=False):
+    def __init__(self, window: Window, view: View, journal: Journal, steps, *, approved=False, record_facts=False,
+                 require_direct=False):
         if approved is not True:
             raise Refused("需要原入口确认")
         self._steps = tuple(steps)
@@ -108,7 +110,8 @@ class RealAdapter(FixtureAdapter):
         self.sent: list[Operation] = []
         self.routes = []
         self._facts = None
-        if record_facts is True:
+        self._require_direct = require_direct is True
+        if record_facts is True or self._require_direct:
             from .observation_memory import ObservationMemory
 
             self._facts = ObservationMemory(self.target)
@@ -151,12 +154,14 @@ class RealAdapter(FixtureAdapter):
         return {"seq": snapshot.seq, "foreground": snapshot.foreground,
                 "controls": [c.id for c in snapshot.controls if c.enabled]}
 
-    def _read(self, step, *, after, stop=None, visual=False, outcome=False):
+    def _read(self, step, *, after, stop=None, visual=False, outcome=False, fallback=True):
         w = self._window_id
         windows.check(w)
         token = stop or self._stop
         snap = self._view.read(token, after=after, need_ocr=visual, timeout=10 if visual else 5)
-        if step.kind == "invoke" and snap.uia and not visual:
+        if step.kind == "invoke" and snap.uia and not visual and fallback:
+            if self._require_direct and not outcome and outcome_items(snap, step.expect):
+                raise Refused("预期结果已存在")
             label = step.expect if outcome else step.label
             hits = outcome_items(snap, label)
             stale = outcome and any(e.source == "ocr" for e in hits) and (
@@ -206,50 +211,67 @@ class RealAdapter(FixtureAdapter):
         index = min(self._index, len(self._steps) - 1)
         step = self._steps[index]
         seq = self.snapshot.seq + 1 if self.snapshot else 1
+        rejection = "unbound"
         try:
+            if self._require_direct and (self._facts is None or not self._current(self._goal, self._names[index])
+                                         or self._journal.pending(w)):
+                raise Refused("当前步骤不可用")
             snap = self._read(step, after=monotonic())
             frame = snap.frame
             if frame.seq < seq:
                 raise Refused("过期画面")
             bound = self._resolve(step, snap)
-            patch = blake2b(frame.image.crop(bound.item.box).tobytes(), digest_size=16).hexdigest()
-            control = Control(self._goal.controls[index], bound.item.box, patch)
-            self.snapshot = Observation(self._epoch, frame.seq, w.hwnd, w.pid, w.started, frame.rect,
-                                        True, (control,), frame.taken)
+            snapshot = self._observation(index, bound)
+            if self._facts:
+                state = self._observe_binding(bound, snapshot, previous, prior)
+                if self._require_direct:
+                    if state == "refresh" and not self._stop.is_set():
+                        after = monotonic()
+                        fresh = self._read(step, after=after, visual=bound.item.source == "ocr", fallback=False)
+                        now = self._resolve(step, fresh)
+                        if now.item != bound.item or now.child != bound.child:
+                            raise Refused("重读时目标已变化")
+                        check_refresh(snap, fresh, now.item, after)
+                        bound = now
+                        snapshot = self._observation(index, bound)
+                        state = self._observe_binding(bound, snapshot, None, None)
+                    if state != "direct":
+                        rejection = None  # This sample already contributed its reason to the counter.
+                        raise Refused("未取得当前控件的独立采集证据")
+                    if self._stop.is_set() or self._journal.pending(w):
+                        raise Refused("未取得当前控件的独立采集证据")
+            self.snapshot = snapshot
             self._binding = bound
         except Exception:
             self.snapshot = Observation(self._epoch, seq, w.hwnd, w.pid, w.started, (0, 0, 0, 0), False, ())
-        if self._facts:
-            self._observe_binding(previous, prior)
+            if self._facts:
+                self._facts.discard(reason=rejection)
         return self.snapshot
 
-    def _observe_binding(self, previous, prior):
+    def _observation(self, index, bound):
+        w, frame = self._window_id, bound.scene.frame
+        patch = blake2b(frame.image.crop(bound.item.box).tobytes(), digest_size=16).hexdigest()
+        control = Control(self._goal.controls[index], bound.item.box, patch)
+        return Observation(self._epoch, frame.seq, w.hwnd, w.pid, w.started, frame.rect,
+                           True, (control,), frame.taken)
+
+    def _observe_binding(self, current, snapshot, previous, prior):
         # Outside View's lock. Compare private data here, never pass it to the recorder.
         try:
-            current = self._binding
-            if not current or self._pending or self._ack or self._index >= len(self._steps):
+            if self._pending or self._ack or self._index >= len(self._steps):
                 self._facts.discard(reason="unbound")
                 return
             scene = current.scene
             frame = scene.frame
-            stamp = frame.seq, frame.taken
-            origin = current.item.source
-            if scene.uia_capture != stamp:
-                self._facts.discard(reason="uia_unaligned")
-                return
-            if origin == "ocr" and scene.ocr_capture != stamp:
-                self._facts.discard(reason="ocr_unaligned")
-                return
             continuous = (
                 previous is not None and previous.item == current.item and previous.child == current.child
                 and previous.scene.frame.rect == frame.rect and previous.scene.frame.seq + 1 == frame.seq
                 and previous.scene.frame.taken < frame.taken
-                and prior.controls == self.snapshot.controls
+                and prior.controls == snapshot.controls
             )
-            self._facts.record(index=self._index, origin=origin, seq=frame.seq, taken=frame.taken,
-                               continuous=continuous)
+            return record_control(self._facts, self._index, scene, current.item, continuous=continuous)
         except Exception:
-            # An optional diagnostic cannot invalidate a binding or disclose the exception.
+            # Shadow mode ignores the result. Strict mode needs positive evidence.
             self._facts.discard(reason="error")
 
     def _current(self, goal, name):
@@ -257,8 +279,10 @@ class RealAdapter(FixtureAdapter):
                 and self.accepts_goal(goal) and self._index < len(self._steps)
                 and name == self._names[self._index] and name in goal.allowed and name not in goal.forbidden)
 
-    def ready(self, goal, checkpoint):
-        return self._current(goal, checkpoint.step.capability_id)
+    def ready(self, goal, checkpoint, *, snapshot):
+        return (self._current(goal, checkpoint.step.capability_id)
+                and (not self._require_direct or (self._binding is not None and self._facts is not None
+                                                  and snapshot == self.snapshot)))
 
     def permits(self, snapshot, goal, operation, *, require_focus=True):
         self._permit = None
