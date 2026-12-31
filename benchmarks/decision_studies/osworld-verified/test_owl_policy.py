@@ -37,7 +37,7 @@ def test_mapping(lite, expected):
     dict(action="key", key="ctrl+alt+t"), dict(action="key", key="alt+f2"), dict(action="type", text="a\nb"),
     dict(action="type", text="x"*129), dict(action="type", text=""), dict(action="click"),
     dict(action="left_click", coordinate=[1000, 500]), dict(action="left_click", coordinate=[False, 15]),
-    dict(action="done", text="extra"), dict(action="shell"), dict(action="infeasible"), [CLICK, CLICK],
+    dict(action="done", text="extra"), dict(action="shell"), dict(action="fail"), [CLICK, CLICK],
 ])
 def test_invalid(bad):
     for lite in (True, False):
@@ -51,7 +51,11 @@ def test_repeated_visual_state_retains_no_command_across_tasks():
     second = policy("Find entry", PNG, [first])
     assert second == {"action": "screenshot"}
     assert policy("Find entry", PNG, [first, second]) == {"action": "terminate"}
+    assert [event["source"] for event in policy.trace.events] == ["model", "repeat_guard", "repeat_guard"]
+    assert policy.trace.events[0]["next_view"]["changed"] == 0
+    assert policy.trace.events[2]["next_view"] is None
     assert policy("Different task", PNG, []) == first
+    assert len(policy.trace.events) == 1
     assert policy("Different task", frame("gray"), [first]) == first
 
 
@@ -89,6 +93,31 @@ def test_cursor_sized_change_cannot_trigger_repeated_input():
 
 
 def test_malformed_is_not_a_terminal_decision():
-    policy = Policy(lambda data: answer(dict(action="infeasible")))
+    policy = Policy(lambda data: answer(dict(action="unknown")))
     with pytest.raises(ValueError):
         policy("Target", PNG, [])
+
+
+@pytest.mark.parametrize("choice", [
+    dict(action="infeasible"), dict(action="right_click", coordinate=[912, 148]),
+    dict(action="double_click", coordinate=[0, 999]), dict(action="scroll", dy=-3),
+])
+def test_additional_verified_actions_never_reach_lite(choice):
+    import owl_policy
+    import verified_adapter
+    assert owl_policy.proposal(action(choice, False), False) == choice
+    assert verified_adapter.action_for_guest(action(choice, False))
+    assert any(choice["action"] in s["properties"]["action"]["enum"] for s in owl_policy.schema(False)["oneOf"])
+    assert not any(choice["action"] in s["properties"]["action"]["enum"] for s in owl_policy.schema(True)["oneOf"])
+    with pytest.raises(ValueError):
+        action(choice, True)
+
+
+@pytest.mark.parametrize("choice", [
+    dict(action="scroll", dy=0), dict(action="scroll", dy=True), dict(action="scroll", dy=11),
+    dict(action="scroll", dy=-1, dx=1), dict(action="infeasible", text="x"),
+    dict(action="double_click", coordinate=[1, -1]), dict(action="right_click", coordinate=[1000, 0]),
+])
+def test_no_illegal_action_extension(choice):
+    with pytest.raises(ValueError):
+        action(choice, False)

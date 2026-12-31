@@ -11,6 +11,7 @@ from PIL import Image
 
 import owl_policy
 import owl
+import effect_trace
 
 ROOT = Path(__file__).resolve().parents[3]
 COHORT = "6b058d4c6e9dd6b112f7a976ebe2ec819a9b4a3e489032dbb4805a3953ae7bf4"
@@ -23,7 +24,10 @@ def run_plan(desktop, ids, steps, make_policy, journal):
     rows = []
     for task in ids:
         # Neither the task name nor the evaluator passes to the policy.
-        row = desktop.evaluate(task, True, steps, make_policy())
+        decide = make_policy()
+        row = desktop.evaluate(task, True, steps, decide)
+        if isinstance(decide, owl_policy.Policy):
+            row["decisions"] = decide.trace.events
         journal.append(row)
         rows.append(row)
         print("status", row["status"], "reward", row["reward"], flush=True)
@@ -49,7 +53,7 @@ def plan(desktop, report):
     names = [t["id"] for t in tasks]
     if report.digest(names) != COHORT:
         raise ValueError("task mismatch")
-    sources = [Path(x.__file__) for x in (desktop, report, owl, owl_policy)] + [
+    sources = [Path(x.__file__) for x in (desktop, report, owl, owl_policy, effect_trace)] + [
         ROOT / "benchmarks/desktop/lite_worker.py", Path(__file__), Path(__file__).with_name("verified_adapter.py")
     ]
     digest["sources"] = {f.relative_to(ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sources}

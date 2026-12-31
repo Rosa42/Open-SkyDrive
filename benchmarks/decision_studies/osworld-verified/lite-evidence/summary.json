@@ -1,0 +1,38 @@
+{
+  "tier": "L3",
+  "dataset": "lite.osworld",
+  "source": "2af69268c0573f4c12aac391cc03125e6d5c7974",
+  "upstream": "3b33421192da4de61abe52c8da5f7a8432633837",
+  "catalog_sha256": "c6fea2868e34d46f65d4d1c590bbd03366be52e4b7dbb75faca722b1b9ee3937",
+  "scope": "smoke",
+  "cohort": "6b058d4c6e9dd6b112f7a976ebe2ec819a9b4a3e489032dbb4805a3953ae7bf4",
+  "policy": "osd-owl-instruct-2b",
+  "max_steps": 8,
+  "dry_run": false,
+  "metrics": {
+    "scheduled": 2,
+    "scored": 2,
+    "full": 0,
+    "mean_reward": 0.0,
+    "complete_mean": 0.0,
+    "status": {
+      "scored": 2
+    }
+  },
+  "sources": {
+    "benchmarks/desktop/desktop.py": "39d728fa74d042d090ea26b451eb49131dcf0b6079b1042fe2803ee98ea1ee1b",
+    "benchmarks/desktop/report.py": "6b0bc3b95caa2f281cf3d4a789196db0e28587954eaec5ffbf7c7e8ecc4c15a9",
+    "benchmarks/decision_studies/osworld-perception/owl.py": "7fbf3f93e6dadb4978794a46467b3109e2da7e3066070cfc8480096529cb2039",
+    "benchmarks/decision_studies/osworld-verified/owl_policy.py": "dafa8109eabe97d7c0bb5b828f44efd7f7d80331160d231181fd50b211ace62b",
+    "benchmarks/desktop/lite_worker.py": "dc16e5bcb40bbc934781b6e69659a28d73e045a5e79ba001c4ba7de4914aec8b",
+    "benchmarks/decision_studies/osworld-verified/lite_smoke.py": "b2cbf0968bda4fdbaa6b459b1cbdf03f1ca1c8e8babea047885106c338e97b20",
+    "benchmarks/decision_studies/osworld-verified/verified_adapter.py": "2c5c9a1adc43bf43965c4b2f7742b0d2de51298d50a0b5f3d51e84e83cb048b2"
+  },
+  "model_revision": "a0592aa615540e507a918bc6281fdbfc1b441361",
+  "schema": "opensky.bench/1",
+  "python": "3.13.13",
+  "platform": "Windows",
+  "revision": "46cb87a05f9967b4200e7dd18eec632857f12acd",
+  "rows": 2,
+  "trials_sha256": "040f8d2dec648c70395f3241bf0377418ad11e90b93480aa44389d7646cb6673"
+}

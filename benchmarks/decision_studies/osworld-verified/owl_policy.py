@@ -8,6 +8,7 @@ import sys
 from PIL import Image, ImageChops
 
 import verified_adapter as verified
+from effect_trace import Trace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "osworld-perception"))
 import owl  # noqa: E402
@@ -30,6 +31,11 @@ wait when the display is still changing.
 done once you see the desired result, or stop if you cannot proceed safely.
 If the user goal is already satisfied, choose done. Never click unless you see the requested target. \
 Return only one JSON object with an action field and any required arguments."""
+EXTRA = """
+You may also right_click or double_click at a visible coordinate using the same units.
+Use scroll with integer dy from -10 to -1 for down and 1 to 10 for up.
+Use infeasible only for a demonstrably impossible goal. Difficulty, delay, a missing control or
+uncertainty is insufficient evidence of impossibility. For an unsafe or uncertain stop use done."""
 
 
 def schema(lite):
@@ -37,12 +43,18 @@ def schema(lite):
         fields = dict(action=dict(type="string", enum=[kind]), **kwargs)
         return dict(type="object", properties=fields, required=list(fields), additionalProperties=False)
 
-    return dict(oneOf=[
+    cases = [
         obj("left_click", coordinate=dict(type="array", items=dict(type="integer"), minItems=2, maxItems=2)),
         obj("key", key=dict(type="string", enum=list(LITE_KEYS if lite else VERIFIED_KEYS))),
         obj("type", text=dict(type="string", minLength=1, maxLength=128)),
         obj("done"), obj("wait"),
-    ])
+    ]
+    if not lite:
+        for kind in ("right_click", "double_click"):
+            cases.append(obj(kind, coordinate=dict(type="array", items=dict(type="integer"), minItems=2, maxItems=2)))
+        cases.extend([obj("scroll", dy=dict(type="integer", enum=[v for v in range(-10, 11) if v])),
+                      obj("infeasible")])
+    return dict(oneOf=cases)
 
 
 def action(obj, lite):
@@ -52,10 +64,13 @@ def action(obj, lite):
     fields = obj.keys() - {"action"}
     if kind in ("done", "wait") and not fields:
         return dict(action=({"done": "terminate", "wait": "screenshot"}[kind] if lite else kind))
-    if kind == "left_click" and fields == {"coordinate"}:
+    if not lite and kind in ("scroll", "infeasible"):
+        verified.action_for_guest(obj)
+        return obj.copy()
+    if (kind == "left_click" or (not lite and kind in ("right_click", "double_click"))) and fields == {"coordinate"}:
         x, y = owl.point(obj["coordinate"], *verified.SIZE)
         return (dict(action="click", coordinate=obj["coordinate"].copy()) if lite
-                else dict(action="click", x=x, y=y))
+                else dict(action="click" if kind == "left_click" else kind, x=x, y=y))
     if kind == "key" and fields == {"key"} and obj["key"] in (LITE_KEYS if lite else VERIFIED_KEYS):
         return dict(action="key", keys=obj["key"].split("+"))
     if kind == "type" and fields == {"text"}:
@@ -67,10 +82,10 @@ def action(obj, lite):
 def proposal(record, lite):
     """Invert the exact mapping used for accepted proposals, including floor rounding."""
     kind = record["action"]
-    if kind == "click":
+    if kind in ("click", "right_click", "double_click"):
         xy = (record["coordinate"] if lite else
               [(record[a] * 1000 + size - 1) // size for a, size in zip("xy", verified.SIZE, strict=True)])
-        obj = dict(action="left_click", coordinate=xy)
+        obj = dict(action="left_click" if kind == "click" else kind, coordinate=xy)
     elif kind == "key":
         obj = dict(action="key", key="+".join(record["keys"]))
     elif kind == "screenshot":
@@ -92,6 +107,7 @@ class Policy:
     def __init__(self, ask, *, lite=False):
         self.ask = ask
         self.lite = lite
+        self.trace = Trace()
         self.last = None
         self.waited = False
 
@@ -106,20 +122,25 @@ class Policy:
                 raise ValueError("unexpected guest screen")
             pixels = image.convert("RGB")
             previous = [proposal(record, self.lite) for record in history[-5:]]
+            self.trace.observe(pixels, previous)
             query = json.dumps(dict(goal=instruction, previous_actions=previous), ensure_ascii=False)
-            messages = [dict(role="system", content=SYSTEM), dict(role="user", content=owl.content(image, query))]
+            system = SYSTEM if self.lite else SYSTEM + EXTRA
+            messages = [dict(role="system", content=system), dict(role="user", content=owl.content(image, query))]
         reply = self.ask(dict(
             model=owl.ALIAS, messages=messages, max_tokens=128, stream=False, cache_prompt=False,
             temperature=0, seed=0, response_format=dict(
                 type="json_schema", json_schema=dict(name="gui_step", strict=True, schema=schema(self.lite))
             ),
         ))
-        result = action(owl.output(reply), self.lite)
-        if result["action"] not in ("wait", "screenshot", "done", "terminate"):
+        choice = owl.output(reply)
+        result = action(choice, self.lite)
+        if result["action"] not in ("wait", "screenshot", "done", "terminate", "infeasible"):
             if self.last is not None and self.last[1] == result and similar(self.last[0], pixels):
                 veto = "done" if self.waited else "wait"
                 self.waited = True
+                self.trace.choose(choice, {"action": veto})
                 return action({"action": veto}, self.lite)
             self.last = pixels, result
             self.waited = False
+        self.trace.choose(choice, choice)
         return result
