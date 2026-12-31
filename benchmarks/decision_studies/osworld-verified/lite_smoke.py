@@ -1,0 +1,90 @@
+"""Optional bridge to the existing OSD-Bench smoke suite in a separate local installation."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from PIL import Image
+
+import owl_policy
+import owl
+
+ROOT = Path(__file__).resolve().parents[3]
+COHORT = "6b058d4c6e9dd6b112f7a976ebe2ec819a9b4a3e489032dbb4805a3953ae7bf4"
+STEPS = 8
+
+
+def run_plan(desktop, ids, steps, make_policy, journal):
+    if not ids or len(set(ids)) != len(ids):
+        raise ValueError("invalid schedule")
+    rows = []
+    for task in ids:
+        # Neither the task name nor the evaluator passes to the policy.
+        row = desktop.evaluate(task, True, steps, make_policy())
+        journal.append(row)
+        rows.append(row)
+        print("status", row["status"], "reward", row["reward"], flush=True)
+        if row["status"] != "scored" or any(e.get("cleanup_error") for e in row["episodes"]):
+            rows.extend(dict(id=k, status="not_started", reward=None) for k in ids[len(rows):])
+            break
+    return desktop.aggregate(rows), rows
+
+
+def plan(desktop, report):
+    for name, rev in (("cua-lite", desktop.CUA), ("osworld-v1", desktop.OSWORLD)):
+        path = report.LAB / name
+        if report.revision(path) != rev or subprocess.run(
+            ["git", "-C", str(path), "diff", "--quiet", "HEAD", "--"], timeout=30
+        ).returncode:
+            raise ValueError("wrong Lite installation")
+    digest, tasks = desktop.run("smoke", STEPS, owl.ALIAS, dry=True)
+    if (
+        digest["cohort"] != COHORT or len(tasks) != 2 or not all(t["oracle"] is True for t in tasks)
+        or digest["max_steps"] != STEPS
+    ):
+        raise ValueError("expected the pinned pair of self-contained tasks")
+    names = [t["id"] for t in tasks]
+    if report.digest(names) != COHORT:
+        raise ValueError("task mismatch")
+    sources = [Path(x.__file__) for x in (desktop, report, owl, owl_policy)] + [
+        ROOT / "benchmarks/desktop/lite_worker.py", Path(__file__), Path(__file__).with_name("verified_adapter.py")
+    ]
+    digest["sources"] = {f.relative_to(ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sources}
+    return digest, names
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("model", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    sys.path.insert(0, str(ROOT))
+    from benchmarks.desktop import desktop, report
+
+    digest, ids = plan(desktop, report)
+    if args.check_only:
+        print(digest["cohort"], digest["metrics"]["listed"])
+        return 0
+    journal = report.Journal(args.output)
+    with owl.private(args.model) as ask:
+        # Keep cold startup out of the 120-second guest response window.
+        warm = owl_policy.Policy(ask, lite=True)
+        image = Image.new("RGB", (1920, 1080), "gray")
+        from io import BytesIO
+
+        buf = BytesIO()
+        image.save(buf, format="PNG")
+        if warm("The task has finished. Return done.", buf.getvalue(), []) != {"action": "terminate"}:
+            raise RuntimeError("unusable local policy")
+        metrics, rows = run_plan(desktop, ids, STEPS, lambda: owl_policy.Policy(ask, lite=True), journal)
+    journal.finish(digest | dict(dry_run=False, metrics=metrics, model_revision=owl.REVISION), rows)
+    print(json.dumps(metrics))
+    return 0 if metrics["scored"] == len(ids) else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
