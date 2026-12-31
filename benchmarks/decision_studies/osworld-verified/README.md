@@ -1,6 +1,6 @@
 # OSWorld-Verified 单任务适配器
 
-[初次 Lite 实测](LITE.md)、[变化反馈对照](CONTRAST_RESULTS.md)、[本机 Qwen 与视觉模型分工](ROUTE_RESULTS.md)的完整轮均为 0/2。两次缺少终态的规划轮另列。最近的实际突破是能在来宾中区分重复输入与画面交替，[局部状态补读](../osworld-perception/STATE.md)目前只有合成证据。以下正式版适配器的测试仍限于协议层面。
+[初次 Lite 实测](LITE.md)、[变化反馈对照](CONTRAST_RESULTS.md)、[本机 Qwen 与视觉模型分工](ROUTE_RESULTS.md)和[循环恢复](RECOVERY_RESULTS.md)的完整轮均为 0/2。两次缺少终态的规划轮另列。恢复组在实际来宾里确认一次画面交替且点击位置重复，换用导航键后仍未得分。[局部状态补读](../osworld-perception/STATE.md)目前只有合成证据。以下正式版适配器的测试仍限于协议层面。
 
 目标是让本机策略在受信评测进程已创建的专用 Ubuntu 来宾中，按截图单步操作，由固定版上游评分器判定终态。代码不创建、下载或启动虚拟机。这里只验证协议和失败边界。成绩必须在真实环境中另行测量。
 
