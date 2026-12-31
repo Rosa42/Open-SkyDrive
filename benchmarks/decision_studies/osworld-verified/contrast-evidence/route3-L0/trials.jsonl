@@ -1,0 +1,29 @@
+{"candidates": 54, "choose_ms": 0.434, "covered": false, "id": "0FOB4CLBT2-0", "image": "0FOB4CLBT2.png", "kind": "bbox", "ocr_ms": 3263.883, "prediction": [827, 342], "raw": true, "success": false}
+{"candidates": 54, "choose_ms": 0.177, "covered": true, "id": "0FOB4CLBT2-1", "image": "0FOB4CLBT2.png", "kind": "bbox", "ocr_ms": 3263.883, "prediction": [1039, 474], "raw": true, "success": false}
+{"candidates": 54, "choose_ms": 0.149, "covered": false, "id": "0FOB4CLBT2-2", "image": "0FOB4CLBT2.png", "kind": "bbox", "ocr_ms": 3263.883, "prediction": null, "raw": false, "success": false}
+{"candidates": 75, "choose_ms": 0.25, "covered": false, "id": "1GTGZ3A3V8-0", "image": "1GTGZ3A3V8.png", "kind": "bbox", "ocr_ms": 1764.3, "prediction": null, "raw": false, "success": false}
+{"candidates": 75, "choose_ms": 0.286, "covered": false, "id": "1GTGZ3A3V8-1", "image": "1GTGZ3A3V8.png", "kind": "bbox", "ocr_ms": 1764.3, "prediction": [1575, 884], "raw": true, "success": false}
+{"candidates": 75, "choose_ms": 0.216, "covered": false, "id": "1GTGZ3A3V8-2", "image": "1GTGZ3A3V8.png", "kind": "bbox", "ocr_ms": 1764.3, "prediction": null, "raw": false, "success": false}
+{"candidates": 75, "choose_ms": 0.21, "covered": false, "id": "1GTGZ3A3V8-3", "image": "1GTGZ3A3V8.png", "kind": "bbox", "ocr_ms": 1764.3, "prediction": null, "raw": false, "success": false}
+{"candidates": 41, "choose_ms": 0.171, "covered": false, "id": "1YJ0KGXNKU-0", "image": "1YJ0KGXNKU.png", "kind": "bbox", "ocr_ms": 1757.639, "prediction": null, "raw": false, "success": false}
+{"candidates": 41, "choose_ms": 0.158, "covered": true, "id": "1YJ0KGXNKU-1", "image": "1YJ0KGXNKU.png", "kind": "bbox", "ocr_ms": 1757.639, "prediction": [191, 13], "raw": true, "success": false}
+{"candidates": 57, "choose_ms": 0.18, "covered": false, "id": "6GNDSETVY9-0", "image": "6GNDSETVY9.png", "kind": "bbox", "ocr_ms": 2284.423, "prediction": [158, 268], "raw": false, "success": false}
+{"candidates": 57, "choose_ms": 0.225, "covered": false, "id": "6GNDSETVY9-1", "image": "6GNDSETVY9.png", "kind": "bbox", "ocr_ms": 2284.423, "prediction": null, "raw": true, "success": false}
+{"candidates": 79, "choose_ms": 0.205, "covered": true, "id": "7JW3IENVKW-0", "image": "7JW3IENVKW.png", "kind": "bbox", "ocr_ms": 2446.269, "prediction": null, "raw": true, "success": false}
+{"candidates": 79, "choose_ms": 0.213, "covered": true, "id": "7JW3IENVKW-1", "image": "7JW3IENVKW.png", "kind": "bbox", "ocr_ms": 2446.269, "prediction": [388, 531], "raw": true, "success": true}
+{"candidates": 44, "choose_ms": 0.182, "covered": true, "id": "AO45N0NT8O-0", "image": "AO45N0NT8O.png", "kind": "bbox", "ocr_ms": 1715.113, "prediction": [1546, 201], "raw": true, "success": false}
+{"candidates": 44, "choose_ms": 0.215, "covered": false, "id": "AO45N0NT8O-1", "image": "AO45N0NT8O.png", "kind": "bbox", "ocr_ms": 1715.113, "prediction": null, "raw": false, "success": false}
+{"candidates": 56, "choose_ms": 0.15, "covered": false, "id": "CK2N607SQT-0", "image": "CK2N607SQT.png", "kind": "bbox", "ocr_ms": 1896.282, "prediction": [1000, 197], "raw": false, "success": false}
+{"candidates": 56, "choose_ms": 0.148, "covered": false, "id": "CK2N607SQT-1", "image": "CK2N607SQT.png", "kind": "bbox", "ocr_ms": 1896.282, "prediction": null, "raw": false, "success": false}
+{"candidates": 56, "choose_ms": 0.15, "covered": false, "id": "CK2N607SQT-2", "image": "CK2N607SQT.png", "kind": "bbox", "ocr_ms": 1896.282, "prediction": null, "raw": false, "success": false}
+{"candidates": 9, "choose_ms": 0.065, "covered": false, "id": "DEFCEB4U9S-0", "image": "DEFCEB4U9S.png", "kind": "bbox", "ocr_ms": 822.565, "prediction": [995, 50], "raw": true, "success": false}
+{"candidates": 9, "choose_ms": 0.092, "covered": false, "id": "DEFCEB4U9S-1", "image": "DEFCEB4U9S.png", "kind": "bbox", "ocr_ms": 822.565, "prediction": [995, 50], "raw": false, "success": false}
+{"candidates": 9, "choose_ms": 0.051, "covered": false, "id": "DEFCEB4U9S-2", "image": "DEFCEB4U9S.png", "kind": "bbox", "ocr_ms": 822.565, "prediction": [995, 50], "raw": false, "success": false}
+{"candidates": 50, "choose_ms": 0.157, "covered": false, "id": "OH23HT37NP-0", "image": "OH23HT37NP.png", "kind": "bbox", "ocr_ms": 2001.807, "prediction": [483, 227], "raw": true, "success": false}
+{"candidates": 50, "choose_ms": 0.162, "covered": false, "id": "OH23HT37NP-1", "image": "OH23HT37NP.png", "kind": "bbox", "ocr_ms": 2001.807, "prediction": [1563, 201], "raw": false, "success": false}
+{"candidates": 50, "choose_ms": 0.143, "covered": false, "id": "OH23HT37NP-2", "image": "OH23HT37NP.png", "kind": "bbox", "ocr_ms": 2001.807, "prediction": null, "raw": true, "success": false}
+{"candidates": 50, "choose_ms": 0.14, "covered": false, "id": "OH23HT37NP-3", "image": "OH23HT37NP.png", "kind": "bbox", "ocr_ms": 2001.807, "prediction": null, "raw": true, "success": false}
+{"candidates": 50, "choose_ms": 0.146, "covered": true, "id": "OH23HT37NP-4", "image": "OH23HT37NP.png", "kind": "bbox", "ocr_ms": 2001.807, "prediction": [723, 1068], "raw": true, "success": false}
+{"candidates": 68, "choose_ms": 0.34, "covered": true, "id": "X85C51OAHA-0", "image": "X85C51OAHA.png", "kind": "bbox", "ocr_ms": 1991.947, "prediction": null, "raw": true, "success": false}
+{"candidates": 68, "choose_ms": 0.379, "covered": false, "id": "X85C51OAHA-1", "image": "X85C51OAHA.png", "kind": "bbox", "ocr_ms": 1991.947, "prediction": null, "raw": true, "success": false}
+{"candidates": 68, "choose_ms": 0.326, "covered": false, "id": "X85C51OAHA-2", "image": "X85C51OAHA.png", "kind": "bbox", "ocr_ms": 1991.947, "prediction": [1320, 138], "raw": true, "success": false}

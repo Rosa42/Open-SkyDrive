@@ -1,0 +1,23 @@
+{
+  "tier": "L2",
+  "policy": "ChangeStream",
+  "cohort": "e72224ea488fc6bf8815d19c6bfdc47a9dc1aad8ca075e743c4edbcf3fc35728",
+  "metrics": {
+    "synthetic_events": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 0
+    },
+    "arena_clips": 5,
+    "arena_frames": 3226
+  },
+  "arena_reference": true,
+  "opencv": "5.1.0",
+  "numpy": "2.6.0",
+  "schema": "opensky.bench/1",
+  "python": "3.13.13",
+  "platform": "Windows",
+  "revision": "1486aa6967d39f9f4604565c8d1ee250c8fc1677",
+  "rows": 10,
+  "trials_sha256": "379f56fc16df758afb06904f051b5a923906f9d380b299fc360c1d25eaa1a414"
+}
