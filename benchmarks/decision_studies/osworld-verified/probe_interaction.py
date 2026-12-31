@@ -58,8 +58,13 @@ def send(page, move):
     return "continue"
 
 
-def run(page, policy, bound):
-    page.set_content(form(bound))
+def run(page, policy, bound, alt=False):
+    html = form(bound)
+    goal, expected = GOAL, "Athens"
+    if alt:
+        html = html.replace("</style>", '</style><body class="alt">').replace("Company", "District")
+        goal, expected = GOAL.replace("Company", "District").replace("Athens", "Vienna"), "Vienna"
+    page.set_content(html)
     page.mouse.move(0, 0)
     history = []
     observations = []
@@ -70,14 +75,14 @@ def run(page, policy, bound):
             with Image.open(BytesIO(png)) as image:
                 initial = sha256(image.convert("RGB").tobytes()).hexdigest()
         # Only the public goal, this image and the previous requests are given to the planner.
-        move = policy(GOAL, png, history.copy())
+        move = policy(goal, png, history.copy())
         status = send(page, move)
         # These values are private to the scorer, never part of the policy input.
         observations.append(
             dict(
                 action=move["action"],
                 target_focus=bool(page.locator("#second:focus").count()),
-                entered=page.locator("#second").input_value() == "Athens",
+                entered=page.locator("#second").input_value() == expected,
                 other_blank=not page.locator("#first").input_value(),
             )
         )
@@ -94,7 +99,7 @@ def run(page, policy, bound):
     )
 
 
-def compare(browser, model):
+def compare(browser, model, *, alt=False, policy_class=None):
     from playwright.sync_api import sync_playwright
 
     rows = []
@@ -107,8 +112,11 @@ def compare(browser, model):
                 page = driver.new_page(viewport={"width": 1920, "height": 1080}, offline=True)
                 try:
                     with ExitStack() as clients:
-                        policy = make_policy(clients, model)
-                        rows.append(run(page, policy, bound))
+                        policy = make_policy(clients, model, policy_class=policy_class)
+                        row = run(page, policy, bound, alt)
+                        if policy_class:
+                            row.update(offered=policy.offered, selected_candidate=policy.selected)
+                        rows.append(row)
                 finally:
                     page.close()
         finally:

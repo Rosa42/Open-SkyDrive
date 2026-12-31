@@ -48,7 +48,7 @@ class LocalModels(ExitStack):
         super().close()
 
 
-def make_policy(clients, folder):
+def make_policy(clients, folder, *, policy_class=None):
     from screen_control.scene import TextReader
     from semantic_perception import isolated_qwen, local_planner
 
@@ -71,7 +71,7 @@ def make_policy(clients, folder):
         xy = owl.read(choice, *pixels.size)
         return None if isinstance(xy, str) else choice["coordinate"]
 
-    return Visible(reader.read, lambda req: models.get("planner")(req), locate)
+    return (policy_class or Visible)(reader.read, lambda req: models.get("planner")(req), locate)
 
 
 def fields(ids, label):
@@ -138,7 +138,10 @@ def proposal(raw, rows):
 
 def describe(row):
     x, y, u, v = row["box"]
-    return dict(label=row["text"], new=row["status"] == "appeared", at=[(x + u) // 200, (y + v) // 200])
+    item = dict(label=row["text"], new=row["status"] == "appeared", at=[(x + u) // 200, (y + v) // 200])
+    if "candidate" in row:
+        item["candidate"] = row["candidate"]
+    return item
 
 
 class Visible(Policy):
@@ -156,6 +159,9 @@ class Visible(Policy):
         if self.clock() - self.start >= 105:
             self.stage = "step_timeout"
             raise TimeoutError("late visible plan")
+
+    def _controls(self, view, image):
+        return rows_for_plan(view)
 
     def _resolve(self, item, rows, view, image):
         kind = item["action"]
@@ -205,7 +211,7 @@ class Visible(Policy):
         lines = self.read(image)
         view = observe(image, lines, self.prior)
         check = verdict(view, self.expected)
-        rows = rows_for_plan(view)
+        rows = self._controls(view, image)
         ready = self.clock()
         self._check()
         focus = view["focus"] if valid(view["focus"], 64) else None

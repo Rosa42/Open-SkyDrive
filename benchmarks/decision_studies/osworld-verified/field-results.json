@@ -1,0 +1,1056 @@
+[
+  {
+    "bound": true,
+    "status": "stopped",
+    "initial": "4a9435a8b7c7710ee1948ebcfe3c38de1582e6482929abe2ef63e44c0dc4551e",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2106,
+          "near_click": 278,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1359.91,
+        "plan_ms": 4795.51
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 531
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 553.83,
+        "plan_ms": 777.76
+      },
+      {
+        "proposed": "done",
+        "selected": "done",
+        "source": "model",
+        "next_view": null,
+        "route": "done",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 542.17,
+        "plan_ms": 628.4
+      }
+    ],
+    "success": true,
+    "alt": false,
+    "intervention": false
+  },
+  {
+    "bound": false,
+    "status": "stopped",
+    "initial": "4a9435a8b7c7710ee1948ebcfe3c38de1582e6482929abe2ef63e44c0dc4551e",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1360.43,
+        "plan_ms": 4714.08
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 451.63,
+        "plan_ms": 757.02
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 498.9,
+        "plan_ms": 792.75
+      },
+      {
+        "proposed": "left_click",
+        "selected": "wait",
+        "source": "repeat_guard",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": false,
+        "read_ms": 512.01,
+        "plan_ms": 749.31
+      },
+      {
+        "proposed": "left_click",
+        "selected": "done",
+        "source": "repeat_guard",
+        "next_view": null,
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": false,
+        "read_ms": 504.17,
+        "plan_ms": 765.66
+      }
+    ],
+    "success": false,
+    "alt": false,
+    "intervention": false
+  },
+  {
+    "bound": true,
+    "status": "stopped",
+    "initial": "4a9435a8b7c7710ee1948ebcfe3c38de1582e6482929abe2ef63e44c0dc4551e",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2106,
+          "near_click": 278,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1164.12,
+        "plan_ms": 4388.61
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 531
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 478.72,
+        "plan_ms": 734.0
+      },
+      {
+        "proposed": "done",
+        "selected": "done",
+        "source": "model",
+        "next_view": null,
+        "route": "done",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 474.09,
+        "plan_ms": 610.95
+      }
+    ],
+    "success": true,
+    "offered": false,
+    "selected_candidate": false,
+    "alt": false,
+    "intervention": true
+  },
+  {
+    "bound": false,
+    "status": "stopped",
+    "initial": "4a9435a8b7c7710ee1948ebcfe3c38de1582e6482929abe2ef63e44c0dc4551e",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1206.7,
+        "plan_ms": 4357.12
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2106,
+          "near_click": 388,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 464.72,
+        "plan_ms": 737.12
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 531
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 454.09,
+        "plan_ms": 687.14
+      },
+      {
+        "proposed": "done",
+        "selected": "done",
+        "source": "model",
+        "next_view": null,
+        "route": "done",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 456.75,
+        "plan_ms": 637.5
+      }
+    ],
+    "success": true,
+    "offered": true,
+    "selected_candidate": true,
+    "alt": false,
+    "intervention": true
+  },
+  {
+    "bound": true,
+    "status": "stopped",
+    "initial": "59c22251530135348384e6a7482bfc49a02bc0ee14932ba75b79bad5e7e30ddf",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 1381,
+          "near_click": 250,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1145.72,
+        "plan_ms": 4391.98
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 351
+        },
+        "route": "type",
+        "labels": 3,
+        "added": 0,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 452.61,
+        "plan_ms": 780.28
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2763,
+          "near_click": 260,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 478.54,
+        "plan_ms": 811.66
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2762,
+          "near_click": 443,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 473.59,
+        "plan_ms": 825.02
+      },
+      {
+        "proposed": "type",
+        "selected": "wait",
+        "source": "held",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 473.74,
+        "plan_ms": 776.64
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 34,
+          "near_click": 34,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 474.84,
+        "plan_ms": 759.15
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "appeared",
+        "forecast": true,
+        "read_ms": 488.38,
+        "plan_ms": 849.42
+      },
+      {
+        "proposed": "done",
+        "selected": "done",
+        "source": "model",
+        "next_view": null,
+        "route": "done",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": false,
+        "read_ms": 495.36,
+        "plan_ms": 584.53
+      }
+    ],
+    "success": true,
+    "alt": true,
+    "intervention": false
+  },
+  {
+    "bound": false,
+    "status": "stopped",
+    "initial": "59c22251530135348384e6a7482bfc49a02bc0ee14932ba75b79bad5e7e30ddf",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1137.64,
+        "plan_ms": 4858.07
+      },
+      {
+        "proposed": "left_click",
+        "selected": "wait",
+        "source": "repeat_guard",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 516.18,
+        "plan_ms": 934.69
+      },
+      {
+        "proposed": "left_click",
+        "selected": "done",
+        "source": "repeat_guard",
+        "next_view": null,
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": false,
+        "read_ms": 539.66,
+        "plan_ms": 676.39
+      }
+    ],
+    "success": false,
+    "alt": true,
+    "intervention": false
+  },
+  {
+    "bound": true,
+    "status": "stopped",
+    "initial": "59c22251530135348384e6a7482bfc49a02bc0ee14932ba75b79bad5e7e30ddf",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "terminate",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 1381,
+          "near_click": 250,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1323.6,
+        "plan_ms": 5736.05
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 348
+        },
+        "route": "type",
+        "labels": 3,
+        "added": 0,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 506.91,
+        "plan_ms": 846.15
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2762,
+          "near_click": 260,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 594.47,
+        "plan_ms": 1012.95
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 2762,
+          "near_click": 443,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 545.71,
+        "plan_ms": 851.36
+      },
+      {
+        "proposed": "type",
+        "selected": "wait",
+        "source": "held",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 496.51,
+        "plan_ms": 826.04
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 34,
+          "near_click": 34,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 481.22,
+        "plan_ms": 807.15
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "appeared",
+        "forecast": true,
+        "read_ms": 520.68,
+        "plan_ms": 877.92
+      },
+      {
+        "proposed": "done",
+        "selected": "done",
+        "source": "model",
+        "next_view": null,
+        "route": "done",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": false,
+        "read_ms": 521.4,
+        "plan_ms": 645.6
+      }
+    ],
+    "success": true,
+    "offered": false,
+    "selected_candidate": false,
+    "alt": true,
+    "intervention": true
+  },
+  {
+    "bound": false,
+    "status": "continue",
+    "initial": "59c22251530135348384e6a7482bfc49a02bc0ee14932ba75b79bad5e7e30ddf",
+    "observations": [
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": true,
+        "entered": false,
+        "other_blank": true
+      },
+      {
+        "action": "type",
+        "target_focus": true,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "click",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      },
+      {
+        "action": "screenshot",
+        "target_focus": false,
+        "entered": true,
+        "other_blank": true
+      }
+    ],
+    "decisions": [
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 0,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 1171.38,
+        "plan_ms": 4448.63
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 1381,
+          "near_click": 388,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 3,
+        "added": 0,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 461.04,
+        "plan_ms": 779.06
+      },
+      {
+        "proposed": "type",
+        "selected": "type",
+        "source": "model",
+        "next_view": {
+          "changed": 351
+        },
+        "route": "type",
+        "labels": 3,
+        "added": 0,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 453.17,
+        "plan_ms": 809.11
+      },
+      {
+        "proposed": "left_click",
+        "selected": "left_click",
+        "source": "model",
+        "next_view": {
+          "changed": 1382,
+          "near_click": 0,
+          "area": 9409
+        },
+        "route": "click",
+        "labels": 4,
+        "added": 1,
+        "focus": false,
+        "readback": "unknown",
+        "forecast": true,
+        "read_ms": 518.94,
+        "plan_ms": 882.26
+      },
+      {
+        "proposed": "type",
+        "selected": "wait",
+        "source": "held",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "type",
+        "labels": 4,
+        "added": 1,
+        "focus": true,
+        "readback": "unknown",
+        "forecast": false,
+        "read_ms": 474.35,
+        "plan_ms": 799.72
+      },
+      {
+        "proposed": "wait",
+        "selected": "wait",
+        "source": "model",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "wait",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "unspecified",
+        "forecast": true,
+        "read_ms": 483.86,
+        "plan_ms": 563.39
+      },
+      {
+        "proposed": "wait",
+        "selected": "wait",
+        "source": "model",
+        "next_view": {
+          "changed": 0
+        },
+        "route": "wait",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 494.36,
+        "plan_ms": 454.45
+      },
+      {
+        "proposed": "wait",
+        "selected": "wait",
+        "source": "model",
+        "next_view": null,
+        "route": "wait",
+        "labels": 4,
+        "added": 0,
+        "focus": false,
+        "readback": "preexisting",
+        "forecast": true,
+        "read_ms": 508.55,
+        "plan_ms": 508.78
+      }
+    ],
+    "success": true,
+    "offered": true,
+    "selected_candidate": true,
+    "alt": true,
+    "intervention": true
+  }
+]
