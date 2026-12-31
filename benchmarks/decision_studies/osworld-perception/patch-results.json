@@ -1,0 +1,524 @@
+{
+  "model": "a0592aa615540e507a918bc6281fdbfc1b441361",
+  "initial": {
+    "n": 16,
+    "crops": 12,
+    "fresh": 1,
+    "results": {
+      "ocr": {
+        "abstain": 12,
+        "refused": 4
+      },
+      "suggestion": {
+        "hit": 8,
+        "refused": 8
+      }
+    },
+    "rows": [
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 1,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      }
+    ]
+  },
+  "additional": {
+    "n": 24,
+    "crops": 0,
+    "fresh": 0,
+    "results": {
+      "ocr": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      },
+      "suggestion": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "rows": [
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      }
+    ]
+  },
+  "transfer": {
+    "n": 24,
+    "crops": 0,
+    "fresh": 0,
+    "results": {
+      "ocr": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      },
+      "suggestion": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "rows": [
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      }
+    ]
+  },
+  "small": {
+    "n": 24,
+    "crops": 48,
+    "fresh": 6,
+    "results": {
+      "ocr": {
+        "hit": 4,
+        "refused": 2,
+        "ambiguous_held": 6,
+        "abstain": 12
+      },
+      "suggestion": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "rows": [
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "hit",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 0,
+        "ocr": "refused",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 0,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 4,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 4,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 4,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 2,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "hit"
+      },
+      {
+        "crops": 2,
+        "ocr": "abstain",
+        "suggestion": "refused"
+      },
+      {
+        "crops": 2,
+        "ocr": "ambiguous_held",
+        "suggestion": "ambiguous_held"
+      }
+    ]
+  },
+  "read_ms": {
+    "n": 7,
+    "first": 1580.179,
+    "p50": 157.12,
+    "p95": 1229.563
+  }
+}

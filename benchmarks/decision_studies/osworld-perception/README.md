@@ -1,5 +1,7 @@
 # OSWorld 端侧读图选型与版本核对
 
+后续实验覆盖[定位前后两帧的变化](PAIR.md)与[只在局部 OCR 不确定时用视觉模型复读](STATE.md)。前者考察原样给模型两帧，后者需要显式的预期文字状态。两者目前只在合成画面上验证。真实桌面的核对见[多步对照](../osworld-verified/CONTRAST_RESULTS.md)。
+
 2026-12-31 · [实验设计和修订](EXPERIMENT.md) · [34 题明细](pilot.json) · [251 图候选对照](tiles.json) · [Arena 单轮验收](../system-integration/FULL24.md)
 
 **[第二轮单图实测](OWL.md)改变了选型。** 在 251 图 564 题上，本机 GPU 运行的 GUI-Owl 2B 答对 305 题，PP-OCR 加词面匹配答对 68 题。直接读图值得用于语义定位。目标不存在时仍有 38/54 次建议点选，必须保留动作前的独立核对。[多步试验](../osworld-verified/POLICY.md)与单图计分分开。没有把实验策略接入产品，没有运行 OSWorld-Verified 桌面任务。

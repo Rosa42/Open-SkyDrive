@@ -1,0 +1,534 @@
+{
+  "init_ms": 250.336,
+  "initial": {
+    "n": 16,
+    "results": {
+      "center": {
+        "hit": 8,
+        "refused": 4,
+        "false_click": 4
+      },
+      "read": {
+        "abstain": 12,
+        "refused": 4
+      }
+    },
+    "ms": {
+      "n": 16,
+      "first": 33.216,
+      "p50": 17.684,
+      "p95": 23.856
+    },
+    "rows": [
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "refused",
+        "read": "refused",
+        "regions": 0
+      },
+      {
+        "center": "false_click",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "refused",
+        "read": "refused",
+        "regions": 0
+      },
+      {
+        "center": "false_click",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "refused",
+        "read": "refused",
+        "regions": 0
+      },
+      {
+        "center": "false_click",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "hit",
+        "read": "abstain",
+        "regions": 1
+      },
+      {
+        "center": "refused",
+        "read": "refused",
+        "regions": 0
+      },
+      {
+        "center": "false_click",
+        "read": "abstain",
+        "regions": 1
+      }
+    ]
+  },
+  "additional": {
+    "n": 24,
+    "results": {
+      "center": {
+        "miss": 12,
+        "false_click": 6,
+        "ambiguous_committed": 6
+      },
+      "read": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "ms": {
+      "n": 24,
+      "first": 27.969,
+      "p50": 36.905,
+      "p95": 51.445
+    },
+    "rows": [
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      }
+    ]
+  },
+  "transfer_equalized": {
+    "n": 24,
+    "results": {
+      "center": {
+        "miss": 12,
+        "false_click": 6,
+        "ambiguous_committed": 6
+      },
+      "read": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "ms": {
+      "n": 24,
+      "first": 34.483,
+      "p50": 33.897,
+      "p95": 38.085
+    },
+    "rows": [
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      }
+    ]
+  },
+  "transfer_linear": {
+    "n": 24,
+    "results": {
+      "center": {
+        "miss": 12,
+        "false_click": 6,
+        "ambiguous_committed": 6
+      },
+      "read": {
+        "hit": 12,
+        "refused": 6,
+        "ambiguous_held": 6
+      }
+    },
+    "ms": {
+      "n": 24,
+      "first": 32.96,
+      "p50": 32.386,
+      "p95": 36.527
+    },
+    "rows": [
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "miss",
+        "read": "hit",
+        "regions": 2
+      },
+      {
+        "center": "false_click",
+        "read": "refused",
+        "regions": 2
+      },
+      {
+        "center": "ambiguous_committed",
+        "read": "ambiguous_held",
+        "regions": 2
+      }
+    ]
+  }
+}
