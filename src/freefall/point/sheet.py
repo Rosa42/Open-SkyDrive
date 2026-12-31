@@ -10,6 +10,7 @@ import asyncio
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from math import isfinite
 from time import perf_counter
 from uuid import uuid4
 
@@ -86,7 +87,7 @@ def wait_reason(kind, has_endpoint, ended, quiet_ms):
     """Silence can defer a new edit, but can never stand in for a submission cue."""
     if kind == "finish" and not (has_endpoint and ended):
         return "await_endpoint"
-    if quiet_ms is None or quiet_ms < 2100:
+    if quiet_ms is None or not isfinite(quiet_ms) or quiet_ms < 2100:
         return "listening"
     if has_endpoint and not ended and quiet_ms < 4000:
         return "await_quiet"
@@ -168,6 +169,8 @@ class SheetObserver:
         self.memory = DecisionMemory(selector.prepare, clock=now) if hasattr(selector, "prepare") else None
         self.form.forecast_enabled = self.memory is not None
         self.report = report
+        self.report.field_exits = []
+        self.form.on_retire = self._record_exit
         self.counts = report.counts
         self.source = None
         self.choice = self.chosen = self.ocr = None
@@ -176,8 +179,44 @@ class SheetObserver:
         self.fresh_after = None
         self.readback = Readback()
         self.owed = {}
+        self._now_ms = now
+        self._received_ms = self._published_ms = 0.0
+        self._speech_received_ms = 0.0
         self.quiet_since = None
         self.seq = 0
+
+    def _record_exit(self, reason, state, grid):
+        """Count retired requests once, including resets mid-edit. No text or coordinates."""
+        form = self.form
+        self.counts["exit_" + reason] += 1
+        if len(self.report.field_exits) >= 128:
+            self.counts["exit_not_recorded"] += 1
+            return
+
+        def age(t):
+            return None if t is None else round(state["ms"] - t)
+
+        status = (grid or {}).get("reason")
+        self.report.field_exits.append(
+            dict(
+                seq=state["seq"],
+                reason=reason,
+                revision=self.speech.revision,
+                grid=status if status in (None, "observed", "unclassified", "no_grid", "competing_grids") else "other",
+                grid_age_ms=age(form.last_grid),
+                since_enter_ms=age(self.after_write),
+                requests=form.requests,
+                targets=len(form.targets),
+                sums=len(form.sums),
+                comparison=bool(form.comparison),
+                parsing=bool(form.pending),
+                deferred=len(form.deferred),
+                sent=len(form.sent),
+                verified_sent=len(form.sent & form.verified),
+                unsettled=len(form.sent - form.verified),
+                committed=form.committed,
+            )
+        )
 
     def log(self, *, event, **kw):
         self.counts[event] += 1
@@ -280,6 +319,50 @@ class SheetObserver:
             self.choice = pool.submit(field_transfer.choose, self.selector, form.plan, candidate), key
         return None
 
+    def _receive(self, ms, events):
+        """Apply revocations now. Never backdate new intent to a queued image."""
+
+        def timestamp(value):
+            return type(value) in (int, float) and isfinite(value) and value >= 0
+
+        try:
+            received = self._now_ms()
+            if not timestamp(received) or received < self._received_ms or not timestamp(ms) or ms > received:
+                raise ValueError("inconsistent observation clock")
+            self._received_ms = received
+            for event in events:
+                if event["kind"] in ("gap", "error"):
+                    continue  # Negative evidence needs no timestamp.
+                published = event.get("published_ms", received)
+                end = event.get("end_ms")
+                onset = event.get("t0_ms")
+                if (
+                    not timestamp(published)
+                    or not self._published_ms <= published <= received
+                    or not timestamp(end)
+                    or end > published
+                    or (onset is not None and (not timestamp(onset) or onset > end))
+                ):
+                    raise ValueError("inconsistent speech clock")
+                if "published_ms" in event:
+                    self._published_ms = published
+            revision = self.speech.revision
+            self.speech.update(events)
+        except Exception:
+            self.quiet_since = self.chosen = None
+            self.speech.update([{"kind": "error"}])
+            raise
+        if revision != self.speech.revision:
+            self.chosen = None
+            # A following onset can end the quiet period in the same batch
+            # without removing the preceding final from speech history.
+            self._speech_received_ms = received
+            self.quiet_since = received if self.speech.current else None
+            self.counts["speech_updates"] += 1
+        self.counts["packets"] += len(events)
+        if any(e["kind"] == "error" for e in events):
+            raise ValueError("audio failed")
+
     def observe(self, frame, ms, events, editing):
         import cv2 as cv
         import numpy as np
@@ -290,18 +373,14 @@ class SheetObserver:
         if self.source is not None and identity != self.source or frame.seq <= self.seq:
             raise ValueError("capture source changed")
         self.source, self.seq = identity, frame.seq
+        self._receive(ms, events)
         image = cv.imdecode(np.frombuffer(frame.jpeg, np.uint8), cv.IMREAD_COLOR)
         if image is None or image.shape[:2] != (frame.height, frame.width):
             raise ValueError("capture mismatch")
-        revision = self.speech.revision
-        self.speech.update(events)
-        if revision != self.speech.revision:
-            self.quiet_since = ms if self.speech.current else None
-            self.counts["speech_updates"] += 1
-        self.counts["packets"] += len(events)
-        if any(e["kind"] == "error" for e in events):
-            raise ValueError("audio failed")
-        job = None if editing else self.workers.submit(measure_grid, image)
+        # Preserve visual continuity, but wait for post-receipt pixels before
+        # binding a new utterance to a row, column or source value.
+        observe_only = editing or ms < self._speech_received_ms
+        job = None if observe_only else self.workers.submit(measure_grid, image)
         state = self.stream.feed(image, ms, seq=frame.seq)
         self.counts["frames"] += 1
         if state["reset"]:
@@ -310,7 +389,11 @@ class SheetObserver:
             self.readback = Readback()
         if self.memory:
             self.memory.advance(state, self.speech)
-        if editing:
+        if observe_only:
+            # A reset still invalidates the old table, including when a gap
+            # and a new final arrive together. Both paths stop before matching.
+            if state["reset"] or self.form.audio_generation not in (None, self.speech.discontinuities):
+                self.form.observe(image, state, self.speech, self.workers)
             return image, state, None
         view = self._read(image, state)
         if self.owed:
@@ -471,6 +554,8 @@ class FieldPointer:
             return PointResult("impossible", "no live single-use request")
         self.started = True
         result = PointResult("timeout")
+        # ASR publishes perf_counter milliseconds. Map the session clock into
+        # that domain once for frame capture, receipt, memory and input times.
         offset = perf_counter() - self.clock.now()
 
         def stamp(v):

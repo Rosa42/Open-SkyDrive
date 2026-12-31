@@ -12,6 +12,10 @@ from .keys import KEY_CODES, MODIFIERS, flags_for, normalize_key
 from .mapping import Mapping
 
 
+class InputBatchRejected(OSError):
+    """The local backend reported zero inserted inputs in this batch only."""
+
+
 @dataclass
 class OSEvent:
     kind: str  # mouse_move | mouse_down | mouse_up | mouse_drag | key_down | key_up | scroll | unicode | sleep

@@ -14,7 +14,7 @@ import os
 import re
 import sys
 import time
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass, field, replace
 from typing import AsyncIterator, Callable, Iterable, Protocol, TextIO
 
@@ -1059,7 +1059,7 @@ class Brain:
         self._last_mutating_cmd: Command | None = None
         self._changes_at_mutation: int | None = None  # the ring's change count before that command
         self._seq_at_mutation: int | None = None  # the ring's newest frame seq before that command
-        self._watchers: list[asyncio.Task] = []  # app-response clocks, outlive their turn
+        self._watchers: set[asyncio.Task] = set()  # pending app-response clocks, outlive their turn
         self._hold: asyncio.Event | None = None  # set = the next turn's commands may run
         self._turn_mutated = False
         self._model_failed = False  # the last turn ended because the model call failed
@@ -2066,20 +2066,22 @@ class Brain:
     async def _start_retry(self, cmd: Command, frame: Frame) -> None:
         """Prepare a fresh wire attempt before retrying a refused command."""
 
-    def _restore_gate(self, held: set[str], typed_state: tuple[str, bool]) -> None:
+    def _restore_gate(self, held: set[str], typed_state: tuple[str, bool, bool | None]) -> None:
         """Undo finalize's held-key and typed-line tracking for a line that never ran."""
         if held != self.gate.held:
             self.gate.held.clear()
             self.gate.held.update(held)
         if hasattr(self.gate, "typed_line"):
-            self.gate.typed_line, self.gate.typed_overflow = typed_state
+            self.gate.typed_line, self.gate.typed_overflow, prior_typing = typed_state
+            if prior_typing is not None:
+                self.gate.typed_in_task = prior_typing
 
     def _skip_stopped(
         self,
         cmd: Command,
         timing: ActionTiming,
         held: set[str] | None = None,
-        typed_state: tuple[str, bool] | None = None,
+        typed_state: tuple[str, bool, bool | None] | None = None,
     ) -> None:
         """The run stopped while this line waited for the gate (the decider,
         or the user's answer): it is not sent. Not a failure or a denial, so
@@ -2087,12 +2089,8 @@ class Brain:
         the gate's held keys before this line's finalize."""
         timing.dispatched_t = self.clock.now()
         timing.extra["skipped"] = "interrupted"
-        if held is not None and held != self.gate.held:
-            # finalize counted a hold (or a release) that never reached the OS.
-            self.gate.held.clear()
-            self.gate.held.update(held)
-        if typed_state is not None and hasattr(self.gate, "typed_line"):
-            self.gate.typed_line, self.gate.typed_overflow = typed_state
+        if held is not None and typed_state is not None:
+            self._restore_gate(held, typed_state)
         if cmd.verb in MUTATING and self._turn_actions and self._turn_actions[-1] == cmd.as_written:
             self._turn_actions.pop()  # _repeats recorded a line that never ran
         if cmd.verb in draw.ALL_DRAW_VERBS:
@@ -2744,7 +2742,11 @@ class Brain:
         mouse = cmd.verb in ("hold", "release") and cmd.args.get("key") == "mouse"
         hold_at = self._hold_points.pop(id(cmd), None) if mouse and cmd.verb == "hold" else None
         held = set(self.gate.held)  # restored if a stop skips this line after finalize
-        typed_state = (getattr(self.gate, "typed_line", ""), getattr(self.gate, "typed_overflow", False))
+        typed_state = (
+            getattr(self.gate, "typed_line", ""),
+            getattr(self.gate, "typed_overflow", False),
+            getattr(self.gate, "typed_in_task", None) if before_input is not None else None,
+        )
         if mouse and cmd.verb == "hold" and hold_at is None:
             # With no known point, a refused release could not move back to
             # where the button went down: refuse the hold instead.
@@ -2819,6 +2821,7 @@ class Brain:
         changes0 = getattr(self.ring, "changes", None)  # counted, not timed: see _settle
         seq0 = getattr(self.ring, "seq", None)
         kept_open = False  # a Start-key line not pressed: Start is already open
+        bound_unposted = False
         if refocus_error:
             self._restore_gate(held, typed_state)
             res = ExecResult(cmd, error=refocus_error)
@@ -2837,6 +2840,7 @@ class Brain:
                 self.print(f"  {cmd.raw}: {START_KEPT_OPEN}")
             elif before_input is not None:
                 if type(self.executor) is not Executor or not before_input():
+                    bound_unposted = True
                     res = ExecResult(cmd, error="bound input invalidated before dispatch")
                 else:
                     flagged = _flagged(cmd, verdict)
@@ -2854,8 +2858,11 @@ class Brain:
                     # A stop after dispatch can still leave an effective input.
                     # Preserve its receipt separately from the line's outcome.
                     timing.extra["bound_pressed"] = self.executor.live and posted
+                    bound_unposted = res.local_post_attempted is False and not res.events
                     if not res.error and not timing.extra["bound_pressed"]:
                         res.error = "bound input not posted"
+                if bound_unposted:
+                    self._restore_gate(held, typed_state)
             else:
                 res = await self.executor.execute(_flagged(cmd, verdict), frame)
             if start_key and res.error is None and not kept_open:
@@ -2948,7 +2955,12 @@ class Brain:
             self._held_at = hold_at if cmd.verb == "hold" else None
         elif cmd.verb == "release" and cmd.args.get("key") == "all" and res.error is None:
             self._held_at = None
-        if cmd.verb in MUTATING and not kept_open and (res.error is None or not self._posted_nothing(cmd, res.error)):
+        # A wire acknowledgement may have no local OS events. The exact
+        # local Executor, however, also returns success for an empty plan.
+        mutating = cmd.verb in MUTATING and not kept_open
+        acknowledged = type(self.executor) is not Executor and res.posted_t is not None
+        acted = mutating and res.error is None and (self.cfg.dry_run or bool(res.events) or acknowledged)
+        if acted or (mutating and res.error and not bound_unposted and not self._posted_nothing(cmd, res.error)):
             # The settle wait is for the last line sent, failed or not, unless
             # the app surely did nothing with it (a refusal before any input):
             # no screen change can follow that, so waiting for one only cost
@@ -2967,7 +2979,7 @@ class Brain:
         if cmd.verb in MUTATING or cmd.verb in draw.ALL_DRAW_VERBS:  # for the done check's table proof
             table_proof.record_for(self).note(self._turn_no, cmd, verdict, res.error, self.table, self.task)
         if res.error is None:
-            if cmd.verb in MUTATING:
+            if acted:
                 self._ran_action = True
             elif cmd.verb in draw.ALL_DRAW_VERBS:
                 self._drew = True
@@ -3035,6 +3047,13 @@ class Brain:
                 self.feedback.append(f"{cmd.as_written} failed: {res.error}")
                 self._stop_on_refused(cmd, f"{cmd.verb} failed: {res.error}")
         self._finish_timing(timing)
+        if acted and not self._stopping() and not self.cfg.dry_run:
+            # Both streamed commands and point children finish here. The
+            # parent point owns no input and must not start a second clock.
+            self._turn_mutated = True
+            watcher = asyncio.create_task(self._watch_app_response(timing, res.posted_client_t))
+            self._watchers.add(watcher)
+            watcher.add_done_callback(self._response_finished)
 
     def _may_have_sent(self, cmd: Command, error: str) -> bool:
         """A refused line that may have run partway, so its send counts as
@@ -3258,12 +3277,21 @@ class Brain:
                 self.feedback.append(f"AX at inspect {box} center: " + " < ".join(e.label() for e in chain[:3]))
 
     # -------------------------------------------------------------- app watch
-    async def _watch_app_response(self, timing: ActionTiming) -> None:
+    def _response_finished(self, watcher: asyncio.Task) -> None:
+        self._watchers.discard(watcher)
+        if not watcher.cancelled():
+            watcher.exception()  # best-effort clocks must not interrupt the task
+
+    async def _watch_app_response(self, timing: ActionTiming, client_t: float | None = None) -> None:
         if timing.dispatched_t is None:
             return
-        f = await self.ring.wait_change_after(timing.dispatched_t, self.cfg.app_response_timeout_s)
+        f = await self.ring.wait_change_after(timing.dispatched_t, self.cfg.app_response_timeout_s, client_t=client_t)
         if f is not None:
-            timing.app_response_t = f.t
+            # This clock measures remaining wait after dispatch returns. The
+            # client's changed frame can already be here when its ACK arrives.
+            if f.t < timing.dispatched_t:
+                timing.extra["app_frame_before_ack_ms"] = (timing.dispatched_t - f.t) * 1000
+            timing.app_response_t = max(timing.dispatched_t, f.t)
             timing.extra["app_frame_seq"] = f.seq
 
     # ------------------------------------------------------------------- turn
@@ -3448,7 +3476,7 @@ class Brain:
         queue: asyncio.Queue = asyncio.Queue()
         n_cmds = 0
         unfinished = 0  # lines queued or dispatching: a streamed say waits for none
-        watchers: list[asyncio.Task] = []
+        prior_watchers = self._watchers.copy()
 
         async def dispatcher() -> None:
             nonlocal unfinished
@@ -3463,14 +3491,6 @@ class Brain:
                     await self._dispatch(cmd, timing, frame, assessment, plan)
                 finally:
                     unfinished -= 1
-                if self.killswitch.stopped or timing.extra.get("skipped"):
-                    continue  # the lines left in the queue are skipped as interrupted
-                if cmd.verb in MUTATING and timing.extra.get("verdict") != "deny":
-                    self._turn_mutated = True
-                if not self.cfg.dry_run and cmd.verb in MUTATING:
-                    w = asyncio.create_task(self._watch_app_response(timing))
-                    watchers.append(w)
-                    self._watchers.append(w)
 
         def lines_after() -> list[Command] | None:
             # The lines queued behind the one dispatching, once the reply has
@@ -3661,7 +3681,7 @@ class Brain:
                 detail = error_text(exc, limit=500)
                 self.print(f"provider error: {detail[:300]}")
                 self._log("provider_error", error=detail)
-            children = [disp_task, *assessments, *watchers]
+            children = [disp_task, *assessments, *self._watchers.difference(prior_watchers)]
             for child in children:
                 child.cancel()
             await asyncio.gather(*children, return_exceptions=True)
@@ -4955,11 +4975,14 @@ class Brain:
             except BaseException:
                 for w in self._watchers:
                     w.cancel()
-                self._watchers = []
+                self._watchers.clear()
                 await self._let_go_bounded("run ended with an error or a cancel")
-                released = self.executor.release_all()
-                if released:
-                    self.print(f"released held input: {' '.join(e.describe() for e in released)}")
+                # A second cancellation from cleanup must not mask the task
+                # failure. The local executor retains its release receipts.
+                with suppress(BaseException):
+                    released = self.executor.release_all()
+                    if released:
+                        self.print(f"released held input: {' '.join(e.describe() for e in released)}")
                 raise
 
     def acting(self):
@@ -5326,11 +5349,21 @@ class Brain:
         for w in self._watchers:
             w.cancel()
         await asyncio.gather(*self._watchers, return_exceptions=True)
-        self._watchers = []
+        self._watchers.clear()
         await self._let_go_before_exit(f"run ended: {result.status}")
         released = self.executor.release_all()
         if released:
             self.print(f"released held input: {' '.join(e.describe() for e in released)}")
+        # A task verdict predates final cleanup. A failed release can also
+        # originate from an earlier interrupt, when the held state was drained.
+        unknown = getattr(self.executor, "release_unknown", ())
+        if unknown:
+            self._log("release_unknown", count=len(unknown))
+            if result.status != "error":
+                result.status = "stopped"
+            result.summary = "input release unconfirmed"
+            result.error = result.error or result.summary
+            result.verified_p = None
         result.timings = self.timings
         for t in self.timings:
             self._log("timing", **t.to_dict())

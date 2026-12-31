@@ -11,7 +11,7 @@ import time
 from ctypes import wintypes
 
 from .._win32 import OUR_TAG, ensure_dpi_aware
-from .events import OSEvent
+from .events import InputBatchRejected, OSEvent
 
 INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
@@ -209,7 +209,8 @@ class WindowsBackend:
         sent = self._user32.SendInput(len(inputs), array, ctypes.sizeof(INPUT))
         if sent != len(inputs):
             err = ctypes.get_last_error()
-            raise OSError(
+            failure = InputBatchRejected if sent == 0 else OSError
+            raise failure(
                 err or 1,
                 f"SendInput failed ({sent}/{len(inputs)} events); the target window may be elevated (UIPI)",
             )

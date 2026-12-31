@@ -259,7 +259,17 @@ class Transfer:
         self.fingerprint = None
         self.audio_generation = None
         self.forecast_enabled = False
+        self.on_retire = None
         self._clear()
+
+    def _retire(self, reason, state, grid=None):
+        """Expose the last state before invalidation, without retaining its contents."""
+        if self.on_retire and (
+            self.targets or self.sums or self.comparison or self.sent or self.pending or self.deferred or self.requests
+        ):
+            self.on_retire(reason, state, grid)
+        self._clear()
+        self.since = state["ms"]
 
     def _clear(self):
         self.forecast = None
@@ -726,7 +736,7 @@ class Transfer:
         self.log(event="field_paused", seq=state["seq"], version=self.version, first=self.paused_panel.seq)
         return True
 
-    def _missing(self, image, state, speech, reception=None, grid=None, measurement=None):
+    def _missing(self, image, state, speech, reception=None, grid=None, measurement=None, *, mismatch=False):
         self.previous = None
         if self.panel and not self.panel.unchanged(image, state, speech):
             self.panel = None
@@ -744,8 +754,7 @@ class Transfer:
                 return
         if self.last_grid is not None and state["ms"] - self.last_grid > 900:
             if not self._pause(image, state, speech):
-                self._clear()
-                self.since = state["ms"]
+                self._retire("signature_change" if mismatch else "missing_fields", state, grid)
         elif self.panel:
             self._collect(speech)
 
@@ -766,8 +775,7 @@ class Transfer:
         changed = self.audio_generation is not None and self.audio_generation != generation
         self.audio_generation = generation
         if changed:
-            self._clear()
-            self.since = state["ms"]
+            self._retire("speech_gap", state)
             return None
         if state["reset"] or state["phase"] == "baseline":
             if sent and sent.follows(state, speech, image=image) and self.pending is None and not self.committed:
@@ -780,8 +788,7 @@ class Transfer:
                 return None
             if not sent and self._pause(image, state, speech):
                 return None
-            self._clear()
-            self.since = state["ms"]
+            self._retire("frame_reset", state)
             return None
         state = current_text(state)
         evidence = []
@@ -804,8 +811,7 @@ class Transfer:
             proof = self.paused_panel
             result = "stale" if self.overflow else proof.check(image, state, speech, grid, fields)
             if result == "stale":
-                self._clear()
-                self.since = state["ms"]
+                self._retire("pause_failed", state, grid)
                 self.log(event="field_pause_failed", seq=state["seq"], version=self.version)
             elif result == "verified":
                 self.paused_panel = None
@@ -857,8 +863,7 @@ class Transfer:
                 )
                 self._copy_start = copy_observation.begin(self, speech, proof, self.early_copy)
             if result == "stale":
-                self._clear()
-                self.since = state["ms"]
+                self._retire("recovery_failed", state, grid)
                 self.log(event="field_recovery_failed", seq=state["seq"], token=proof.token)
             elif result == "verified":
                 self.recovery = None
@@ -908,7 +913,7 @@ class Transfer:
                 old_rows, old_cols = self.fingerprint
                 partial = set(rows) <= set(old_rows) and set(cols) <= set(old_cols)
                 if partial or self.requests or self.pending or self.sent or self.deferred:
-                    self._missing(image, state, speech, reception, grid, measurement)
+                    self._missing(image, state, speech, reception, grid, measurement, mismatch=True)
                     return None
             self.fingerprint = signature
             self.panel = None
@@ -924,8 +929,7 @@ class Transfer:
         ready = not self.committed and self._hear(speech, workers, rows, cols, external)
         if self.revalidating and (self.unresolved or self.overflow):
             # A deferred correction may supersede any frozen request.
-            self._clear()
-            self.since = state["ms"]
+            self._retire("revision_unresolved", state, grid)
             return None
         if not ready:
             self.previous = None

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from contextlib import suppress
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Callable
@@ -12,7 +13,7 @@ from ..clock import SessionClock
 from ..commands import ELEMENT_VERBS, Command
 from ..safety.killswitch import KillSwitch
 from ..types import Frame
-from .events import HeldState, OSEvent, plan_events, release_all
+from .events import HeldState, InputBatchRejected, OSEvent, plan_events, release_all
 from .mapping import Mapping
 
 INPUT_VERBS = {"move", "click", "double", "drag", "scroll", "type", "press", "hold", "release", "wait"}
@@ -44,6 +45,21 @@ class ExecResult:
     opened_kind: str | None = None
     # How a remote client acted (its observed.via: pid-events, ax-press, ...).
     via: str | None = None
+    # Only the local bound-input path can prove no backend call was attempted.
+    local_post_attempted: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseReceipt:
+    """One attempted cleanup event. A normal return says nothing about application state."""
+
+    event: OSEvent
+    live: bool
+    error_type: str | None = None
+
+    @property
+    def returned(self) -> bool:
+        return self.error_type is None
 
 
 class Executor:
@@ -58,6 +74,26 @@ class Executor:
         # button went down: release_all lets go there.
         self.pointer: tuple[float, float] | None = None
         self.pressed_at: tuple[float, float] | None = None
+        self._release_receipts: tuple[ReleaseReceipt, ...] = ()
+
+    @property
+    def release_receipts(self) -> tuple[ReleaseReceipt, ...]:
+        """Last nonempty cleanup. A failed batch remains available through shutdown."""
+        return self._release_receipts
+
+    @property
+    def release_unknown(self) -> tuple[OSEvent, ...]:
+        return tuple(r.event for r in self._release_receipts if not r.returned)
+
+    def _record_release(self, event: OSEvent, failure: BaseException | None = None) -> None:
+        error_type = type(failure).__name__ if failure is not None else None
+        self._release_receipts += (ReleaseReceipt(event, self.live, error_type),)
+        if failure is not None:
+            self.killswitch.trigger("input release unconfirmed")
+            if event.kind in ("mouse_drag", "mouse_up"):
+                self.pointer = None
+        elif event.x is not None and event.y is not None:
+            self.pointer = event.x, event.y
 
     async def execute(
         self,
@@ -68,6 +104,13 @@ class Executor:
         before_edit: Callable[[], bool] | None = None,
     ) -> ExecResult:
         res = ExecResult(cmd)
+        if before_click is not None or before_edit is not None:
+            res.local_post_attempted = False
+        if self.release_unknown:
+            # A new task or kill switch cannot settle a missing acknowledgement.
+            res.error = "input release unconfirmed"
+            self.killswitch.trigger(res.error)
+            return res
         if before_edit is not None:
             from ..point.bound import safe_number
 
@@ -119,7 +162,9 @@ class Executor:
         try:
             await self._post_events(res, before_input=before_edit if before_edit is not None else before_click)
         except BaseException:
-            self.release_all()
+            # Even cancellation during cleanup must not replace the original failure.
+            with suppress(BaseException):
+                self.release_all()
             raise
         if res.error:
             self.release_all()
@@ -163,9 +208,25 @@ class Executor:
             if before_input is not None and ev.kind not in ("mouse_up", "key_up") and not before_input():
                 res.error = "bound observation invalidated before input"
                 break
+            # The guard itself may have observed a stop or performed cleanup.
+            if self.killswitch.stopped or self.release_unknown:
+                res.error = "stopped by kill switch"
+                break
             try:
+                if before_input is not None:
+                    res.local_post_attempted = True
                 self.backend.post(ev)
-            except BaseException:
+            except BaseException as exc:
+                if ev.kind in ("key_up", "mouse_up") and isinstance(exc, InputBatchRejected):
+                    # For a known rejection, leave the held input for one
+                    # emergency release. Never repeat the original command.
+                    self.killswitch.trigger("input release rejected")
+                elif ev.kind in ("key_up", "mouse_up"):
+                    # The release itself may have succeeded. Never post it a second
+                    # time when the outer exception handler drains other held input.
+                    if not self.release_unknown:
+                        self._release_receipts = ()
+                    self._record_release(ev, exc)
                 # A transport failure can lose the acknowledgement after Return
                 # already went down. The exception path must still let it go.
                 if before_input is not None and ev.kind == "key_down" and ev.key not in self.held.keys:
@@ -206,7 +267,16 @@ class Executor:
         dragged back to where it went down and let go there, since a button
         fires where it is released. Posts even after the kill switch: it only
         lets go. A `release all` line from the planner is planned like any
-        line and lets go where the pointer is."""
+        line and lets go where the pointer is. Return only backend calls
+        that returned normally. A dry-run backend is a local mirror only."""
+        unknown = self.release_unknown
+        # The held model describes what still needs an attempt. Preserve lost
+        # replies separately, even if another cleanup re-seeds the held model.
+        if unknown:
+            self.killswitch.trigger("input release unconfirmed")
+            self.held.keys[:] = [k for k in self.held.keys if not any(e.key == k for e in unknown)]
+            if any(e.kind in ("mouse_drag", "mouse_up") and e.button == self.held.button for e in unknown):
+                self.held.button = None
         back = self.pressed_at if self.held.button else None
         self.pressed_at = None
         evs = release_all(self.held)
@@ -215,10 +285,20 @@ class Executor:
             evs = [OSEvent("mouse_drag", x, y, button=evs[0].button)] + [
                 OSEvent("mouse_up", x, y, button=e.button) if e.kind == "mouse_up" else e for e in evs
             ]
-            self.pointer = back
+        if evs and not unknown:
+            self._release_receipts = ()
+        returned = []
+        interrupted = None
         for ev in evs:
             try:
                 self.backend.post(ev)
-            except Exception:
-                pass
-        return evs
+            except BaseException as exc:
+                self._record_release(ev, exc)
+                if not isinstance(exc, Exception) and interrupted is None:
+                    interrupted = exc
+            else:
+                self._record_release(ev)
+                returned.append(ev)
+        if interrupted is not None:
+            raise interrupted
+        return returned
