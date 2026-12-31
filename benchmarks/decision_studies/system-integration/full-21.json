@@ -1,0 +1,155 @@
+{
+  "run_id": "4911e6ad101c4d908bdfb0be58484bc5",
+  "manifest_sha256": "337d0136ae6fa1a6342fe8916d546b7f3a295ffba08c47e3974934e3d52ee75a",
+  "complete": true,
+  "total": 6131,
+  "tasks": {
+    "A1": {
+      "trace_sha256": "17aba86c6f51bb7fa7ef70b0efa19993556e0e7d17661bbfe5005caed554fb45",
+      "score": 856,
+      "preparation": {},
+      "channels": {}
+    },
+    "A2": {
+      "trace_sha256": "9d0d334562b5fdbcb9d43b895fe77c977268264db0533e9b1b3505959d179a88",
+      "score": 862,
+      "preparation": {},
+      "channels": {}
+    },
+    "E3": {
+      "trace_sha256": "4b82f016cb9b5089726166829c8f357847e3db89f829fd79f9e46397f3e64b6d",
+      "score": 659,
+      "preparation": {},
+      "channels": {}
+    },
+    "C1": {
+      "trace_sha256": "022b4db7d5fbed4eacd282a6b37738ce0533b622912475333beb05ace808ded6",
+      "score": 850,
+      "preparation": {},
+      "channels": {}
+    },
+    "B1": {
+      "trace_sha256": "58947a8459b05ed8c696d85bcf348ca9c9359cd346bd34107ae25d51ed79a975",
+      "score": 992,
+      "preparation": {},
+      "channels": {}
+    },
+    "B3": {
+      "trace_sha256": "262bc9f9606c42c946cc1f1bcb8970f9b1ca7480e9ab3a87880ef235574b4b14",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "C2": {
+      "trace_sha256": "bbe6fa727dfc0327126a62968b2696c0e831ea875a3d4351dc8a6a6324aeea56",
+      "score": 123,
+      "preparation": {
+        "observed": 5,
+        "scheduled": 5,
+        "scheduled_edit": 5,
+        "matched_edit": 3,
+        "matched_busy": 3,
+        "prepared": 3,
+        "compute_ms": 1853.0410000000002,
+        "retired": 2,
+        "aborted": 2
+      },
+      "channels": {
+        "edit": {
+          "calls": 6,
+          "fast": 3,
+          "latency_ms": [
+            6.7,
+            466.33
+          ],
+          "used": 6,
+          "sent": 6,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "D1": {
+      "trace_sha256": "7b98477e67cfcaa469684cda936e5ce0ddfaa7f6aae4974e98a93a3836034fbf",
+      "score": 1000,
+      "preparation": {},
+      "channels": {}
+    },
+    "E2": {
+      "trace_sha256": "d2f870559a2d000952b2faa6c717067beeacce283b7839280f42512fced954ab",
+      "score": 692,
+      "preparation": {
+        "observed": 7,
+        "scheduled": 7,
+        "scheduled_field": 7,
+        "matched_field": 4,
+        "matched_busy": 4,
+        "prepared": 5,
+        "compute_ms": 2899.6130000000003,
+        "reserved": 3,
+        "retired": 3,
+        "aborted": 2
+      },
+      "channels": {
+        "field": {
+          "calls": 56,
+          "fast": 9,
+          "latency_ms": [
+            325.58,
+            592.24
+          ],
+          "used": 54,
+          "sent": 54,
+          "denied": {
+            "speech_changed": 1
+          },
+          "reviews": 0
+        }
+      }
+    },
+    "D2": {
+      "trace_sha256": "fd88d475684c4eeff77bbf47189710074362e07d871f337e1ea9ffc2ad1f423b",
+      "score": 97,
+      "preparation": {
+        "observed": 1,
+        "scheduled": 1,
+        "scheduled_slot": 1,
+        "retired": 1,
+        "aborted": 1,
+        "compute_ms": 261.063
+      },
+      "channels": {
+        "slot": {
+          "calls": 5,
+          "fast": 0,
+          "latency_ms": [
+            280.13,
+            464.7
+          ],
+          "used": 5,
+          "sent": 5,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "B2": {
+      "trace_sha256": "dfb7ea33957fa33797040e685c137509d5880fa9fa6ed7a2d331736bf0904235",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E1": {
+      "trace_sha256": "eb693501103b058fffb4942361d77d66f1ad8396eab555341d8a5dad9e428825",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E4": {
+      "trace_sha256": "28f27678b5d3cc0ea874be1312516b27bf713c6be23c71ce8c8f7727f7cbd41b",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    }
+  }
+}
