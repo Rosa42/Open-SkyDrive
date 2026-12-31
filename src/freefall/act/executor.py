@@ -59,8 +59,13 @@ class Executor:
         self.pointer: tuple[float, float] | None = None
         self.pressed_at: tuple[float, float] | None = None
 
-    async def execute(self, cmd: Command, frame: Frame | None) -> ExecResult:
+    async def execute(
+        self, cmd: Command, frame: Frame | None, *, before_click: Callable[[], bool] | None = None
+    ) -> ExecResult:
         res = ExecResult(cmd)
+        if before_click is not None and (cmd.verb != "click" or not before_click()):
+            res.error = "bound click invalidated before input"
+            return res
         if cmd.verb in ELEMENT_VERBS:
             # Only a client that sent the element table can act on its ids.
             res.error = "element commands need a client with an element table"
@@ -91,7 +96,7 @@ class Executor:
             res.error = str(exc)
             return res
         try:
-            await self._post_events(res)
+            await self._post_events(res, before_click=before_click)
         except BaseException:
             self.release_all()
             raise
@@ -101,7 +106,7 @@ class Executor:
         res.injected = self.live and res.error is None
         return res
 
-    async def _post_events(self, res: ExecResult) -> None:
+    async def _post_events(self, res: ExecResult, *, before_click: Callable[[], bool] | None = None) -> None:
         if sys.platform == "win32" and res.command.verb in {"press", "hold"} and not self.killswitch.stopped:
             # Check the whole shortcut first. Pressing and releasing Win alone can open Start.
             from .windows import virtual_key
@@ -132,6 +137,11 @@ class Executor:
             if self.killswitch.stopped:
                 res.error = "stopped by kill switch"
                 break
+            # A hover can redraw the target. Validate after the hover delay, never
+            # suppress the release of a button we already pressed.
+            if before_click is not None and ev.kind in ("mouse_move", "mouse_down") and not before_click():
+                res.error = "bound click invalidated before input"
+                break
             self.backend.post(ev)
             posted = index
             if self.live and ev.kind == "unicode":
@@ -158,7 +168,7 @@ class Executor:
             if ev.x is not None and ev.y is not None:
                 self.pointer = (ev.x, ev.y)
             prev = ev
-        if self.live and res.error:
+        if (self.live or before_click is not None) and res.error:
             # The CLI reports these events as posted. Omit the unsent tail.
             del res.events[posted:]
 

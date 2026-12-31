@@ -1006,7 +1006,56 @@ def watch_user_input(brain, executor, loop):
     return on_user_input
 
 
-async def _run_async(args, cfg: Config) -> int:
+async def run_selection_on_surface(
+    task, backend, *, complete, reader, selector, data_dir, approved=False, max_clicks=1, max_seconds=30, fps=12
+):
+    """Trusted local embedding of the run path for a single isolated, caller-owned surface.
+
+    Both capture and input belong to that surface. No desktop discovery, host input
+    fallback, terminal confirmation, or network-selected planner is available here.
+    The owner must approve the task and click budget. Task text grants no permission.
+    """
+    from uuid import uuid4
+
+    from .perception.referent import extract_referent
+    from .point.tracking import SelectionPlan, SelectionReport, TrackedPointer
+    from .tasks import queue
+
+    if approved is not True or getattr(backend, "isolated_surface", None) is not True:
+        raise PermissionError("surface task requires approval")
+    if backend.check_before_post is not None:
+        raise RuntimeError("surface already in use")
+    if (type(max_clicks) is not int or not 1 <= max_clicks <= 32
+            or type(max_seconds) not in (int, float) or not 1 <= max_seconds <= 900
+            or type(fps) not in (int, float) or not 5 <= fps <= 30
+            or not isinstance(task, str) or not task.strip() or queue.split(task)):
+        raise ValueError("expected one bounded selection task")
+    plan = await asyncio.to_thread(extract_referent, task, complete)
+    if not plan:
+        raise ValueError("no grounded tracking request")
+    report = SelectionReport()
+    provider = SelectionPlan(plan)
+    pointer = TrackedPointer(plan, reader, selector, max_clicks=max_clicks, max_seconds=max_seconds, fps=fps, report=report)
+    data_dir = Path(data_dir) / ("selection-" + uuid4().hex)
+    data_dir.mkdir(parents=True, exist_ok=False)
+    cfg = Config(
+        provider=provider.name, decider="local", dry_run=False, fps=fps, change_threshold=0,
+        jpeg_quality=95, ring_size=16, max_turns=1, max_seconds=max_seconds, data_dir=str(data_dir),
+        runs_dir=str(Path(data_dir) / "runs"), coordinate_space="pixels",
+    )
+    args = argparse.Namespace(live=True, text=task, quiet=True, voice=False, voice_file=None)
+    guard = pointer.current
+    try:
+        code = await _run_async(args, cfg, surface=(backend, provider, pointer, guard))
+        if code == 2 and report.status == "unverified":
+            report.status = "setup_failed"
+    finally:
+        if backend.check_before_post is guard:
+            backend.check_before_post = None
+    return report
+
+
+async def _run_async(args, cfg: Config, *, surface=None) -> int:
     from .act.backend import make_input_backend
     from .act.executor import Executor
     from .brain import Brain, BrainConfig, Printer, RunResult, timing_table
@@ -1031,7 +1080,12 @@ async def _run_async(args, cfg: Config) -> int:
     mode = "LIVE" if live else "dry-run (nothing is injected)"
     out(f"freefall {__version__} | mode={mode} | session {tele.session_id}")
 
-    provider = get_provider(cfg.provider, cfg)
+    if surface is not None:
+        backend, provider, pointer, guard = surface
+        pointer.clock = clock
+    else:
+        provider = get_provider(cfg.provider, cfg)
+        pointer = None
     for note in cfg.kept_local:
         out(f"note: {note}")
     decider_spec = cfg.decider
@@ -1050,21 +1104,24 @@ async def _run_async(args, cfg: Config) -> int:
     )
 
     try:
-        display = pick_display(cfg.display)
-        backend = make_backend(args.capture_backend, cfg.exclude_bundle_ids)
+        if surface is not None:
+            display = backend.display
+        else:
+            display = pick_display(cfg.display)
+            backend = make_backend(args.capture_backend, cfg.exclude_bundle_ids)
     except Exception as exc:
         out(f"capture unavailable: {exc}")
         tele.close()
         return 2
     killswitch = KillSwitch()
-    exec_backend = make_input_backend(live)
+    exec_backend = make_input_backend(live) if surface is None else backend
     executor = Executor(exec_backend, clock, killswitch, live=live)
     call_soon = asyncio.get_running_loop().call_soon_threadsafe
 
     def capture_lost() -> None:
         # Block new input immediately. Release held input on the planner
         # thread even if the model never sends another token.
-        killswitch.trigger("screen capture failed")
+        killswitch.trigger("surface ended" if surface is not None and capturer.stats.get("ended") else "screen capture failed")
         call_soon(executor.release_all)
 
     ring = FrameRing(cfg.ring_size)
@@ -1078,13 +1135,15 @@ async def _run_async(args, cfg: Config) -> int:
         jpeg_quality=cfg.jpeg_quality,
         gate=ChangeGate(cfg.change_threshold, cfg.heartbeat_s),
         on_capture_lost=capture_lost,
+        min_interval=pointer.min_interval if surface is not None else None,
     )
     unit = "px" if sys.platform == "win32" else "pt"
     out(
         f"capture: {backend.name} display {display.display_id} {display.width_pt:.0f}x{display.height_pt:.0f} {unit} "
         f"@{display.scale:g}x, <= {cfg.max_edge} px, {cfg.fps:g} fps max, change-gated"
     )
-    capturer.start()
+    if surface is None:
+        capturer.start()
 
     def new_gate() -> SafetyGate:
         return SafetyGate(
@@ -1092,7 +1151,7 @@ async def _run_async(args, cfg: Config) -> int:
             threshold=cfg.risk_threshold,
             timeout_s=cfg.risk_timeout_s,
             mode=cfg.risk_check,
-            confirm=terminal_confirm,
+            confirm=terminal_confirm if surface is None else None,
             live=live,
             confirmations=cfg.confirmations and not getattr(args, "no_confirm", False),
             fast_path=cfg.risk_fast_path,
@@ -1118,11 +1177,12 @@ async def _run_async(args, cfg: Config) -> int:
             tasks=tasks,
             killswitch=killswitch,
             printer=out,
-            cursor=cursor_position,
-            ax_chain=None if sys.platform == "win32" else element_chain,
+            cursor=cursor_position if surface is None else None,
+            ax_chain=None if sys.platform == "win32" or surface is not None else element_chain,
+            pointer=pointer,
             # Keyboard lines after a terminal confirmation go back to the target
             # app first (issue #236). Live only: dry-run never asks.
-            front_app=make_front_app() if live else None,
+            front_app=make_front_app() if live and surface is None else None,
             config=BrainConfig(
                 max_turns=cfg.turns_for("drive" if live else "dry-run"),
                 max_seconds=cfg.max_seconds,
@@ -1140,7 +1200,7 @@ async def _run_async(args, cfg: Config) -> int:
     current = _Current(brain)  # the input monitor reaches the task running now
 
     monitor = None
-    if not args.no_tap:
+    if surface is None and not args.no_tap:
         from .act.interrupt import UserInputMonitor
 
         loop = asyncio.get_running_loop()
@@ -1225,6 +1285,14 @@ async def _run_async(args, cfg: Config) -> int:
 
             def register() -> None:
                 nonlocal request
+                if surface is not None:
+                    # Start only after Brain owns the acting lock. Never bind OS devices.
+                    if backend.check_before_post is not None:
+                        raise RuntimeError("surface already in use")
+                    backend.check_before_post = guard
+                    pointer.deadline = clock.now() + cfg.max_seconds
+                    backend.start()
+                    capturer.start()
                 # A request that stopped on max_turns stayed active, the next run
                 # queued it, and every later prompt listed each earlier attempt
                 # (public #3034). Both the request's own row and those closes are
@@ -1244,6 +1312,15 @@ async def _run_async(args, cfg: Config) -> int:
                     out(f"earlier unfinished tasks with this title closed: {', '.join(f'#{t.id}' for t in stale)}")
 
             result = await brain.run(text, under_lock=register)
+            if surface is not None:
+                pointer.report.status = result.status
+                pointer.report.actions = [
+                    dict(seq=t.extra["bound_seq"], t=t.extra["bound_capture_t"], line=t.command.partition("  [point")[0],
+                         elapsed_ms=round((t.dispatched_t - t.extra["bound_capture_t"]) * 1000, 1),
+                         verdict=t.extra.get("verdict"), backend=t.extra.get("risk_backend"),
+                         pressed=t.extra["bound_pressed"], error=bool(t.extra.get("error")))
+                    for t in result.timings if "bound_seq" in t.extra and t.command.startswith("click ")
+                ]
             results.append(result)
             # The planner can activate another task or finish this one explicitly.
             assert request is not None  # register() ran before the first turn
@@ -1262,6 +1339,10 @@ async def _run_async(args, cfg: Config) -> int:
     finally:
         executor.release_all()
         capturer.stop()
+        if surface is not None:
+            pointer.report.captures = dict(capturer.stats)
+            tele.close()
+            tasks.close()
         if monitor:
             monitor.stop()
         if voice_task:
@@ -1283,8 +1364,9 @@ async def _run_async(args, cfg: Config) -> int:
         f"encode {cs['encode_ms']} ms" + (f", errors {cs['errors']} ({capturer.last_error})" if cs["errors"] else "")
     )
     print(f"log: {tele.path}")
-    tele.close()
-    tasks.close()
+    if surface is None:
+        tele.close()
+        tasks.close()
     ok = {"done", "asked", "max_turns"} | ({"unverified"} if not live else set())  # dry-run cannot verify
     if n > 1:
         # Every task of the list ran and ended well (a question for the user ends the list early).

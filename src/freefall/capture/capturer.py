@@ -14,6 +14,10 @@ from .gate import ChangeGate, encode_jpeg
 from .ring import FrameRing
 
 
+class CaptureEnded(RuntimeError):
+    """A bounded source ended. Stop acting, without inferring task success."""
+
+
 class Capturer:
     """Grabs the chosen display at up to `fps`, keeps changed (or heartbeat)
     frames, encodes them to JPEG and pushes them into a FrameRing."""
@@ -31,6 +35,7 @@ class Capturer:
         gate: ChangeGate | None = None,
         on_frame: Callable[[Frame], None] | None = None,
         on_capture_lost: Callable[[], None] | None = None,
+        min_interval: Callable[[], float] | None = None,
     ):
         self.backend = backend
         self.display = display
@@ -42,6 +47,7 @@ class Capturer:
         self.gate = gate or ChangeGate()
         self.on_frame = on_frame
         self.on_capture_lost = on_capture_lost
+        self.min_interval = min_interval
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.stats = {"grabs": 0, "kept": 0, "errors": 0, "grab_ms": 0.0, "encode_ms": 0.0}
@@ -86,11 +92,19 @@ class Capturer:
         return frame
 
     def _run(self) -> None:
-        period = 1.0 / max(self.fps, 0.1)
+        fastest = 1.0 / max(self.fps, 0.1)
         while not self._stop.is_set():
             start = time.monotonic()
+            period = fastest
             try:
+                if self.min_interval is not None:
+                    period = max(fastest, self.min_interval())
                 self.capture_once()
+            except CaptureEnded:
+                self.stats["ended"] = 1
+                if self.on_capture_lost is not None and not self._stop.is_set():
+                    self.on_capture_lost()
+                break
             except Exception as exc:
                 self.stats["errors"] += 1
                 self.last_error = str(exc)

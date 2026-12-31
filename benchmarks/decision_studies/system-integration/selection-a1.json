@@ -1,0 +1,442 @@
+[
+  {
+    "attempt": "p2-A1-01",
+    "task": "A1",
+    "fps": 12,
+    "seconds": 320,
+    "clicks": 10,
+    "instructions_sha256": "e9c212083c4d1012019e978a7c79f6014f5b59de79e93e594ee3808fb9d1518f",
+    "planner": "open-skydrive-qwen4b",
+    "selector": "sonic:pro",
+    "elapsed_s": 22.43,
+    "product": {
+      "status": "error",
+      "pointer_status": "",
+      "actions": [],
+      "counts": {
+        "frames": 118,
+        "reset_initial": 1,
+        "ocr_reads": 28,
+        "ocr_accepted": 281,
+        "relation_frames": 42,
+        "armed_frames": 41,
+        "cue_frames": 1,
+        "decisions": 1,
+        "late": 1,
+        "proposals": 1
+      },
+      "captures": {
+        "grabs": 121,
+        "kept": 121,
+        "errors": 0,
+        "grab_ms": 43,
+        "encode_ms": 5
+      }
+    },
+    "browser": {
+      "counts": {
+        "mouse_move": 1
+      },
+      "matched": false
+    },
+    "settlement": null,
+    "result_sha256": null
+  },
+  {
+    "attempt": "p2-A1-02",
+    "task": "A1",
+    "fps": 8,
+    "seconds": 320,
+    "clicks": 10,
+    "instructions_sha256": "e9c212083c4d1012019e978a7c79f6014f5b59de79e93e594ee3808fb9d1518f",
+    "planner": "open-skydrive-qwen4b",
+    "selector": "sonic:pro",
+    "elapsed_s": 189.65,
+    "product": {
+      "status": "stopped",
+      "pointer_status": "stopped",
+      "actions": [
+        {
+          "seq": 83,
+          "t": 11.619924200000241,
+          "line": "click 640 427",
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 155,
+          "t": 21.314025200001197,
+          "line": "click 985 426",
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 241,
+          "t": 32.91084409999894,
+          "line": "click 252 426",
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 514,
+          "t": 69.66649859998142,
+          "line": "click 1053 426",
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 595,
+          "t": 80.62947139999596,
+          "line": "click 847 427",
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        }
+      ],
+      "counts": {
+        "frames": 1367,
+        "reset_initial": 1,
+        "ocr_reads": 476,
+        "ocr_accepted": 4596,
+        "relation_frames": 325,
+        "armed_frames": 296,
+        "cue_frames": 28,
+        "decisions": 5,
+        "proposals": 5,
+        "pressed": 5
+      },
+      "captures": {
+        "grabs": 1367,
+        "kept": 1367,
+        "errors": 1,
+        "grab_ms": 232.8,
+        "encode_ms": 5.5
+      }
+    },
+    "browser": {
+      "counts": {
+        "mouse_move": 5,
+        "mouse_down": 5,
+        "mouse_up": 5
+      },
+      "matched": true
+    },
+    "settlement": {
+      "role": "agent",
+      "mode": "ladder",
+      "complete": true,
+      "valid": 10,
+      "passed": 5,
+      "average": 355
+    },
+    "result_sha256": "10ad59f643438a585d38bcd2816ed4e487d1ed7d550931d15b694851d3caa7e1",
+    "rounds": [
+      {
+        "round": 1,
+        "level": 1,
+        "outcome": "correct",
+        "points": 53,
+        "response_ms": 1266,
+        "downs": 1
+      },
+      {
+        "round": 2,
+        "level": 1,
+        "outcome": "correct",
+        "points": 53,
+        "response_ms": 1158,
+        "downs": 1
+      },
+      {
+        "round": 3,
+        "level": 2,
+        "outcome": "correct",
+        "points": 71,
+        "response_ms": 1017,
+        "downs": 1
+      },
+      {
+        "round": 4,
+        "level": 2,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 5,
+        "level": 3,
+        "outcome": "correct",
+        "points": 89,
+        "response_ms": 1094,
+        "downs": 1
+      },
+      {
+        "round": 6,
+        "level": 3,
+        "outcome": "correct",
+        "points": 89,
+        "response_ms": 1033,
+        "downs": 1
+      },
+      {
+        "round": 7,
+        "level": 4,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 8,
+        "level": 4,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 9,
+        "level": 5,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 10,
+        "level": 5,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      }
+    ]
+  },
+  {
+    "attempt": "p2-A1-03",
+    "task": "A1",
+    "fps": 16,
+    "seconds": 320,
+    "clicks": 10,
+    "instructions_sha256": "e9c212083c4d1012019e978a7c79f6014f5b59de79e93e594ee3808fb9d1518f",
+    "planner": "open-skydrive-qwen4b",
+    "selector": "sonic:pro",
+    "elapsed_s": 146.59,
+    "product": {
+      "status": "stopped",
+      "pointer_status": "stopped",
+      "actions": [
+        {
+          "seq": 151,
+          "t": 11.46217099999194,
+          "line": "click 640 427",
+          "elapsed_ms": 136.8,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 285,
+          "t": 21.375399800017476,
+          "line": "click 985 426",
+          "elapsed_ms": 116.3,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 453,
+          "t": 33.58377769999788,
+          "line": "click 252 426",
+          "elapsed_ms": 103.5,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 598,
+          "t": 43.977737600012915,
+          "line": "click 1027 426",
+          "elapsed_ms": 115.3,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 763,
+          "t": 56.01959159999387,
+          "line": "click 1054 418",
+          "elapsed_ms": 121.4,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 918,
+          "t": 67.36543060000986,
+          "line": "click 847 427",
+          "elapsed_ms": 108.6,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 1094,
+          "t": 80.0939112000051,
+          "line": "click 209 427",
+          "elapsed_ms": 124.3,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 1249,
+          "t": 91.21599679999053,
+          "line": "click 898 427",
+          "elapsed_ms": 117.1,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        }
+      ],
+      "counts": {
+        "frames": 1984,
+        "reset_initial": 1,
+        "ocr_reads": 344,
+        "ocr_accepted": 3215,
+        "relation_frames": 652,
+        "armed_frames": 638,
+        "cue_frames": 16,
+        "decisions": 8,
+        "proposals": 8,
+        "pressed": 8,
+        "late": 5
+      },
+      "captures": {
+        "grabs": 1984,
+        "kept": 1984,
+        "errors": 0,
+        "grab_ms": 183.8,
+        "encode_ms": 5.1,
+        "ended": 1
+      }
+    },
+    "browser": {
+      "counts": {
+        "mouse_move": 8,
+        "mouse_down": 8,
+        "mouse_up": 8
+      },
+      "matched": true
+    },
+    "settlement": {
+      "role": "agent",
+      "mode": "ladder",
+      "complete": true,
+      "valid": 10,
+      "passed": 8,
+      "average": 638
+    },
+    "result_sha256": "4c07ff5a72130392d243dc41ad235f42a1b72a135866e415605b898fbee6422a",
+    "rounds": [
+      {
+        "round": 1,
+        "level": 1,
+        "outcome": "correct",
+        "points": 53,
+        "response_ms": 1108,
+        "downs": 1
+      },
+      {
+        "round": 2,
+        "level": 1,
+        "outcome": "correct",
+        "points": 53,
+        "response_ms": 1401,
+        "downs": 1
+      },
+      {
+        "round": 3,
+        "level": 2,
+        "outcome": "correct",
+        "points": 70,
+        "response_ms": 1590,
+        "downs": 1
+      },
+      {
+        "round": 4,
+        "level": 2,
+        "outcome": "correct",
+        "points": 72,
+        "response_ms": 766,
+        "downs": 1
+      },
+      {
+        "round": 5,
+        "level": 3,
+        "outcome": "correct",
+        "points": 89,
+        "response_ms": 1208,
+        "downs": 1
+      },
+      {
+        "round": 6,
+        "level": 3,
+        "outcome": "correct",
+        "points": 88,
+        "response_ms": 1443,
+        "downs": 1
+      },
+      {
+        "round": 7,
+        "level": 4,
+        "outcome": "correct",
+        "points": 105,
+        "response_ms": 1560,
+        "downs": 1
+      },
+      {
+        "round": 8,
+        "level": 4,
+        "outcome": "correct",
+        "points": 108,
+        "response_ms": 861,
+        "downs": 1
+      },
+      {
+        "round": 9,
+        "level": 5,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 10,
+        "level": 5,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      }
+    ]
+  }
+]
