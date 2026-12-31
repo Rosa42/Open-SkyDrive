@@ -75,20 +75,29 @@ def main():
     arm = parser.add_mutually_exclusive_group()
     arm.add_argument("--feedback", action="store_true", help="Expose prior screen changes and remaining budget")
     arm.add_argument("--route", action="store_true", help="Plan text once before loading the vision model")
+    arm.add_argument("--recover", action="store_true", help="Plan once and recheck one repeated decision")
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     from benchmarks.desktop import desktop, report
 
     digest, ids = plan(desktop, report)
     digest["feedback"] = args.feedback
-    digest["route"] = args.route
-    if args.route:
+    digest["route"] = args.route or args.recover
+    digest["recover"] = args.recover
+    policy_class = Route
+    if digest["route"]:
         from semantic_perception import isolated_qwen, local_planner
         import route_hint
         import local_llama
         from adaptive import broker
 
-        for module in (route_hint, isolated_qwen, local_planner, broker, local_llama):
+        modules = [route_hint, isolated_qwen, local_planner, broker, local_llama]
+        if args.recover:
+            import recovery
+
+            modules.append(recovery)
+            policy_class = recovery.Recovery
+        for module in modules:
             path = Path(module.__file__)
             digest["sources"][path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
         with local_llama.MODEL.open("rb") as f:
@@ -98,11 +107,11 @@ def main():
         return 0
     journal = report.Journal(args.output)
     with ExitStack() as clients:
-        if args.route:
+        if digest["route"]:
             def make_policy():
                 # A new, cold visual process per task. Release the prior one before planning.
                 clients.close()
-                return Route(local_plan, lambda: clients.enter_context(owl.private(args.model)), lite=True)
+                return policy_class(local_plan, lambda: clients.enter_context(owl.private(args.model)), lite=True)
         else:
             ask = clients.enter_context(owl.private(args.model))
 

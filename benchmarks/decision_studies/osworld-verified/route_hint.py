@@ -117,6 +117,9 @@ class Route(Policy):
             fields = variant["properties"]
             if "coordinate" in fields:
                 fields["coordinate"]["items"].update(minimum=0, maximum=999)
+        return self._request(body)
+
+    def _request(self, body):
         self.stage = "vision_request"
         self._current()
         try:
