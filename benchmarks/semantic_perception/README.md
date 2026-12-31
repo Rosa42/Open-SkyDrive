@@ -1,6 +1,6 @@
 # 端侧连续感知与交互评测
 
-第一阶段按同一份运行清单中 13 项有效官方结算的平均分验收。目标总分为 6,500，均分为 500。缺项、超时、导出失败和不同运行中的最好成绩都不能拼成一个完整结果。达到一次后还需要按[原计划](../../specs/13-adaptive/research/semantic-perception-plan.md)复跑，单独报告波动。
+第一阶段按同一份运行清单中 13 项有效官方结算验收。[合入验收目标](../../specs/13-adaptive/research/stage-one-integration.md)为 6,300 分，原进阶目标为 6,500 分，均分 500。[develop 整轮结果](../decision_studies/system-integration/FULL24.md)为 6,587 分。缺项、超时、导出失败和不同运行中的最好成绩都不能拼成一个完整结果。同版多轮稳定性按[原计划](../../specs/13-adaptive/research/semantic-perception-plan.md)另报。
 
 ## 从输入到执行
 

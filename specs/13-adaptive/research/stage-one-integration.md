@@ -4,7 +4,7 @@
 
 ## 验收口径
 
-执行结果见 [develop 复测报告](../../../benchmarks/decision_studies/system-integration/README.md)及[产品接入方案](system-integration.md)。功能分支 6,344 分，合入后首次完整复测 5,840 分。已合入，尚未证明在 develop 复现目标。
+**已合入且通过单轮验收。** 功能分支 6,344 分，合入后首次完整复测 5,840 分。后续修正后，develop 在 `96ccd9b` 的[第八次完整复测](../../../benchmarks/decision_studies/system-integration/FULL24.md)取得 6,587 分。见[逐轮报告](../../../benchmarks/decision_studies/system-integration/README.md)及[产品接入方案](system-integration.md)。以下保留最初的合入执行计划。
 
 本阶段目标已调整为同一运行清单下 13 项合计 **6,300 分**，相当于均分至少 484.6154（按未取整的 6300 / 13 判断）。项目提出的原始进阶目标 6,500 与 `audit.py` 中的 `meets_500` 保留，便于历史对比。以完整核验通过后的整数总分判断本次门槛，不修改计分器。不得补跑个别项目拼分。用户要求合入后用完整项目独立复测一次。单轮过线和多轮稳定性另行表述。
 

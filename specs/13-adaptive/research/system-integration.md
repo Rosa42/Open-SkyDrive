@@ -4,6 +4,8 @@
 
 ## 结论
 
+develop 已完成 [Arena 13 项单轮验收](../../../benchmarks/decision_studies/system-integration/FULL24.md)，总分 6,587。该测试由评测控制器运行。真实桌面仍按下面的独立验证路径推进。
+
 已把[统一的动作前后证据检查](desktop-outcome-evidence.md)接入药丸的单窗口操作和 Adaptive 的点击核验。药丸可以显式打开两次选控件取景的内存统计。窗口权限、模型选择和派发仍由原路径掌管。改动后的离线回归通过，原生窗口复测被前台检查拒绝。
 
 已在 Adaptive 的[单窗只读实验](desktop-observation-shadow.md)接入原始 UIA/OCR 采样戳和任务内事实。自建窗口三步核验通过，四次观察中有两次直接写入记忆。该功能显式开启，尚未接管普通用户操作，现场关闭对照仍缺失。

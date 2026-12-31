@@ -1,0 +1,1078 @@
+{
+  "host_samples": 351,
+  "host_ms": [
+    117620575.73,
+    121134266.18
+  ],
+  "low_below_mib": 2048,
+  "max_age_ms_exclusive": 11000,
+  "in_window_samples": 341,
+  "reset_counts": {
+    "time_gap": 12
+  },
+  "metric_columns": [
+    "n",
+    "min",
+    "median",
+    "max"
+  ],
+  "reset_columns": [
+    "seq",
+    "frame_ms",
+    "reason",
+    "available_mib",
+    "sample_age_ms",
+    "after_type"
+  ],
+  "mixed_tasks": [
+    "A2",
+    "B3",
+    "B2",
+    "E4"
+  ],
+  "all": {
+    "low": {
+      "seconds": 641.496,
+      "resets": 0,
+      "after_type": 0,
+      "per_min": 0.0,
+      "other_per_min": 0.0
+    },
+    "higher": {
+      "seconds": 2721.515,
+      "resets": 11,
+      "after_type": 3,
+      "per_min": 0.2425,
+      "other_per_min": 0.1764
+    },
+    "unknown": {
+      "seconds": 65.026,
+      "resets": 1,
+      "after_type": 0,
+      "per_min": 0.9227,
+      "other_per_min": 0.9227
+    }
+  },
+  "omitted_task": "E2",
+  "without_peak": {
+    "low": {
+      "seconds": 641.496,
+      "resets": 0,
+      "after_type": 0,
+      "per_min": 0.0,
+      "other_per_min": 0.0
+    },
+    "higher": {
+      "seconds": 2373.859,
+      "resets": 0,
+      "after_type": 0,
+      "per_min": 0.0,
+      "other_per_min": 0.0
+    },
+    "unknown": {
+      "seconds": 62.57,
+      "resets": 0,
+      "after_type": 0,
+      "per_min": 0.0,
+      "other_per_min": 0.0
+    }
+  },
+  "tasks": {
+    "A1": {
+      "frame_ms": [
+        117624240.081,
+        117744532.667
+      ],
+      "frames": 2346,
+      "sample_ms": [
+        117630641.11,
+        117741082.58
+      ],
+      "metrics": {
+        "available_mib": [
+          12,
+          909,
+          1657.0,
+          1796
+        ],
+        "frequency_mhz": [
+          12,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          12,
+          1059,
+          1080.5,
+          1154
+        ],
+        "cpu_total_pct": [
+          11,
+          21.1,
+          27.9,
+          47.8
+        ],
+        "worker_cores": [
+          11,
+          1.256,
+          1.406,
+          1.621
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 113.892,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "higher": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "unknown": {
+          "seconds": 6.401,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "A2": {
+      "frame_ms": [
+        117751770.74,
+        117911139.908
+      ],
+      "frames": 2505,
+      "sample_ms": [
+        117761160.92,
+        117901789.73
+      ],
+      "metrics": {
+        "available_mib": [
+          15,
+          1640,
+          2033,
+          2185
+        ],
+        "frequency_mhz": [
+          15,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          15,
+          732,
+          839,
+          1089
+        ],
+        "cpu_total_pct": [
+          14,
+          21.4,
+          27.2,
+          38.4
+        ],
+        "worker_cores": [
+          14,
+          1.247,
+          1.4065,
+          2.341
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 90.353,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "higher": {
+          "seconds": 59.626,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 9.39,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "E3": {
+      "frame_ms": [
+        117916543.908,
+        118120480.451
+      ],
+      "frames": 3488,
+      "sample_ms": [
+        117921854.05,
+        118112746.46
+      ],
+      "metrics": {
+        "available_mib": [
+          20,
+          2100,
+          2290.0,
+          2570
+        ],
+        "frequency_mhz": [
+          20,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          20,
+          736,
+          751.5,
+          770
+        ],
+        "cpu_total_pct": [
+          19,
+          25.1,
+          30.1,
+          35.8
+        ],
+        "worker_cores": [
+          19,
+          1.443,
+          1.882,
+          2.104
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 198.626,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 5.31,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "C1": {
+      "frame_ms": [
+        118126454.285,
+        118264397.329
+      ],
+      "frames": 2873,
+      "sample_ms": [
+        118132819.45,
+        118263398.71
+      ],
+      "metrics": {
+        "available_mib": [
+          14,
+          2230,
+          2302.0,
+          2433
+        ],
+        "frequency_mhz": [
+          14,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          14,
+          738,
+          743.5,
+          752
+        ],
+        "cpu_total_pct": [
+          13,
+          23.6,
+          28.4,
+          32.2
+        ],
+        "worker_cores": [
+          13,
+          1.32,
+          1.67,
+          2.021
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 131.578,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 6.365,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "B1": {
+      "frame_ms": [
+        118270023.394,
+        118446847.703
+      ],
+      "frames": 4706,
+      "sample_ms": [
+        118273429.66,
+        118444224.19
+      ],
+      "metrics": {
+        "available_mib": [
+          18,
+          2259,
+          2372.0,
+          2618
+        ],
+        "frequency_mhz": [
+          18,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          18,
+          709,
+          729.5,
+          742
+        ],
+        "cpu_total_pct": [
+          17,
+          29.2,
+          37.4,
+          47.6
+        ],
+        "worker_cores": [
+          17,
+          1.167,
+          1.262,
+          1.447
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 173.418,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 3.406,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "B3": {
+      "frame_ms": [
+        118453620.464,
+        118623079.538
+      ],
+      "frames": 2574,
+      "sample_ms": [
+        118454308.14,
+        118614874.42
+      ],
+      "metrics": {
+        "available_mib": [
+          17,
+          1933,
+          2035,
+          2586
+        ],
+        "frequency_mhz": [
+          17,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          17,
+          632,
+          711,
+          729
+        ],
+        "cpu_total_pct": [
+          16,
+          22.9,
+          34.0,
+          45.6
+        ],
+        "worker_cores": [
+          16,
+          1.156,
+          1.4405,
+          1.543
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 118.606,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "higher": {
+          "seconds": 50.166,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 0.688,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "C2": {
+      "frame_ms": [
+        118632849.41,
+        119074774.841
+      ],
+      "frames": 8816,
+      "sample_ms": [
+        118634966.94,
+        119066505.96
+      ],
+      "metrics": {
+        "available_mib": [
+          44,
+          2105,
+          2519.5,
+          2684
+        ],
+        "frequency_mhz": [
+          44,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          44,
+          610,
+          629.0,
+          647
+        ],
+        "cpu_total_pct": [
+          43,
+          16.4,
+          25.0,
+          37.5
+        ],
+        "worker_cores": [
+          43,
+          0.932,
+          1.08,
+          1.483
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 439.808,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 2.118,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "D1": {
+      "frame_ms": [
+        119082045.636,
+        119339980.045
+      ],
+      "frames": 5221,
+      "sample_ms": [
+        119086579.4,
+        119337479.38
+      ],
+      "metrics": {
+        "available_mib": [
+          26,
+          2499,
+          2637.5,
+          2766
+        ],
+        "frequency_mhz": [
+          26,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          26,
+          637,
+          644.0,
+          669
+        ],
+        "cpu_total_pct": [
+          25,
+          17.9,
+          21.5,
+          28.6
+        ],
+        "worker_cores": [
+          25,
+          1.068,
+          1.201,
+          1.515
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 253.401,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 4.534,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "E2": {
+      "frame_ms": [
+        119345057.552,
+        119695170.78
+      ],
+      "frames": 4635,
+      "sample_ms": [
+        119347514.14,
+        119688778.02
+      ],
+      "metrics": {
+        "available_mib": [
+          35,
+          2556,
+          2739,
+          2923
+        ],
+        "frequency_mhz": [
+          35,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          35,
+          640,
+          732,
+          749
+        ],
+        "cpu_total_pct": [
+          34,
+          18.0,
+          26.3,
+          33.8
+        ],
+        "worker_cores": [
+          34,
+          1.321,
+          1.8165,
+          2.136
+        ]
+      },
+      "type_sent": 77,
+      "reset_counts": {
+        "time_gap": 12
+      },
+      "resets": [
+        [
+          1,
+          119345471.577,
+          "time_gap",
+          null,
+          null,
+          false
+        ],
+        [
+          107,
+          119354533.855,
+          "time_gap",
+          2626,
+          7019.71,
+          true
+        ],
+        [
+          308,
+          119369375.516,
+          "time_gap",
+          2692,
+          1790.76,
+          false
+        ],
+        [
+          309,
+          119369705.007,
+          "time_gap",
+          2692,
+          2120.25,
+          false
+        ],
+        [
+          790,
+          119405228.765,
+          "time_gap",
+          2673,
+          7536.49,
+          false
+        ],
+        [
+          791,
+          119405555.027,
+          "time_gap",
+          2673,
+          7862.76,
+          false
+        ],
+        [
+          1484,
+          119458474.445,
+          "time_gap",
+          2598,
+          555.26,
+          false
+        ],
+        [
+          1485,
+          119458930.793,
+          "time_gap",
+          2598,
+          1011.61,
+          false
+        ],
+        [
+          2141,
+          119511501.626,
+          "time_gap",
+          2730,
+          3415.41,
+          true
+        ],
+        [
+          3053,
+          119573785.984,
+          "time_gap",
+          2805,
+          5464.79,
+          false
+        ],
+        [
+          3054,
+          119574306.553,
+          "time_gap",
+          2805,
+          5985.36,
+          false
+        ],
+        [
+          3885,
+          119641914.385,
+          "time_gap",
+          2680,
+          3315.65,
+          true
+        ]
+      ],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 347.657,
+          "resets": 11,
+          "after_type": 3,
+          "per_min": 1.8984,
+          "other_per_min": 1.3807
+        },
+        "unknown": {
+          "seconds": 2.457,
+          "resets": 1,
+          "after_type": 0,
+          "per_min": 24.4241,
+          "other_per_min": 24.4241
+        }
+      }
+    },
+    "D2": {
+      "frame_ms": [
+        119703168.127,
+        120374926.368
+      ],
+      "frames": 9610,
+      "sample_ms": [
+        119708835.47,
+        120371190.19
+      ],
+      "metrics": {
+        "available_mib": [
+          67,
+          2778,
+          3126,
+          4531
+        ],
+        "frequency_mhz": [
+          67,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          67,
+          647,
+          753,
+          781
+        ],
+        "cpu_total_pct": [
+          66,
+          17.1,
+          22.85,
+          90.0
+        ],
+        "worker_cores": [
+          66,
+          1.007,
+          1.5225,
+          2.091
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 666.091,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 5.667,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "B2": {
+      "frame_ms": [
+        120386730.166,
+        120584806.918
+      ],
+      "frames": 4454,
+      "sample_ms": [
+        120391264.26,
+        120581927.35
+      ],
+      "metrics": {
+        "available_mib": [
+          20,
+          1998,
+          2100.5,
+          2349
+        ],
+        "frequency_mhz": [
+          20,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          20,
+          481,
+          645.5,
+          680
+        ],
+        "cpu_total_pct": [
+          19,
+          16.5,
+          21.1,
+          25.6
+        ],
+        "worker_cores": [
+          19,
+          0.977,
+          1.085,
+          1.23
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 60.193,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "higher": {
+          "seconds": 133.35,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 4.534,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "E1": {
+      "frame_ms": [
+        120593467.262,
+        120749234.723
+      ],
+      "frames": 2543,
+      "sample_ms": [
+        120601991.61,
+        120742502.06
+      ],
+      "metrics": {
+        "available_mib": [
+          15,
+          2058,
+          2176,
+          2288
+        ],
+        "frequency_mhz": [
+          15,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          15,
+          613,
+          622,
+          636
+        ],
+        "cpu_total_pct": [
+          14,
+          19.3,
+          21.05,
+          28.0
+        ],
+        "worker_cores": [
+          14,
+          1.153,
+          1.4735,
+          1.611
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 0.0,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": null,
+          "other_per_min": null
+        },
+        "higher": {
+          "seconds": 147.243,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 8.524,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    },
+    "E4": {
+      "frame_ms": [
+        120756923.886,
+        121141561.0
+      ],
+      "frames": 5645,
+      "sample_ms": [
+        120762556.13,
+        121134266.18
+      ],
+      "metrics": {
+        "available_mib": [
+          38,
+          1639,
+          1980.0,
+          2247
+        ],
+        "frequency_mhz": [
+          38,
+          3201.0,
+          3201.0,
+          3201.0
+        ],
+        "worker_rss_mib": [
+          38,
+          824,
+          837.0,
+          994
+        ],
+        "cpu_total_pct": [
+          37,
+          21.4,
+          29.1,
+          91.0
+        ],
+        "worker_cores": [
+          37,
+          1.354,
+          1.9,
+          2.45
+        ]
+      },
+      "type_sent": 0,
+      "reset_counts": {},
+      "resets": [],
+      "bands": {
+        "low": {
+          "seconds": 258.452,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "higher": {
+          "seconds": 120.553,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        },
+        "unknown": {
+          "seconds": 5.632,
+          "resets": 0,
+          "after_type": 0,
+          "per_min": 0.0,
+          "other_per_min": 0.0
+        }
+      }
+    }
+  }
+}
