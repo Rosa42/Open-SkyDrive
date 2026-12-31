@@ -139,6 +139,27 @@
       "average": 355
     },
     "result_sha256": "10ad59f643438a585d38bcd2816ed4e487d1ed7d550931d15b694851d3caa7e1",
+    "comparison": {
+      "reference_sha256": "40af63ea0a2695ed286bda89a7275e449716503793069a2e6e414876478c6dbd",
+      "reference_score": 867,
+      "reference_points": [
+        53,
+        54,
+        66,
+        72,
+        84,
+        90,
+        105,
+        98,
+        114,
+        131
+      ],
+      "matching_rounds": {
+        "seed": 10,
+        "scriptHash": 10,
+        "params": 10
+      }
+    },
     "rounds": [
       {
         "round": 1,
@@ -356,6 +377,27 @@
       "average": 638
     },
     "result_sha256": "4c07ff5a72130392d243dc41ad235f42a1b72a135866e415605b898fbee6422a",
+    "comparison": {
+      "reference_sha256": "40af63ea0a2695ed286bda89a7275e449716503793069a2e6e414876478c6dbd",
+      "reference_score": 867,
+      "reference_points": [
+        53,
+        54,
+        66,
+        72,
+        84,
+        90,
+        105,
+        98,
+        114,
+        131
+      ],
+      "matching_rounds": {
+        "seed": 10,
+        "scriptHash": 10,
+        "params": 10
+      }
+    },
     "rounds": [
       {
         "round": 1,
@@ -436,6 +478,254 @@
         "points": 0,
         "response_ms": null,
         "downs": 0
+      }
+    ]
+  },
+  {
+    "attempt": "p2-A1-04",
+    "task": "A1",
+    "fps": 16,
+    "seconds": 320,
+    "clicks": 10,
+    "instructions_sha256": "e9c212083c4d1012019e978a7c79f6014f5b59de79e93e594ee3808fb9d1518f",
+    "planner": "open-skydrive-qwen4b",
+    "selector": "sonic:pro",
+    "elapsed_s": 133.12,
+    "product": {
+      "status": "stopped",
+      "pointer_status": "stopped",
+      "actions": [
+        {
+          "seq": 150,
+          "t": 11.469092600018485,
+          "line": "click 640 427",
+          "elapsed_ms": 119.8,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 279,
+          "t": 20.87184080001316,
+          "line": "click 985 426",
+          "elapsed_ms": 133.7,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 441,
+          "t": 33.09076140000252,
+          "line": "click 252 426",
+          "elapsed_ms": 101.9,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 584,
+          "t": 43.55297140000039,
+          "line": "click 1027 426",
+          "elapsed_ms": 119.7,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 745,
+          "t": 55.388785799994366,
+          "line": "click 1054 418",
+          "elapsed_ms": 115.8,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 900,
+          "t": 66.81534010000178,
+          "line": "click 847 427",
+          "elapsed_ms": 126.6,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 1075,
+          "t": 79.3879331999924,
+          "line": "click 209 427",
+          "elapsed_ms": 117.8,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 1237,
+          "t": 91.177615099994,
+          "line": "click 898 427",
+          "elapsed_ms": 120.1,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        },
+        {
+          "seq": 1733,
+          "t": 126.82675599999493,
+          "line": "click 936 421",
+          "elapsed_ms": 100.7,
+          "verdict": "allow",
+          "backend": "local",
+          "pressed": true,
+          "error": false
+        }
+      ],
+      "counts": {
+        "frames": 1769,
+        "reset_initial": 1,
+        "ocr_reads": 348,
+        "ocr_accepted": 3256,
+        "relation_frames": 685,
+        "armed_frames": 673,
+        "cue_frames": 13,
+        "decisions": 9,
+        "proposals": 9,
+        "pressed": 9,
+        "late": 10
+      },
+      "captures": {
+        "grabs": 1769,
+        "kept": 1769,
+        "errors": 0,
+        "grab_ms": 134.5,
+        "encode_ms": 5.3,
+        "ended": 1
+      }
+    },
+    "browser": {
+      "counts": {
+        "mouse_move": 9,
+        "mouse_down": 9,
+        "mouse_up": 9
+      },
+      "matched": true
+    },
+    "settlement": {
+      "role": "agent",
+      "mode": "ladder",
+      "complete": true,
+      "valid": 10,
+      "passed": 9,
+      "average": 761
+    },
+    "result_sha256": "d88e4cb2b6e0de212854395a0f619493d340f675252f561764cc7c82ed328cb1",
+    "comparison": {
+      "reference_sha256": "40af63ea0a2695ed286bda89a7275e449716503793069a2e6e414876478c6dbd",
+      "reference_score": 867,
+      "reference_points": [
+        53,
+        54,
+        66,
+        72,
+        84,
+        90,
+        105,
+        98,
+        114,
+        131
+      ],
+      "matching_rounds": {
+        "seed": 10,
+        "scriptHash": 10,
+        "params": 10
+      }
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "level": 1,
+        "outcome": "correct",
+        "points": 53,
+        "response_ms": 1070,
+        "downs": 1
+      },
+      {
+        "round": 2,
+        "level": 1,
+        "outcome": "correct",
+        "points": 54,
+        "response_ms": 931,
+        "downs": 1
+      },
+      {
+        "round": 3,
+        "level": 2,
+        "outcome": "correct",
+        "points": 70,
+        "response_ms": 1577,
+        "downs": 1
+      },
+      {
+        "round": 4,
+        "level": 2,
+        "outcome": "correct",
+        "points": 72,
+        "response_ms": 832,
+        "downs": 1
+      },
+      {
+        "round": 5,
+        "level": 3,
+        "outcome": "correct",
+        "points": 89,
+        "response_ms": 966,
+        "downs": 1
+      },
+      {
+        "round": 6,
+        "level": 3,
+        "outcome": "correct",
+        "points": 87,
+        "response_ms": 1553,
+        "downs": 1
+      },
+      {
+        "round": 7,
+        "level": 4,
+        "outcome": "correct",
+        "points": 106,
+        "response_ms": 1367,
+        "downs": 1
+      },
+      {
+        "round": 8,
+        "level": 4,
+        "outcome": "correct",
+        "points": 105,
+        "response_ms": 1547,
+        "downs": 1
+      },
+      {
+        "round": 9,
+        "level": 5,
+        "outcome": "timeout",
+        "points": 0,
+        "response_ms": null,
+        "downs": 0
+      },
+      {
+        "round": 10,
+        "level": 5,
+        "outcome": "correct",
+        "points": 125,
+        "response_ms": 1041,
+        "downs": 1
       }
     ]
   }

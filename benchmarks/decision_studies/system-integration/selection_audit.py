@@ -13,7 +13,7 @@ from arena_host import _ten_round_summary
 from run_selection import reconcile
 
 
-def audit(folder: Path):
+def audit(folder: Path, reference: Path | None = None):
     data = json.loads((folder / "report.json").read_text("utf-8"))
     product = SimpleNamespace(**data["product"])
     events = data["events"]
@@ -71,11 +71,28 @@ def audit(folder: Path):
         )
     if pressed != len(product.actions):
         raise ValueError("game and product disagree on the click count")
+    if reference is not None:
+        baseline = reference.read_bytes()
+        earlier = json.loads(baseline.decode("utf-8-sig"))
+        totals = _ten_round_summary(earlier)
+        if earlier["game"] != result["game"]:
+            raise ValueError("wrong comparison task")
+        same = {
+            key: sum(a[key] is not None and a[key] == b[key] for a, b in zip(earlier["rounds"], result["rounds"]))
+            for key in ("seed", "scriptHash", "params")
+        }
+        public["comparison"] = dict(
+            reference_sha256=hashlib.sha256(baseline).hexdigest(),
+            reference_score=totals["average"],
+            reference_points=[row["points"] for row in earlier["rounds"]],
+            matching_rounds=same,
+        )
     return dict(public, rounds=rounds)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference", type=Path, help="Optional prior ten-round result JSON for the same task")
     parser.add_argument("attempts", type=Path, nargs="+")
     args = parser.parse_args()
-    print(json.dumps([audit(path) for path in args.attempts], indent=2, allow_nan=False))
+    print(json.dumps([audit(path, args.reference) for path in args.attempts], indent=2, allow_nan=False))
