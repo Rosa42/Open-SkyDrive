@@ -8,6 +8,7 @@ import sys
 from PIL import Image, ImageChops
 
 import verified_adapter as verified
+import progress_feedback
 from effect_trace import Trace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "osworld-perception"))
@@ -104,9 +105,10 @@ def similar(before, after):
 
 
 class Policy:
-    def __init__(self, ask, *, lite=False):
+    def __init__(self, ask, *, lite=False, feedback_steps=None):
         self.ask = ask
         self.lite = lite
+        self.feedback_steps = feedback_steps
         self.trace = Trace()
         self.last = None
         self.waited = False
@@ -123,8 +125,14 @@ class Policy:
             pixels = image.convert("RGB")
             previous = [proposal(record, self.lite) for record in history[-5:]]
             self.trace.observe(pixels, previous)
-            query = json.dumps(dict(goal=instruction, previous_actions=previous), ensure_ascii=False)
+            data = dict(goal=instruction, previous_actions=previous)
             system = SYSTEM if self.lite else SYSTEM + EXTRA
+            if self.feedback_steps is not None:
+                if len(history) != min(len(self.trace.events), self.feedback_steps if self.lite else verified.HISTORY):
+                    raise ValueError("feedback requires one fresh policy per task")
+                data["progress"] = progress_feedback.progress(self.trace.events, self.feedback_steps)
+                system += progress_feedback.GUIDANCE
+            query = json.dumps(data, ensure_ascii=False)
             messages = [dict(role="system", content=system), dict(role="user", content=owl.content(image, query))]
         reply = self.ask(dict(
             model=owl.ALIAS, messages=messages, max_tokens=128, stream=False, cache_prompt=False,

@@ -12,6 +12,7 @@ from PIL import Image
 import owl_policy
 import owl
 import effect_trace
+import progress_feedback
 
 ROOT = Path(__file__).resolve().parents[3]
 COHORT = "6b058d4c6e9dd6b112f7a976ebe2ec819a9b4a3e489032dbb4805a3953ae7bf4"
@@ -53,7 +54,7 @@ def plan(desktop, report):
     names = [t["id"] for t in tasks]
     if report.digest(names) != COHORT:
         raise ValueError("task mismatch")
-    sources = [Path(x.__file__) for x in (desktop, report, owl, owl_policy, effect_trace)] + [
+    sources = [Path(x.__file__) for x in (desktop, report, owl, owl_policy, effect_trace, progress_feedback)] + [
         ROOT / "benchmarks/desktop/lite_worker.py", Path(__file__), Path(__file__).with_name("verified_adapter.py")
     ]
     digest["sources"] = {f.relative_to(ROOT).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in sources}
@@ -65,18 +66,23 @@ def main():
     parser.add_argument("model", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--check-only", action="store_true")
+    parser.add_argument("--feedback", action="store_true", help="Expose prior screen changes and remaining budget")
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     from benchmarks.desktop import desktop, report
 
     digest, ids = plan(desktop, report)
+    digest["feedback"] = args.feedback
     if args.check_only:
         print(digest["cohort"], digest["metrics"]["listed"])
         return 0
     journal = report.Journal(args.output)
     with owl.private(args.model) as ask:
         # Keep cold startup out of the 120-second guest response window.
-        warm = owl_policy.Policy(ask, lite=True)
+        def make_policy():
+            return owl_policy.Policy(ask, lite=True, feedback_steps=STEPS if args.feedback else None)
+
+        warm = make_policy()
         image = Image.new("RGB", (1920, 1080), "gray")
         from io import BytesIO
 
@@ -84,7 +90,7 @@ def main():
         image.save(buf, format="PNG")
         if warm("The task has finished. Return done.", buf.getvalue(), []) != {"action": "terminate"}:
             raise RuntimeError("unusable local policy")
-        metrics, rows = run_plan(desktop, ids, STEPS, lambda: owl_policy.Policy(ask, lite=True), journal)
+        metrics, rows = run_plan(desktop, ids, STEPS, make_policy, journal)
     journal.finish(digest | dict(dry_run=False, metrics=metrics, model_revision=owl.REVISION), rows)
     print(json.dumps(metrics))
     return 0 if metrics["scored"] == len(ids) else 2
