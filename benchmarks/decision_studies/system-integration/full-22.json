@@ -1,0 +1,156 @@
+{
+  "run_id": "0667f5d94fc4447786a98d2f1c7055a5",
+  "manifest_sha256": "0e978f9bddc6bd079c46e015885bcffe2d79907fbd1c388de8d19553f757b7df",
+  "complete": true,
+  "total": 6188,
+  "tasks": {
+    "A1": {
+      "trace_sha256": "60701d2ef3d5121bcda4d9509b697e5ee1aa550c160f75871f7aaaef6d00c08a",
+      "score": 622,
+      "preparation": {},
+      "channels": {}
+    },
+    "A2": {
+      "trace_sha256": "79aaf424275e1c69e850a4577acd467debebb073937ba0f2f563795d561f1ea2",
+      "score": 916,
+      "preparation": {},
+      "channels": {}
+    },
+    "E3": {
+      "trace_sha256": "daf40b68791c92bc79c730d5f45a06acb740c0ca588902de86c40e3d6b8c36c1",
+      "score": 475,
+      "preparation": {},
+      "channels": {}
+    },
+    "C1": {
+      "trace_sha256": "c00fa79709229154901fb731ddbebb047b82406bb25ea0f059cdc7ca1ff9d4f8",
+      "score": 824,
+      "preparation": {},
+      "channels": {}
+    },
+    "B1": {
+      "trace_sha256": "8b66b16b4e7e2f64f26470f66d8235bd559d26d0d7111122424462988a7feded",
+      "score": 993,
+      "preparation": {},
+      "channels": {}
+    },
+    "B3": {
+      "trace_sha256": "a9c4e315f0bc52d1dd72abc6edf24a88c0f74f6c36e431a48dfca522c7497b9b",
+      "score": 11,
+      "preparation": {},
+      "channels": {}
+    },
+    "C2": {
+      "trace_sha256": "09081f861bc2fa0a91e4de6ba44b49d69c3339664bd9fdf194f07b332e823303",
+      "score": 514,
+      "preparation": {
+        "observed": 32,
+        "scheduled": 32,
+        "scheduled_edit": 32,
+        "matched_edit": 24,
+        "matched_busy": 18,
+        "prepared": 29,
+        "compute_ms": 6139.577999999998,
+        "retired": 8,
+        "aborted": 3,
+        "matched_ready": 6
+      },
+      "channels": {
+        "edit": {
+          "calls": 46,
+          "fast": 41,
+          "latency_ms": [
+            3.76,
+            228.43
+          ],
+          "used": 46,
+          "sent": 46,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "D1": {
+      "trace_sha256": "11c5727884f823c6d11d3b4b6cf1c68e63debce5f2df2310fc6a6e4ab1fe78e4",
+      "score": 840,
+      "preparation": {},
+      "channels": {}
+    },
+    "E2": {
+      "trace_sha256": "80689a6c3e85de1daef0bb8be623bf072d750153a1b59228f88eb2a4019a0a60",
+      "score": 772,
+      "preparation": {
+        "observed": 13,
+        "scheduled": 13,
+        "scheduled_field": 13,
+        "matched_field": 10,
+        "matched_busy": 7,
+        "prepared": 12,
+        "compute_ms": 2603.505,
+        "reserved": 4,
+        "retired": 3,
+        "matched_ready": 3,
+        "aborted": 1
+      },
+      "channels": {
+        "field": {
+          "calls": 66,
+          "fast": 14,
+          "latency_ms": [
+            191.07,
+            343.93
+          ],
+          "used": 66,
+          "sent": 66,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "D2": {
+      "trace_sha256": "fa77b3ff3e184bb62dff8419fb9f241933fbce72d9fdc94ec8f8895e1963bc39",
+      "score": 221,
+      "preparation": {
+        "observed": 4,
+        "scheduled": 4,
+        "scheduled_slot": 4,
+        "retired": 4,
+        "aborted": 2,
+        "compute_ms": 695.31,
+        "prepared": 2
+      },
+      "channels": {
+        "slot": {
+          "calls": 10,
+          "fast": 4,
+          "latency_ms": [
+            157.24,
+            251.27
+          ],
+          "used": 10,
+          "sent": 10,
+          "denied": {},
+          "reviews": 0
+        }
+      }
+    },
+    "B2": {
+      "trace_sha256": "62febd53305794c71eab3d1d6942298bc48b92cbc9d65a7780301c94789f0d53",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E1": {
+      "trace_sha256": "ada1a9da225767a7df994e71bd2accb5127a7da079399687c6714249c2663716",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    },
+    "E4": {
+      "trace_sha256": "d5181d4031888f225610e1b7717ffe3d3e3b44afcd8d391d62244fb5de8a1710",
+      "score": 0,
+      "preparation": {},
+      "channels": {}
+    }
+  }
+}
