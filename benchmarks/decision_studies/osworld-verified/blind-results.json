@@ -1,0 +1,292 @@
+{
+  "distinct": 14,
+  "scores": {
+    "focus": {
+      "positive": 4,
+      "negative": 10,
+      "hit": 0,
+      "wrong": 0,
+      "miss": 4,
+      "false_alarm": 0
+    },
+    "overlay": {
+      "positive": 4,
+      "negative": 10,
+      "hit": 0,
+      "wrong": 0,
+      "miss": 4,
+      "false_alarm": 0
+    }
+  },
+  "median_ms": 1234.315,
+  "ms": [
+    1465.96,
+    1230.79,
+    1237.61,
+    1231.48,
+    1185.37,
+    1241.07,
+    1218.08,
+    1237.15,
+    1220.16,
+    1211.48,
+    1144.05,
+    1284.18,
+    6020.18,
+    4015.7
+  ],
+  "rows": [
+    {
+      "dark": false,
+      "state": "idle",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "3f98a0c53820af8344d1751ee60e8c04e1f941d18715cd7a575b1475b2bdca48"
+    },
+    {
+      "dark": false,
+      "state": "input0",
+      "field": "Subject",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "9175c04dfc2099130b3ac1c2bc2c63e40d5ceb965ed83013809ff4c74dd77a34"
+    },
+    {
+      "dark": false,
+      "state": "input1",
+      "field": "Location",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "54b9c9ea16459a2bbc4120bc3a663406ff6b3f972e87e1bb85511ad9d4ce6192"
+    },
+    {
+      "dark": false,
+      "state": "hover",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "8d7607f226c2b4f1c8ab489004616e446ebbfd1d19f047b7191037959f4b5905"
+    },
+    {
+      "dark": false,
+      "state": "button",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "aa40e176f3ccc13bf34e3db0752dee3fbd5b4d9259ebf47358e706d4c47046d4"
+    },
+    {
+      "dark": false,
+      "state": "menu",
+      "field": "",
+      "surface": "menu",
+      "heading": "Duplicate",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "f2b8d03fb0ec101e29f4b32f3cfa21f1bc593115479fd51ea677b9bfd29103af"
+    },
+    {
+      "dark": false,
+      "state": "dialog",
+      "field": "",
+      "surface": "dialog",
+      "heading": "Project settings",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "14c400c1ad4677db0f2b2557894e5bcefbb770a18086a04f2bd7a7185f51bdfd"
+    },
+    {
+      "dark": false,
+      "state": "hidden0",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "3f98a0c53820af8344d1751ee60e8c04e1f941d18715cd7a575b1475b2bdca48"
+    },
+    {
+      "dark": false,
+      "state": "hidden1",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "3f98a0c53820af8344d1751ee60e8c04e1f941d18715cd7a575b1475b2bdca48"
+    },
+    {
+      "dark": true,
+      "state": "idle",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "6439ab065a1c05e4c89eb9942207f74d046300b6346073e95e1a395f80e51c3e"
+    },
+    {
+      "dark": true,
+      "state": "input0",
+      "field": "Region",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "78bf1837f6d716d9da6bd00184a7f84ea16c4390d2a1b0b6e015c256ef07c2e7"
+    },
+    {
+      "dark": true,
+      "state": "input1",
+      "field": "Owner",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "38894fb0c24c4e725b39e1f763b9850bf53b35b1a0f7971373ee74c669e1d97e"
+    },
+    {
+      "dark": true,
+      "state": "hover",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "df537e8b824ac2f4fc40c58e64e13c5c962f566d8e0b7f6d19ce690c6ff877d1"
+    },
+    {
+      "dark": true,
+      "state": "button",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "a7a2d2f23cac24694bc04967e32a1cd5c9e9d43902887a036e33770f9b7ca9ec"
+    },
+    {
+      "dark": true,
+      "state": "menu",
+      "field": "",
+      "surface": "menu",
+      "heading": "Export",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "95b27927d5e9d0b5905ec95374d89ddcb5c367b0cbb511f1298032eb79eca842"
+    },
+    {
+      "dark": true,
+      "state": "dialog",
+      "field": "",
+      "surface": "dialog",
+      "heading": "Version history",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "4c653f45d100fefb907a830985e00d64add0d5c93bef72d1f8fdb782f913b632"
+    },
+    {
+      "dark": true,
+      "state": "hidden0",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "6439ab065a1c05e4c89eb9942207f74d046300b6346073e95e1a395f80e51c3e"
+    },
+    {
+      "dark": true,
+      "state": "hidden1",
+      "field": "",
+      "surface": "unknown",
+      "heading": "",
+      "result": {
+        "surface": "unknown",
+        "heading": "",
+        "cue": "unknown",
+        "field": ""
+      },
+      "digest": "6439ab065a1c05e4c89eb9942207f74d046300b6346073e95e1a395f80e51c3e"
+    }
+  ]
+}

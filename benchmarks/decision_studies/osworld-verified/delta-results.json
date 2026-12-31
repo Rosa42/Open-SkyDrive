@@ -1,0 +1,443 @@
+{
+  "drawings": {
+    "rows": [
+      {
+        "layout": false,
+        "case": "idle",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 1232.12,
+        "new": [],
+        "digest": "3f98a0c53820af8344d1751ee60e8c04e1f941d18715cd7a575b1475b2bdca48"
+      },
+      {
+        "layout": false,
+        "case": "input0",
+        "expected": {
+          "field": "Subject",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": "Subject",
+        "target": "unspecified",
+        "ms": 457.2,
+        "new": [],
+        "digest": "9175c04dfc2099130b3ac1c2bc2c63e40d5ceb965ed83013809ff4c74dd77a34"
+      },
+      {
+        "layout": false,
+        "case": "input1",
+        "expected": {
+          "field": "Location",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": "Location",
+        "target": "unspecified",
+        "ms": 440.83,
+        "new": [],
+        "digest": "54b9c9ea16459a2bbc4120bc3a663406ff6b3f972e87e1bb85511ad9d4ce6192"
+      },
+      {
+        "layout": false,
+        "case": "hover",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 442.02,
+        "new": [],
+        "digest": "8d7607f226c2b4f1c8ab489004616e446ebbfd1d19f047b7191037959f4b5905"
+      },
+      {
+        "layout": false,
+        "case": "button",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 435.45,
+        "new": [],
+        "digest": "aa40e176f3ccc13bf34e3db0752dee3fbd5b4d9259ebf47358e706d4c47046d4"
+      },
+      {
+        "layout": false,
+        "case": "menu",
+        "expected": {
+          "field": "",
+          "surface": "menu",
+          "heading": "Duplicate"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 457.81,
+        "new": [
+          "Duplicate",
+          "Rename",
+          "Archive"
+        ],
+        "digest": "f2b8d03fb0ec101e29f4b32f3cfa21f1bc593115479fd51ea677b9bfd29103af"
+      },
+      {
+        "layout": false,
+        "case": "dialog",
+        "expected": {
+          "field": "",
+          "surface": "dialog",
+          "heading": "Project settings"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 503.22,
+        "new": [
+          "Project settings",
+          "Keep a local copy of this project?",
+          "Keep a copy"
+        ],
+        "digest": "14c400c1ad4677db0f2b2557894e5bcefbb770a18086a04f2bd7a7185f51bdfd"
+      },
+      {
+        "layout": true,
+        "case": "idle",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 481.74,
+        "new": [],
+        "digest": "6439ab065a1c05e4c89eb9942207f74d046300b6346073e95e1a395f80e51c3e"
+      },
+      {
+        "layout": true,
+        "case": "input0",
+        "expected": {
+          "field": "Region",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": "Region",
+        "target": "unspecified",
+        "ms": 481.85,
+        "new": [],
+        "digest": "78bf1837f6d716d9da6bd00184a7f84ea16c4390d2a1b0b6e015c256ef07c2e7"
+      },
+      {
+        "layout": true,
+        "case": "input1",
+        "expected": {
+          "field": "Owner",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": "Owner",
+        "target": "unspecified",
+        "ms": 453.37,
+        "new": [],
+        "digest": "38894fb0c24c4e725b39e1f763b9850bf53b35b1a0f7971373ee74c669e1d97e"
+      },
+      {
+        "layout": true,
+        "case": "hover",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 436.25,
+        "new": [],
+        "digest": "df537e8b824ac2f4fc40c58e64e13c5c962f566d8e0b7f6d19ce690c6ff877d1"
+      },
+      {
+        "layout": true,
+        "case": "button",
+        "expected": {
+          "field": "",
+          "surface": "unknown",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 432.47,
+        "new": [],
+        "digest": "a7a2d2f23cac24694bc04967e32a1cd5c9e9d43902887a036e33770f9b7ca9ec"
+      },
+      {
+        "layout": true,
+        "case": "menu",
+        "expected": {
+          "field": "",
+          "surface": "menu",
+          "heading": "Export"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 451.09,
+        "new": [
+          "Export",
+          "Rename",
+          "Archive"
+        ],
+        "digest": "95b27927d5e9d0b5905ec95374d89ddcb5c367b0cbb511f1298032eb79eca842"
+      },
+      {
+        "layout": true,
+        "case": "dialog",
+        "expected": {
+          "field": "",
+          "surface": "dialog",
+          "heading": "Version history"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 474.09,
+        "new": [
+          "Version history",
+          "X",
+          "Keep a local copy of this project?",
+          "Keep a copy"
+        ],
+        "digest": "4c653f45d100fefb907a830985e00d64add0d5c93bef72d1f8fdb782f913b632"
+      }
+    ],
+    "scores": {
+      "focus": 4,
+      "correct": 4,
+      "miss": 0,
+      "unfocused": 10,
+      "false_alarm": 0,
+      "headings": 4,
+      "seen": 4,
+      "unrelated_additions": 0
+    }
+  },
+  "browser": {
+    "rows": [
+      {
+        "layout": false,
+        "case": "idle",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 490.95,
+        "new": [],
+        "digest": "f885a804810681432e5e5cda86a8ce3ad54436aa39ff98bc49189a9bc89ac309"
+      },
+      {
+        "layout": false,
+        "case": "first",
+        "expected": {
+          "field": "Account",
+          "heading": ""
+        },
+        "label": "Account",
+        "target": "unspecified",
+        "ms": 520.72,
+        "new": [],
+        "digest": "eb47e89b6b8ba5d096f2bfcb8dba7e8e4d6d77d2baa6ff420fd61866d4bd5f7f"
+      },
+      {
+        "layout": false,
+        "case": "second",
+        "expected": {
+          "field": "Company",
+          "heading": ""
+        },
+        "label": "Company",
+        "target": "unspecified",
+        "ms": 490.33,
+        "new": [
+          "(cid:)"
+        ],
+        "digest": "4d5f22ef61ea686b55cad3948cec46eb769c0864720e84a79c1f3bdeb2131306"
+      },
+      {
+        "layout": false,
+        "case": "hover",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 470.12,
+        "new": [],
+        "digest": "eaf9a138701f47544707289bb22b52c4a9d76204e6a536166e0a11b3542db9aa"
+      },
+      {
+        "layout": false,
+        "case": "button",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 473.2,
+        "new": [],
+        "digest": "f99d043ae359f625190f4adde0f9c198deed2f5bc9678de58ceb91e98aa87237"
+      },
+      {
+        "layout": false,
+        "case": "menu",
+        "expected": {
+          "field": "",
+          "heading": "Copy contact"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 592.86,
+        "new": [
+          "Copy contact",
+          "Share",
+          "Remove"
+        ],
+        "digest": "92f22475e9756ac0df66d1edc279f15a25fb05fab167fb83687dd59502838800"
+      },
+      {
+        "layout": false,
+        "case": "dialog",
+        "expected": {
+          "field": "",
+          "heading": "Contact details"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 551.52,
+        "new": [
+          "Contact details",
+          "Local device",
+          "Close"
+        ],
+        "digest": "a81a6dbc56bb49953bd50b71b3234db2d16814a37e351075a1c64af2802febfc"
+      },
+      {
+        "layout": true,
+        "case": "idle",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 520.0,
+        "new": [],
+        "digest": "a9e682aeb0b4eb99a7a4e18c0ef54b38dd2c4043ae6742357aa0f0f883541a95"
+      },
+      {
+        "layout": true,
+        "case": "first",
+        "expected": {
+          "field": "Account",
+          "heading": ""
+        },
+        "label": "Account",
+        "target": "unspecified",
+        "ms": 527.89,
+        "new": [],
+        "digest": "9f662e0cc80b6211dd369791bc21fccd0c44f2a4c9526ebef31fdc5abcfc7f6c"
+      },
+      {
+        "layout": true,
+        "case": "second",
+        "expected": {
+          "field": "Company",
+          "heading": ""
+        },
+        "label": "Company",
+        "target": "unspecified",
+        "ms": 517.45,
+        "new": [],
+        "digest": "45222cb23b22b3bb65480ad8eadc4a333baf4441a155b4d6bcfac80bc6dea6d6"
+      },
+      {
+        "layout": true,
+        "case": "hover",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 491.34,
+        "new": [],
+        "digest": "1de13701b3b642caccbacde531e5d6369985b8e9f4938dd5046acf2ae60d8ad5"
+      },
+      {
+        "layout": true,
+        "case": "button",
+        "expected": {
+          "field": "",
+          "heading": ""
+        },
+        "label": null,
+        "target": "unspecified",
+        "ms": 446.18,
+        "new": [],
+        "digest": "a6a62f762ab4daa1705def388d9f6a12f0fbf9d6c6d2f405bc02a281fa192d3e"
+      },
+      {
+        "layout": true,
+        "case": "menu",
+        "expected": {
+          "field": "",
+          "heading": "Copy contact"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 490.31,
+        "new": [
+          "Copy contact",
+          "Share",
+          "Remove"
+        ],
+        "digest": "cab95e184584780e932014207c3900479649399f70309923aa789c8b09d00f5b"
+      },
+      {
+        "layout": true,
+        "case": "dialog",
+        "expected": {
+          "field": "",
+          "heading": "Contact details"
+        },
+        "label": null,
+        "target": "appeared",
+        "ms": 543.0,
+        "new": [
+          "Contact details",
+          "Local device",
+          "Close"
+        ],
+        "digest": "674d00623a7f5339269f232409c861c9d7bb7bf739b63d7072c81669b0bcc118"
+      }
+    ],
+    "scores": {
+      "focus": 4,
+      "correct": 4,
+      "miss": 0,
+      "unfocused": 10,
+      "false_alarm": 0,
+      "headings": 4,
+      "seen": 4,
+      "unrelated_additions": 1
+    }
+  }
+}
