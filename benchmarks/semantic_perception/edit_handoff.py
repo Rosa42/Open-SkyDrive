@@ -115,15 +115,97 @@ def _source_head(state, packet, layout, line, peers, parent, fresh, stamp):
     return child, signature
 
 
+def _replacement_rows(state, packet, layout, peers, panel, headers, after):
+    """Explain only a stale OCR rectangle and a tighter track for the same new request."""
+    from freefall.perception.controls import _area, _intersection, _iou
+
+    # edit_return uses the handback grammar in this module.
+    if __package__:
+        from .edit_return import current_lines
+    else:
+        from edit_return import current_lines
+
+    titles = [p for p in peers if p["text"] in headers]
+    pair = [p for p in peers if p["text"] not in headers]
+    if len(titles) != 1 or len(pair) != 2 or pair[0]["text"] != pair[1]["text"]:
+        return ()
+    def same_request(item):
+        # Broader matching can veto an ambiguity, never prove a duplicate.
+        return (item.get("text") or "").casefold() == pair[0]["text"].casefold()
+
+    if any(len(p.get("text_ids", ())) != 1 for p in peers):
+        return ()
+    ids = [p["text_ids"][0] for p in peers]
+    if (
+        any(type(i) is not int for i in ids) or len(set(ids)) != 3
+        or sum(map(same_request, layout["paragraphs"])) != 2 or sum(map(same_request, packet[4])) != 1
+        or any(
+            same_request(c) or _intersection(c["box"], panel) or c.get("id") in ids
+            or any(uid in ids for uid in c.get("text_ids", ())) for c in layout.get("controls", ())
+        )
+    ):
+        return ()
+    objects, extras = {}, []
+    for obj in state["objects"]:
+        uid = obj.get("id")
+        if type(uid) is not int or uid in objects:
+            return ()
+        objects[uid] = obj
+        if uid not in ids and obj.get("text"):
+            if same_request(obj) or not _box(obj.get("box")):
+                return ()
+            if _intersection(obj["box"], panel):
+                extras.append(obj)
+    prior = None
+    for line in peers:
+        obj = objects.get(line["text_ids"][0])
+        if (
+            not obj or obj.get("text") != line["text"] or not _box(obj.get("box"))
+            or line.get("box") != obj["box"] or _intersection(obj["box"], panel) != _area(obj["box"])
+            or obj.get("text_projection") or obj.get("text_rows")
+        ):
+            return ()
+        evidence = obj.get("evidence")
+        stamp = evidence.get("text") if isinstance(evidence, dict) else None
+        if (
+            not isinstance(stamp, dict) or set(evidence) != {"text"} or set(stamp) != {"seq", "ms"}
+            or type(stamp["seq"]) is not int or type(stamp["ms"]) not in (int, float)
+            or type(obj.get("since")) is not int or not 0 <= obj["since"] <= stamp["seq"]
+        ):
+            return ()
+        if line is not titles[0] and obj.get("status") == "observed":
+            prior = stamp
+    if not prior or not after < prior["ms"] < packet[3]:
+        return ()
+    if extras:
+        # edit_view may already have hidden an older copy of the header.
+        # Verify it at the same site in the same old batch, never by name alone.
+        old = extras[0]
+        title = titles[0]
+        if (
+            len(extras) != 1 or old["text"] != title["text"] or old.get("status") != "observed"
+            or old.get("evidence") != {"text": prior} or old.get("since") != prior["seq"]
+            or old.get("text_projection") or old.get("text_rows")
+            or _intersection(old["box"], panel) != _area(old["box"]) or _iou(old["box"], title["box"]) < 0.82
+            or not any(row["text"] == title["text"] and row["box"] == title["box"] for row in packet[4])
+        ):
+            return ()
+    # Only the request pair enters the existing raw-crop check. Never remove a header.
+    current = current_lines(pair, state, packet)
+    return titles + current if len(current) == 1 else ()
+
+
 def _replaced_notice(state, packet, layout, confirmed):
     """An ordinary new request may appear while the handback final is still pending."""
     if not confirmed:
         return False
-    (_, panel, headers), _, _ = confirmed
+    (_, panel, headers), _, after = confirmed
     regions = [i for i, box in enumerate(layout["regions"]) if tuple(box) == panel]
     if len(regions) != 1:
         return False
     peers = [p for p in layout["paragraphs"] if p.get("region") == regions[0]]
+    if len(peers) == 3:
+        peers = _replacement_rows(state, packet, layout, peers, panel, headers, after)
     next_lines = [p["text"] for p in peers if p["text"] not in headers]
     if len(peers) != 2 or len(next_lines) != 1:
         return False
