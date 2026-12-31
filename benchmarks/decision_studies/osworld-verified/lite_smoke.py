@@ -76,6 +76,7 @@ def main():
     arm.add_argument("--feedback", action="store_true", help="Expose prior screen changes and remaining budget")
     arm.add_argument("--route", action="store_true", help="Plan text once before loading the vision model")
     arm.add_argument("--recover", action="store_true", help="Plan once and recheck one repeated decision")
+    arm.add_argument("--visible", action="store_true", help="Replan from current labels and earlier predictions")
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT))
     from benchmarks.desktop import desktop, report
@@ -84,8 +85,9 @@ def main():
     digest["feedback"] = args.feedback
     digest["route"] = args.route or args.recover
     digest["recover"] = args.recover
+    digest["visible"] = args.visible
     policy_class = Route
-    if digest["route"]:
+    if digest["route"] or args.visible:
         from semantic_perception import isolated_qwen, local_planner
         import route_hint
         import local_llama
@@ -97,6 +99,15 @@ def main():
 
             modules.append(recovery)
             policy_class = recovery.Recovery
+        if args.visible:
+            import visible_policy
+            import visual_delta
+            import ocr_capture
+            from screen_control import scene, worker
+
+            modules.extend([visible_policy, visual_delta, ocr_capture, scene, worker])
+            path = worker.ocr_paths()[1]
+            digest["sources"][path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
         for module in modules:
             path = Path(module.__file__)
             digest["sources"][path.relative_to(ROOT).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -107,7 +118,11 @@ def main():
         return 0
     journal = report.Journal(args.output)
     with ExitStack() as clients:
-        if digest["route"]:
+        if args.visible:
+            def make_policy():
+                clients.close()
+                return visible_policy.make_policy(clients, args.model)
+        elif digest["route"]:
             def make_policy():
                 # A new, cold visual process per task. Release the prior one before planning.
                 clients.close()
