@@ -53,6 +53,87 @@ def _scope(state, speech):
     return state.get("stream"), state.get("epoch"), getattr(speech, "discontinuities", 0)
 
 
+def _source_head(state, packet, layout, line, peers, parent, fresh, stamp):
+    """Corroborate a missing original tail by its still-visible, directly read first line.
+
+    MovingText supplies the original single-row rectangle. A track ID, a
+    projection alone or a similar caption elsewhere cannot prove this origin.
+    Neither old line is added to the current packet or its direct bindings.
+    """
+    from freefall.perception.controls import _adjacent_lines, _area, _center, _intersection, _iou
+
+    projection = parent["text_projection"]
+    child = projection.get("child") if isinstance(projection, dict) else None
+    ids = line.get("text_ids", ())
+    if not _box(child) or not _box(parent["text_rows"][0].get("box")) or len(ids) != 2 or ids[-1] != fresh["id"]:
+        return None
+    region = line["region"]
+    panel = layout["regions"][region]
+    texts = [o for o in state["objects"] if o.get("text")]
+    if any(type(o.get("id")) is not int or not _box(o.get("box")) for o in texts):
+        return None
+    if len({o["id"] for o in texts}) != len(texts) or any(
+        o is not parent and isinstance(p := o.get("text_projection"), dict) and p.get("child") == child
+        for o in texts
+    ):
+        return None
+    inside = [o for o in texts if _intersection(o["box"], panel)]
+    # Only the header, current two rows, parent and its old direct prefix.
+    known = [i for p in peers for i in p["text_ids"]]
+    extra = [o for o in inside if o["id"] not in known]
+    if len(known) != 4 or len(inside) != 5 or len(extra) != 1:
+        return None
+    old = extra[0]
+    head = next((o for o in inside if o["id"] == ids[0]), None)
+    if (
+        not head or head["text"] != old["text"] or old.get("evidence") != {"text": stamp}
+        or old.get("since") != stamp["seq"] or not stamp["seq"] < head.get("since", -1) <= packet[2]
+        or _iou(old["box"], head["box"]) < 0.90
+        or not _adjacent_lines(dict(region=region, box=old["box"]), dict(region=region, box=child))
+        or _center(old["box"])[1] >= _center(child)[1]
+        or any(_intersection(c["box"], panel) for c in layout.get("controls", ()))
+    ):
+        return None
+    for obj in inside:
+        if obj is parent:
+            continue
+        if (
+            obj.get("status") != "observed" or obj.get("text_rows") or obj.get("text_projection")
+            or _intersection(obj["box"], panel) != _area(obj["box"])
+        ):
+            return None
+        if obj is not old and not any(
+            row["text"] == obj["text"] and row["box"] == obj["box"] for row in packet[4]
+        ):
+            return None
+    # Both full readings must independently reproduce the same explanation.
+    signature = (
+        "source_head", stamp["seq"], stamp["ms"], parent["id"], tuple(parent["box"]),
+        tuple(parent["text_rows"][0]["box"]), tuple(child), old["id"], head["id"], fresh["id"],
+        tuple(sorted((o["id"], o["text"], tuple(o["box"])) for o in inside if o is not parent)),
+    )
+    return child, signature
+
+
+def _replaced_notice(state, packet, layout, confirmed):
+    """An ordinary new request may appear while the handback final is still pending."""
+    if not confirmed:
+        return False
+    (_, panel, headers), _, _ = confirmed
+    regions = [i for i, box in enumerate(layout["regions"]) if tuple(box) == panel]
+    if len(regions) != 1:
+        return False
+    peers = [p for p in layout["paragraphs"] if p.get("region") == regions[0]]
+    next_lines = [p["text"] for p in peers if p["text"] not in headers]
+    if len(peers) != 2 or len(next_lines) != 1:
+        return False
+    text = next_lines[0]
+    return bool(
+        edit_intent._latest(text) and not _STOP.search(text) and not edit_intent._REPAIR.search(text)
+        and _bound(state, packet, peers, [panel])
+    )
+
+
 def _repeated_line(state, packet, layout, line, peers, since):
     """Identify one redundant moving parent of an independently read notice line.
 
@@ -83,7 +164,7 @@ def _repeated_line(state, packet, layout, line, peers, since):
     ):
         return None
     copies = [o for o in objects.values() if o is not parent and o["text"] == text]
-    if len(copies) != 2 or any(
+    if len(copies) not in (1, 2) or any(
         o.get("status") != "observed" or o.get("text_rows") or o.get("text_projection") for o in copies
     ):
         return None
@@ -101,20 +182,29 @@ def _repeated_line(state, packet, layout, line, peers, since):
         ):
             return None
     fresh = current[0]
-    source = next(o for o in copies if o is not fresh)
+    if len(copies) == 2:
+        source = next(o for o in copies if o is not fresh)
+        if source.get("evidence") != {"text": stamp} or source.get("since") != stamp["seq"]:
+            return None
+        old = source["box"]
+        signature = parent["id"], source["id"], fresh["id"], tuple(old), tuple(fresh["box"])
+    else:
+        corroborated = _source_head(state, packet, layout, line, peers, parent, fresh, stamp)
+        if not corroborated:
+            return None
+        old, signature = corroborated
     if (
         not stamp["seq"] < fresh.get("since", -1) <= seq
-        or source.get("evidence") != {"text": stamp} or source.get("since") != stamp["seq"]
         or parent["text_projection"] != dict(
             stream=state["stream"], epoch=state["epoch"], frame=state["seq"],
-            owner=parent["id"], sample=stamp, child=list(source["box"]),
+            owner=parent["id"], sample=stamp, child=list(old),
         )
     ):
         return None
     projected_box = rows[0].get("box")
     if not projected_box or len(projected_box) != 4:
         return None
-    old, new = source["box"], fresh["box"]
+    new = fresh["box"]
     surface = parent["box"]
     panel = layout["regions"][line["region"]]
     x, y = _center(projected_box)
@@ -129,7 +219,7 @@ def _repeated_line(state, packet, layout, line, peers, since):
         )
     ):
         return None
-    return echo, (parent["id"], source["id"], fresh["id"], tuple(old), tuple(new))
+    return echo, signature
 
 
 def _superseded_prefix(state, packet, layout, line, since):
@@ -209,7 +299,7 @@ class Handoff:
 
     def ready(self, state, speech, sentence, packet, layout_fn):
         if not self.scope[0] or state.get("reset") or self.scope != _scope(state, speech):
-            self.prev = self.confirmed = None
+            self.prev = self.confirmed = self.previous_projection = None
             return self._wait(state, "scope_changed")
         if packet and packet[:2] == self.scope[:2]:
             _, _, seq, stamp, _ = packet
@@ -223,7 +313,22 @@ class Handoff:
             ):
                 self.last_sample = seq
                 self.projection = None
-                match = self._observe(state, packet, layout_fn())
+                layout = layout_fn()
+                match = self._observe(state, packet, layout)
+                # A completed notice can disappear before the spoken final.
+                # A contradictory read must not leave an older pair usable.
+                if (
+                    self.previous_projection and self.previous_projection[0] == "source_head"
+                    and (
+                        not match or self.previous_projection != self.projection or self.prev[0] != match
+                        or not 0 < stamp - self.prev[2] <= 1200
+                    )
+                    and not (
+                        self._read_reason == "notice_missing"
+                        and _replaced_notice(state, packet, layout, self.confirmed)
+                    )
+                ):
+                    self.prev = self.confirmed = self.previous_projection = None
                 if match:
                     if not self.prev:
                         self._read_reason = "need_second_read"
