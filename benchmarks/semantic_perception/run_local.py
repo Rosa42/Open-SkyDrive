@@ -461,6 +461,7 @@ def main():
         *Path(__file__).parent.glob("*.py"),
         Path(__file__).with_name("arena_prompts.json"),
         *(ROOT / "src/freefall/perception").glob("*.py"),
+        *(ROOT / "src/freefall/perception/fields").glob("*.py"),
         ROOT / "src/freefall/__init__.py",
         ROOT / "src/freefall/config.py",
         ROOT / "src/freefall/types.py",

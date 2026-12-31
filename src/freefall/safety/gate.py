@@ -2834,6 +2834,9 @@ class SafetyGate:
         self.mode = mode
         self.levels = levels
         self.confirm = confirm
+        # Only the isolated, caller-owned sheet embedding installs a separate
+        # policy. It can never claim user approval or satisfy forced prompts.
+        self.fixture_confirm = None
         self.live = live
         self.confirmations = confirmations
         self.held: set[str] = set()
@@ -3753,12 +3756,20 @@ class SafetyGate:
         self._close_tab_lines.pop(id(cmd), None)
         if v.action == "confirm" and self.live:
             ok = False
-            if self.confirm is not None:
+            fixture = self.fixture_confirm is not None and self.confirm is None and not v.force
+            if fixture:
+                try:
+                    ok = await self.fixture_confirm(cmd, v) is True
+                except Exception:
+                    ok = False
+            elif self.confirm is not None:
                 try:
                     ok = await self.confirm(cmd, v)
                 except Exception:
                     ok = False
-            if ok:
+            if ok and fixture:
+                v.action, v.reason = "allow", v.reason + " (isolated surface policy)"
+            elif ok:
                 v.action, v.reason = "allow", v.reason + " (confirmed by user)"
                 v.confirmed = True
             else:

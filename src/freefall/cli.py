@@ -1007,7 +1007,8 @@ def watch_user_input(brain, executor, loop):
 
 
 async def run_selection_on_surface(
-    task, backend, *, complete, reader, selector, data_dir, approved=False, max_clicks=1, max_seconds=30, fps=12
+    task, backend, *, complete, reader, selector, data_dir, approved=False, max_clicks=1, max_seconds=30, fps=12,
+    max_edits=0, permit_field=None,
 ):
     """Trusted local embedding of the run path for a single isolated, caller-owned surface.
 
@@ -1025,17 +1026,32 @@ async def run_selection_on_surface(
         raise PermissionError("surface task requires approval")
     if backend.check_before_post is not None:
         raise RuntimeError("surface already in use")
-    if (type(max_clicks) is not int or not 1 <= max_clicks <= 32
+    if max_edits and (getattr(backend,"isolated_fields",False) is not True or not callable(permit_field)):
+        raise PermissionError("an isolated field surface and its owner policy are required")
+    if (type(max_edits) is not int or not 0 <= max_edits <= 256
+            or type(max_clicks) is not int or not 1 <= max_clicks <= 32 + max_edits
             or type(max_seconds) not in (int, float) or not 1 <= max_seconds <= 900
             or type(fps) not in (int, float) or not 5 <= fps <= 30
             or not isinstance(task, str) or not task.strip() or queue.split(task)):
         raise ValueError("expected one bounded selection task")
-    plan = await asyncio.to_thread(extract_referent, task, complete)
-    if not plan:
-        raise ValueError("no grounded tracking request")
     report = SelectionReport()
-    provider = SelectionPlan(plan)
-    pointer = TrackedPointer(plan, reader, selector, max_clicks=max_clicks, max_seconds=max_seconds, fps=fps, report=report)
+    if max_edits:
+        from .perception.fields.field_transfer import extract
+        from .point.sheet import FieldPointer
+
+        plan = extract(task)
+        if not plan:
+            raise ValueError("no grounded numeric edit request")
+        provider = SelectionPlan({"selection": plan["action"]})
+        pointer = FieldPointer(task, plan, complete, reader, selector, backend.poll_audio,
+                               max_clicks=max_clicks, max_edits=max_edits, report=report, permit=permit_field)
+        provider.name = pointer.name
+    else:
+        plan = await asyncio.to_thread(extract_referent, task, complete)
+        if not plan:
+            raise ValueError("no grounded tracking request")
+        provider = SelectionPlan(plan)
+        pointer = TrackedPointer(plan, reader, selector, max_clicks=max_clicks, max_seconds=max_seconds, fps=fps, report=report)
     data_dir = Path(data_dir) / ("selection-" + uuid4().hex)
     data_dir.mkdir(parents=True, exist_ok=False)
     cfg = Config(
@@ -1146,7 +1162,7 @@ async def _run_async(args, cfg: Config, *, surface=None) -> int:
         capturer.start()
 
     def new_gate() -> SafetyGate:
-        return SafetyGate(
+        gate = SafetyGate(
             decider,
             threshold=cfg.risk_threshold,
             timeout_s=cfg.risk_timeout_s,
@@ -1156,6 +1172,9 @@ async def _run_async(args, cfg: Config, *, surface=None) -> int:
             confirmations=cfg.confirmations and not getattr(args, "no_confirm", False),
             fast_path=cfg.risk_fast_path,
         )
+        if surface is not None and getattr(backend, "isolated_fields", False) is True:
+            gate.fixture_confirm = getattr(pointer, "confirm", None)
+        return gate
 
     tasks = TaskStore(Path(cfg.data_dir) / "tasks.sqlite", session=tele.session_id)
     from .act.ax import element_chain
@@ -1315,11 +1334,12 @@ async def _run_async(args, cfg: Config, *, surface=None) -> int:
             if surface is not None:
                 pointer.report.status = result.status
                 pointer.report.actions = [
-                    dict(seq=t.extra["bound_seq"], t=t.extra["bound_capture_t"], line=t.command.partition("  [point")[0],
+                    dict(seq=t.extra["bound_seq"], t=t.extra["bound_capture_t"], kind=t.extra["bound_kind"],
+                         line=t.command.partition("  [point")[0] if t.extra["bound_kind"]=="click" else t.extra["bound_kind"],
                          elapsed_ms=round((t.dispatched_t - t.extra["bound_capture_t"]) * 1000, 1),
                          verdict=t.extra.get("verdict"), backend=t.extra.get("risk_backend"),
                          pressed=t.extra["bound_pressed"], error=bool(t.extra.get("error")))
-                    for t in result.timings if "bound_seq" in t.extra and t.command.startswith("click ")
+                    for t in result.timings if "bound_seq" in t.extra and not t.command.startswith("point ")
                 ]
             results.append(result)
             # The planner can activate another task or finish this one explicitly.

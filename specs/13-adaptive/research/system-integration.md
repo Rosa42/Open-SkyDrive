@@ -6,7 +6,7 @@
 
 develop 已完成 [Arena 独立评测控制器的 13 项单轮验收](../../../benchmarks/decision_studies/system-integration/FULL24.md)，总分 6,587。产品入口尚无可比总分。[执行链路审计](../../../benchmarks/decision_studies/system-integration/EXECUTION.md)列出了共用代码、未经过的权限与执行路径、动作时间分布和产品复测标准。
 
-2026-12-31 新增[Freefall Brain 的 A1 隔离实测](brain-tracked-selection.md)。从受信 Python 入口运行产品的采集、任务、许可和执行环节，使用隔离浏览器提供显示与输入。只开放了根据可见关系跟踪目标的单击。默认 CLI、服务端和 Windows 原生输入均未取得此成绩。
+2026-12-31 新增[Freefall Brain 的 A1 跟踪单击](brain-tracked-selection.md)和[E2 语音表格输入](brain-observed-fields.md)隔离实测。从受信 Python 入口运行产品的采集、任务、许可和执行环节，使用隔离浏览器提供显示与输入。E2 两个版本各完成一次场地结算，分别为 229、286 分，历史独立控制器为 924 分。新版 19 次编辑都能对上场地写入和回车后读回，五级均未通过。默认 CLI、服务端和 Windows 原生输入均未取得这些成绩。
 
 药丸和 Adaptive 可以[在选择前要求同帧的直接观察](desktop-candidate-evidence.md)。只在额外开启实验选项时影响候选。真实本机模型与模拟窗口的对照中，能拒绝持续错帧，也会错过稍晚恢复的目标。尚未启用为默认策略。
 

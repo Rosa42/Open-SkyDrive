@@ -327,9 +327,9 @@ class DecisionMemory:
         self.stats["matched_busy"] += 1
         return self._pool
 
-    def close(self):
+    def close(self, *, wait=True):
         if not self._closed:
             self._closed = True
             self._reset()
-            self._pool.shutdown(wait=True, cancel_futures=True)
+            self._pool.shutdown(wait=wait, cancel_futures=True)
             self._poll()

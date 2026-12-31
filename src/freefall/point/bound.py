@@ -1,12 +1,21 @@
-"""One local pointer proposal. Neither a wire command nor permission to act."""
+"""Local, single-use input proposals. Never accepted as wire commands."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from math import isfinite
 from threading import Lock
 
 from ..types import Frame
+
+
+_VALUE = re.compile(r"(?:0|[1-9][0-9]{0,10})(?:\.[0-9]{1,5})?|=SUM\(([A-Z]{1,2})[1-9][0-9]{0,3}:\1[1-9][0-9]{0,3}\)")
+
+
+def safe_number(text: object) -> bool:
+    """Syntax only. Approval of the particular cell and range belongs to the caller."""
+    return type(text) is str and _VALUE.fullmatch(text) is not None
 
 
 def _geometry(frame: Frame) -> tuple:
@@ -17,12 +26,10 @@ def _geometry(frame: Frame) -> tuple:
 
 
 @dataclass(frozen=True, slots=True, eq=False)
-class BoundClick:
-    """Anchor one left click to the original pixels and session clock, including across awaits."""
+class _BoundInput:
+    """Anchor one action to the original pixels and session clock, including across awaits."""
 
     frame: Frame = field(repr=False)
-    x: int
-    y: int
     seq: int = field(init=False)
     t: float = field(init=False)
     width: int = field(init=False)
@@ -40,10 +47,7 @@ class BoundClick:
             or type(f.t) not in (int, float)
             or not isfinite(f.t)
             or f.t < 0
-            or any(type(n) is not int for n in (f.seq, f.width, f.height, self.x, self.y))
-            or f.seq <= 0
-            or not 0 <= self.x < f.width
-            or not 0 <= self.y < f.height
+            or any(type(n) is not int or n <= 0 for n in (f.seq, f.width, f.height))
         ):
             raise ValueError("invalid local pointer observation")
         object.__setattr__(self, "seq", f.seq)
@@ -69,3 +73,35 @@ class BoundClick:
             and self._jpeg is newest.jpeg
             and self._display == _geometry(newest)
         )
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class BoundClick(_BoundInput):
+    kind = "click"
+    x: int
+    y: int
+
+    def __post_init__(self) -> None:
+        _BoundInput.__post_init__(self)
+        if (
+            type(self.x) is not int
+            or type(self.y) is not int
+            or not (0 <= self.x < self.width and 0 <= self.y < self.height)
+        ):
+            raise ValueError("invalid local pointer coordinates")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class BoundType(_BoundInput):
+    kind = "type"
+    text: str = field(repr=False)
+
+    def __post_init__(self) -> None:
+        _BoundInput.__post_init__(self)
+        if not safe_number(self.text):
+            raise ValueError("expected a single ASCII number or same-column SUM")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class BoundEnter(_BoundInput):
+    kind = "enter"

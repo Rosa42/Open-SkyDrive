@@ -2577,7 +2577,7 @@ class Brain:
         assessment: asyncio.Task | None = None,
         plan: dict | None = None,
         *,
-        before_click: Callable[[], bool] | None = None,
+        before_input: Callable[[], bool] | None = None,
     ) -> None:
         """Gate and run one line. `plan` is the `_plan(cmd)` the caller made
         for `assessment`; a fast line checked again gets the same keywords."""
@@ -2755,8 +2755,8 @@ class Brain:
             )
         else:
             assessed = await assessment
-            if before_click is not None and not before_click():
-                assessed = Verdict("deny", "bound click invalidated during safety assessment")
+            if before_input is not None and not before_input():
+                assessed = Verdict("deny", "bound input invalidated during safety assessment")
             verdict = await self._finalize(
                 cmd,
                 self._blind_commit_verdict(
@@ -2835,14 +2835,27 @@ class Brain:
                 res = ExecResult(cmd)  # nothing posted: Start stays open
                 self._log("start_kept_open", line=cmd.as_written, turn=self._turn_no)
                 self.print(f"  {cmd.raw}: {START_KEPT_OPEN}")
-            elif before_click is not None:
-                if type(self.executor) is not Executor or not before_click():
-                    res = ExecResult(cmd, error="bound click invalidated before dispatch")
+            elif before_input is not None:
+                if type(self.executor) is not Executor or not before_input():
+                    res = ExecResult(cmd, error="bound input invalidated before dispatch")
                 else:
-                    res = await self.executor.execute(_flagged(cmd, verdict), frame, before_click=before_click)
-                    if not res.error and not any(event.kind == "mouse_down" for event in res.events):
-                        res.error = "bound click not posted"
-                    timing.extra["bound_pressed"] = any(event.kind == "mouse_down" for event in res.events)
+                    flagged = _flagged(cmd, verdict)
+                    if cmd.verb == "click":
+                        res = await self.executor.execute(flagged, frame, before_click=before_input)
+                        posted = any(event.kind == "mouse_down" for event in res.events)
+                    else:
+                        res = await self.executor.execute(flagged, frame, before_edit=before_input)
+                        if cmd.verb == "type":
+                            posted = (
+                                "".join(e.text or "" for e in res.events if e.kind == "unicode") == cmd.args["text"]
+                            )
+                        else:
+                            posted = any(e.kind == "key_down" and e.key == "return" for e in res.events)
+                    # A stop after dispatch can still leave an effective input.
+                    # Preserve its receipt separately from the line's outcome.
+                    timing.extra["bound_pressed"] = self.executor.live and posted
+                    if not res.error and not timing.extra["bound_pressed"]:
+                        res.error = "bound input not posted"
             else:
                 res = await self.executor.execute(_flagged(cmd, verdict), frame)
             if start_key and res.error is None and not kept_open:
@@ -2850,7 +2863,7 @@ class Brain:
         if res.error == STOPPED_BEFORE_SEND:
             self._skip_stopped(cmd, timing, held, typed_state)  # the sink saw the stop before it posted
             return
-        if before_click is None and verdict.fast and res.error and res.error.startswith(AX_FOCUS_FAILED):
+        if before_input is None and verdict.fast and res.error and res.error.startswith(AX_FOCUS_FAILED):
             # The fast path assumed AX focus. The field refused it, and the
             # client did not fall back to a click or keys at the element's
             # centre (`ax_only`). Check the line the normal way (the decider,
@@ -2890,7 +2903,7 @@ class Brain:
                 if res.error == STOPPED_BEFORE_SEND:
                     self._skip_stopped(cmd, timing, held, typed_state)
                     return
-        if res.error and res.error.startswith(SECURE_FIELD) and not verdict.confirmed:
+        if before_input is None and res.error and res.error.startswith(SECURE_FIELD) and not verdict.confirmed:
             # The client found a password field the brain could not name (it
             # refuses to type there without a yes, and posted nothing). Ask
             # the user, whatever the confirmations setting, then send the
@@ -2974,7 +2987,7 @@ class Brain:
             status = "sent, no acknowledgement: it may have run"
         else:
             status = f"error: {res.error}"
-        if self.cfg.dry_run and res.events and not (before_click is not None and res.error):
+        if self.cfg.dry_run and res.events and not (before_input is not None and res.error):
             status = "ok, simulated"
         if verdict.action == "confirm":
             status += ", would ask user" if self.cfg.dry_run else ""
@@ -3055,26 +3068,29 @@ class Brain:
         def refuse_bound() -> bool:
             nonlocal bound_failed
             bound_failed = True
-            # A queued line may assume the click ran. Match the product's
+            # A queued line may assume the action ran. Match the product's
             # normal failed-pointer policy even when no child line was parsed.
             if self.stops_on_refused_line:
-                self.killswitch.trigger("bound click not accepted")
+                self.killswitch.trigger("bound input not accepted")
             return False
 
         async def dispatch(line) -> bool:
             nonlocal sub_index, bound_failed
             if bound_failed or self.killswitch.stopped or self.interrupted.is_set():
                 return False
-            before_click = None
+            before_input = None
             if isinstance(line, str):
                 f = self.ring.newest() or frame
             else:
-                from ..point.bound import BoundClick
+                from ..point.bound import BoundClick, BoundEnter, BoundType
 
                 proposal = line
-                if type(proposal) is not BoundClick:
+                if type(proposal) not in (BoundClick, BoundType, BoundEnter):
                     return refuse_bound()
-                timing.extra.update(bound_seq=proposal.seq, bound_capture_t=proposal.t)
+                trace = dict(
+                    bound_seq=proposal.seq, bound_capture_t=proposal.t, bound_kind=proposal.kind, bound_pressed=False
+                )
+                timing.extra.update(trace)
                 if not proposal.claim() or type(self.executor) is not Executor:
                     return refuse_bound()
                 f = proposal.frame
@@ -3083,7 +3099,7 @@ class Brain:
                 initial = user_events() if user_events is not None else None
                 last_check = proposal.t
 
-                def before_click() -> bool:
+                def before_input() -> bool:
                     nonlocal last_check
                     now = self.clock.now()
                     if now < last_check:
@@ -3092,6 +3108,7 @@ class Brain:
                     return (
                         not self._stopping()
                         and self.executor is executor
+                        and executor.user_event_count is user_events
                         and not executor.held.keys
                         and not executor.held.button
                         and self.takeovers == takeovers
@@ -3099,9 +3116,14 @@ class Brain:
                         and proposal.current(self.ring.newest(), now)
                     )
 
-                if not before_click():
+                if not before_input():
                     return refuse_bound()
-                line = f"click {proposal.x} {proposal.y}"
+                if type(proposal) is BoundClick:
+                    line = f"click {proposal.x} {proposal.y}"
+                elif type(proposal) is BoundType:
+                    line = f"type {quote(proposal.text)}"
+                else:
+                    line = "press enter"
             sub = parse_line(line, width=f.width, height=f.height)
             if not isinstance(sub, Command) or sub.verb == "point":
                 return False
@@ -3110,11 +3132,11 @@ class Brain:
             t = ActionTiming(timing.turn, timing.index, f"{line}  [point {sub_index}]", f.t, now, now, now, now)
             self.print(f"  point -> {line}")
             try:
-                if before_click is None:
+                if before_input is None:
                     await self._dispatch(sub, t, f)
                 else:
-                    t.extra.update(bound_seq=proposal.seq, bound_capture_t=proposal.t, bound_pressed=False)
-                    await self._dispatch(sub, t, f, before_click=before_click)
+                    t.extra.update(trace)
+                    await self._dispatch(sub, t, f, before_input=before_input)
             except Exception:
                 # The pointer lane may swallow it (Dexter's sender does): a
                 # line that raised is a failed line, so the run stops.
@@ -3123,7 +3145,7 @@ class Brain:
                 raise
             last = self.timings[-1] if self.timings else None
             ok = last is t and t.extra.get("verdict") != "deny" and not t.extra.get("error")
-            if before_click is not None:
+            if before_input is not None:
                 ok = ok and t.extra["bound_pressed"] and not t.extra.get("skipped")
                 timing.extra["bound_pressed"] = t.extra["bound_pressed"]
                 if not ok:
@@ -3142,7 +3164,7 @@ class Brain:
             stop_after_press=self.cfg.dry_run,
         )
         if bound_failed and result.status in ("done", "pressed"):
-            result = replace(result, status="stopped", detail="bound click not accepted")
+            result = replace(result, status="stopped", detail="bound input not accepted")
         timing.dispatched_t = self.clock.now()
         summary = result.summary()
         self.print(f"  {summary}")
