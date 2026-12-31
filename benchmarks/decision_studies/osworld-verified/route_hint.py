@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
 import sys
 from time import perf_counter
 
@@ -110,16 +111,22 @@ class Route(Policy):
             raise ValueError("cannot reuse a route across tasks or after failure")
         system["content"] += GUIDANCE
         text["text"] = json.dumps(dict(data, route_hint=self.hint), ensure_ascii=False)
-        # Restrict generation to the same ranges as the non-negotiable action checks.
+        # Bound points in the grammar. Printable ASCII is checked after decoding.
         body["max_tokens"] = 256
         for variant in body["response_format"]["json_schema"]["schema"]["oneOf"]:
             fields = variant["properties"]
             if "coordinate" in fields:
                 fields["coordinate"]["items"].update(minimum=0, maximum=999)
-            if "text" in fields:
-                fields["text"]["pattern"] = "^[ -~]{1,128}$"
         self.stage = "vision_request"
         self._current()
-        response = self.vision(body)
+        try:
+            response = self.vision(body)
+        except RuntimeError as exc:
+            match = re.fullmatch(r"unexpected local HTTP ([45][0-9]{2})", str(exc))
+            if match:
+                self.stage = f"vision_http_{match[1]}"
+            elif str(exc) == "lost private listener":
+                self.stage = "vision_listener"
+            raise
         self._current()
         return response

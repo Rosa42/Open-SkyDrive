@@ -170,4 +170,19 @@ def test_route_decoder_does_not_request_out_of_range_points():
         if "coordinate" in fields:
             assert fields["coordinate"]["items"] == dict(type="integer", minimum=0, maximum=999)
         if "text" in fields:
-            assert fields["text"]["pattern"] == "^[ -~]{1,128}$"
+            assert fields["text"] == dict(type="string", minLength=1, maxLength=128)
+
+
+@pytest.mark.parametrize("error,expected", [
+    ("unexpected local HTTP 500", "vision_http_500"),
+    ("lost private listener", "vision_listener"),
+    ("private content", "vision_request"),
+    ("unexpected local HTTP 500 private content", "vision_request"),
+])
+def test_fixed_request_error_names_only(error, expected):
+    def fail(_):
+        raise RuntimeError(error)
+    decide = Route(lambda *_: HINT, lambda: fail, lite=True)
+    with pytest.raises(RuntimeError):
+        decide("goal", PNG.getvalue(), [])
+    assert decide.stage == expected
