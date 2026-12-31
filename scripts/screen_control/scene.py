@@ -229,6 +229,7 @@ class View:
         self.changed = threading.Condition()
         self.latest = None
         self.controls = self.words = None
+        self._ocr_after = 0.0
         self.samples = Worker(sample, w, epoch)
         self.ui = Worker(tree, w)
         self.ocr = TextReader()
@@ -276,8 +277,13 @@ class View:
         with self.changed:
 
             def ready():
-                return self.stopping.is_set() or (
-                    self.latest and (self.latest[0] if ocr else self.latest[1].seq) != last
+                if self.stopping.is_set() or not self.latest:
+                    return self.stopping.is_set()
+                key, frame = self.latest
+                if not ocr:
+                    return frame.seq != last
+                return key != last or (
+                    self.words is not None and self.words[2][1] <= self._ocr_after < frame.taken
                 )
 
             self.changed.wait_for(ready)
@@ -331,6 +337,13 @@ class View:
                     ref, taken, nodes, seq = self.controls
                     text_ready = self.words is not None and self.words[0] == key
                     if ref == key and taken > after and time.monotonic() - taken < 1.5 and (not need_ocr or text_ready):
+                        if need_ocr and self.words[2][1] <= after:
+                            # A matching digest can predate the action. The single OCR worker
+                            # coalesces waiters and publishes its original source stamp.
+                            self._ocr_after = max(self._ocr_after, after)
+                            self.changed.notify_all()
+                            self.changed.wait(0.05)
+                            continue
                         lines = self.words[1] if text_ready else None
                         uia_capture = (seq, taken) if nodes is not None else None
                         ocr_capture = self.words[2] if lines is not None else None

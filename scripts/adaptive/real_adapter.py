@@ -15,7 +15,7 @@ from uuid import uuid4
 from local_guides import RISK, SENSITIVE
 from screen_control import windows, worker
 from screen_control.core import Grounding, Journal, Refused, Request, Window, check_patch
-from screen_control.loop import Step, candidates, matches, norm
+from screen_control.loop import Step, candidates, fresh_outcome, matches, norm, outcome_items
 from screen_control.scene import Element, Snapshot, View
 
 from .contracts import ActionReceipt, GoalSpec
@@ -69,10 +69,6 @@ class _Binding:
     scene: Snapshot
     item: Element
     child: int
-
-
-def _state(scene, label):
-    return [e for e in scene.items if norm(e.label) == norm(label)]
 
 
 class RealAdapter(FixtureAdapter):
@@ -160,9 +156,13 @@ class RealAdapter(FixtureAdapter):
         windows.check(w)
         token = stop or self._stop
         snap = self._view.read(token, after=after, need_ocr=visual, timeout=10 if visual else 5)
-        if step.kind == "invoke" and snap.uia and not snap.ocr and not visual:
+        if step.kind == "invoke" and snap.uia and not visual:
             label = step.expect if outcome else step.label
-            if not _state(snap, label):
+            hits = outcome_items(snap, label)
+            stale = outcome and any(e.source == "ocr" for e in hits) and (
+                snap.ocr_capture is None or snap.ocr_capture[1] <= after
+            )
+            if (not snap.ocr and not hits) or stale:
                 snap = self._view.read(token, after=after, need_ocr=True, timeout=10)
         frame = snap.frame
         frame.fresh(w, self._epoch, 30)
@@ -181,7 +181,7 @@ class RealAdapter(FixtureAdapter):
                 raise Refused("缺少控件身份")
         elif item.source != "ocr" or not snap.ocr or step.kind != "invoke":
             raise Refused("不支持的感知来源")
-        if step.expect and _state(snap, step.expect):
+        if step.expect and outcome_items(snap, step.expect):
             raise Refused("预期结果已存在")
         if [e for e in snap.items if contains(e.box, item.center)] != [item]:
             raise Refused("命中不唯一")
@@ -337,11 +337,7 @@ class RealAdapter(FixtureAdapter):
         if snap.frame.rect != bound.scene.frame.rect or snap.frame.seq <= bound.scene.frame.seq:
             return False
         if step.kind == "invoke":
-            hits = _state(snap, step.expect)
-            if len(hits) != 1 or not hits[0].allowed or hits[0].role == "edit":
-                return False
-            return (hits[0].source == "uia" and bool(hits[0].key)) or (
-                hits[0].source == "ocr" and snap.ocr and bound.scene.ocr)
+            return fresh_outcome(bound.scene, snap, step.expect, after)
         now = self._resolve(step, snap)
         return (now.item == bound.item and now.child == bound.child
                 and _edit_matches(self._window_id, now.item, now.child, step.text))

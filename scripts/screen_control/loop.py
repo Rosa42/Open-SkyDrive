@@ -63,6 +63,34 @@ def norm(text):
     return unicodedata.normalize("NFKC", text).casefold().strip()
 
 
+def outcome_items(scene, label):
+    return [e for e in scene.items if norm(e.label) == norm(label)]
+
+
+def fresh_outcome(before, snap, label, after):
+    """A new frame cannot lend its timestamp to an old OCR or UIA result."""
+    old, frame = before.frame, snap.frame
+    if (frame.target != old.target or frame.epoch != old.epoch or frame.rect != old.rect
+            or frame.desktop or old.desktop or frame.seq <= old.seq or not old.taken <= after < frame.taken):
+        return False
+    hits = outcome_items(snap, label)
+    if len(hits) != 1 or not hits[0].allowed or hits[0].role == "edit":
+        return False
+    item = hits[0]
+    if item.source == "uia" and item.key and before.uia and snap.uia:
+        stamp = snap.uia_capture
+    elif item.source == "ocr" and before.ocr and snap.ocr:
+        stamp = snap.ocr_capture
+    else:
+        return False
+    if not isinstance(stamp, tuple) or len(stamp) != 2:
+        return False
+    seq, taken = stamp
+    return (type(seq) is int and type(taken) in (float, int)
+            and old.seq < seq <= frame.seq and after < taken <= frame.taken
+            and (seq == frame.seq) == (taken == frame.taken))
+
+
 def matches(step, item):
     return norm(item.label) == norm(step.label) and (
         item.role == "edit" if step.kind in ("set", "type") else item.role != "edit"
@@ -139,11 +167,42 @@ class Receipt:
 
 
 class Controller:
-    def __init__(self, journal, stop, report=lambda _: None, *, binding=None):
+    def __init__(self, journal, stop, report=lambda _: None, *, binding=None, facts=None):
         self.journal = journal
         self.stop = stop
         self.report = report
         self.binding = binding
+        self._facts = facts
+        self._step = 0
+
+    def _observe_control(self, snap, item, previous=None):
+        if self._facts is None:
+            return
+        try:
+            frame = snap.frame
+            stamp = frame.seq, frame.taken
+            if not snap.uia or snap.uia_capture != stamp:
+                self._facts.discard(reason="uia_unaligned")
+                return
+            if item.source not in ("uia", "ocr") or (item.source == "uia" and not item.key):
+                self._facts.discard(reason="unbound")
+                return
+            if item.source == "ocr" and (not snap.ocr or snap.ocr_capture != stamp):
+                self._facts.discard(reason="ocr_unaligned")
+                return
+            continuous = (previous is not None and frame.seq == previous.seq + 1 and previous.taken < frame.taken
+                          and previous.image.crop(item.box).tobytes() == frame.image.crop(item.box).tobytes())
+            self._facts.record(index=self._step, origin=item.source, seq=frame.seq, taken=frame.taken,
+                               continuous=continuous)
+        except Exception:
+            self._discard_control(reason="error")
+
+    def _discard_control(self, *, reason=None):
+        if self._facts is not None:
+            try:
+                self._facts.discard(reason=reason)
+            except Exception:
+                self._facts = None
 
     def check(self):
         if self.stop.is_set():
@@ -174,27 +233,38 @@ class Controller:
             return snap
 
         first = observe()
+        if step.expect and outcome_items(first, step.expect):
+            raise Refused("预期结果已存在，无法确认本次操作效果")
         scope = knowledge.scope_of(w)
         if self.binding:
             self.binding.check(step, first)
         if not any(matches(step, e) for e in first.items) and not first.ocr:
             first = observe(need_ocr=True, timeout=10)
+            if step.expect and outcome_items(first, step.expect):
+                raise Refused("预期结果已存在，无法确认本次操作效果")
         options = candidates(step, first)
-        self.report("4B 选择控件")
-        before = time.monotonic()
-        element = choose(step, options, scope=scope) if scope else choose(step, options)
-        elapsed = round((time.monotonic() - before) * 1000)
-        self.check()
-        visual = element.source == "ocr"
-        now = observe(need_ocr=visual or bool(step.expect), after=before)
-        if self.binding:
-            self.binding.check(step, now)
-            if element != self.binding.item:
-                raise Refused("模型选择与已确认控件不一致")
-        if first.frame.rect != now.frame.rect or element not in candidates(step, now) or not matches(step, element):
-            raise Refused("推理期间目标发生变化，请重新取景")
-        if step.expect and now.contains(step.expect):
-            raise Refused("预期结果已存在，无法确认本次操作效果")
+        self._step += 1
+        try:
+            if self._facts is not None:
+                self._observe_control(first, next(e for e in options if matches(step, e)))
+            self.report("4B 选择控件")
+            before = time.monotonic()
+            element = choose(step, options, scope=scope) if scope else choose(step, options)
+            elapsed = round((time.monotonic() - before) * 1000)
+            self.check()
+            visual = element.source == "ocr"
+            now = observe(need_ocr=visual or bool(step.expect), after=before)
+            if self.binding:
+                self.binding.check(step, now)
+                if element != self.binding.item:
+                    raise Refused("模型选择与已确认控件不一致")
+            if first.frame.rect != now.frame.rect or element not in candidates(step, now) or not matches(step, element):
+                raise Refused("推理期间目标发生变化，请重新取景")
+            if step.expect and outcome_items(now, step.expect):
+                raise Refused("预期结果已存在，无法确认本次操作效果")
+            self._observe_control(now, element, first.frame)
+        finally:
+            self._discard_control()
         if visual:
             check_patch(first.frame, now.frame, element.center)
             req = Request(w, "click", point=element.center, action_id=action_id)
@@ -203,21 +273,18 @@ class Controller:
         self.report("执行并核验")
         self.check()
         result = dispatch(self.journal.path, req, now.frame, epoch, None, self.stop)
-        if result.status == "sent" and step.expect:
+        if result.status in ("sent", "verified") and step.expect:
             sent = time.monotonic()
             deadline = sent + 6
+            refresh = False
             while time.monotonic() < deadline:
-                snap = observe(after=sent, timeout=deadline - time.monotonic())
-                if any(
-                    e.allowed
-                    and norm(e.label) == norm(step.expect)
-                    and ((e.source == "uia" and now.uia) or (e.source == "ocr" and now.ocr))
-                    for e in snap.items
-                ):
+                snap = observe(after=sent, need_ocr=refresh, timeout=deadline - time.monotonic())
+                if fresh_outcome(now, snap, step.expect, sent):
                     self.check()
-                    if not self.journal.confirm(w, action_id):
+                    if result.status == "sent" and not self.journal.confirm(w, action_id):
                         raise Refused("无法登记核验结果，请接管")
                     break
+                refresh = now.ocr and any(e.source == "ocr" for e in outcome_items(snap, step.expect))
                 self.stop.wait(0.12)
             else:
                 raise Refused("未读回预期结果，请看屏核对。不会补点")

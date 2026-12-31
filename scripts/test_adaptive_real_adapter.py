@@ -58,7 +58,9 @@ class Desktop:
         self.seq += 1
         self.reads.append((after, need_ocr))
         frame = Frame(self.w, self.rect, self.epoch, self.seq, monotonic() - self.age, self.image.copy())
-        return Snapshot(frame, self.items, self.uia, self.ocr)
+        stamp = frame.seq, frame.taken
+        return Snapshot(frame, self.items, self.uia, self.ocr,
+                        stamp if self.uia else None, stamp if self.ocr else None)
 
     def edit_matches(self, w, item, child, expected):
         return self.focused and self.writable and self.value == expected and child == self.child
@@ -629,6 +631,28 @@ def test_uia_has_priority_and_does_not_depend_on_ocr(desk):
         complete(rt, a)
         assert rt.status == "DONE" and desk.calls[0].kind == "invoke"
         assert not any(need_ocr for _, need_ocr in desk.reads)
+
+
+@pytest.mark.parametrize("source", ["uia", "ocr"])
+@pytest.mark.parametrize("fault", ["old", "missing", "future", "current"])
+def test_outcome_must_be_read_by_its_own_source_after_receipt(desk, monkeypatch, source, fault):
+    def alter(snap):
+        if READY not in snap.items:
+            return snap
+        n, t = snap.frame.seq, snap.frame.taken
+        chosen = replace(READY, source=source, key=READY.key if source == "uia" else ())
+        stamp = {"old": (1, 0.01), "missing": None, "future": (n + 1, t + 1), "current": (n, t)}[fault]
+        return replace(snap, items=(chosen,), **{source + "_capture": stamp})
+
+    timed(desk, monkeypatch, change=alter)
+    with make(desk, RUN) as a:
+        rt = start(a)
+        rt.tick(deterministic=True)
+        assert complete(rt, a).status == "ack"
+        assert rt.status == ("DONE" if fault == "current" else "UNKNOWN")
+        assert (desk.journal.pending(desk.w) is None) == (fault == "current")
+        rt.tick(deterministic=True)
+        assert len(desk.calls) == 1
 
 
 def test_no_visual_matching_over_unknown_native_child(desk):

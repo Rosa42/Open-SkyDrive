@@ -1,6 +1,7 @@
 """Explicitly opened, model-independent fallback shared by every pill mode."""
 
 import logging
+import os
 from queue import Queue
 import threading
 import tkinter as tk
@@ -46,6 +47,18 @@ ACTIONS = {
     "恢复": "restore",
 }
 GREEN = "#087e63"
+
+
+def control_facts():
+    """Optional in-memory counters for one approved sequence. No screen acquisition."""
+    if os.environ.get("FREEFALL_CONTROL_FACTS") == "1":
+        try:
+            from adaptive.observation_memory import ObservationMemory
+
+            return ObservationMemory(uuid.uuid4().hex)
+        except Exception:
+            return None
+    return None
 
 
 class ScreenPanel:
@@ -627,16 +640,27 @@ class ScreenPanel:
         if brief:
             self.job.set("")
         self.hide(clear_screen=False)
+        facts = control_facts()
+        self.fact_stats = {}
         control = Controller(
-            self.journal, self.stop_event, lambda text: self.events.put(("progress", text)), binding=binding
+            self.journal, self.stop_event, lambda text: self.events.put(("progress", text)),
+            binding=binding, facts=facts,
         )
 
         def execute_steps():
-            if flow:
-                return self.flows.run(self.w, flow, args, control, self.view, self.epoch)
-            if skill:
-                return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
-            return control.run(steps, self.view, self.w, self.epoch)
+            try:
+                if flow:
+                    return self.flows.run(self.w, flow, args, control, self.view, self.epoch)
+                if skill:
+                    return self.library.run(skill, args, control, self.view, self.w, self.epoch, uuid.uuid4().hex)
+                return control.run(steps, self.view, self.w, self.epoch)
+            finally:
+                if facts is not None:
+                    try:
+                        facts.discard(close=True)
+                        self.fact_stats = facts.stats
+                    except Exception:
+                        self.fact_stats = {"error": 1}
 
         def prefix():
             if scope_for(self.w) != brief.first.scope:
@@ -664,6 +688,11 @@ class ScreenPanel:
             if continuation:
                 receipts = continuation.prefix + receipts
                 notice += " · 后续规划 " + continuation.provider
+            if facts is not None:
+                counts = self.fact_stats
+                notice += (f" · 本段直接观察 {counts.get('direct', 0)} 次"
+                           f" · 连续可见 {counts.get('continued', 0)} 次"
+                           f" · 未知 {counts.get('unknown', 0)} 次")
             return receipts, notice
 
         self.dialog.after(220, lambda: self.background("loop", run))

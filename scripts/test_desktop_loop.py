@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from PIL import Image
 from screen_control.core import Frame, Window, Journal, Refused, Result
 from screen_control.loop import Step, parse, Controller, choose, candidates
-from screen_control.scene import Element, Snapshot, fuse
+from screen_control.scene import Element, Snapshot, View, fuse
 
 W = Window(14, 52, 123, "demo")
 INPUT = Element("Input", "edit", (0, 5, 80, 25), (3, 4))
@@ -132,3 +132,199 @@ class LoopTests(unittest.TestCase):
         self.assertFalse(self.journal.confirm(replace(W, pid=2), req.action_id))
         self.assertTrue(self.journal.confirm(W, req.action_id))
         self.assertFalse(self.journal.confirm(W, req.action_id))
+
+    def test_existing_outcome_disallows_action_at_either_read(self):
+        for old in (replace(DONE, label="Ｄｏｎｅ"), replace(DONE, label=" Done "),
+                    replace(DONE, allowed=False), replace(DONE, role="edit")):
+            for first in (True, False):
+                source = Mock()
+                source.read.side_effect = [shot(1, RUN, old) if first else shot(1, RUN),
+                                           shot(2, RUN) if first else shot(2, RUN, old)]
+                with (self.subTest(old=old, first=first),
+                      patch("screen_control.loop.choose", return_value=RUN),
+                      patch("screen_control.loop.dispatch") as send,
+                      self.assertRaises(Refused)):
+                    self.controller.run(self.steps[1:2], source, W, "test")
+                send.assert_not_called()
+
+    def exercise_readback(self, result, *, valid=False, source="uia"):
+        pre = shot(2, RUN)
+        stamp = pre.frame.seq, pre.frame.taken
+        pre = replace(pre, uia_capture=stamp, ocr_capture=stamp)
+        count = 0
+
+        def read(stop, **kw):
+            nonlocal count
+            count += 1
+            if count == 1:
+                return shot(1, RUN)
+            if count == 2:
+                return pre
+            if count > 3:
+                raise Refused("no more evidence")
+            item = replace(DONE, source=source, key=() if source == "ocr" else DONE.key)
+            snap = shot(3, item)
+            fresh = snap.frame.seq, snap.frame.taken
+            return result(replace(snap, ocr_capture=fresh, uia_capture=fresh), stamp, kw["after"])
+
+        def dispatch(path, req, *args):
+            self.journal.claim(req, "P0")
+            self.journal.finish(req.action_id, "sent", 0.01)
+            return Result("sent", "P0", "")
+
+        view = Mock(read=read)
+        with patch("screen_control.loop.choose", return_value=RUN), patch(
+            "screen_control.loop.dispatch", side_effect=dispatch
+        ) as send:
+            if valid:
+                self.assertEqual(len(self.controller.run(self.steps[1:2], view, W, "test")), 1)
+                self.assertIsNone(self.journal.pending(W))
+            else:
+                with self.assertRaises(Refused):
+                    self.controller.run(self.steps[1:2], view, W, "test")
+                self.assertIsNotNone(self.journal.pending(W))
+                with self.assertRaises(Refused):
+                    self.controller.run(self.steps[1:2], view, W, "test")
+        send.assert_called_once()
+
+    def test_new_uia_confirmation(self):
+        self.exercise_readback(lambda s, *_: s, valid=True)
+
+    def test_new_ocr_confirmation(self):
+        self.exercise_readback(lambda s, *_: s, valid=True, source="ocr")
+
+    def test_readback_rejects_repeated_outcome(self):
+        self.exercise_readback(lambda s, *_: replace(s, items=(DONE, replace(DONE, key=(8, 9)))))
+
+    def test_readback_rejects_edit_with_matching_text(self):
+        self.exercise_readback(lambda s, *_: replace(s, items=(replace(DONE, role="edit"),)))
+
+    def test_readback_rejects_window_resize(self):
+        self.exercise_readback(lambda s, *_: replace(s, frame=replace(s.frame, rect=(0, 0, 100, 110))))
+
+    def test_readback_rejects_pre_action_ocr_in_later_frame(self):
+        self.exercise_readback(lambda s, old, _: replace(s, ocr_capture=old), source="ocr")
+
+    def test_readback_rejects_ambiguous_uia_time(self):
+        self.exercise_readback(lambda s, _, t: replace(s, uia_capture=(s.frame.seq, t)))
+
+    def test_readback_rejects_future_source(self):
+        self.exercise_readback(lambda s, *_: replace(s, uia_capture=(s.frame.seq + 1, s.frame.taken + 1)))
+
+    def test_readback_rejects_unknown_uia_identity(self):
+        self.exercise_readback(lambda s, *_: replace(s, items=(replace(DONE, key=()),)))
+
+    def test_readback_rejects_missing_ocr_stamp(self):
+        self.exercise_readback(lambda s, *_: replace(s, ocr_capture=None), source="ocr")
+
+    def test_view_refreshes_static_ocr_once_per_lower_bound(self):
+        view = View(W, "test")
+        key = (self.s.frame.rect, b"same")
+        first = self.s.frame
+        view.latest = (key, first)
+        view.ocr = Mock(read=Mock(return_value=[]))
+        worker = threading.Thread(target=view._words, daemon=True)
+        worker.start()
+        try:
+            with view.changed:
+                self.assertTrue(view.changed.wait_for(lambda: view.words is not None, 1))
+                before = time.monotonic()
+                new = shot(2, RUN).frame
+                view.latest = (key, new)
+                view.controls = (key, new.taken, (RUN,), new.seq)
+                view.changed.notify_all()
+            original = view.read(self.stop, need_ocr=True)
+            self.assertEqual(original.ocr_capture, (first.seq, first.taken))
+            for _ in range(2):
+                current = view.read(self.stop, need_ocr=True, after=before, timeout=1)
+                self.assertEqual(current.ocr_capture, (new.seq, new.taken))
+            self.assertEqual(view.ocr.read.call_count, 2)
+            self.stop.set()
+            with self.assertRaises(Refused):
+                view.read(self.stop, need_ocr=True, after=new.taken)
+        finally:
+            view.close()
+            worker.join(2)
+            self.assertFalse(worker.is_alive())
+
+    def test_optional_observations_cannot_change_model_input_or_dispatch(self):
+        from adaptive.observation_memory import ObservationMemory
+
+        for fault in ("off", "none", "gap", "cached", "error", "patch", "repeat"):
+            with self.subTest(fault=fault):
+                memory = None if fault == "off" else ObservationMemory("task")
+                controller = Controller(self.journal, self.stop, facts=memory)
+                first = shot(1, INPUT)
+                old = first.frame.seq, first.frame.taken
+                first = replace(first, uia_capture=old)
+                current = shot(3 if fault == "gap" else 2, INPUT)
+                stamp = current.frame.seq, current.frame.taken
+                current = replace(current, uia_capture=old if fault == "cached" else stamp)
+                if fault == "patch":
+                    current.frame.image.putpixel(INPUT.center, (1, 1, 1))
+                if fault == "repeat":
+                    current = first
+                if fault == "error":
+                    memory.record = Mock(side_effect=RuntimeError("not for export"))
+                source = Mock()
+                source.read.side_effect = [first, current]
+
+                def dispatch(*args, memory=memory):
+                    if memory is not None:
+                        self.assertFalse(memory._memory._facts)
+                    return Result("verified", "P0", "")
+
+                with (patch("screen_control.loop.choose", return_value=INPUT) as select,
+                      patch("screen_control.loop.dispatch", side_effect=dispatch) as send):
+                    receipts = controller.run(self.steps[:1], source, W, "test")
+                self.assertEqual(select.call_args.args, (self.steps[0], (INPUT,)))
+                self.assertEqual(len(receipts), 1)
+                self.assertEqual(send.call_count, 1)
+                self.assertEqual(source.read.call_count, 2)
+                if memory is not None:
+                    stats = memory.stats
+                    self.assertEqual(stats.get("continued", 0), int(fault == "none"))
+                    if fault == "cached":
+                        self.assertEqual(stats["uia_unaligned"], 1)
+                    if fault == "error":
+                        self.assertGreater(stats["error"], 0)
+                    for word in (INPUT.label, "demo", "not for export", str(INPUT.box)):
+                        self.assertNotIn(word, str(stats))
+
+    def test_refusal_discards_first_observation(self):
+        from adaptive.observation_memory import ObservationMemory
+
+        memory = ObservationMemory("task")
+        controller = Controller(self.journal, self.stop, facts=memory)
+        first = shot(1, INPUT)
+        source = Mock()
+        source.read.return_value = replace(first, uia_capture=(first.frame.seq, first.frame.taken))
+
+        def refuse(*args, **kwargs):
+            self.assertEqual(memory.stats.get("direct"), 1)
+            raise Refused("no choice")
+
+        with (patch("screen_control.loop.choose", side_effect=refuse),
+              patch("screen_control.loop.dispatch") as send, self.assertRaises(Refused)):
+            controller.run(self.steps[:1], source, W, "test")
+        send.assert_not_called()
+        self.assertFalse(memory._memory._facts)
+
+    def test_pill_task_counters_require_explicit_opt_in(self):
+        import os
+        from pill_screen import control_facts
+
+        with patch.dict(os.environ, FREEFALL_CONTROL_FACTS="0"), patch(
+            "adaptive.observation_memory.ObservationMemory"
+        ) as init:
+            self.assertIsNone(control_facts())
+            init.assert_not_called()
+        with patch.dict(os.environ, FREEFALL_CONTROL_FACTS="1"):
+            one, two = control_facts(), control_facts()
+            self.assertIsNot(one, two)
+            self.assertEqual(one.stats, {})
+            self.assertNotEqual(one._task, two._task)
+            one.discard(close=True)
+            two.discard(close=True)
+            with patch("adaptive.observation_memory.ObservationMemory", side_effect=ImportError):
+                self.assertIsNone(control_facts())
