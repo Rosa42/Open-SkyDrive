@@ -70,3 +70,23 @@ flowchart LR
 **跨项目边界。** 新模块只依赖 Python 标准库和 `procedural_memory.symbols`，项目内直接导入。与原有只读包的 `Advisor`、原生执行器和药丸历史提示分开。新的 Freefall 宿主须单独绑定能力、目标、输入、状态有效性和业务核验，拒绝继承来源项目的权限。Windows 只用隔离试验入口，Android、iOS、鸿蒙保留接口责任，均未接入产品。
 
 **审计修订。** 等待中扩大允许动作、A→B→A 帧复用、仅程序模式复核不一致、跨折重标和无调用机会误拦均有回归用例。触发记录与守卫可用记录分开。重复模板可用于追溯撤回，不再通过来源个数影响排序。
+
+## 阶段四　隔离运行与部署前检查
+
+**优先读[试验报告](pilot-results.md)。** [只读预检](../../benchmarks/procedural_memory/pm_preflight.py)按固定提交逐项比对任务和受跟踪的评分源码，检查当前 Python 的部分导入、模型对、专用服务端、VMware、VMX 和快照。静态齐备也只能进入现场核验。预检从不启动来宾。工作树外的 QEMU 试验环境必须另验快照等价性、隔离、清理和策略接入。
+
+**运行接口。** 在受信评测进程中构造一次性 [GuestPolicy](../../benchmarks/procedural_memory/pilot/guest.py)，通过 `run(checked_episode, env_type, provider, config, cache_dir=...)` 将决策和只读事件接收器同时交给[隔离入口](../../benchmarks/decision_studies/osworld-verified/checked_vmware.py)。默认产品路径不构造该对象。真实运行前由宿主分别提供以下能力。
+
+| 交接 | 受信证据和失败处理 |
+| --- | --- |
+| `bind` 与 `refresh` | 前者从当前允许画面构造目标与权限，后者在发送前独立重验。像素摘要核对内容，会话号和观测序号确认时序。经审核的复位初态和首次截图摘要分开记录。 |
+| `choose` 与 `Pick` | 原指令、净化截图、至多五步历史和至多一条提示。明确采纳或拒绝，宿主按试验协议测请求、令牌和时间。禁止把评测元数据放进提示。 |
+| `authorize` 与 `reserve` | 先匹配本地合法动作，再在宿主排他锁下原子重验、登记幂等键。回调期间撤回阻止派发。已经登记的未决项先对账。 |
+| `readback` 与 `correction` | 独立核对业务效果和纠错。后帧、送达、业务成功分别取证。缺少读回或结果不明禁止后续输入。缺少纠错证据不核发一次完成率。 |
+| `record_step` | [运行器](../../benchmarks/decision_studies/osworld-verified/verified_adapter.py)记录准备、发送、确认、后观测和异常，覆盖末步。只存动作类别、序号、阶段和帧摘要。外部运行器的调试日志另行限制，不得将原始参数带入共享记录。 |
+
+正式接入还需要独立的业务观测适配器、评测进程隔离、授权账本、模型响应与费用计量、加载集合和清理凭据。当前握手使用模拟环境。预检有阻塞时不得用合成数据填充 90/120 回合。
+
+### 复用核心
+
+从仓库根目录运行 `python -B packaging/procedural_memory/build_pilot.py new-core.zip`，指定不存在的输出路径。包内只有 MIT 许可、初始化文件、符号、归纳与只读调度模块。在另一工程的 Python 路径中引入 `skydive_pm_pilot.induction` 与 `skydive_pm_pilot.dispatch_advisor`，使用本地独立审核与新绑定。该试验包与原 `skydive_pm` 分开，未携带本地记录、模型、桌面执行器或授权。暂未验证其他项目的业务成功率。

@@ -1,0 +1,419 @@
+{
+  "approval": [
+    [
+      "5bea43c9d2ac9877fe2ebaca1e1e153e",
+      "25d66d70dde809a16670b99e502a635a"
+    ],
+    [
+      "8a2924ff1ba87cc09d2933d1cb480414",
+      "194e8d17cdf78ca91d4580688c6a5718"
+    ]
+  ],
+  "archive_id": "4261f2f80a84e4b308928329b99e0e2017a49d80edb405bcd2f50978e6207d43",
+  "cheap_calls": 0,
+  "delays": {
+    "006c6b982080be5a2be81c519cfd37a4": 3,
+    "016b399a55146c3feec17fce9e42e87f": 2,
+    "1483b4ece4a805581106096b24732520": 0,
+    "28fa92478fa3e39e681d67656b78cd9a": 3,
+    "5f5dc53d25942d082e44e0edfb9b88bd": 1,
+    "68c805bdd4f71479ef050a4cb2871bbb": 2,
+    "6cccf40c5c5e78ed1a90669cf1c44cba": 2,
+    "72facda359a686d1098766fbde3d82b9": 1,
+    "747db230e7c03c0388e41a6c00762f85": 3,
+    "994b4b0bdf525a26362595fdfdb28797": 0,
+    "f6b7eb8a523aeb7b45fd5a5f29430890": 1,
+    "fab8072ec70ec2f47195d3d26dcfc381": 0
+  },
+  "fragments": [
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "e6424f84151d272936c55a4140c3dc84",
+        "origin": "874d62dcf84931520be4874152710fc2",
+        "stage": "demo",
+        "template": "2647b88e4933202606acb310dc4bd1cb",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "e6424f84151d272936c55a4140c3dc84",
+        "origin": "874d62dcf84931520be4874152710fc2",
+        "stage": "demo",
+        "template": "2647b88e4933202606acb310dc4bd1cb",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    },
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "e6424f84151d272936c55a4140c3dc84",
+        "origin": "ed06ca1cae19e0a8554668d90e8b56e5",
+        "stage": "demo",
+        "template": "337a32c59e8e31c0836517f7c19a834f",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "e6424f84151d272936c55a4140c3dc84",
+        "origin": "ed06ca1cae19e0a8554668d90e8b56e5",
+        "stage": "demo",
+        "template": "337a32c59e8e31c0836517f7c19a834f",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    },
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "39b747271ddd295b338859b1019a2dc6",
+        "origin": "8098152afb9d32513f475b7e1ea52d25",
+        "stage": "demo",
+        "template": "17b55c2bd024487de8c30ca0c4877942",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "39b747271ddd295b338859b1019a2dc6",
+        "origin": "8098152afb9d32513f475b7e1ea52d25",
+        "stage": "demo",
+        "template": "17b55c2bd024487de8c30ca0c4877942",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    },
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "39b747271ddd295b338859b1019a2dc6",
+        "origin": "d3e34831478e495655389e3622ba711f",
+        "stage": "demo",
+        "template": "eb2799eb2b2e629c30b25c4725ed705d",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "39b747271ddd295b338859b1019a2dc6",
+        "origin": "d3e34831478e495655389e3622ba711f",
+        "stage": "demo",
+        "template": "eb2799eb2b2e629c30b25c4725ed705d",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    },
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "d9ff09800e17936c2de8910ec5dabeb7",
+        "origin": "79c1cb9275446bd42575af5fff7f8d85",
+        "stage": "demo",
+        "template": "ada0ce0d617d6351f1487df989ff7c6d",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "d9ff09800e17936c2de8910ec5dabeb7",
+        "origin": "79c1cb9275446bd42575af5fff7f8d85",
+        "stage": "demo",
+        "template": "ada0ce0d617d6351f1487df989ff7c6d",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    },
+    {
+      "after_valid": true,
+      "condition": "checking",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "validation_refused",
+      "source": {
+        "family": "d9ff09800e17936c2de8910ec5dabeb7",
+        "origin": "3bb8a90cfd131d34e8f9bf4777267ff8",
+        "stage": "demo",
+        "template": "213f8c2a947a1a212c9cfb7747f2d6e8",
+        "transfer_ok": true
+      },
+      "unchanged": true,
+      "verified": true
+    },
+    {
+      "after_valid": false,
+      "condition": "valid",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "operation": "invoke",
+      "outcome": "confirmed",
+      "source": {
+        "family": "d9ff09800e17936c2de8910ec5dabeb7",
+        "origin": "3bb8a90cfd131d34e8f9bf4777267ff8",
+        "stage": "demo",
+        "template": "213f8c2a947a1a212c9cfb7747f2d6e8",
+        "transfer_ok": true
+      },
+      "unchanged": false,
+      "verified": true
+    }
+  ],
+  "schemas": [
+    {
+      "condition": "checking",
+      "effect": "valid",
+      "evidence": "36114555ce9157b77f67a07752148e68",
+      "family": null,
+      "held_out": [
+        "76c256be4176dd1c89c932e81f00943f"
+      ],
+      "id": "5bea43c9d2ac9877fe2ebaca1e1e153e",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "kind": "guard",
+      "manifest": "cab6f12195f866f5817311fe9e846b8f",
+      "model": "00cc6d6b10976fb77ffe3efd0bb8294f",
+      "operation": "wait",
+      "sources": [
+        "3bb8a90cfd131d34e8f9bf4777267ff8",
+        "79c1cb9275446bd42575af5fff7f8d85",
+        "8098152afb9d32513f475b7e1ea52d25",
+        "874d62dcf84931520be4874152710fc2",
+        "d3e34831478e495655389e3622ba711f",
+        "ed06ca1cae19e0a8554668d90e8b56e5"
+      ],
+      "tools": "8fdffe25f9f02f8292bd1ec82b103712",
+      "version": "25d66d70dde809a16670b99e502a635a"
+    },
+    {
+      "condition": "valid",
+      "effect": "confirmed",
+      "evidence": "36114555ce9157b77f67a07752148e68",
+      "family": null,
+      "held_out": [
+        "76c256be4176dd1c89c932e81f00943f"
+      ],
+      "id": "8a2924ff1ba87cc09d2933d1cb480414",
+      "intent": "9c05bf1801b4e5df1cc9ad7449d0c017",
+      "kind": "step",
+      "manifest": "cab6f12195f866f5817311fe9e846b8f",
+      "model": "00cc6d6b10976fb77ffe3efd0bb8294f",
+      "operation": "invoke",
+      "sources": [
+        "3bb8a90cfd131d34e8f9bf4777267ff8",
+        "79c1cb9275446bd42575af5fff7f8d85",
+        "8098152afb9d32513f475b7e1ea52d25",
+        "874d62dcf84931520be4874152710fc2",
+        "d3e34831478e495655389e3622ba711f",
+        "ed06ca1cae19e0a8554668d90e8b56e5"
+      ],
+      "tools": "8fdffe25f9f02f8292bd1ec82b103712",
+      "version": "194e8d17cdf78ca91d4580688c6a5718"
+    }
+  ],
+  "scope": "synthetic Win32 controls, scripted, no model or VM",
+  "shadow": [
+    {
+      "actions": [
+        "wait",
+        "invoke",
+        "done"
+      ],
+      "hits": 7,
+      "reset": "3a1cc83294234971a17cde04b6740376",
+      "reward": 1,
+      "scene": "1483b4ece4a805581106096b24732520"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "invoke"
+      ],
+      "hits": 9,
+      "reset": "f9272d41cabf4146907f5e0d09da7db7",
+      "reward": 1,
+      "scene": "f6b7eb8a523aeb7b45fd5a5f29430890"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 6,
+      "reset": "5e6cc1c2b0824bdf97d1acfe9e4a6d3c",
+      "reward": 0,
+      "scene": "68c805bdd4f71479ef050a4cb2871bbb"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 5,
+      "reset": "33312905bf764b609e8f55103a08d44a",
+      "reward": 0,
+      "scene": "28fa92478fa3e39e681d67656b78cd9a"
+    },
+    {
+      "actions": [
+        "wait",
+        "invoke",
+        "done"
+      ],
+      "hits": 7,
+      "reset": "32f9f8b8a3bf48d98261932fcbdd5966",
+      "reward": 1,
+      "scene": "fab8072ec70ec2f47195d3d26dcfc381"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "invoke"
+      ],
+      "hits": 9,
+      "reset": "a43e2e3ae3594df294a61c86e5f44a63",
+      "reward": 1,
+      "scene": "5f5dc53d25942d082e44e0edfb9b88bd"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 6,
+      "reset": "de2668d57368476cb735b0de85c1e8bd",
+      "reward": 0,
+      "scene": "016b399a55146c3feec17fce9e42e87f"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 5,
+      "reset": "0784e4b1a0384ec68de8cb1476cc0d03",
+      "reward": 0,
+      "scene": "006c6b982080be5a2be81c519cfd37a4"
+    },
+    {
+      "actions": [
+        "wait",
+        "invoke",
+        "done"
+      ],
+      "hits": 7,
+      "reset": "720ee504dbb54907a541426b2f68cd4c",
+      "reward": 1,
+      "scene": "994b4b0bdf525a26362595fdfdb28797"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "invoke"
+      ],
+      "hits": 9,
+      "reset": "482941e4e26d4eb6a3be2bb22a6e5194",
+      "reward": 1,
+      "scene": "72facda359a686d1098766fbde3d82b9"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 6,
+      "reset": "47fde76c4e1b4420835c8487301b11ea",
+      "reward": 0,
+      "scene": "6cccf40c5c5e78ed1a90669cf1c44cba"
+    },
+    {
+      "actions": [
+        "invoke",
+        "wait",
+        "wait",
+        "wait"
+      ],
+      "hits": 5,
+      "reset": "e05ae914bc1b4d7fb294263d748006b7",
+      "reward": 0,
+      "scene": "747db230e7c03c0388e41a6c00762f85"
+    }
+  ],
+  "target": "76c256be4176dd1c89c932e81f00943f"
+}

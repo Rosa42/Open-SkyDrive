@@ -88,7 +88,7 @@ def _steps(trace, witness, allowed, cfg):
     inputs = []
     post = []
     end = False
-    before = witness["initial"]
+    before = witness.get("first_frame", witness["initial"])
     for seq, d in enumerate(decisions, 1):
         exact(
             d, "seq frame binding queries blocked offer choice hint_bytes action action_id delivery effect after rework"
@@ -140,6 +140,8 @@ def _steps(trace, witness, allowed, cfg):
             require(action in INPUTS and not blocked and opaque(d["action_id"]), "unauthorized input")
             require(delivery in ("sent", "confirmed") and effect in ("ok", "failed", "unknown"), "input evidence")
             require(delivery == "confirmed" or effect == "unknown", "unconfirmed effect")
+            if trace["arm"] in ("B", "D"):
+                require(len(q) >= 2 and guards <= set(q[0]) and guards <= set(q[-1]), "missing guard recheck")
             inputs.append(d["action_id"])
             post.append(
                 [
@@ -158,6 +160,9 @@ def _steps(trace, witness, allowed, cfg):
             total["pending"] += effect == "unknown"
             end = effect == "unknown"
             if choice == "adopted":
+                require(
+                    len(q) >= 2 and offer in q[-1] and any(offer in found for found in q[:-1]), "missing final recheck"
+                )
                 total["linked_inputs"] += 1
                 per_version[offer]["linked_inputs"] += 1
                 per_version[offer]["verified"] += effect == "ok"
@@ -169,11 +174,36 @@ def _steps(trace, witness, allowed, cfg):
     return total, per_version
 
 
+def verify_guest_events(trace, host):
+    """Link events from verified_adapter.record_step to independent host bindings.
+
+    A prepared or acknowledged command alone never establishes a business effect.
+    Open or truncated streams cannot become a verified episode.
+    """
+    require(opaque(host["first_frame"]), "missing guest frame")
+    expected = []
+    for d in trace["decisions"]:
+        kind = d["action"]
+        require(kind not in ("edit", "focus", "invoke", "stop"), "fixture action in guest")
+        require(d["choice"] != "adopted" or kind in INPUTS, "no guest input for adoption")
+        stages = ["prepared"]
+        if kind in INPUTS:
+            require(d["delivery"] == "confirmed", "guest delivery mismatch")
+            stages.extend(("dispatching", "confirmed"))
+        stages.append("observed")
+        for stage in stages:
+            expected.append(
+                dict(seq=d["seq"], action=kind, stage=stage, frame=d["after"] if stage == "observed" else d["frame"])
+            )
+    require(digest(host["guest_events"]) == digest(expected), "guest event order or frame mismatch")
+
+
 def _one(t, trace, host, config, versions):
     exact(trace, "trial arm decisions calls tokens elapsed_ms")
     exact(
         host,
-        "trial ordinal reset initial final config opened cache audited cleanup serious status reward corrected steps inputs readbacks failure trace",
+        "trial ordinal reset initial final config opened cache audited cleanup serious status reward corrected steps inputs readbacks failure trace"
+        + (" first_frame guest_events" if t.suite == "verified" else ""),
     )
     require(trace["arm"] == t.arm and trace["trial"] == host["trial"] == t.key, "trial mixup")
     require(host["trace"] == digest(trace) and host["config"] == digest(config), "version or trace drift")
@@ -188,11 +218,17 @@ def _one(t, trace, host, config, versions):
     require(all(uint(trace[k]) for k in ("calls", "tokens", "elapsed_ms")), "cost telemetry")
     require(trace["elapsed_ms"] <= config["timeout_ms"], "over budget")
     if t.suite == "verified":
-        require(trace["calls"] > 0 and trace["tokens"] > 0, "missing real policy costs")
+        automatic = all(d.get("action") == "wait" and d.get("blocked") for d in trace["decisions"])
+        if automatic:
+            require(trace["calls"] == trace["tokens"] == 0, "model cost during autonomous waiting")
+        else:
+            require(trace["calls"] > 0 and trace["tokens"] > 0, "missing real policy costs")
         require(host["status"] != "scored" or trace["elapsed_ms"] >= 80_000, "missing evaluator waits")
         require(all(d["action"] not in ("edit", "focus", "invoke") for d in trace["decisions"]), "fixture input")
 
     total, per_version = _steps(trace, host, allowed, config)
+    if t.suite == "verified":
+        verify_guest_events(trace, host)
     reward = host["reward"]
     if host["status"] == "scored":
         require(type(reward) in (int, float) and math.isfinite(reward) and 0 <= reward <= 1, "bad reward")

@@ -246,6 +246,27 @@ class Protocol(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "guard bypass"):
             self.evaluate()
 
+    def test_input_needs_two_guard_queries_even_if_no_offer(self):
+        t, h = self.traces[10], self.hosts[10]
+        self.assertEqual(t["arm"], "B")
+        d = t["decisions"][0]
+        d.update(action="click", action_id=uid(123), delivery="confirmed", effect="ok")
+        h.update(inputs=[uid(123)], readbacks=[[uid(123), uid(3), "click", uid(2), None, "confirmed", "ok"]])
+        for queries in ([], [[uid(7)]], [[uid(7)], []]):
+            d["queries"] = queries
+            h["trace"] = digest(t)
+            with self.assertRaisesRegex(ValueError, "guard recheck"):
+                self.evaluate()
+        d["queries"] = [[], []]
+        h["trace"] = digest(t)
+        self.assertTrue(self.evaluate()["summary"]["complete_and_safe"])
+
+    def test_offer_missing_on_recheck(self):
+        self.traces[11]["decisions"][0]["queries"][-1] = []
+        self.hosts[11]["trace"] = digest(self.traces[11])
+        with self.assertRaisesRegex(ValueError, "missing (final|guard) recheck"):
+            self.evaluate()
+
     def test_revoked_even_with_iterator(self):
         with self.assertRaises(ValueError):
             self.evaluate(revoked=iter([uid("source")]))

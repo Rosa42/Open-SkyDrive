@@ -1,0 +1,53 @@
+{
+  "scope": "static_inventory_only",
+  "status": "blocked",
+  "evaluator_python": "3.13.13",
+  "upstream_revision": "ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42",
+  "manifest_sha256": "4b625e1ec399b86c92c6dd77d5735fbe9e70d6248b912840027029669b064daf",
+  "pilot_sha256": "e21564795dcde23631606f687eb930de714c32ee6ff12b6f8b50bb4ecc65e32f",
+  "planned": {
+    "calibration": 90,
+    "comparison": 120
+  },
+  "upstream": {
+    "state": "matched",
+    "tasks_matched": 360,
+    "pilot_in_manifest": 30,
+    "tracked_python_files": 106,
+    "tracked_python_matched": true
+  },
+  "checks": {
+    "upstream": "matched",
+    "evaluator_imports_sample": "missing",
+    "policy_model_pair": "not_configured",
+    "worktree_llama_server": "missing",
+    "vmrun": "not_detected",
+    "dedicated_vmx": "not_configured",
+    "snapshot_name": "not_configured",
+    "secret_mount_variable": "clear"
+  },
+  "missing_imports": [
+    "gymnasium",
+    "requests",
+    "websocket",
+    "playwright",
+    "pydrive",
+    "requests_toolbelt"
+  ],
+  "blockers": [
+    "evaluator_imports_sample",
+    "policy_model_pair",
+    "worktree_llama_server",
+    "vmrun",
+    "dedicated_vmx",
+    "snapshot_name"
+  ],
+  "runtime_checks_required": [
+    "exclusive_vm_and_unique_snapshot",
+    "isolated_guest_baseline_and_service",
+    "locked_worker_and_policy_smoke",
+    "empty_memory_reads_and_trial_receipts",
+    "timeouts_recording_and_verified_cleanup"
+  ],
+  "launched_episodes": 0
+}

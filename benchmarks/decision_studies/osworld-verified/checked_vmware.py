@@ -145,7 +145,7 @@ def make_environment(env_type, provider, *, cache_dir):
     return env
 
 
-def checked_episode(env_type, provider, config, decide, *, cache_dir, sleep=wait):
+def checked_episode(env_type, provider, config, decide, *, cache_dir, sleep=wait, record_step=None):
     """One exclusive guest per episode. Unconfirmed cleanup invalidates any reward."""
     from verified_adapter import episode
 
@@ -155,7 +155,7 @@ def checked_episode(env_type, provider, config, decide, *, cache_dir, sleep=wait
     except Exception:
         return row
     try:
-        row = episode(env, config, decide, sleep=sleep)
+        row = episode(env, config, decide, sleep=sleep, record_step=record_step)
     finally:
         try:
             require(env.provider is provider)

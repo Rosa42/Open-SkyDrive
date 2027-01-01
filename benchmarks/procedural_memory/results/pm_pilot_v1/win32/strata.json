@@ -1,0 +1,592 @@
+{
+  "cheap_calls": 0,
+  "contrasts": {
+    "capability/failed": {
+      "B-A": {
+        "first_gain_pp": 50.0,
+        "gain_pp": 50.0,
+        "improved": 3,
+        "interval95_pp": [
+          16.666666666666664,
+          83.33333333333334
+        ],
+        "n": 6,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 50.0,
+        "improved": 3,
+        "interval95_pp": [
+          16.666666666666664,
+          83.33333333333334
+        ],
+        "n": 6,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 100.0,
+        "gain_pp": 100.0,
+        "improved": 6,
+        "interval95_pp": [
+          100,
+          100
+        ],
+        "n": 6,
+        "regressed": 0,
+        "rescued": 6,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 50.0,
+        "gain_pp": 50.0,
+        "improved": 3,
+        "interval95_pp": [
+          16.666666666666664,
+          83.33333333333334
+        ],
+        "n": 6,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      }
+    },
+    "capability/mixed": {
+      "B-A": {
+        "first_gain_pp": 100.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 100.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      }
+    },
+    "capability/stable": {
+      "B-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      }
+    },
+    "error/none": {
+      "B-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 0.0,
+        "improved": 0,
+        "interval95_pp": [
+          0,
+          0
+        ],
+        "n": 3,
+        "regressed": 0,
+        "rescued": 0,
+        "worse": 0
+      }
+    },
+    "error/timing": {
+      "B-A": {
+        "first_gain_pp": 66.66666666666666,
+        "gain_pp": 33.33333333333333,
+        "improved": 3,
+        "interval95_pp": [
+          0.0,
+          66.66666666666666
+        ],
+        "n": 9,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 33.33333333333333,
+        "improved": 3,
+        "interval95_pp": [
+          0.0,
+          66.66666666666666
+        ],
+        "n": 9,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 100.0,
+        "gain_pp": 66.66666666666666,
+        "improved": 6,
+        "interval95_pp": [
+          33.33333333333333,
+          88.88888888888889
+        ],
+        "n": 9,
+        "regressed": 0,
+        "rescued": 6,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 33.33333333333333,
+        "gain_pp": 33.33333333333333,
+        "improved": 3,
+        "interval95_pp": [
+          0.0,
+          66.66666666666666
+        ],
+        "n": 9,
+        "regressed": 0,
+        "rescued": 3,
+        "worse": 0
+      }
+    },
+    "task_type/filter": {
+      "B-A": {
+        "first_gain_pp": 50.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 75.0,
+        "gain_pp": 50.0,
+        "improved": 2,
+        "interval95_pp": [
+          0.0,
+          100.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 2,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 25.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      }
+    },
+    "task_type/find": {
+      "B-A": {
+        "first_gain_pp": 50.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 75.0,
+        "gain_pp": 50.0,
+        "improved": 2,
+        "interval95_pp": [
+          0.0,
+          100.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 2,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 25.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      }
+    },
+    "task_type/sort": {
+      "B-A": {
+        "first_gain_pp": 50.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "C-A": {
+        "first_gain_pp": 0.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      },
+      "D-A": {
+        "first_gain_pp": 75.0,
+        "gain_pp": 50.0,
+        "improved": 2,
+        "interval95_pp": [
+          0.0,
+          100.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 2,
+        "worse": 0
+      },
+      "D-B": {
+        "first_gain_pp": 25.0,
+        "gain_pp": 25.0,
+        "improved": 1,
+        "interval95_pp": [
+          0.0,
+          75.0
+        ],
+        "n": 4,
+        "regressed": 0,
+        "rescued": 1,
+        "worse": 0
+      }
+    }
+  },
+  "delay_sensitivity": {
+    "B-A": {
+      "clusters": 4,
+      "interval95_pp": [
+        0.0,
+        75.0
+      ]
+    },
+    "C-A": {
+      "clusters": 4,
+      "interval95_pp": [
+        0.0,
+        75.0
+      ]
+    },
+    "D-A": {
+      "clusters": 4,
+      "interval95_pp": [
+        0.0,
+        100.0
+      ]
+    },
+    "D-B": {
+      "clusters": 4,
+      "interval95_pp": [
+        0.0,
+        75.0
+      ]
+    }
+  },
+  "labels": [
+    {
+      "calibration_group": "stable",
+      "domain": "filter",
+      "failure": "none",
+      "scene": "1483b4ece4a805581106096b24732520"
+    },
+    {
+      "calibration_group": "mixed",
+      "domain": "filter",
+      "failure": "timing",
+      "scene": "f6b7eb8a523aeb7b45fd5a5f29430890"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "filter",
+      "failure": "timing",
+      "scene": "68c805bdd4f71479ef050a4cb2871bbb"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "filter",
+      "failure": "timing",
+      "scene": "28fa92478fa3e39e681d67656b78cd9a"
+    },
+    {
+      "calibration_group": "stable",
+      "domain": "sort",
+      "failure": "none",
+      "scene": "fab8072ec70ec2f47195d3d26dcfc381"
+    },
+    {
+      "calibration_group": "mixed",
+      "domain": "sort",
+      "failure": "timing",
+      "scene": "5f5dc53d25942d082e44e0edfb9b88bd"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "sort",
+      "failure": "timing",
+      "scene": "016b399a55146c3feec17fce9e42e87f"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "sort",
+      "failure": "timing",
+      "scene": "006c6b982080be5a2be81c519cfd37a4"
+    },
+    {
+      "calibration_group": "stable",
+      "domain": "find",
+      "failure": "none",
+      "scene": "994b4b0bdf525a26362595fdfdb28797"
+    },
+    {
+      "calibration_group": "mixed",
+      "domain": "find",
+      "failure": "timing",
+      "scene": "72facda359a686d1098766fbde3d82b9"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "find",
+      "failure": "timing",
+      "scene": "6cccf40c5c5e78ed1a90669cf1c44cba"
+    },
+    {
+      "calibration_group": "failed",
+      "domain": "find",
+      "failure": "timing",
+      "scene": "747db230e7c03c0388e41a6c00762f85"
+    }
+  ],
+  "suite": "fixture",
+  "value": {
+    "guard/failed": {
+      "cost_delta": -0.5,
+      "first_pp": 50.0,
+      "gain_pp": 50.0,
+      "pairs": 6,
+      "reason": "first_attempt",
+      "status": "retain"
+    },
+    "guard/mixed": {
+      "cost_delta": -1.0,
+      "first_pp": 100.0,
+      "gain_pp": 0.0,
+      "pairs": 3,
+      "reason": "first_attempt",
+      "status": "retain"
+    },
+    "guard/stable": {
+      "cost_delta": 0.0,
+      "first_pp": 0.0,
+      "gain_pp": 0.0,
+      "pairs": 3,
+      "reason": "low_need",
+      "status": "stats_only"
+    },
+    "step/failed": {
+      "cost_delta": 0.5,
+      "first_pp": 50.0,
+      "gain_pp": 50.0,
+      "pairs": 6,
+      "reason": "first_attempt",
+      "status": "retain"
+    },
+    "step/mixed": {
+      "cost_delta": 0.0,
+      "first_pp": 0.0,
+      "gain_pp": 0.0,
+      "pairs": 3,
+      "reason": "no_increment",
+      "status": "retire"
+    },
+    "step/stable": {
+      "cost_delta": 0.0,
+      "first_pp": 0.0,
+      "gain_pp": 0.0,
+      "pairs": 3,
+      "reason": "low_need",
+      "status": "stats_only"
+    }
+  }
+}
