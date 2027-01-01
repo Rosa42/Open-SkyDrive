@@ -17,3 +17,9 @@ R15,真实编码模型到远端 CI 和新建草稿的全程验证,工单集成�
 R16,真实记事本中断恢复及混合 DPI 切换,桌面集成负责人,测试账号和新页绑定,I-01 和 I-03,停在原目标核对,核对原页和所有相邻目标,重开标签或切换显示器,pending,open,scripts/notepad_story.py,
 R17,在目标设备和真实网络核算端到端收益,性能评审负责人,同负载分层配对,观察及端云时序,保留本机串行路径,区分冷热并记录成本与最终读回,网络尾延迟或单并发争用抵消收益,pending,open,scripts/composition/parallel.py,
 R18,按预期技能库规模评估前 20 项召回与排序,检索评审负责人,分层构造易混淆样本,预筛选到排序,低置信时请求澄清,分别统计召回和入选后排序,近义技能或跨应用同名,pending,open,scripts/screen_control/workflow.py,
+R19,审核草稿时仅提示同应用且模板完全相同的在用技能,药丸轨迹审核,按动作和控件与预期逐步比较并消除别名重复,review_draft 到 duplicate_hint,提示读取失败时略过且应用变化时中止审核,用临时库验证唯一和多项命中及取消不写库,旧版本或步骤顺序和期望结果不同,fixture,pass,scripts/procedural_memory/pill_history.py,specs/15-procedural-memory/acceptance.md
+R20,单技能确认时展示同一版本近期结果且不改变执行权,药丸技能确认,按应用名称和版本取最近至多16条,authorize 到 history_hint,无历史或读取失败时略过提示,模拟取消与确认并核对派发次数及直接证据开关,其他应用同名或旧版本及锁库,fixture,pass,scripts/pill_screen.py,specs/15-procedural-memory/acceptance.md
+R21,无完整程序时仍可查询已审守卫且不派发动作,独立程序库,按效果映射与现场事实查询版本和条件,Advisor.guard_advice,缺证时停止或交回宿主,临时库验证无可用程序时的返回及撤回生效,映射错误或证据失效或未决动作,fixture,pass,scripts/procedural_memory/advice.py,specs/15-procedural-memory/acceptance.md
+R22,在获准的真实 Windows 窗口验证两处提示和原有核验,桌面集成负责人,可重置原生表单与独立读回,药丸看屏审核和单技能确认,停止操作并核对原回执,检查实际提示取消与确认后目标变化及调用记录,审核前切窗或库被占用,pending,open,scripts/pill_screen.py,
+R23,测量首轮积累后第二轮同题首次成功率净变化,程序记忆评测负责人,冻结首轮经验并对照同期空库,OSWorld 同题配对,隔离未决结果并保留退步案例,同模型同预算复位初态后统计配对得失和成本,单纯复跑或模型波动也能提分,pending,open,,
+R24,测量未见任务家族和新项目的图式迁移效果,程序记忆评测负责人,先隔离目标家族再提炼并冻结图式,跨场景配对,发生泄漏时作废重分组,按家族分别报告覆盖与首次成功率净变化,仅换输入或复用目标家族答案,pending,open,,
