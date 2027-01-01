@@ -77,3 +77,5 @@ python -B -m benchmarks.procedural_memory.pilot.win32_probe ".scratch/probe-$([G
 阶段四审计发现了重复延迟夸大独立样本量、清空最后一次复核仍计采纳、外层资料未锁定、首帧像素与复位证明混用等问题。修订后重跑并封存当前批次。最终复审又增加守卫未命中仍须重查、回调中撤回停止、全程等待零请求、结束动作禁计采纳及送达状态不一致的反例。模拟环境中的成功不代表实机权限和核验已接通。
 
 **回归范围。** 本次工作树使用 Python 3.13.13、pytest 9.2.0 和本机已有的 OpenCV，覆盖 `scripts/test_pm*.py`、`benchmarks/procedural_memory`、`benchmarks/decision_studies/osworld-verified`，811 项测试和 30 个子用例通过。包含分支中已有的未提交研究测试。以 `--import-mode=importlib` 运行，额外将 `scripts`、`src` 与 `benchmarks/decision_studies/osworld-verified` 加入 Python 搜索路径。运行时未启动模型和 OSWorld 来宾。
+
+**干净提交验证。** 另从本地提交 `03083b0` 导出试点相关源码、测试和证据到新临时目录，未使用工作树中未提交的模块。原归档复算通过，新建私有窗口重跑的四组配对统计与归档一致。此导出中运行 258 项针对性测试与 30 个子用例，全部通过。两次测试有重叠，不累计。

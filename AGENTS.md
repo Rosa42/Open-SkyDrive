@@ -26,8 +26,11 @@ flowchart TD
     E -->|原技能库登记结果| L
     W["独立授权的单窗采集"] --> M["私有程序库 · 归纳、验证、审核"]
     M --> A["Advisor · 程序建议或守卫条件"]
+    X["隔离试验 · 题外证据与复位清单"] --> Y["只读调度 · 守卫与步骤"]
+    Y --> Z["宿主复核与独立回执 · 成对计分"]
 ```
 
 - **沿入口改代码。** 药丸从 [ScreenPanel](scripts/pill_screen.py) 的 `review_draft` 和 `authorize` 调用[两处只读提示](scripts/procedural_memory/pill_history.py)，默认开启，`FREEFALL_PM_HINTS=0` 关闭。录制仍需单独勾选。原 [Trails](scripts/screen_control/traces.py) 只收已核验步骤，[Library](scripts/screen_control/skills.py) 继续写版本和调用记录。失败或未知可供人复核，尚不会自动生成纠错程序。
 - **迁移时保留宿主职责。** [独立程序库](scripts/procedural_memory/) 不与药丸自动互导。[Advisor](scripts/procedural_memory/advice.py) 只给建议，`HANDOFF` 仍可能带守卫。调用方负责现场事实、应用绑定、未决动作对账、授权、派发和结果核验。Android、iOS、鸿蒙仍需各端适配与验证。
+- **试点与产品分开。** [试点工程记录](specs/15-procedural-memory/pilot-engineering.md)覆盖 `induction`、`dispatch_advisor` 和 `benchmarks/procedural_memory/pilot`。不自动接入药丸。实验证据按回合、建议、实际输入和图式版本核对。冻结前先隔离来源，按同题配对计分。不得把[隔离表单结果](specs/15-procedural-memory/pilot-results.md)计作 OSWorld 或跨项目收益。
 - **同步验收。** 修改入口、默认开关、统计口径或权限时，同时维护本图、[项目地图](docs/project-map.md)、[看屏指南](docs/screen-control.md)、[阶段规格](specs/15-procedural-memory/spec.md)和[追溯表](docs/system-engineering-trace.csv)。按[验收记录](specs/15-procedural-memory/acceptance.md)复跑对应测试。离线回调、真实桌面和 OSWorld 分开报告。

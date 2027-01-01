@@ -15,9 +15,13 @@ flowchart TD
     M --> R["归纳、独立试验和审核发布"]
     R --> A["Advisor · 程序建议或守卫条件"]
     F["宿主 · 提供当前事实与已审映射"] --> A
+    Q["专题 · 独立校准与题外证据"] --> V["程序记忆只读调度"]
+    V --> H["隔离宿主复核与配对评测"]
 ```
 
 **从哪里开始**　要看日常使用，读[看屏指南](screen-control.md#pm-hints)。要接入另一个 Freefall 项目，先看下表的独立程序库和会话适配。两条路径分开保存数据。图中返回技能库的箭头是原有发布和回执写入。新增提示仅读取本机技能库。其他入口见[系统详细设计](system-engineering-design.md)和[阶段索引](../specs/README.md)。
+
+专题分支的[试点入口](../specs/15-procedural-memory/pilot-engineering.md)按版本冻结、校准和计数，只读调度由隔离宿主主动接入。[隔离数据](../specs/15-procedural-memory/pilot-results.md)单列，药丸配置不变。
 
 | 入口 | 实际读取与使用 | 决定权 |
 |---|---|---|
