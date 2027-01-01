@@ -128,7 +128,7 @@ class Observation:
             Element(name, role, BINDING.boxes[i], BINDING.runtime[i])
             for i, (name, role) in enumerate((("Input", "edit"), ("Run", "button"), (APP.states[state], "text")))
         )
-        return Snapshot(frame, items, True, False)
+        return Snapshot(frame, items, True, False, uia_capture=(frame.seq, frame.taken))
 
     def verify(self, values, *, expected=None):
         if expected == "ready" and (self.case == "terminal_drift" or not self.state[CALLS]):

@@ -1,6 +1,6 @@
 # 程序记忆 V1 使用指南
 
-[验收报告](../specs/15-procedural-memory/acceptance.md) · [命令与复现](../benchmarks/procedural_memory/README.md) · [设计依据](trajectory-and-procedural-memory.md)
+[验收报告](../specs/15-procedural-memory/topic-acceptance.md) · [命令与复现](../benchmarks/procedural_memory/README.md) · [设计依据](trajectory-and-procedural-memory.md)
 
 本指南仅适用于 Windows。Android、iOS 和原生鸿蒙的接入边界见[四端设计](../specs/15-procedural-memory/platforms.md)，当前没有移动端采集或执行入口。
 
@@ -153,4 +153,4 @@ $mid = Read-Host 'recent 中实际使用的记忆版本 ID'
 
 每次采集最长 30 分钟。轨迹库限制 256 MiB，含其索引和切片。事件可访问期按同源最早时点 7 天计算，物理清理需要 learn 或 daemon 实际运行。未授权长期保留的版本即使后台停机也要在执行前复查到期。删除中断时立即停止展示和录制，下一轮维护再清理。失去原始库时仍能查看目录、暂停或撤销版本，恢复完整配套数据后才可处理完整来源删除。共享执行凭据和最小防重标记独立保留。用户自行保存的验证文件、快照与备份不随库自动消失。
 
-动态排序只用于同一配置、按钮和全字段授权相容的程序。守卫不参与频次淘汰。近期未知占比过高时需独立复核，不能将沉默当成肯定。排序解释、具体阈值、误差与不可用范围见[实验报告](../specs/15-procedural-memory/acceptance.md)。
+动态排序只用于同一配置、按钮和全字段授权相容的程序。守卫不参与频次淘汰。近期未知占比过高时需独立复核，不能将沉默当成肯定。排序解释、具体阈值、误差与不可用范围见[实验报告](../specs/15-procedural-memory/topic-acceptance.md)。

@@ -1,8 +1,10 @@
 # T015 非参数化程序记忆 V1 验收报告
 
+> 本文保留专题实验的历史证据。日常药丸见[一期产品验收](acceptance.md)。专题分支在 `develop@04d1baa` 上重新验证了两条路径。原生单窗观察附带本次 UIA 采集序号与时间，[控制器](../../scripts/screen_control/loop.py)检查动作后的新结果，[专题执行器](../../scripts/procedural_memory/online.py)再读一次并核对实际值，确认后才关闭未决记录。两次读回中的任一次混入旧 UIA 均应停止，见[旧状态反例](../../scripts/test_pm_online.py)和[原生观察测试](../../scripts/test_pm_native.py)。
+
 基线 f60200a，任务分支 feat/procedural-memory-v1。产品入口、受控实验、相邻功能回归分别记账。工作树基于当时已提交的项目，设计稿来自主工作树，文件 SHA-256 为 65B561109FCA4B236440483B06C0F8852C5E9280A281503216A43DDBC5D49733。未合入默认分支。
 
-[用户操作](../../docs/procedural-memory-v1.md) · [复现步骤](../../benchmarks/procedural_memory/README.md) · [规格](spec.md) · [开发记录](TASKS.md) · [全部实验数据](../../benchmarks/procedural_memory/results/)
+[用户操作](../../docs/procedural-memory-v1.md) · [复现步骤](../../benchmarks/procedural_memory/README.md) · [规格](topic-spec.md) · [开发记录](TASKS.md) · [全部实验数据](../../benchmarks/procedural_memory/results/)
 
 ## 结论和范围
 

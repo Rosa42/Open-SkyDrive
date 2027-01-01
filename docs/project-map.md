@@ -67,4 +67,4 @@ $env:FREEFALL_PM_HINTS = '0'
 
 - **可以复用**　[符号契约](../scripts/procedural_memory/contract.py)、[候选归纳](../scripts/procedural_memory/mining.py)、[发布与撤回](../scripts/procedural_memory/release.py)及[只读查询](../scripts/procedural_memory/advice.py)。用 `Binding` 固定经审核的效果与版本映射，用 `Facts` 提供本次核对的事实。程序建议和守卫条件可以分开查询。即使返回 `HANDOFF`，仍应检查 `guard_conditions`。
 - **由宿主实现**　采集权限、目标身份、未决操作对账、重新观察、确认、派发和独立读回。Windows 药丸的提示依赖其本机技能表。Android、iOS 和鸿蒙还没有这条接入路径，需分别适配与验证。
-- **核对版本**　[阶段 15](../specs/15-procedural-memory/spec.md)记录 `develop` 选入的能力。[验收记录](../specs/15-procedural-memory/acceptance.md)列出复现命令和未验项。`feat/procedural-memory-v1` 的完整执行器、调度实验和迁移包不在这次合入范围内。
+- **核对版本**　[阶段 15](../specs/15-procedural-memory/spec.md)记录 `develop` 选入的能力。[验收记录](../specs/15-procedural-memory/acceptance.md)列出复现命令和未验项。`feat/procedural-memory-v1` 的完整执行器、调度实验和迁移包不在这次合入范围内。 本专题分支在此基础上保留[单独授权的 Windows 执行入口](procedural-memory-v1.md)和[专题实验记录](../specs/15-procedural-memory/topic-acceptance.md)，不改变药丸默认调度。

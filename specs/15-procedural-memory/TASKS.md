@@ -8,7 +8,7 @@
 
 ## 执行原则
 
-[规格](spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 或项目 3.13 UTF-8 环境和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，按更新后的目标分阶段推送至 origin/feat/procedural-memory-v1，保留主分支不动。
+[规格](topic-spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 或项目 3.13 UTF-8 环境和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，按更新后的目标分阶段推送至 origin/feat/procedural-memory-v1，保留主分支不动。
 
 ## 任务拆解总览
 
@@ -105,4 +105,4 @@ AC 落点为 AC-156，scripts/test_pm_evolution.py。
 
 AC 落点为 AC-157，本专题 acceptance.md 的手工复核与命令。
 
-执行记录：[验收报告](acceptance.md)列出独立审查、修复和未验条件。3.13.13 离线 583 passed、42 个子测试通过，23 项评测器测试通过。原请求字节一致。L1 合成和 Arena 实跑两次复核一致。L0 仅旧预测重判，L2 仅清单，真人与真实交互桌面 UIA 待验。确认复现步骤和离屏切换示例可运行。补跨进程采集脚本从缺模块到三个真实窗口宿主，17 条事件与预期逐项相符，管理 CLI 完成提案和撤回。
+执行记录：[验收报告](topic-acceptance.md)列出独立审查、修复和未验条件。3.13.13 离线 583 passed、42 个子测试通过，23 项评测器测试通过。原请求字节一致。L1 合成和 Arena 实跑两次复核一致。L0 仅旧预测重判，L2 仅清单，真人与真实交互桌面 UIA 待验。确认复现步骤和离屏切换示例可运行。补跨进程采集脚本从缺模块到三个真实窗口宿主，17 条事件与预期逐项相符，管理 CLI 完成提案和撤回。

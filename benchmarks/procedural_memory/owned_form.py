@@ -309,7 +309,7 @@ class OwnedForm:
             items.append(Element(label, role, box, self.binding.runtime[i], allowed=bool(gui.IsWindowEnabled(child))))
         _require(not stop.is_set() and time.monotonic() < deadline)
         self._last_taken = taken
-        return Snapshot(frame, tuple(items), True, False)
+        return Snapshot(frame, tuple(items), True, False, uia_capture=(frame.seq, frame.taken))
 
     def verify(self, values, *, expected=None):
         _value_slots(values, len(self.profile.fields))

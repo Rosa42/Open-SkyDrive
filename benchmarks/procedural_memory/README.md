@@ -1,6 +1,6 @@
 # 程序记忆的隔离验收
 
-[用户指南](../../docs/procedural-memory-v1.md) · [规格与判据](../../specs/15-procedural-memory/spec.md) · [实测、反例和审查](../../specs/15-procedural-memory/acceptance.md)
+[用户指南](../../docs/procedural-memory-v1.md) · [规格与判据](../../specs/15-procedural-memory/topic-spec.md) · [实测、反例和审查](../../specs/15-procedural-memory/topic-acceptance.md)
 
 本目录中的 Windows 实验只创建实验进程自己的消息窗口。消息窗口无法显示在用户桌面上。普通任务采用真实 Win32 Edit、Button、Static 以及显式 WM_COMMAND 通知，将 SkyDive 的观察和发送传输适配到这些窗口。跨进程采集实验用独立的真实消息窗口。跨进程执行实验改用合成的 Win32 及 UIA 接口。均不需要解除锁屏、启动模型、访问真人窗口或操作键鼠。
 
