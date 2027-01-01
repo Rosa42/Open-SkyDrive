@@ -20,7 +20,8 @@ from screen_control.worker import dispatch, locate, suggest
 from screen_control.scene import View
 from screen_control.loop import Controller, parse
 from screen_control import knowledge
-from screen_control.skills import Library, scope_for
+from screen_control.skills import Library, scope_for, template
+from procedural_memory.pill_history import duplicate_hint, history_hint
 from screen_control.traces import Trails, project
 from screen_control.hybrid import Brief, Continuation, prepare, overlap
 from screen_control.workflow import Flows, Plan, compile_plan
@@ -464,6 +465,19 @@ class ScreenPanel:
             else ("填写" if s.kind == "set" else "键入") + f"「{s.label}」← 运行时参数"
             for s in draft.steps
         )
+        try:
+            if scope_for(self.w) != draft.scope:
+                raise Refused("应用已变化，请重新查看轨迹")
+        except (Refused, OSError, gui.error):
+            self.status.set("应用已变化，请重新查看轨迹")
+            return
+        try:
+            hint = duplicate_hint(self.library.path, draft.scope, template(draft.steps))
+        except Refused:
+            # An older draft may no longer be publishable. Still allow review and discard.
+            hint = ""
+        if hint:
+            summary += "\n\n" + hint
         answer = messagebox.askyesnocancel(
             "复核本机轨迹",
             f"{draft.scope} · {draft.count} 次\n\n{summary}\n\n是 · 命名并发布到本机\n否 · 丢弃草稿及样本\n取消 · 保留待审",
@@ -609,6 +623,9 @@ class ScreenPanel:
             plan += "\n\n本机交互提示（以实际界面为准）\n" + hints
         if skill:
             plan = f"技能 {skill.name} v{skill.version}\n" + plan
+            history = history_hint(self.library.path, skill.scope, skill.name, skill.version)
+            if history:
+                plan += "\n\n" + history
         if flow:
             plan = f"{flow.title}\n从第 {flow.cursor + 1} 步继续\n" + plan
         if brief:
@@ -644,8 +661,12 @@ class ScreenPanel:
         facts = control_facts(require_direct=require_direct)
         self.fact_stats = {}
         control = Controller(
-            self.journal, self.stop_event, lambda text: self.events.put(("progress", text)),
-            binding=binding, facts=facts, require_direct=require_direct,
+            self.journal,
+            self.stop_event,
+            lambda text: self.events.put(("progress", text)),
+            binding=binding,
+            facts=facts,
+            require_direct=require_direct,
         )
 
         def execute_steps():
@@ -691,9 +712,11 @@ class ScreenPanel:
                 notice += " · 后续规划 " + continuation.provider
             if facts is not None:
                 counts = self.fact_stats
-                notice += (f" · 本段直接观察 {counts.get('direct', 0)} 次"
-                           f" · 连续可见 {counts.get('continued', 0)} 次"
-                           f" · 未知 {counts.get('unknown', 0)} 次")
+                notice += (
+                    f" · 本段直接观察 {counts.get('direct', 0)} 次"
+                    f" · 连续可见 {counts.get('continued', 0)} 次"
+                    f" · 未知 {counts.get('unknown', 0)} 次"
+                )
             return receipts, notice
 
         self.dialog.after(220, lambda: self.background("loop", run))
