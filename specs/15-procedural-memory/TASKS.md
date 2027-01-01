@@ -1,5 +1,11 @@
 # T015 非参数化程序记忆 V1
 
+## V1 后续 · 四端设计与 Windows 实施范围
+
+以 `9459de4` 为基线，保留以下十项历史验收。新增[平台设计](platforms.md)，本期只实现 Windows。抽出 `symbols.py` 的受限表单词表，`contract.Profile` 继续校验 Windows 配置。未修改持久化格式、设备权限、默认入口或客户端协议。
+
+新增三项契约测试。首次因缺少 `symbols` 失败，拆分后定向 6 项通过。Python 3.13.13 运行[隔离回归与跨进程采集](../../benchmarks/procedural_memory/README.md)，586 项测试、42 项子测试通过。三个非显示窗口的 17 条事件、候选数量、零自动发布和撤回结果与原报告一致。[离屏改选示例](../../docs/procedural-memory-v1.md)复测通过。未运行真人前台 UIA、移动端或全量性能对照。
+
 ## 执行原则
 
 [规格](spec.md)及[方案](INCREMENTAL_DEV_PLAN.md)和[冻结接口](contract.md)为依据。A1 后 A2/A3/A4 可并行，B 依赖 A，C 依赖 B。各期先红后绿，逐项 300 秒内，使用 Python 3.12 或项目 3.13 UTF-8 环境和临时目录。定向命令为 python -X utf8 -m pytest scripts/test_pm_对应模块.py。预算按方案第 3 节。* 文件由编排者串行更新。表中 Python 路径相对 scripts/procedural_memory，测试相对 scripts，实验相对 benchmarks/procedural_memory。☐ 待执行，☑ 已验收。用户批准自主推进、本地提交，限制测试资源，按更新后的目标分阶段推送至 origin/feat/procedural-memory-v1，保留主分支不动。

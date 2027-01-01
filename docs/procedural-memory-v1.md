@@ -2,6 +2,8 @@
 
 [验收报告](../specs/15-procedural-memory/acceptance.md) · [命令与复现](../benchmarks/procedural_memory/README.md) · [设计依据](trajectory-and-procedural-memory.md)
 
+本指南仅适用于 Windows。Android、iOS 和原生鸿蒙的接入边界见[四端设计](../specs/15-procedural-memory/platforms.md)，当前没有移动端采集或执行入口。
+
 V1 解决一个具体问题。一个已批准的 Windows 表单上，操作顺序会影响结果，点击过早也会出错。记录器能独立观察这类流程。后台把编辑顺序、必须等待的状态和失败后可用的观察方法提为候选。审核人拿独立试验验证候选，再明确发布。下一次执行只填用户这次给出的值。
 
 **使用范围**限单业务对象的经典 Windows 原生表单。需要直接子控件、公开且唯一的标签、紧跟标签的非密码 Edit、普通按钮、显示当前状态的 Static 和可用的 UI Automation 接口。采集调用要求应用确实发送可访问性调用通知。先在可重置的无风险应用核实这些前提。浏览器不同站点、远程桌面、多个文档共用同一窗口、任意自绘界面、跨应用全局录制、自由文本推理、相对值变换和后台键盘录制均不在这条路径内。签名相同的窗口内切换业务对象未必可被发现。
