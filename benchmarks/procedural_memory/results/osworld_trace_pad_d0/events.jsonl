@@ -1,0 +1,8 @@
+{"action":"click","frame":"1b965a6eab213e922714277680a02f7b","seq":1,"stage":"prepared"}
+{"action":"click","frame":"1b965a6eab213e922714277680a02f7b","seq":1,"stage":"dispatching"}
+{"action":"click","frame":"1b965a6eab213e922714277680a02f7b","seq":1,"stage":"confirmed"}
+{"action":"click","frame":"0d4fd2de278b6f266a73fd7fba932df5","seq":1,"stage":"observed"}
+{"action":"wait","frame":"0d4fd2de278b6f266a73fd7fba932df5","seq":2,"stage":"prepared"}
+{"action":"wait","frame":"0d4fd2de278b6f266a73fd7fba932df5","seq":2,"stage":"observed"}
+{"action":"done","frame":"0d4fd2de278b6f266a73fd7fba932df5","seq":3,"stage":"prepared"}
+{"action":"done","frame":"0d4fd2de278b6f266a73fd7fba932df5","seq":3,"stage":"observed"}

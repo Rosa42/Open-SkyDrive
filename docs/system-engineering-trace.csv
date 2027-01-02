@@ -24,3 +24,15 @@ R22,在获准的真实 Windows 窗口验证两处提示和原有核验,桌面集
 R23,测量首轮积累后第二轮同题首次成功率净变化,程序记忆评测负责人,冻结首轮经验并对照同期空库,OSWorld 同题配对,隔离未决结果并保留退步案例,同模型同预算复位初态后统计配对得失和成本,单纯复跑或模型波动也能提分,pending,open,,
 R24,测量未见任务家族和新项目的图式迁移效果,程序记忆评测负责人,先隔离目标家族再提炼并冻结图式,跨场景配对,发生泄漏时作废重分组,按家族分别报告覆盖与首次成功率净变化,仅换输入或复用目标家族答案,pending,open,,
 R25,程序记忆四组开发对照可按回合和版本复算,试点评测端,冻结来源并核对策略轨迹和宿主回执,试点清单与结算摘要,拒绝错折或缺失未决并保护旧归档,隔离表单重采集和全档复算,丢弃最后一次重验或复用撤回来源,fixture,pass,benchmarks/procedural_memory/pilot/receipts.py,specs/15-procedural-memory/pilot-results.md
+R26,复核后台归档语义的正确率和误合并,归档试验端,同一批冻结合成片段盲测,指定模型回执和本机规则校验,拒绝模型不符或引用不全的结果,逐对比较新旧标签并离线重算,相同目标的不同路径被直接合并,fixture,pass,benchmarks/procedural_memory/semantic_probe.py,specs/15-procedural-memory/trace-archive-check.md
+R27,独立验证真实来宾的轨迹采集,专题评测端,固定动作与本机逐事件落盘,record_step 和宿主帧摘要,资源占用则暂停且截断和未决记录不得通过,单来宾实测并独立回放,按键确认但画面未变化,live,pass,benchmarks/procedural_memory/osworld_trace_probe.py,specs/15-procedural-memory/trace-archive-check.md
+R28,验证来宾中可见变化与独立业务回执一致,专题评测端,旧版题外窗口单次点击并分开判读,颜色与原生窗口标题,缺任一证据都不计成功,D0 独立冷启复跑,收到命令确认但两路均未达到目标,live,fail,benchmarks/procedural_memory/guest_signal.py,specs/15-procedural-memory/p0-results.md
+R29,尝试可对账且未决不重发,轨迹试验宿主,动作登记与派发前重验,attempt 与 events 及 effects 和 host,中断或缺档拒绝续跑,离线注入断写和换窗及丢确认,重新封装的错时或跨对象记录,fixture,pass,benchmarks/procedural_memory/p0_ledger.py,benchmarks/procedural_memory/test_p0_ledger.py
+R30,完整批次按预设效果与反例分类,离线复核端,按预定十二次验证原始逐回合记录,独立复核与批内去重,拦截中断缺档与重复标识,模拟来宾执行真实适配器与文件读写,缺测伪装为预期未知,fixture,pass,benchmarks/procedural_memory/p0_audit.py,benchmarks/procedural_memory/test_p0_batch.py
+R31,同窗点击后核对屏幕颜色和原生证据,隔离来宾,绑定实例并记录点击次数,原生标题和计数与屏幕四点颜色,未满足则保留未决且不重发,真实来宾测试窗口,计数与标题变化但屏幕仍保留原色,live,fail,benchmarks/procedural_memory/p0_pad.py,specs/15-procedural-memory/p0-results.md
+R32,资源被占用时暂停后续输入,试验宿主,就绪与测量前复查资源,只排除本回合持有的存活来宾,中断后清理并永久保留槽位,诊断 02 编辑器和诊断 03 准备阶段,开机时空闲但准备期间出现新任务,live,pass,benchmarks/procedural_memory/p0_run.py,specs/15-procedural-memory/p0-results.md
+R33,保存效果可复核并拒绝同名错写,隔离来宾,绑定脏缓冲区并独立读回两份同名文件,目标与对照文件读回,未知保持未决且不补发,A01 到 A03 独立冷启动,目标已就绪但派发前资源被占用,live,open,benchmarks/procedural_memory/p0_editor.py,specs/15-procedural-memory/p0-results.md
+R34,单项诊断不得放行正式采集,离线复核端,清单与试次均登记诊断模式,按同一预定判据核对选定用例,拒绝跨模式续跑与重复用例,离线模拟乱序选例及全选十二例,从清单移除模式或把整批诊断冒充正式结果,fixture,pass,benchmarks/procedural_memory/p0_audit.py,benchmarks/procedural_memory/test_p0_batch.py
+R35,缺测不能冒充初态证据,GTK 窗口观察器,屏幕和原生信息并发读取,共享绝对截止且按通道隔离迟到回复,任一路不可信都不确认成功,模拟并发屏障和单侧超时,旧回复落入下一观察轮,fixture,pass,benchmarks/procedural_memory/p0_pad.py,benchmarks/procedural_memory/test_p0_pad.py
+R36,在临时文档单次保存后独立确认目标和对照内容,隔离来宾,完整路径和脏缓冲初态核对,一次 Ctrl+S 后独立进程重新打开两份文件,任一证据缺失不得确认,诊断 07 一次独立快照,截图摘要不变而目标文件已更新,live,pass,benchmarks/procedural_memory/p0_editor.py,benchmarks/procedural_memory/results/p0_diag07/A01-1/effects.jsonl
+R37,无输入时区分窗口绘制与桌面读回,显示诊断端,定时变色且不注册点击处理器,窗口及根窗口和截图分别记录颜色类别,保留缺测并阻断准入,两个来宾在采样前因资源冲突中断,窗口内部改变而桌面像素仍旧,live,open,benchmarks/procedural_memory/p0_refresh.py,specs/15-procedural-memory/p0-results.md

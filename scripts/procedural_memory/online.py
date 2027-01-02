@@ -17,9 +17,10 @@ from screen_control.skills import Skill, template
 from screen_control.workflow import Plan
 
 from .catalog import Catalog
-from .contract import Pattern, Profile, assert_id, normalize
+from .contract import Profile, assert_id, normalize
 from .effects import Effects
 from .release import ensure_current
+from .selection import Selection, UncertainProgram, select
 
 
 def _now():
@@ -32,23 +33,7 @@ def _require(condition):
 
 
 @dataclass(frozen=True)
-class Decision:
-    profile: Profile
-    identity: str
-    epoch: int
-    program: str | None
-    version: int
-    pattern: Pattern
-    candidates: tuple[str, ...]
-
-    rules: tuple[str, ...]
-    recoveries: tuple[str, ...]
-    semantics: tuple[str, ...]
-
-    @property
-    def used_versions(self):
-        return self.candidates[:1] + self.rules + self.recoveries + self.semantics
-
+class Decision(Selection):
     def workflow(self):
         p = self.pattern
         steps = tuple(Step("set", self.profile.fields[i]) for i in p.fields) + (
@@ -77,54 +62,11 @@ class Planner:
         self.effects = Effects.for_library(self.root / "effects.sqlite", self.catalog)
 
     def plan(self, profile: Profile, button: int) -> Decision:
-        # The caller, not history, chooses the authorized effect. Reuse can
-        # reorder its named fields but never drop, insert, or change an effect.
-        expected = tuple(range(len(profile.fields)))
-        fallback = Pattern("program", expected, button, "none", "any")
-        fallback.check(profile)
-        with self.catalog.planning(profile.key, button) as current:
-            return self._select(profile, button, expected, fallback, current)
-
-    def _select(self, profile, button, expected, fallback, current):
-        epoch = current.epoch()
-        programs = current.rank(profile.key, button=button, now=_now())
-        constraints = current.guards(profile.key, button)
-        related = current.related(profile.key, button)
-        rows = []
-        for entry in programs:
-            p = entry.pattern
-            p.check(profile)
-            if p.button == button and sorted(p.fields) == list(expected) and p.when == "any":
-                rows.append(entry)
-                if len(rows) >= 20:
-                    break
-        winner = rows[0] if rows else None
-        if winner and current.uncertain(winner.mid, now=_now()):
-            raise Refused("近期结果不明比例过高，须独立重验程序")
-        for entry in constraints + related:
-            entry.pattern.check(profile)
-        result = Decision(
-            profile,
-            self.catalog.identity(),
-            epoch,
-            winner.mid if winner else None,
-            winner.version if winner else 0,
-            winner.pattern if winner else fallback,
-            tuple(row.mid for row in rows),
-            tuple(row.mid for row in constraints),
-            tuple(
-                row.mid
-                for row in related
-                if row.pattern.kind == "recovery" and row.pattern.when == "checking" and row.pattern.wait_for == "valid"
-            ),
-            tuple(
-                row.mid
-                for row in related
-                if row.pattern.kind == "semantic" and sorted(row.pattern.fields) == list(expected)
-            ),
-        )
-        inspected = tuple(e for e in rows[:1] + constraints + related if e.mid in result.used_versions)
-        ensure_current(self.root, result.identity, result.used_versions, now=_now(), entries=inspected)
+        try:
+            choice = select(self.catalog, profile, button, root=self.root, clock=_now)
+        except UncertainProgram as exc:
+            raise Refused(str(exc)) from exc
+        result = Decision(**vars(choice))
         result.workflow()
         return result
 

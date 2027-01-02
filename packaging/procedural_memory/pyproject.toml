@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skydive-procedural-memory"
+version = "0.2.0"
+description = "Local procedural memory and advisory skill selection for Freefall-based hosts"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+windows = ["pywin32==312; sys_platform == 'win32'"]
+
+[tool.setuptools]
+packages = ["skydive_pm"]

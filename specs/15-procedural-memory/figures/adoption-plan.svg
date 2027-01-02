@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="738" viewBox="0 0 1200 738" role="img" aria-labelledby="title desc">
+<title id="title">程序记忆的吸收与验收路径</title>
+<desc id="desc">先审计回执，再做九十次空库筛查和一百二十次开发对照。独立验证守卫与程序的价值，只允许通过验证的部分进入正式学习。用同期空库分别衡量同题净收益和跨场景迁移。</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#587088"/></marker>
+  <style>
+  text {font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif; fill:#17304c}
+  .h {font-weight:700; font-size:27px}
+  .section {font-weight:700; font-size:19px; fill:#526b84}
+  .label {font-size:22px; font-weight:700}
+  .detail {font-size:18px; fill:#405972}
+  .c {text-anchor:middle}
+  .a {stroke:#587088; stroke-width:2; fill:none; marker-end:url(#arrow)}
+  .pass {fill:#0b665a}
+  .stop {fill:#973920}
+  .white {fill:#fff}
+  </style>
+</defs>
+<rect width="1200" height="738" fill="#fff"/>
+<text class="h" x="28" y="43">程序记忆　从小样本筛查到两项独立验收</text>
+<text class="section" x="1168" y="42" text-anchor="end">试验设计 · 以下为计划量</text>
+<path d="M28 62H1172" stroke="#d2dce7"/>
+<text class="section" x="28" y="97">01　找到需要帮助的步骤</text>
+<g class="c">
+  <rect x="28" y="115" width="316" height="96" rx="10" fill="#edf3f8"/>
+  <text x="186" y="152" class="label">题外检查</text>
+  <text x="186" y="186" class="detail">复位、账本、回执、库隔离</text>
+  <path d="M350 163H386" class="a"/>
+  <rect x="394" y="115" width="334" height="96" rx="10" fill="#edf3f8"/>
+  <text x="561" y="152" class="label">空库筛查　30 题 × 3 次</text>
+  <text x="561" y="186" class="detail">按首次分歧定位，保留全部题</text>
+  <path d="M734 163H770" class="a"/>
+  <rect x="778" y="115" width="394" height="96" rx="10" fill="#edf3f8"/>
+  <text x="975" y="152" class="label">新回合对照　30 题 × 4 组</text>
+  <text x="975" y="186" class="detail">原策略、状态与守卫、程序、联用</text>
+</g>
+<text x="28" y="253" class="section">02　按独立证据决定保留范围</text>
+<path d="M975 211V266H220V283M600 266V283M975 266V283" fill="none" stroke="#587088" stroke-width="2"/>
+<g class="c">
+  <rect x="28" y="283" width="364" height="102" rx="10" fill="#e2f5ef" stroke="#a7d6c8"/>
+  <text x="210" y="323" class="label pass">程序带来额外增益</text>
+  <text x="210" y="358" class="detail">只保留必要的局部步骤</text>
+  <rect x="418" y="283" width="364" height="102" rx="10" fill="#e2f5ef" stroke="#a7d6c8"/>
+  <text x="600" y="323" class="label pass">仅状态与守卫有益</text>
+  <text x="600" y="358" class="detail">用题外任务单独验证学到的守卫</text>
+  <rect x="808" y="283" width="364" height="102" rx="10" fill="#fff1e9" stroke="#f3cab6"/>
+  <text x="990" y="323" class="label stop">不确定、有害或证据缺失</text>
+  <text x="990" y="358" class="detail">停止扩大，先补证或回退</text>
+  <path d="M210 385V412H405V437" class="a"/>
+  <path d="M600 385V412H405" fill="none" stroke="#587088" stroke-width="2"/>
+  <path d="M782 334H804" class="a"/>
+  <text x="990" y="417" class="detail stop">守卫未通过独立验证时也停止</text>
+</g>
+<rect x="28" y="445" width="1144" height="62" rx="9" fill="#193957"/>
+<text x="52" y="484" class="label white">03　冻结学习范围</text>
+<text x="1146" y="484" text-anchor="end" class="label white">首轮 C 空库 360 题　·　整轮结束后按来源归纳　·　同期空库 E 作对照</text>
+<path d="M304 507V539M896 507V539" stroke-width="2" stroke="#587088"/>
+<g class="c">
+  <rect x="28" y="539" width="558" height="139" rx="10" fill="#f5f8fc" stroke="#cbd9e7"/>
+  <text x="307" y="578" class="label">目标一　同题复跑 · 360 题</text>
+  <text x="307" y="614" class="detail">首轮审核库 F 与两次空库配对</text>
+  <text x="307" y="648" class="detail">分开看 F−C 的可见进步、F−E 的净收益</text>
+  <rect x="614" y="539" width="558" height="139" rx="10" fill="#f5f8fc" stroke="#cbd9e7"/>
+  <text x="893" y="578" class="label">目标二　跨场景迁移 · 217 题初筛</text>
+  <text x="893" y="614" class="detail">先隔离目标族，再提炼图式 T，分六族比较 T−E</text>
+  <text x="893" y="648" class="detail">另一个 Freefall 项目独立绑定和盲测</text>
+</g>
+<text x="28" y="716" class="detail">全部组保留授权、防重和独立核验。严重错误立即停止。均分、满分率、无纠错一次完成率分别报告。</text>
+</svg>

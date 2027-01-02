@@ -209,6 +209,34 @@ def test_preflight_and_revoke_after_claim(setup):
         run(planner, plan, world, journal, approved=True, task=uid(), obj=uid())
 
 
+@pytest.mark.parametrize("fault", ["plain", "missing", "target", "text", "action_id"])
+def test_memory_reservation_cannot_remove_the_fence_or_replace_the_approved_action(setup, monkeypatch, fault):
+    from procedural_memory.online import _Run
+
+    world, c, planner, journal = setup
+    publish(c, "program")
+    plan = planner.plan(APP, 0)
+    reserve = _Run.reserve
+
+    def corrupt(self, req, snap):
+        guarded = reserve(self, req, snap)
+        if fault == "plain":
+            return req
+        if fault == "missing":
+            return replace(guarded, memory_fence=None)
+        if fault == "target":
+            return replace(guarded, target=Window(101, 2, 3, "form"))
+        if fault == "text":
+            return replace(guarded, text="other")
+        return replace(guarded, action_id=uid())
+
+    monkeypatch.setattr(_Run, "reserve", corrupt)
+    monkeypatch.setattr("screen_control.loop.dispatch", lambda *args: pytest.fail("invalid dispatch"))
+    result = run(planner, plan, world, journal, approved=True, task=uid(), obj=uid())
+    assert result.status not in ("verified", "noop")
+    assert world.edits == world.calls == 0
+
+
 def test_no_authority_from_a_forged_plan(setup):
     world, c, planner, journal = setup
     publish(c, "program")

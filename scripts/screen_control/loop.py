@@ -291,7 +291,12 @@ class Controller:
         else:
             req = Request(w, step.kind, label=element.label, text=step.text, runtime=element.key, action_id=action_id)
         if self.memory is not None:
-            req = self.memory.reserve(req, now)
+            # A memory adapter may attach a fence, never replace the approved action.
+            reserved = self.memory.reserve(req, now)
+            if (not isinstance(reserved, Request) or getattr(reserved, "memory_fence", None) is None
+                    or any(getattr(reserved, key) != value for key, value in vars(req).items())):
+                raise Refused("程序记忆未保留原授权动作或核验条件，请接管")
+            req = reserved
         self.report("执行并核验")
         self.check()
         result = dispatch(self.journal.path, req, now.frame, epoch, None, self.stop)

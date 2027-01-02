@@ -1,0 +1,338 @@
+{
+  "scope": "archived outcomes, synthetic advice and mock protocol only; no new OSWorld rewards",
+  "kit_sha256": "3ec74d910e47808f54dedd637cb571066e98f90bee61a85742261cdb351a20c8",
+  "manifest_revision": "ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42",
+  "manifest_sha256": "4b625e1ec399b86c92c6dd77d5735fbe9e70d6248b912840027029669b064daf",
+  "domains": {
+    "chrome": 45,
+    "gimp": 26,
+    "libreoffice_calc": 47,
+    "libreoffice_impress": 47,
+    "libreoffice_writer": 23,
+    "multi_apps": 93,
+    "os": 24,
+    "thunderbird": 15,
+    "vlc": 17,
+    "vs_code": 23
+  },
+  "lite_id_prefix_matches": {
+    "vlc": 1,
+    "vs_code": 1
+  },
+  "lite": {
+    "episodes": [
+      {
+        "group": "initial",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 3,
+        "clicks": 1,
+        "truncated": false
+      },
+      {
+        "group": "initial",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 4,
+        "truncated": true
+      },
+      {
+        "group": "observation",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 4,
+        "clicks": 2,
+        "truncated": false
+      },
+      {
+        "group": "observation",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 4,
+        "truncated": true
+      },
+      {
+        "group": "feedback",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 3,
+        "clicks": 1,
+        "truncated": false
+      },
+      {
+        "group": "feedback",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 5,
+        "clicks": 2,
+        "truncated": false
+      },
+      {
+        "group": "route",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 8,
+        "truncated": true
+      },
+      {
+        "group": "route",
+        "app": "vs_code",
+        "status": "policy_error",
+        "reward": null,
+        "steps": 2,
+        "clicks": 0,
+        "truncated": null
+      },
+      {
+        "group": "route2",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 8,
+        "truncated": true
+      },
+      {
+        "group": "route2",
+        "app": "vs_code",
+        "status": "policy_error",
+        "reward": null,
+        "steps": 0,
+        "clicks": 0,
+        "truncated": null
+      },
+      {
+        "group": "route3",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 8,
+        "truncated": true
+      },
+      {
+        "group": "route3",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 3,
+        "clicks": 0,
+        "truncated": false
+      },
+      {
+        "group": "recover",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 7,
+        "truncated": true
+      },
+      {
+        "group": "recover",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 5,
+        "clicks": 0,
+        "truncated": false
+      },
+      {
+        "group": "visible",
+        "app": "vlc",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 8,
+        "clicks": 8,
+        "truncated": true
+      },
+      {
+        "group": "visible",
+        "app": "vs_code",
+        "status": "scored",
+        "reward": 0.0,
+        "steps": 4,
+        "clicks": 0,
+        "truncated": false
+      }
+    ],
+    "visible": {
+      "readbacks": {
+        "unspecified": 3,
+        "unknown": 9
+      },
+      "focus_signals": 0,
+      "observable_clicks": 7,
+      "unchanged_clicks": 0
+    },
+    "typed_next_rgb_changes": [
+      0,
+      0,
+      0,
+      72,
+      72
+    ]
+  },
+  "fixture_arm_order": [
+    "00",
+    "10",
+    "01",
+    "11"
+  ],
+  "controlled": [
+    {
+      "n": 48,
+      "successes": {
+        "00": 20,
+        "10": 48,
+        "01": 36,
+        "11": 48
+      },
+      "masks": {
+        "0101": 12,
+        "0111": 16,
+        "1111": 20
+      },
+      "all_stages_have_default_proposals": 36,
+      "some_but_not_all": 0,
+      "no_proposal": 12,
+      "proposals_per_case": {
+        "0": 12,
+        "1": 36
+      },
+      "missing_stages_by_job": {
+        "draft": 12
+      },
+      "chains_using_guard_without_program": 0
+    },
+    {
+      "n": 30,
+      "successes": {
+        "00": 4,
+        "10": 20,
+        "01": 20,
+        "11": 30
+      },
+      "masks": {
+        "0001": 2,
+        "0011": 8,
+        "0101": 8,
+        "0111": 8,
+        "1111": 4
+      },
+      "all_stages_have_default_proposals": 6,
+      "some_but_not_all": 18,
+      "no_proposal": 6,
+      "proposals_per_case": {
+        "0": 6,
+        "1": 18,
+        "2": 6
+      },
+      "missing_stages_by_job": {
+        "cold": 10,
+        "draft": 10,
+        "filter": 10
+      },
+      "chains_using_guard_without_program": 10
+    },
+    {
+      "n": 24,
+      "successes": {
+        "00": 1,
+        "10": 11,
+        "01": 17,
+        "11": 24
+      },
+      "masks": {
+        "0001": 2,
+        "0011": 11,
+        "0101": 5,
+        "0111": 5,
+        "1111": 1
+      },
+      "all_stages_have_default_proposals": 0,
+      "some_but_not_all": 22,
+      "no_proposal": 2,
+      "proposals_per_case": {
+        "0": 2,
+        "1": 11,
+        "2": 11
+      },
+      "missing_stages_by_job": {
+        "cold": 15,
+        "draft": 11,
+        "filter": 13
+      },
+      "chains_using_guard_without_program": 13
+    }
+  ],
+  "default_advice": {
+    "lookup": {
+      "kind": "PROPOSE",
+      "reason": "reviewed",
+      "guards_out": 1,
+      "guards_in_catalog": 1
+    },
+    "route": {
+      "kind": "PROPOSE",
+      "reason": "reviewed",
+      "guards_out": 1,
+      "guards_in_catalog": 1
+    },
+    "label": {
+      "kind": "PROPOSE",
+      "reason": "reviewed",
+      "guards_out": 1,
+      "guards_in_catalog": 1
+    },
+    "draft": {
+      "kind": "HANDOFF",
+      "reason": "validation_required",
+      "guards_out": 0,
+      "guards_in_catalog": 0
+    },
+    "filter": {
+      "kind": "HANDOFF",
+      "reason": "no_program",
+      "guards_out": 1,
+      "guards_in_catalog": 1
+    },
+    "cold": {
+      "kind": "HANDOFF",
+      "reason": "no_program",
+      "guards_out": 0,
+      "guards_in_catalog": 0
+    }
+  },
+  "protocol": {
+    "synthetic_windows": "PROPOSE",
+    "synthetic_ubuntu": "session_unavailable",
+    "mock_episode": {
+      "advice": {
+        "status": "policy_error",
+        "steps": 0,
+        "evaluations": 0
+      },
+      "serialized": {
+        "status": "policy_error",
+        "steps": 0,
+        "evaluations": 0
+      },
+      "control": {
+        "status": "scored",
+        "steps": 1,
+        "evaluations": 1
+      }
+    }
+  }
+}

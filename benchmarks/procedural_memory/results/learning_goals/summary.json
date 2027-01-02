@@ -1,0 +1,56 @@
+{
+  "probe": {
+    "scope": "Post-hoc, single Win32 fixture. No OSWorld task, new reward or deployed rule.",
+    "sources": [
+      "lookup",
+      "route",
+      "label"
+    ],
+    "candidate": {
+      "when": "checking",
+      "suppress": "invoke",
+      "request": "observe",
+      "until": "valid",
+      "on_match": "recheck target and authorization",
+      "on_unknown": "abstain"
+    },
+    "held_out_goal": "filter",
+    "held_out_controls_consistent": true,
+    "draft_idle_triggers": false,
+    "cold_has_evidence": false,
+    "historical_local_guard_only": {
+      "two_stage": {
+        "stages": 10,
+        "without_local_guard": 0,
+        "with_local_guard": 10,
+        "prevented_early": 10
+      },
+      "three_stage": {
+        "stages": 13,
+        "without_local_guard": 0,
+        "with_local_guard": 13,
+        "prevented_early": 13
+      }
+    }
+  },
+  "schedule_only": {
+    "first_round": 360,
+    "second_round_empty": 360,
+    "second_round_full": 360,
+    "schema_only": 217,
+    "family_counts": {
+      "browser": 42,
+      "gimp": 23,
+      "libreoffice": 108,
+      "thunderbird": 12,
+      "vlc": 13,
+      "vscode": 19
+    },
+    "excluded_from_schema_test": {
+      "mixed_or_os": 111,
+      "pilot": 30,
+      "prior_lite": 2
+    },
+    "real_runs": 0
+  }
+}

@@ -17,11 +17,27 @@ flowchart TD
     F["宿主 · 提供当前事实与已审映射"] --> A
     Q["专题 · 独立校准与题外证据"] --> V["程序记忆只读调度"]
     V --> H["隔离宿主复核与配对评测"]
+    O["OSWorld 独立采集"] --> J["本机事件与宿主回执"]
+    X["P0 来宾内的题外操作"] --> Y["同窗证据或独立文件读回"]
+    Y --> Z["离线核对预定用例"]
+    Z -->|诊断| P0D["保留单项证据"]
+    Z -->|正式批次| P0A["完整复核 12 次"]
+    P0W["定时变色窗口"] --> P0R["显示链路观察，零输入"]
+    PMT["system_tests"] --> PMG["Windows 回归与 OSWorld 适配器离线检查"]
+    B["合成归档样本"] --> G["OpenCode Go 盲测与本地规则对照"]
 ```
 
 **从哪里开始**　要看日常使用，读[看屏指南](screen-control.md#pm-hints)。要接入另一个 Freefall 项目，先看下表的独立程序库和会话适配。两条路径分开保存数据。图中返回技能库的箭头是原有发布和回执写入。新增提示仅读取本机技能库。其他入口见[系统详细设计](system-engineering-design.md)和[阶段索引](../specs/README.md)。
 
-专题分支的[试点入口](../specs/15-procedural-memory/pilot-engineering.md)按版本冻结、校准和计数，只读调度由隔离宿主主动接入。[隔离数据](../specs/15-procedural-memory/pilot-results.md)单列，药丸配置不变。
+[试点入口](../specs/15-procedural-memory/pilot-engineering.md)按版本冻结、校准和计数，只读调度由隔离宿主主动接入。[隔离数据](../specs/15-procedural-memory/pilot-results.md)单列，药丸配置不变。[主干系统回归](../benchmarks/procedural_memory/system_tests.py)覆盖 Windows 入口、隔离试点、留档证据及 OSWorld 适配器。[验收说明](../specs/15-procedural-memory/acceptance.md)区分可离线执行的检查与需要独立环境的实测。
+
+[采集和后台归档验证](../specs/15-procedural-memory/trace-archive-check.md)有两条独立入口。真实来宾用固定动作检查 `record_step`，离线复核事件顺序。归档语义对照向指定模型发送内置合成片段。两条路径均不写产品库。
+
+[P0 轨迹核验](../specs/15-procedural-memory/p0-results.md)另用 [p0_run](../benchmarks/procedural_memory/p0_run.py) 在每次新快照中交给 GTK 或 VS Code 适配器建立初态。宿主独占派发，[记录器](../benchmarks/procedural_memory/p0_ledger.py)保存未决标记和效果证据，[复核端](../benchmarks/procedural_memory/p0_audit.py)决定是否允许启动下一例。均不调用模型、评分器或用户桌面。
+
+`--diagnostic` 将用例顺序和诊断标记写入独立目录，复核时也要指定此模式。正式批次只接受冻结的完整顺序。两种模式都等桌面会话就绪，要求 GTK 屏幕像素和同窗原生证据一致，或 VS Code 临时文件与对照文件的磁盘内容符合预期。
+
+[p0_refresh](../benchmarks/procedural_memory/p0_refresh.py)复用隔离来宾的启动和 GTK 绘制，去掉点击处理器，另存 `refresh.jsonl`。该观察文件不进动作账本或评分。
 
 | 入口 | 实际读取与使用 | 决定权 |
 |---|---|---|

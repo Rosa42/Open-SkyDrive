@@ -10,6 +10,7 @@ from procedural_memory import advice
 from procedural_memory.advice import Advisor, Binding, Facts
 from procedural_memory.contract import Profile, STATES
 from procedural_memory.freefall_bridge import session_ready, suggest
+from procedural_memory.online import Planner
 from procedural_memory.release import Proof, Release, Trial
 from procedural_memory.selection import select
 from procedural_memory.trace import RETENTION_MS
@@ -70,6 +71,8 @@ def test_shared_selector_and_no_side_effects(tmp_path):
     assert not (tmp_path / "effects.sqlite").exists()
     choice = select(r.catalog, APP, 0, root=tmp_path, clock=advice._now)
     assert (hint.program, hint.version, hint.guards) == (choice.program, choice.version, choice.rules)
+    legacy = Planner(tmp_path).plan(APP, 0)
+    assert (hint.program, hint.version, hint.guards) == (legacy.program, legacy.version, legacy.rules)
     r.delete(sid, now=advice._now())
     assert a.suggest("preview", FACTS).kind == "HANDOFF"
 
@@ -111,6 +114,7 @@ def test_eligibility_precedes_winner_selection(tmp_path):
     _, first = publish(r, wait=False)
     _, valid = publish(r)
     assert select(r.catalog, APP, 0, root=tmp_path, clock=advice._now).program == first["program"]
+    assert Planner(tmp_path).plan(APP, 0).program == first["program"]
     a = setup_advisor(tmp_path, r)
     assert a.suggest("preview", FACTS).program == valid["program"]
 

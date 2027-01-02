@@ -1,0 +1,3 @@
+{"batch":"93f459582a96454a987ebae3367f989d","boot":"f515631a9f8f4c04ab2a3fd694ab0385","image":"6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313","ms":0,"slot":"A01-1","source":"c38b4de76d1ff006302839d709325535516ee9ff33c973a7b6224931df8da7ce","stage":"start","trial":"4e8c9f303559455bb1966d1b1b05b1b2","upstream":"ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42","version":2}
+{"ms":83141,"stage":"ready"}
+{"cleaned":true,"events":0,"ms":84531,"pending":false,"phase":"setup","reason":"resource_busy","stage":"interrupted"}

@@ -1,0 +1,32 @@
+{
+  "revision": "ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42",
+  "upstream": "https://github.com/xlang-ai/OSWorld",
+  "full_sha256": "4b625e1ec399b86c92c6dd77d5735fbe9e70d6248b912840027029669b064daf",
+  "full_domains": {
+    "chrome": 45,
+    "gimp": 26,
+    "libreoffice_calc": 47,
+    "libreoffice_impress": 47,
+    "libreoffice_writer": 23,
+    "multi_apps": 93,
+    "os": 24,
+    "thunderbird": 15,
+    "vlc": 17,
+    "vs_code": 23
+  },
+  "full_count": 360,
+  "small_count": 39,
+  "small_in_full": 36,
+  "pilot": [
+    "chrome/bb5e4c0d-f964-439c-97b6-bdb9747de3f4",
+    "multi_apps/2373b66a-092d-44cb-bfd7-82e86e7a3b4d",
+    "multi_apps/48d05431-6cd5-4e76-82eb-12b60d823f7d",
+    "vs_code/276cc624-87ea-4f08-ab93-f770e3790175"
+  ],
+  "pilot_sha256": "25d7544fa50b9c8219875baa8a883420be7476c76309ad3d047d0482f6b0a57c",
+  "excluded_from_small": [
+    "multi_apps/46407397-a7d5-4c6b-92c6-dbe038b1457b",
+    "multi_apps/4e9f0faf-2ecc-4ae8-a804-28c9a75d1ddc",
+    "multi_apps/897e3b53-5d4d-444b-85cb-2cdc8a97d903"
+  ]
+}

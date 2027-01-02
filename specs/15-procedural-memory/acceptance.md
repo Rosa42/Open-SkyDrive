@@ -1,4 +1,33 @@
-# 程序记忆第一期 · 合入验收
+# 程序记忆 · 主干系统回归与一期验收
+
+```mermaid
+flowchart TD
+    S[Windows 主干工作树] --> T[system_tests]
+    T --> W[药丸、原控制器、独立程序库及相邻模块]
+    W --> A[归档复算、可移植包、OSWorld 适配器]
+    A --> R[分组报告离线结果]
+    S -->|另行运行且资源空闲| P[P0 真实来宾]
+    P --> D[指定诊断只留证]
+    P --> F{正式 12 回合全部符合预期}
+    F -->|否| H[保留未决，P1 关闭]
+    F -->|是| N[仅评估等价场景采集资格]
+```
+
+## 主干系统测试
+
+在 Windows 项目根目录运行。使用 Python 3.13、项目及 `dev` 依赖、NumPy、OpenCV 和 Windows 桌面依赖。验证环境使用 `pytest 9.2.0`、`numpy 2.5.5` 与 `opencv-python-headless 5.1.0.95`。OpenCV 供视觉适配器测试使用。无需另一份研究分支、用户技能库、真实桌面输入、模型服务、云端凭据或虚拟机。
+
+```powershell
+python -B -X utf8 -m benchmarks.procedural_memory.system_tests
+```
+
+[统一入口](../../benchmarks/procedural_memory/system_tests.py)分两组执行。第一组复用带审计钩子的 [Windows 离线回归](../../benchmarks/procedural_memory/offline_tests.py)，涵盖看屏、Adaptive、内容组合和程序记忆。第二组显式收集 `benchmarks/procedural_memory` 和 `benchmarks/decision_studies/osworld-verified` 的测试，包含临时打包子进程、模拟派发、真实回执复核及受限网络配置检查。测试失败、跳过或预定文件未收集都会返回非零状态。常规 `pytest` 的默认目录仍是 `tests/`。
+
+**应用范围。** 现有药丸的查重和历史提示维持原开关。主干可对独立调度、选择性沉淀、调用统计及未决动作进行系统测试。独立执行试验仍需明确授权，录制另行选择。记忆适配器只能为原动作附加核验条件，丢失条件或更改动作即拒绝派发。
+
+**现场边界。** [P0 实施记录](p0-results.md)中的保存效果只在一次诊断中核验，GTK 仍未取得目标色。P1 关闭。真实测试可把 `--runtime` 指向当前工作树根目录，另备固定上游、独占实验环境、QEMU 和镜像。系统回归不会启动上述环境，也不产生模型同题复跑或迁移分数。
+
+## 首期产品基线
 
 [首期实现 2a4ac75](https://github.com/Rosa42/Open-SkyDrive/commit/2a4ac75ada47ad157bdeaa2810020e9686e3f8ba) 基于 `develop@88c7cce`。从 `feat/procedural-memory-v1@c0d164d` 及其工作树选取符号库、独立管理、显式单窗采集、选技与守卫建议。药丸接入见[使用路径](../../docs/project-map.md)和[能力边界](spec.md)。
 
@@ -47,4 +76,4 @@ python -B -m benchmarks.procedural_memory.offline_tests
 
 首期实现的离线回归使用 Python 3.13.13、pytest 9.2.0，30 个文件共 **530 项测试、73 个子测试通过**。其中 8 项直接覆盖[药丸回调](../../scripts/test_pm_pill.py)，使用真实临时 SQLite 技能库，模拟对话框、窗口标识和控制器。确认路径断言只交给原控制器一次，且直接证据开关继续传递。另覆盖程序库撤回、权限、候选、守卫、桌面执行、Adaptive 与内容组合的离线回归。
 
-没有在真人前台录制或操作，没有运行模型、OSWorld 或 Arena。本期不发布跑分。原专题执行器与 develop 单窗控制器存在冲突，完整派发需另验新鲜观测时间、直接证据、未决写入和独立核验。[R22–R24 验收安排](spec.md#pm-evaluation)分别跟踪真实窗口、同题复跑和未见任务迁移。
+首期验收没有在真人前台录制或操作，没有运行模型、OSWorld 或 Arena。后续独立执行路径保留主干的现场证据、未决写入和结果核验。[R22–R24 验收安排](spec.md#pm-evaluation)分别跟踪真实窗口、同题复跑和未见任务迁移。

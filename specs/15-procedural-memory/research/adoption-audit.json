@@ -1,0 +1,72 @@
+{
+  "scope": "Offline design audit. Real schedules and archived fixtures. Synthetic rewards, usage and focus events.",
+  "inventory": {
+    "projects": 12,
+    "references": 38,
+    "formal_split": {
+      "none": 217,
+      "mixed_or_os": 111,
+      "pilot": 30,
+      "prior_lite": 2
+    },
+    "families": {
+      "libreoffice": 108,
+      "vscode": 19,
+      "browser": 42,
+      "vlc": 13,
+      "gimp": 23,
+      "thunderbird": 12
+    },
+    "calibration": 90,
+    "pilot": 120,
+    "formal": 1297
+  },
+  "policy_request_in_source": {
+    "temperature": 0,
+    "seed": 0
+  },
+  "score_probes": {
+    "rows": 1297,
+    "synthetic_net_pp": 10,
+    "all_full_rates_zero": true,
+    "reversed_summary_identical": true,
+    "serious_flag_blocks_complete_but_preserves_difference": true,
+    "missing_first_round_suppresses_difference": true,
+    "duplicate_rejected": true
+  },
+  "fold_probe": {
+    "all_then_drop_local": 1,
+    "exclude_before_freeze": 0,
+    "repeated_allowed_only": 0,
+    "target_row_rejected": true
+  },
+  "synthetic_usage": {
+    "planned": 12,
+    "queries": 9,
+    "adoptions": 7,
+    "covered": 4,
+    "zero_adoption": 8,
+    "guard_blocks": 1,
+    "sent": 6,
+    "verified": 5,
+    "pending": 1
+  },
+  "archived_three_stage": {
+    "scenarios": 24,
+    "solved": {
+      "空库": 1,
+      "仅守卫": 17,
+      "仅程序": 11,
+      "程序与守卫": 24
+    },
+    "guard_vs_empty": {
+      "wins": 16,
+      "losses": 0
+    },
+    "joint_vs_guard": {
+      "wins": 7,
+      "losses": 0
+    },
+    "joint_program_adoptions": 44
+  }
+}

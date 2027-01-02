@@ -2,13 +2,63 @@
 
 **专题试点进展**　已交付[独立清单、选择性归纳、只读调度和评测接口](pilot-engineering.md)。[Windows 隔离报告](pilot-results.md)含分层结果、回执复算与预检结论。90 次校准与 120 次对照仍待满足真实环境条件。
 
+**版本范围**　本文记录专题分支的完整实验。`develop` 在 `2a4ac75` 选入独立库、显式 Windows 采集及只读建议，并另外接入药丸两处提示。产品使用与实际验收见[程序记忆一期](https://github.com/Rosa42/Open-SkyDrive/blob/develop/docs/project-map.md)及[一期规格与验收目标](https://github.com/Rosa42/Open-SkyDrive/blob/develop/specs/15-procedural-memory/spec.md)。以下专题执行器、迁移包和实验结果不代表日常药丸已启用。
+
+```mermaid
+flowchart LR
+    V["专题 · 已审程序与守卫"] --> X["专题执行器与调度实验"]
+    V -->|选入只读接口| A["develop · 独立 Advisor"]
+    K[("药丸本机技能库")] -->|读取模板和调用结果| H["develop · 查重和近期结果提示"]
+    H --> U["用户审核或确认"]
+```
+
+## 下一步 · 先核验轨迹，再测空库稳定性
+
+[轨迹可信度 P0 计划](p0-trace-integrity.md)先解决[来宾试验](trace-archive-check.md)中的未决动作和效果读回。按[逐例清单](p0-cases.csv)验收后，仅对有可靠效果判据的场景启动 P1 校准。进度与边界见[实施记录](p0-results.md)。以下 30 题是原试点计划，保留全量清单和未执行原因。
+
+[开源实现调研](research/open-source-implementations.md)对照 12 个项目，附[固定版本与许可索引](research/open-source-evidence.csv)及[本地数据核对](research/open-source-checks.json)。先借鉴逐题复位、空库隔离与独立守卫。外部同题示范单列，避免混入空库或未见场景评测。
+
+[消化吸收方案](adoption-plan.md)把 12 项参考分配给采集、审核、调度和评测，附[迭代审计与反例](research/adoption-audit.md)。先在题外检查回执与隔离，再按下图筛查。守卫和程序分别判断是否值得放大。
+
+```mermaid
+flowchart TD
+    A["30 道试点题 · 10 个领域"] --> V{"环境可用、来源隔离且效果可核验"}
+    V -->|否| W["保留未执行原因，不补分"]
+    V -->|是| B["空库独立复位，按题重复尝试"]
+    B --> C{"首次尝试表现"}
+    C -->|稳定且成本低| D["保留统计与反例"]
+    C -->|同题有成有败| E["核对首次分歧，提取局部守卫或步骤"]
+    C -->|持续失败或证据不足| F["检查感知、执行和验证缺口"]
+    D --> G["用新回合比较原策略、守卫、程序及联用"]
+    E --> G
+    F --> G
+    G --> H["分开评估同题复跑与未见场景迁移"]
+```
+
+- **已核对清单。** [30 题试点](../../benchmarks/procedural_memory/osworld_pilot.csv)每个领域 3 题，均在 [360 题同题计划](../../benchmarks/procedural_memory/results/learning_goals/schedule.csv)内。按领域和任务编号逐一核对，全部排除在 217 道迁移候选题之外。[清单测试](../../benchmarks/procedural_memory/test_learning_goals.py)同时检查四组轮换和排除项。这里没有新增 OSWorld 成绩。
+- **先做独立校准。** 先按[当前策略](../../benchmarks/decision_studies/osworld-verified/owl_policy.py)固定的 `temperature=0, seed=0` 每题独立复位 3 次，共 90 个空库回合。记录实际配置，先看复现性。后端支持且确认随机采样生效后，才另设不同种子的试验。3 次只用于筛查，校准结果单独保存，不并入正式计分表。
+- **再做配对比较。** 锁定分组和候选后，使用新回合运行[既定四组](osworld-value-review.md)。按场景区分程序采纳、守卫触发、实际派发、已核验结果及成本。先看状态判断与通用守卫合计挽回多少题，再看完整程序能否额外提高首次成功率。保留零调用和退步样本。
+- **分别验收。** 依照[冻结复跑与迁移协议](learning-goals.md)，同题比较第二轮冻结库与同期空库，另报相对首轮的变化。试点题保留已接触标记。迁移先隔离目标家族再归纳，单独检查跨项目效果。
+
 ## 平台范围
 
 系统设计覆盖 Windows、Android、iOS 和原生鸿蒙（HarmonyOS）。本期只实现和验收 Windows。轨迹与程序使用受限的符号表达，具体应用绑定、授权、动作派发和结果核验由本端负责。其余三端保留设计约束，不提供运行入口，也不继承 Windows 的授权、验证结论或成功率。详见[四端设计与 Windows 实施范围](platforms.md)。
 
-以下 FR 和 AC 保留 V1 原有验收口径。
+后续设计见[轨迹收集与程序记忆调度策略构建方案](scheduling-strategy.md)及[调度验收用例](scheduling-cases.csv)。方案处于评审阶段，以下 FR 和 AC 保留 V1 原有验收口径。
 
-依据[设计稿](../../docs/trajectory-and-procedural-memory.md)，基线 f60200a。用户要求新 worktree 内落地、审查并本地提交。禁止启动本机模型、训练、GPU 负载、占用交互桌面。按用户更新的目标，将阶段提交汇入独立远端任务分支，保留主分支不动。自动试验只允许自有隔离对象。受限项保留未验。验收将真人、隔离原生控件、受控执行、离线仿真和模型调用分别标注。
+跨项目迁移见[组件图和接入指南](../../packaging/procedural_memory/README.md)以及[适配范围与验证记录](module-integration.md)。`skydive_pm` 仅复用记忆能力并提供只读建议。Windows 采集单独启用，各项目沿用自己的执行授权与对账。
+
+[OSWorld 提分价值评审](osworld-value-review.md)区分原执行器成绩、迁移包建议覆盖与真实桌面终态。附[配对试验清单](../../benchmarks/procedural_memory/osworld_pilot.csv)和[离线复算结果](../../benchmarks/procedural_memory/results/osworld_audit.json)。
+
+**下一阶段按[同题复跑与图式迁移](learning-goals.md)分别验收。** 第一轮同时提炼可验证的成功方法与失败条件，第二轮用同期空库对照测净贡献。迁移试验先隔离目标家族再提炼，另用新项目封存任务验收。试验清单与计分工具已准备，分数待实测。下述 V1 验收记录保留原口径。
+
+[隔离浏览器实验](focus-rounds.md)已完成首轮采集和冻结复跑。30 步同题少点 9 次，追加的 2 步试验多完成 9 例。仅凭外观推断操作入口，在新布局上没有净收益。正式 OSWorld 验收仍待执行。
+
+[技能调用与贡献调研](research/skill-usage.md)对照十项研究和新跑的 Windows 实验。按场景分别保存规划、采纳、守卫触发、按钮调用与核验结果。参见[场景表](../../benchmarks/procedural_memory/results/call_usage_v1/scenarios.csv)。
+
+[哪些经验值得沉淀为技能](selective-admission.md)区分稳定任务、易错环节与方法缺失。附 24 个新三段组合的全量库和精简库对照，以及模型首次成功率的独立校准设计。
+
+**专题立项时的范围。** [原设计](../../docs/trajectory-and-procedural-memory.md)基于 `f60200a`，在独立工作树开发，交付到专题分支。当时的授权不含启动本机模型、训练、GPU 负载或占用交互桌面。自动试验限自有隔离对象，验收分开记录真人操作、隔离原生控件、受控执行、离线仿真和模型调用。
 
 | 需求编号 | 行为与边界 |
 |---|---|

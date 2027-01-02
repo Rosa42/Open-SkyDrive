@@ -1,5 +1,7 @@
 # 程序记忆 V1 使用指南
 
+> 本文对应 `feat/procedural-memory-v1` 专题分支。日常 Windows 药丸请先看 [程序记忆一期](https://github.com/Rosa42/Open-SkyDrive/blob/develop/docs/project-map.md)。`develop` 复用既有技能库提供草稿查重和近期结果提示，未接入本指南的完整执行路径。
+
 [验收报告](../specs/15-procedural-memory/topic-acceptance.md) · [命令与复现](../benchmarks/procedural_memory/README.md) · [设计依据](trajectory-and-procedural-memory.md)
 
 本指南仅适用于 Windows。Android、iOS 和原生鸿蒙的接入边界见[四端设计](../specs/15-procedural-memory/platforms.md)，当前没有移动端采集或执行入口。
@@ -8,7 +10,7 @@ V1 解决一个具体问题。一个已批准的 Windows 表单上，操作顺�
 
 **使用范围**限单业务对象的经典 Windows 原生表单。需要直接子控件、公开且唯一的标签、紧跟标签的非密码 Edit、普通按钮、显示当前状态的 Static 和可用的 UI Automation 接口。采集调用要求应用确实发送可访问性调用通知。先在可重置的无风险应用核实这些前提。浏览器不同站点、远程桌面、多个文档共用同一窗口、任意自绘界面、跨应用全局录制、自由文本推理、相对值变换和后台键盘录制均不在这条路径内。签名相同的窗口内切换业务对象未必可被发现。
 
-现有药丸和默认看屏路径保持原行为。新入口显式启用后使用 SkyDive 的 Plan、Controller、worker、Journal 及前台互斥。独立命令不启动药丸、本机模型或 OCR。其他入口不会自动得到新规则。首次体验建议先跑下方离屏示例。真人操作与正式前台 UIA 尚待单独验证。
+本专题分支的药丸和默认看屏路径保持原行为。新入口显式启用后使用 SkyDive 的 Plan、Controller、worker、Journal 及前台互斥。独立命令不启动药丸、本机模型或 OCR。其他入口不会自动得到新规则。首次体验建议先跑下方离屏示例。真人操作与正式前台 UIA 尚待单独验证。
 
 ## 1. 在分支根目录准备
 

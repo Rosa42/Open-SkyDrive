@@ -260,9 +260,19 @@ def canary(root):
     return False
 
 
+class CountedPlanner(Planner):
+    """One per isolated stage. Count planner entries, including run-time revalidation."""
+
+    plan_calls = 0
+
+    def plan(self, profile, button):
+        self.plan_calls += 1
+        return super().plan(profile, button)
+
+
 def run_one(root, arm, c, *, record=True, on_confirmed=None):
     prof = profile(c.job)
-    planner = Planner(root)
+    planner = CountedPlanner(root)
     journal = Journal(root / "actions.sqlite")
     with (
         OwnedForm(prof, delay=c.delay, variant=c.layout, order_sensitive=c.job == "route") as app,
@@ -302,6 +312,13 @@ def run_one(root, arm, c, *, record=True, on_confirmed=None):
         audit = planner.effects.recent(1)[0]
         if audit["task"] != task or audit["status"] != result.status:
             raise AssertionError("inconsistent audit")
+        # Keep only aggregate receipts. Never export library, task, object or memory IDs.
+        notes = audit["notes"]
+        adopted = [n["memory"] for n in notes if n["reason"] == "program"]
+        guards = {n["memory"] for n in notes if n["reason"] == "guard"}
+        if adopted != ([plan.program] if plan.program else []) or not guards.issubset(plan.rules):
+            raise AssertionError("unmatched memory receipt")
+        usage = dict(plan_calls=planner.plan_calls, program_adoptions=len(adopted), guard_activations=len(guards))
         recorded = TraceStore(root / "traces.sqlite").events(result.trace) if record else ()
         if not record and (result.trace is not None or (root / "traces.sqlite").exists()):
             raise AssertionError("unexpected log access")
@@ -322,7 +339,8 @@ def run_one(root, arm, c, *, record=True, on_confirmed=None):
             state=app.state,
             early=app.early,
             program=bool(plan.program),
-            guard_hit=any(n["reason"] == "guard" for n in audit["notes"]),
+            guard_hit=bool(guards),
+            usage=usage,
             reason=result.reason,
             status=result.status,
             feedback=result.recorded_feedback,

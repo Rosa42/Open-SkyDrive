@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="608" viewBox="0 0 1100 608" role="img" aria-labelledby="title desc"><title id="title">程序记忆能在哪一步改变 OSWorld 的评分</title><desc id="desc">现有 Windows 包输出建议，Ubuntu 评测策略没有调用。拟在选动作之前添加可见状态核验和冻结子技能，继续由原策略按白名单执行，终态独立评分。</desc>
+<defs><marker id="current" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 11 11"><path d="M0 0L11 5.5L0 11Z" fill="#28577e"/></marker><marker id="trial" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 11 11"><path d="M0 0L11 5.5L0 11Z" fill="#096d64"/></marker></defs>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1100" height="608" rx="0" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="3" y="3" width="1094" height="170" rx="18" fill="#f1f5f9" stroke="#d5e0e8" stroke-width="1.6"/>
+<text x="28" y="42" fill="#16344d" font-size="23" font-weight="700" text-anchor="start">现有模块</text>
+<text x="161" y="42" fill="#485f73" font-size="21" font-weight="500" text-anchor="start">skydive_pm  0.1.0</text>
+<rect x="27" y="63" width="224" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="139" y="98" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">Windows 单窗</text><text x="139" y="131" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">本地配置与目标</text>
+<rect x="302" y="63" width="235" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="419.5" y="98" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">筛选已审核程序</text><text x="419.5" y="131" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">按效果与条件排序</text>
+<rect x="589" y="63" width="225" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="701.5" y="98" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">只读建议</text><text x="701.5" y="131" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">程序和守卫编号</text>
+<path d="M252 108H298" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M538 108H585" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<rect x="849" y="63" width="225" height="90" rx="12" fill="#fff5e9" stroke="#e5bd93" stroke-width="1.6"/>
+<text x="961" y="98" fill="#9b4c17" font-size="23" font-weight="700" text-anchor="middle">不能直接派发</text>
+<text x="961" y="130" fill="#9b4c17" font-size="18" font-weight="500" text-anchor="middle">没有合法单步动作</text>
+<rect x="3" y="221" width="1094" height="166" rx="18" fill="#ecf2f9" stroke="#cbdce8" stroke-width="1.6"/>
+<text x="28" y="259" fill="#16344d" font-size="23" font-weight="700" text-anchor="start">项目评测入口</text>
+<text x="210" y="259" fill="#28577e" font-size="20" font-weight="500" text-anchor="start">OSWorld-Verified   /   Ubuntu</text>
+<rect x="27" y="278" width="224" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="139" y="313" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">指令与截图</text><text x="139" y="346" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">最近五步已确认动作</text>
+<rect x="302" y="278" width="235" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="419.5" y="313" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">原策略选动作</text><text x="419.5" y="346" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">每次只选一个</text>
+<rect x="589" y="278" width="225" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="701.5" y="313" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">隔离环境执行</text><text x="701.5" y="346" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">白名单与回执检查</text>
+<rect x="864" y="278" width="210" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="969" y="313" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">终态评分</text><text x="969" y="346" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">独立评分器</text>
+<path d="M252 323H298" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M538 323H585" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M815 323H860" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M701 155 V181 M701 213 V275" fill="none" stroke="#b5672c" stroke-dasharray="5 5" stroke-width="3"/>
+<circle cx="701" cy="197" r="15" fill="white" stroke="#ad5920" stroke-width="2.6"/><path d="M695 191 L707 203 M707 191L695 203" stroke="#ad5920" stroke-width="3" stroke-linecap="round"/>
+<text x="730" y="204" fill="#9b4c17" font-size="20" font-weight="700" text-anchor="start">评测策略尚未接入</text>
+<rect x="3" y="437" width="1094" height="168" rx="18" fill="#eaf6f3" stroke="#b5dcd5" stroke-width="1.6"/>
+<text x="28" y="475" fill="#096d64" font-size="23" font-weight="700" text-anchor="start">建议对照试验</text>
+<text x="1071" y="475" fill="#096d64" font-size="18" font-weight="500" text-anchor="end">虚线为拟新增路径</text>
+<rect x="27" y="492" width="224" height="90" rx="12" fill="white" stroke="#95c7c2" stroke-width="1.6"/><text x="139" y="527" fill="#096d64" font-size="24" font-weight="700" text-anchor="middle">当前画面证据</text><text x="139" y="560" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">焦点 · 菜单 · 完成</text>
+<rect x="302" y="492" width="235" height="90" rx="12" fill="#096d64" stroke="#096d64" stroke-width="1.6"/><text x="419.5" y="527" fill="white" font-size="24" font-weight="700" text-anchor="middle">约束与单步候选</text><text x="419.5" y="560" fill="#eefff9" font-size="18" font-weight="500" text-anchor="middle">证据不足时交还</text>
+<rect x="589" y="492" width="225" height="90" rx="12" fill="white" stroke="#95c7c2" stroke-width="1.6"/><text x="701.5" y="527" fill="#096d64" font-size="24" font-weight="700" text-anchor="middle">冻结的子技能</text><text x="701.5" y="560" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">来自独立示教</text>
+<path d="M252 537H298" stroke="#096d64" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#trial)" stroke-dasharray="8 5"/>
+<path d="M588 537H541" stroke="#096d64" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#trial)" stroke-dasharray="8 5"/>
+<path d="M419 491V372" stroke="#096d64" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#trial)" stroke-dasharray="8 5"/>
+<text x="439" y="419" fill="#096d64" font-size="19" font-weight="600" text-anchor="start">仅在决策前介入</text>
+<text x="969" y="525" fill="#096d64" font-size="21" font-weight="700" text-anchor="middle">先测状态核验</text>
+<text x="969" y="557" fill="#096d64" font-size="21" font-weight="700" text-anchor="middle">再测技能净增益</text>
+</g></svg>

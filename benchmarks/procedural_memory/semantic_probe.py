@@ -19,6 +19,7 @@ import urllib.error
 from uuid import uuid4
 
 MODEL = "deepseek-v4.1-flash"
+RESPONSE_MODELS = (MODEL, "deepseek-v4.1-flash-1214")
 REQUEST_SHA256 = "713ea108c064085d60166b58d8fefec6a6825842f4e70300988fd7fe01114169"
 INITIAL_SHA256 = "edaff8e677bac718869d3e7caaca7361e36d9df1965b68574558d617fddc771b"
 FIXTURE_SHA256 = "4f610c82d394354f2bf07c68ecde6ed68640cd57a25bdaa6010ed045716b7c42"
@@ -428,6 +429,8 @@ def _call():
             raise ValueError("unexpected endpoint")
         data = json.loads(response.read(1024 * 1024), object_pairs_hook=_unique)
     (choice,) = data["choices"]
+    if data.get("model") not in RESPONSE_MODELS:
+        raise SystemExit("unexpected response model, no automatic retry")
     if choice.get("finish_reason") != "stop":
         raise SystemExit("incomplete result, no automatic retry")
     try:
@@ -437,6 +440,7 @@ def _call():
     usage = data["usage"]
     details = {
         "model": MODEL,
+        "response_model": data["model"],
         "finish": "stop",
         "http": 200,
         "seconds": round(time.perf_counter() - started, 3),
@@ -481,6 +485,7 @@ def replay(data):
     if (
         details["request_sha256"] != hashlib.sha256(_body()).hexdigest()
         or details["model"] != MODEL
+        or details.get("response_model", MODEL) not in RESPONSE_MODELS
         or details["finish"] != "stop"
         or details["http"] != 200
         or any(v not in LABELS for v in guesses.values())

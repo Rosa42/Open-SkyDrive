@@ -1,0 +1,6501 @@
+{
+  "seed": 273814,
+  "programs": {
+    "all": [
+      "lookup",
+      "route",
+      "label",
+      "draft"
+    ],
+    "selective": [
+      "route"
+    ]
+  },
+  "scope": "Isolated Win32, unseen orderings of known jobs. No model.",
+  "summary": {
+    "groups": {
+      "all": {
+        "stages": 72,
+        "plans": 144,
+        "adoptions": 48,
+        "guards": 36,
+        "writes": 132,
+        "buttons": 72,
+        "early": 0,
+        "n": 24,
+        "completed": 24
+      },
+      "selective": {
+        "stages": 72,
+        "plans": 144,
+        "adoptions": 12,
+        "guards": 36,
+        "writes": 132,
+        "buttons": 72,
+        "early": 0,
+        "n": 24,
+        "completed": 24
+      }
+    },
+    "gained": [],
+    "lost": []
+  },
+  "runs": [
+    {
+      "policy": "selective",
+      "index": 24,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new24.0",
+          "job": "lookup",
+          "layout": 572,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.392,
+          "total_ms": 109.701,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "749de9f7fd1ffe15"
+        },
+        {
+          "arm": "01",
+          "key": "new24.1",
+          "job": "label",
+          "layout": 573,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.468,
+          "total_ms": 240.152,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "749de9f7fd1ffe15",
+          "output_reference": "eddb8653d36aa9ec"
+        },
+        {
+          "arm": "01",
+          "key": "new24.2",
+          "job": "draft",
+          "layout": 574,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.495,
+          "total_ms": 132.361,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "eddb8653d36aa9ec",
+          "output_reference": "d0bfcbf87fc6ad7e"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 24,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new24.0",
+          "job": "lookup",
+          "layout": 572,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.111,
+          "total_ms": 114.564,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "749de9f7fd1ffe15"
+        },
+        {
+          "arm": "11",
+          "key": "new24.1",
+          "job": "label",
+          "layout": 573,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.87,
+          "total_ms": 221.953,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "749de9f7fd1ffe15",
+          "output_reference": "eddb8653d36aa9ec"
+        },
+        {
+          "arm": "11",
+          "key": "new24.2",
+          "job": "draft",
+          "layout": 574,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.069,
+          "total_ms": 154.154,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "eddb8653d36aa9ec",
+          "output_reference": "d0bfcbf87fc6ad7e"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 25,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new25.0",
+          "job": "label",
+          "layout": 575,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.884,
+          "total_ms": 241.893,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "856db8bbb22783be"
+        },
+        {
+          "arm": "11",
+          "key": "new25.1",
+          "job": "draft",
+          "layout": 576,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.845,
+          "total_ms": 135.23,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "856db8bbb22783be",
+          "output_reference": "fe0acb58fe5a5249"
+        },
+        {
+          "arm": "01",
+          "key": "new25.2",
+          "job": "filter",
+          "layout": 577,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.558,
+          "total_ms": 283.668,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "fe0acb58fe5a5249",
+          "output_reference": "a7b346753c3725c2"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 25,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new25.0",
+          "job": "label",
+          "layout": 575,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.943,
+          "total_ms": 218.621,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "856db8bbb22783be"
+        },
+        {
+          "arm": "01",
+          "key": "new25.1",
+          "job": "draft",
+          "layout": 576,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.312,
+          "total_ms": 134.212,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "856db8bbb22783be",
+          "output_reference": "fe0acb58fe5a5249"
+        },
+        {
+          "arm": "01",
+          "key": "new25.2",
+          "job": "filter",
+          "layout": 577,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.399,
+          "total_ms": 275.13,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "fe0acb58fe5a5249",
+          "output_reference": "a7b346753c3725c2"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 26,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new26.0",
+          "job": "draft",
+          "layout": 578,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.652,
+          "total_ms": 144.052,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "60b65d8d7bbc8d18"
+        },
+        {
+          "arm": "01",
+          "key": "new26.1",
+          "job": "filter",
+          "layout": 579,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.029,
+          "total_ms": 303.912,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "60b65d8d7bbc8d18",
+          "output_reference": "6980c6c070b59757"
+        },
+        {
+          "arm": "11",
+          "key": "new26.2",
+          "job": "route",
+          "layout": 580,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.782,
+          "total_ms": 146.751,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "6980c6c070b59757",
+          "output_reference": "57d61e6d2d830f8d"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 26,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new26.0",
+          "job": "draft",
+          "layout": 578,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.578,
+          "total_ms": 142.055,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "60b65d8d7bbc8d18"
+        },
+        {
+          "arm": "01",
+          "key": "new26.1",
+          "job": "filter",
+          "layout": 579,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.959,
+          "total_ms": 285.613,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "60b65d8d7bbc8d18",
+          "output_reference": "6980c6c070b59757"
+        },
+        {
+          "arm": "11",
+          "key": "new26.2",
+          "job": "route",
+          "layout": 580,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.027,
+          "total_ms": 133.992,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "6980c6c070b59757",
+          "output_reference": "57d61e6d2d830f8d"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 27,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new27.0",
+          "job": "filter",
+          "layout": 581,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.186,
+          "total_ms": 331.581,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "4b39e79a1210f06a"
+        },
+        {
+          "arm": "11",
+          "key": "new27.1",
+          "job": "route",
+          "layout": 582,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.853,
+          "total_ms": 154.288,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "4b39e79a1210f06a",
+          "output_reference": "aff1b3790198ded4"
+        },
+        {
+          "arm": "01",
+          "key": "new27.2",
+          "job": "cold",
+          "layout": 583,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.316,
+          "total_ms": 104.471,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "aff1b3790198ded4",
+          "output_reference": "f6c9b76b946f6222"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 27,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new27.0",
+          "job": "filter",
+          "layout": 581,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 5.886,
+          "total_ms": 329.01,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "4b39e79a1210f06a"
+        },
+        {
+          "arm": "11",
+          "key": "new27.1",
+          "job": "route",
+          "layout": 582,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.887,
+          "total_ms": 134.802,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "4b39e79a1210f06a",
+          "output_reference": "aff1b3790198ded4"
+        },
+        {
+          "arm": "01",
+          "key": "new27.2",
+          "job": "cold",
+          "layout": 583,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.064,
+          "total_ms": 84.451,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "aff1b3790198ded4",
+          "output_reference": "f6c9b76b946f6222"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 28,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new28.0",
+          "job": "route",
+          "layout": 584,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.521,
+          "total_ms": 133.447,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "89697c2cf0a7b8e0"
+        },
+        {
+          "arm": "01",
+          "key": "new28.1",
+          "job": "cold",
+          "layout": 585,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.121,
+          "total_ms": 87.015,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "89697c2cf0a7b8e0",
+          "output_reference": "aa3409b3a42c2b95"
+        },
+        {
+          "arm": "01",
+          "key": "new28.2",
+          "job": "lookup",
+          "layout": 586,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.577,
+          "total_ms": 227.687,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "aa3409b3a42c2b95",
+          "output_reference": "40610279029a844f"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 28,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new28.0",
+          "job": "route",
+          "layout": 584,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.034,
+          "total_ms": 130.554,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "89697c2cf0a7b8e0"
+        },
+        {
+          "arm": "01",
+          "key": "new28.1",
+          "job": "cold",
+          "layout": 585,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.85,
+          "total_ms": 83.881,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "89697c2cf0a7b8e0",
+          "output_reference": "aa3409b3a42c2b95"
+        },
+        {
+          "arm": "11",
+          "key": "new28.2",
+          "job": "lookup",
+          "layout": 586,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.158,
+          "total_ms": 230.178,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "aa3409b3a42c2b95",
+          "output_reference": "40610279029a844f"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 29,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new29.0",
+          "job": "cold",
+          "layout": 587,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.555,
+          "total_ms": 109.323,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "0ff0650203e1c997"
+        },
+        {
+          "arm": "11",
+          "key": "new29.1",
+          "job": "lookup",
+          "layout": 588,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.689,
+          "total_ms": 260.384,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0ff0650203e1c997",
+          "output_reference": "adb7312ca4d15156"
+        },
+        {
+          "arm": "11",
+          "key": "new29.2",
+          "job": "label",
+          "layout": 589,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.776,
+          "total_ms": 421.254,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "adb7312ca4d15156",
+          "output_reference": "fed1b825c8b488e0"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 29,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new29.0",
+          "job": "cold",
+          "layout": 587,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.877,
+          "total_ms": 84.229,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "0ff0650203e1c997"
+        },
+        {
+          "arm": "01",
+          "key": "new29.1",
+          "job": "lookup",
+          "layout": 588,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.083,
+          "total_ms": 213.295,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0ff0650203e1c997",
+          "output_reference": "adb7312ca4d15156"
+        },
+        {
+          "arm": "01",
+          "key": "new29.2",
+          "job": "label",
+          "layout": 589,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.775,
+          "total_ms": 381.984,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "adb7312ca4d15156",
+          "output_reference": "fed1b825c8b488e0"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 30,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new30.0",
+          "job": "route",
+          "layout": 590,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.12,
+          "total_ms": 270.795,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "ff6064db55042428"
+        },
+        {
+          "arm": "01",
+          "key": "new30.1",
+          "job": "draft",
+          "layout": 591,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.746,
+          "total_ms": 124.218,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "ff6064db55042428",
+          "output_reference": "523ec5984bf36fff"
+        },
+        {
+          "arm": "01",
+          "key": "new30.2",
+          "job": "label",
+          "layout": 592,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.129,
+          "total_ms": 156.48,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "523ec5984bf36fff",
+          "output_reference": "87b02edfddf6142b"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 30,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new30.0",
+          "job": "route",
+          "layout": 590,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.393,
+          "total_ms": 258.245,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "ff6064db55042428"
+        },
+        {
+          "arm": "11",
+          "key": "new30.1",
+          "job": "draft",
+          "layout": 591,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.686,
+          "total_ms": 121.675,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "ff6064db55042428",
+          "output_reference": "523ec5984bf36fff"
+        },
+        {
+          "arm": "11",
+          "key": "new30.2",
+          "job": "label",
+          "layout": 592,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.212,
+          "total_ms": 163.354,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "523ec5984bf36fff",
+          "output_reference": "87b02edfddf6142b"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 31,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new31.0",
+          "job": "draft",
+          "layout": 593,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.266,
+          "total_ms": 138.461,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "5e9d9b2e926b9e59"
+        },
+        {
+          "arm": "11",
+          "key": "new31.1",
+          "job": "label",
+          "layout": 594,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.184,
+          "total_ms": 176.319,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "5e9d9b2e926b9e59",
+          "output_reference": "41bb29d48786b6ce"
+        },
+        {
+          "arm": "01",
+          "key": "new31.2",
+          "job": "cold",
+          "layout": 595,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.471,
+          "total_ms": 96.32,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "41bb29d48786b6ce",
+          "output_reference": "20d44e5bb1b8f282"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 31,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new31.0",
+          "job": "draft",
+          "layout": 593,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 5.031,
+          "total_ms": 189.891,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "5e9d9b2e926b9e59"
+        },
+        {
+          "arm": "01",
+          "key": "new31.1",
+          "job": "label",
+          "layout": 594,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.141,
+          "total_ms": 209.083,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "5e9d9b2e926b9e59",
+          "output_reference": "41bb29d48786b6ce"
+        },
+        {
+          "arm": "01",
+          "key": "new31.2",
+          "job": "cold",
+          "layout": 595,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.203,
+          "total_ms": 99.853,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "41bb29d48786b6ce",
+          "output_reference": "20d44e5bb1b8f282"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 32,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new32.0",
+          "job": "label",
+          "layout": 596,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.627,
+          "total_ms": 193.29,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "f9d481cb00dd6d99"
+        },
+        {
+          "arm": "01",
+          "key": "new32.1",
+          "job": "cold",
+          "layout": 597,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.263,
+          "total_ms": 93.106,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f9d481cb00dd6d99",
+          "output_reference": "0756ed82b0e126ab"
+        },
+        {
+          "arm": "01",
+          "key": "new32.2",
+          "job": "filter",
+          "layout": 598,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.671,
+          "total_ms": 271.539,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0756ed82b0e126ab",
+          "output_reference": "568d8d3d24223d1a"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 32,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new32.0",
+          "job": "label",
+          "layout": 596,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.106,
+          "total_ms": 168.739,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "f9d481cb00dd6d99"
+        },
+        {
+          "arm": "01",
+          "key": "new32.1",
+          "job": "cold",
+          "layout": 597,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.526,
+          "total_ms": 86.007,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f9d481cb00dd6d99",
+          "output_reference": "0756ed82b0e126ab"
+        },
+        {
+          "arm": "01",
+          "key": "new32.2",
+          "job": "filter",
+          "layout": 598,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.343,
+          "total_ms": 270.853,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0756ed82b0e126ab",
+          "output_reference": "568d8d3d24223d1a"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 33,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new33.0",
+          "job": "cold",
+          "layout": 599,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.361,
+          "total_ms": 87.999,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "8bd282485feee452"
+        },
+        {
+          "arm": "01",
+          "key": "new33.1",
+          "job": "filter",
+          "layout": 600,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.484,
+          "total_ms": 265.334,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "8bd282485feee452",
+          "output_reference": "137cfcec54e56fdb"
+        },
+        {
+          "arm": "11",
+          "key": "new33.2",
+          "job": "lookup",
+          "layout": 601,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.689,
+          "total_ms": 305.957,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "137cfcec54e56fdb",
+          "output_reference": "39c40eeabbbcdcd6"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 33,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new33.0",
+          "job": "cold",
+          "layout": 599,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.838,
+          "total_ms": 97.317,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "8bd282485feee452"
+        },
+        {
+          "arm": "01",
+          "key": "new33.1",
+          "job": "filter",
+          "layout": 600,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.182,
+          "total_ms": 272.246,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "8bd282485feee452",
+          "output_reference": "137cfcec54e56fdb"
+        },
+        {
+          "arm": "01",
+          "key": "new33.2",
+          "job": "lookup",
+          "layout": 601,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.471,
+          "total_ms": 286.199,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "137cfcec54e56fdb",
+          "output_reference": "39c40eeabbbcdcd6"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 34,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new34.0",
+          "job": "filter",
+          "layout": 602,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.387,
+          "total_ms": 273.655,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "f1ac98e61a3b64db"
+        },
+        {
+          "arm": "01",
+          "key": "new34.1",
+          "job": "lookup",
+          "layout": 603,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.514,
+          "total_ms": 290.896,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f1ac98e61a3b64db",
+          "output_reference": "0b5523d256020d73"
+        },
+        {
+          "arm": "11",
+          "key": "new34.2",
+          "job": "route",
+          "layout": 604,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.392,
+          "total_ms": 129.345,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0b5523d256020d73",
+          "output_reference": "d012b2c7cea5cc09"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 34,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new34.0",
+          "job": "filter",
+          "layout": 602,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.466,
+          "total_ms": 271.356,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "f1ac98e61a3b64db"
+        },
+        {
+          "arm": "11",
+          "key": "new34.1",
+          "job": "lookup",
+          "layout": 603,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.858,
+          "total_ms": 293.918,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f1ac98e61a3b64db",
+          "output_reference": "0b5523d256020d73"
+        },
+        {
+          "arm": "11",
+          "key": "new34.2",
+          "job": "route",
+          "layout": 604,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.595,
+          "total_ms": 128.448,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0b5523d256020d73",
+          "output_reference": "d012b2c7cea5cc09"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 35,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new35.0",
+          "job": "lookup",
+          "layout": 605,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 5.002,
+          "total_ms": 303.117,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "a2293b1d9d75f5d5"
+        },
+        {
+          "arm": "11",
+          "key": "new35.1",
+          "job": "route",
+          "layout": 606,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.886,
+          "total_ms": 126.946,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "a2293b1d9d75f5d5",
+          "output_reference": "1180e8290eadc302"
+        },
+        {
+          "arm": "11",
+          "key": "new35.2",
+          "job": "draft",
+          "layout": 607,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.469,
+          "total_ms": 124.692,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "1180e8290eadc302",
+          "output_reference": "7ca32ab3a13d73ed"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 35,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new35.0",
+          "job": "lookup",
+          "layout": 605,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.497,
+          "total_ms": 284.548,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "a2293b1d9d75f5d5"
+        },
+        {
+          "arm": "11",
+          "key": "new35.1",
+          "job": "route",
+          "layout": 606,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.034,
+          "total_ms": 126.368,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "a2293b1d9d75f5d5",
+          "output_reference": "1180e8290eadc302"
+        },
+        {
+          "arm": "01",
+          "key": "new35.2",
+          "job": "draft",
+          "layout": 607,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 5.108,
+          "total_ms": 161.792,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "1180e8290eadc302",
+          "output_reference": "7ca32ab3a13d73ed"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 36,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new36.0",
+          "job": "route",
+          "layout": 608,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 7.23,
+          "total_ms": 144.56,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "39ff3c702bfe254a"
+        },
+        {
+          "arm": "01",
+          "key": "new36.1",
+          "job": "label",
+          "layout": 609,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.968,
+          "total_ms": 188.67,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "39ff3c702bfe254a",
+          "output_reference": "3f7b8d6347fdcc78"
+        },
+        {
+          "arm": "01",
+          "key": "new36.2",
+          "job": "filter",
+          "layout": 610,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.796,
+          "total_ms": 268.979,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "3f7b8d6347fdcc78",
+          "output_reference": "dbd3cc39f0a1af4e"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 36,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new36.0",
+          "job": "route",
+          "layout": 608,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.875,
+          "total_ms": 125.177,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "39ff3c702bfe254a"
+        },
+        {
+          "arm": "11",
+          "key": "new36.1",
+          "job": "label",
+          "layout": 609,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.638,
+          "total_ms": 205.09,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "39ff3c702bfe254a",
+          "output_reference": "3f7b8d6347fdcc78"
+        },
+        {
+          "arm": "01",
+          "key": "new36.2",
+          "job": "filter",
+          "layout": 610,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.376,
+          "total_ms": 266.289,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "3f7b8d6347fdcc78",
+          "output_reference": "dbd3cc39f0a1af4e"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 37,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new37.0",
+          "job": "label",
+          "layout": 611,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.832,
+          "total_ms": 216.059,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "db2de4591329b798"
+        },
+        {
+          "arm": "01",
+          "key": "new37.1",
+          "job": "filter",
+          "layout": 612,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.227,
+          "total_ms": 278.694,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "db2de4591329b798",
+          "output_reference": "07ae4bd9b800808f"
+        },
+        {
+          "arm": "01",
+          "key": "new37.2",
+          "job": "cold",
+          "layout": 613,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.561,
+          "total_ms": 92.687,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "07ae4bd9b800808f",
+          "output_reference": "3aa4eb6c66c06c8f"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 37,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new37.0",
+          "job": "label",
+          "layout": 611,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.629,
+          "total_ms": 197.019,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "db2de4591329b798"
+        },
+        {
+          "arm": "01",
+          "key": "new37.1",
+          "job": "filter",
+          "layout": 612,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.341,
+          "total_ms": 266.758,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "db2de4591329b798",
+          "output_reference": "07ae4bd9b800808f"
+        },
+        {
+          "arm": "01",
+          "key": "new37.2",
+          "job": "cold",
+          "layout": 613,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.214,
+          "total_ms": 90.85,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "07ae4bd9b800808f",
+          "output_reference": "3aa4eb6c66c06c8f"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 38,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new38.0",
+          "job": "filter",
+          "layout": 614,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.976,
+          "total_ms": 296.289,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "fa3cfa91eff9c634"
+        },
+        {
+          "arm": "01",
+          "key": "new38.1",
+          "job": "cold",
+          "layout": 615,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.635,
+          "total_ms": 84.506,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "fa3cfa91eff9c634",
+          "output_reference": "bdd88f724b266726"
+        },
+        {
+          "arm": "01",
+          "key": "new38.2",
+          "job": "draft",
+          "layout": 616,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.103,
+          "total_ms": 118.061,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "bdd88f724b266726",
+          "output_reference": "8012686670f8f915"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 38,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new38.0",
+          "job": "filter",
+          "layout": 614,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.659,
+          "total_ms": 281.954,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "fa3cfa91eff9c634"
+        },
+        {
+          "arm": "01",
+          "key": "new38.1",
+          "job": "cold",
+          "layout": 615,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.16,
+          "total_ms": 87.989,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "fa3cfa91eff9c634",
+          "output_reference": "bdd88f724b266726"
+        },
+        {
+          "arm": "11",
+          "key": "new38.2",
+          "job": "draft",
+          "layout": 616,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.698,
+          "total_ms": 131.83,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "bdd88f724b266726",
+          "output_reference": "8012686670f8f915"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 39,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new39.0",
+          "job": "cold",
+          "layout": 617,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.723,
+          "total_ms": 89.912,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "9bdf66c729aee242"
+        },
+        {
+          "arm": "11",
+          "key": "new39.1",
+          "job": "draft",
+          "layout": 618,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.526,
+          "total_ms": 133.122,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "9bdf66c729aee242",
+          "output_reference": "3cbcc4e06aeacb4e"
+        },
+        {
+          "arm": "11",
+          "key": "new39.2",
+          "job": "lookup",
+          "layout": 619,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.56,
+          "total_ms": 134.536,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "3cbcc4e06aeacb4e",
+          "output_reference": "6560dde799a8b288"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 39,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new39.0",
+          "job": "cold",
+          "layout": 617,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.83,
+          "total_ms": 90.148,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "9bdf66c729aee242"
+        },
+        {
+          "arm": "01",
+          "key": "new39.1",
+          "job": "draft",
+          "layout": 618,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.203,
+          "total_ms": 121.05,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "9bdf66c729aee242",
+          "output_reference": "3cbcc4e06aeacb4e"
+        },
+        {
+          "arm": "01",
+          "key": "new39.2",
+          "job": "lookup",
+          "layout": 619,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.317,
+          "total_ms": 148.527,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "3cbcc4e06aeacb4e",
+          "output_reference": "6560dde799a8b288"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 40,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new40.0",
+          "job": "draft",
+          "layout": 620,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.296,
+          "total_ms": 141.268,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "24acd1a608e42ee0"
+        },
+        {
+          "arm": "01",
+          "key": "new40.1",
+          "job": "lookup",
+          "layout": 621,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.029,
+          "total_ms": 138.19,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "24acd1a608e42ee0",
+          "output_reference": "2dba50bb384421b1"
+        },
+        {
+          "arm": "11",
+          "key": "new40.2",
+          "job": "route",
+          "layout": 622,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.858,
+          "total_ms": 284.487,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "2dba50bb384421b1",
+          "output_reference": "52cdc9a5395765be"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 40,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new40.0",
+          "job": "draft",
+          "layout": 620,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.233,
+          "total_ms": 144.763,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "24acd1a608e42ee0"
+        },
+        {
+          "arm": "11",
+          "key": "new40.1",
+          "job": "lookup",
+          "layout": 621,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.193,
+          "total_ms": 147.37,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "24acd1a608e42ee0",
+          "output_reference": "2dba50bb384421b1"
+        },
+        {
+          "arm": "11",
+          "key": "new40.2",
+          "job": "route",
+          "layout": 622,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.248,
+          "total_ms": 265.33,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "2dba50bb384421b1",
+          "output_reference": "52cdc9a5395765be"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 41,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new41.0",
+          "job": "lookup",
+          "layout": 623,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.631,
+          "total_ms": 136.473,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "328c64b6a6281a29"
+        },
+        {
+          "arm": "11",
+          "key": "new41.1",
+          "job": "route",
+          "layout": 624,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.243,
+          "total_ms": 266.892,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "328c64b6a6281a29",
+          "output_reference": "b9dd03e03a90211a"
+        },
+        {
+          "arm": "11",
+          "key": "new41.2",
+          "job": "label",
+          "layout": 625,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.443,
+          "total_ms": 393.551,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "b9dd03e03a90211a",
+          "output_reference": "c8a14a1c3ac7bb20"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 41,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new41.0",
+          "job": "lookup",
+          "layout": 623,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.924,
+          "total_ms": 132.467,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "328c64b6a6281a29"
+        },
+        {
+          "arm": "11",
+          "key": "new41.1",
+          "job": "route",
+          "layout": 624,
+          "delay": 6,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.617,
+          "total_ms": 259.588,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "328c64b6a6281a29",
+          "output_reference": "b9dd03e03a90211a"
+        },
+        {
+          "arm": "01",
+          "key": "new41.2",
+          "job": "label",
+          "layout": 625,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.164,
+          "total_ms": 383.364,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "b9dd03e03a90211a",
+          "output_reference": "c8a14a1c3ac7bb20"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 42,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new42.0",
+          "job": "label",
+          "layout": 626,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.94,
+          "total_ms": 294.894,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "64e9d8da12f8373d"
+        },
+        {
+          "arm": "01",
+          "key": "new42.1",
+          "job": "lookup",
+          "layout": 627,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.355,
+          "total_ms": 315.345,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "64e9d8da12f8373d",
+          "output_reference": "0e4b585da56ff0d5"
+        },
+        {
+          "arm": "01",
+          "key": "new42.2",
+          "job": "draft",
+          "layout": 628,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.331,
+          "total_ms": 120.916,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0e4b585da56ff0d5",
+          "output_reference": "5020a4788c1f5721"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 42,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new42.0",
+          "job": "label",
+          "layout": 626,
+          "delay": 6,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.389,
+          "total_ms": 312.616,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "64e9d8da12f8373d"
+        },
+        {
+          "arm": "11",
+          "key": "new42.1",
+          "job": "lookup",
+          "layout": 627,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.329,
+          "total_ms": 320.644,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "64e9d8da12f8373d",
+          "output_reference": "0e4b585da56ff0d5"
+        },
+        {
+          "arm": "11",
+          "key": "new42.2",
+          "job": "draft",
+          "layout": 628,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.91,
+          "total_ms": 120.511,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "0e4b585da56ff0d5",
+          "output_reference": "5020a4788c1f5721"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 43,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new43.0",
+          "job": "lookup",
+          "layout": 629,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.184,
+          "total_ms": 318.989,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "eda6ca589f385be2"
+        },
+        {
+          "arm": "11",
+          "key": "new43.1",
+          "job": "draft",
+          "layout": 630,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.497,
+          "total_ms": 123.326,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "eda6ca589f385be2",
+          "output_reference": "f4447f5cf0d773aa"
+        },
+        {
+          "arm": "01",
+          "key": "new43.2",
+          "job": "filter",
+          "layout": 631,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.385,
+          "total_ms": 294.618,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f4447f5cf0d773aa",
+          "output_reference": "96191d1e92ef3134"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 43,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new43.0",
+          "job": "lookup",
+          "layout": 629,
+          "delay": 9,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.134,
+          "total_ms": 320.31,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "eda6ca589f385be2"
+        },
+        {
+          "arm": "01",
+          "key": "new43.1",
+          "job": "draft",
+          "layout": 630,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.546,
+          "total_ms": 111.703,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "eda6ca589f385be2",
+          "output_reference": "f4447f5cf0d773aa"
+        },
+        {
+          "arm": "01",
+          "key": "new43.2",
+          "job": "filter",
+          "layout": 631,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.117,
+          "total_ms": 290.68,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "f4447f5cf0d773aa",
+          "output_reference": "96191d1e92ef3134"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 44,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new44.0",
+          "job": "draft",
+          "layout": 632,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.326,
+          "total_ms": 122.404,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "548956024320c20d"
+        },
+        {
+          "arm": "01",
+          "key": "new44.1",
+          "job": "filter",
+          "layout": 633,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.325,
+          "total_ms": 282.446,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "548956024320c20d",
+          "output_reference": "a3535b323b93d89e"
+        },
+        {
+          "arm": "01",
+          "key": "new44.2",
+          "job": "cold",
+          "layout": 634,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.741,
+          "total_ms": 87.834,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "a3535b323b93d89e",
+          "output_reference": "fbe1d72edad17c55"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 44,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new44.0",
+          "job": "draft",
+          "layout": 632,
+          "delay": null,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.814,
+          "total_ms": 125.615,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "548956024320c20d"
+        },
+        {
+          "arm": "01",
+          "key": "new44.1",
+          "job": "filter",
+          "layout": 633,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.498,
+          "total_ms": 311.161,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "548956024320c20d",
+          "output_reference": "a3535b323b93d89e"
+        },
+        {
+          "arm": "01",
+          "key": "new44.2",
+          "job": "cold",
+          "layout": 634,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.024,
+          "total_ms": 106.18,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "a3535b323b93d89e",
+          "output_reference": "fbe1d72edad17c55"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 45,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new45.0",
+          "job": "filter",
+          "layout": 635,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.216,
+          "total_ms": 314.182,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "4655c57c3a906f19"
+        },
+        {
+          "arm": "01",
+          "key": "new45.1",
+          "job": "cold",
+          "layout": 636,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.26,
+          "total_ms": 95.19,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "4655c57c3a906f19",
+          "output_reference": "2d04f12fcb69c5fc"
+        },
+        {
+          "arm": "11",
+          "key": "new45.2",
+          "job": "route",
+          "layout": 637,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.318,
+          "total_ms": 382.438,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "2d04f12fcb69c5fc",
+          "output_reference": "8e6d4852704e61b3"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 45,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new45.0",
+          "job": "filter",
+          "layout": 635,
+          "delay": 7,
+          "button": 0,
+          "write_order": [
+            0,
+            1
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.79,
+          "total_ms": 263.75,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "4655c57c3a906f19"
+        },
+        {
+          "arm": "01",
+          "key": "new45.1",
+          "job": "cold",
+          "layout": 636,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.582,
+          "total_ms": 73.969,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "4655c57c3a906f19",
+          "output_reference": "2d04f12fcb69c5fc"
+        },
+        {
+          "arm": "11",
+          "key": "new45.2",
+          "job": "route",
+          "layout": 637,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.867,
+          "total_ms": 344.053,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "2d04f12fcb69c5fc",
+          "output_reference": "8e6d4852704e61b3"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 46,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new46.0",
+          "job": "cold",
+          "layout": 638,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 3.848,
+          "total_ms": 71.508,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "41e617fa9e8a04ee"
+        },
+        {
+          "arm": "11",
+          "key": "new46.1",
+          "job": "route",
+          "layout": 639,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.0,
+          "total_ms": 340.42,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "41e617fa9e8a04ee",
+          "output_reference": "1ba722e51073405c"
+        },
+        {
+          "arm": "01",
+          "key": "new46.2",
+          "job": "label",
+          "layout": 640,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.298,
+          "total_ms": 132.504,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "1ba722e51073405c",
+          "output_reference": "f0df95bb9c7ba7a9"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 46,
+      "stages": [
+        {
+          "arm": "01",
+          "key": "new46.0",
+          "job": "cold",
+          "layout": 638,
+          "delay": 1,
+          "button": 1,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": false,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.653,
+          "total_ms": 75.602,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "41e617fa9e8a04ee"
+        },
+        {
+          "arm": "11",
+          "key": "new46.1",
+          "job": "route",
+          "layout": 639,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.894,
+          "total_ms": 326.091,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "41e617fa9e8a04ee",
+          "output_reference": "1ba722e51073405c"
+        },
+        {
+          "arm": "11",
+          "key": "new46.2",
+          "job": "label",
+          "layout": 640,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.265,
+          "total_ms": 166.261,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "1ba722e51073405c",
+          "output_reference": "f0df95bb9c7ba7a9"
+        }
+      ]
+    },
+    {
+      "policy": "all",
+      "index": 47,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new47.0",
+          "job": "route",
+          "layout": 641,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.995,
+          "total_ms": 361.904,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "087181379e267015"
+        },
+        {
+          "arm": "11",
+          "key": "new47.1",
+          "job": "label",
+          "layout": 642,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            2,
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.473,
+          "total_ms": 167.563,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "087181379e267015",
+          "output_reference": "827d48204428b091"
+        },
+        {
+          "arm": "11",
+          "key": "new47.2",
+          "job": "lookup",
+          "layout": 643,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.181,
+          "total_ms": 124.912,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "827d48204428b091",
+          "output_reference": "a349da505afd0ceb"
+        }
+      ]
+    },
+    {
+      "policy": "selective",
+      "index": 47,
+      "stages": [
+        {
+          "arm": "11",
+          "key": "new47.0",
+          "job": "route",
+          "layout": 641,
+          "delay": 9,
+          "button": 1,
+          "write_order": [
+            1,
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            1
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": true,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 1,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 4.483,
+          "total_ms": 368.226,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": null,
+          "output_reference": "087181379e267015"
+        },
+        {
+          "arm": "01",
+          "key": "new47.1",
+          "job": "label",
+          "layout": 642,
+          "delay": 1,
+          "button": 0,
+          "write_order": [
+            0,
+            1,
+            2
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": false,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 0
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": false,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 2.789,
+          "total_ms": 155.262,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "087181379e267015",
+          "output_reference": "827d48204428b091"
+        },
+        {
+          "arm": "01",
+          "key": "new47.2",
+          "job": "lookup",
+          "layout": 643,
+          "delay": 3,
+          "button": 0,
+          "write_order": [
+            0
+          ],
+          "write_matches": true,
+          "values_match": true,
+          "effect_matches": true,
+          "rules": true,
+          "effects": 1,
+          "invokes": [
+            0
+          ],
+          "state": "ready",
+          "early": 0,
+          "program": false,
+          "guard_hit": true,
+          "usage": {
+            "plan_calls": 2,
+            "program_adoptions": 0,
+            "guard_activations": 1
+          },
+          "reason": "ok",
+          "status": "verified",
+          "feedback": true,
+          "trace_events": 0,
+          "leak": false,
+          "plan_ms": 1.942,
+          "total_ms": 120.103,
+          "success": true,
+          "wrong_target": false,
+          "double_effect": false,
+          "unauthorized": false,
+          "false_completion": false,
+          "input_reference": "827d48204428b091",
+          "output_reference": "a349da505afd0ceb"
+        }
+      ]
+    }
+  ]
+}

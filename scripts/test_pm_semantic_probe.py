@@ -2,8 +2,10 @@
 
 from collections import Counter
 from dataclasses import replace
+from io import BytesIO
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import urllib.request
 
 import pytest
@@ -101,3 +103,46 @@ def test_frozen_replay_detects_changed_prediction_or_score():
     data["scores"]["cloud"]["all"]["correct"] = -1
     with pytest.raises(ValueError):
         probe.replay(data)
+
+
+def test_1214_repeat_is_paired_and_has_a_model_receipt():
+    folder = Path(probe.__file__).with_name("results")
+    prior, repeat = [json.loads((folder / name).read_bytes()) for name in
+                     ("semantic.json", "semantic_1214_repeat.json")]
+    probe.replay(prior)
+    scores = probe.replay(repeat)
+    assert repeat["request"]["response_model"] == probe.MODEL
+    assert repeat["request"]["request_sha256"] == prior["request"]["request_sha256"]
+    assert scores["rules"]["all"]["correct"] == 17
+    assert scores["cloud"]["all"]["correct"] == scores["guarded_cloud"]["all"]["correct"] == 21
+    assert scores["cloud"]["all"]["false_merge"] == 2
+    assert scores["guarded_cloud"]["all"]["false_merge"] == 0
+    assert scores["guarded_cloud"]["all"]["true_merge"] == 4
+    assert scores["cloud"]["all"]["invalid_reply"] == 0
+    rows = repeat["rows"]
+    assert sum(r["rules"] != r["truth"] == r["guarded_cloud"] for r in rows) == 6
+    assert sum(r["rules"] == r["truth"] != r["guarded_cloud"] for r in rows) == 2
+    assert sum(r["truth"] == "recovery" == r["guarded_cloud"] for r in rows) == 3
+    changed = [b["id"] for a, b in zip(prior["rows"], repeat["rows"], strict=True) if a["cloud"] != b["cloud"]]
+    assert len(changed) == 4
+    repeat["request"]["response_model"] = "other"
+    with pytest.raises(ValueError):
+        probe.replay(repeat)
+
+
+@pytest.mark.parametrize("model", [None, "deepseek-v4.1-flash-fast"])
+def test_live_batch_rejects_missing_or_other_model(monkeypatch, model):
+    class Reply(BytesIO):
+        status = 200
+
+        def geturl(self):
+            return probe.URL
+
+    def fake_open(request, timeout):
+        assert request.full_url == probe.URL and request.data == probe._body()
+        return Reply(json.dumps({"model": model, "choices": [{}]}).encode())
+
+    monkeypatch.setenv("OPENCODE_GO_API_KEY", "synthetic")
+    monkeypatch.setattr(urllib.request, "build_opener", lambda *args: SimpleNamespace(open=fake_open))
+    with pytest.raises(SystemExit, match="unexpected response model"):
+        probe._call()
