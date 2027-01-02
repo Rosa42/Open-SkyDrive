@@ -1,0 +1,10 @@
+{"action":"wait","frame":"ffe938db3c66039536486b879e6e0d9f","seq":1,"stage":"prepared"}
+{"action":"wait","frame":"ffe938db3c66039536486b879e6e0d9f","seq":1,"stage":"observed"}
+{"action":"key","frame":"ffe938db3c66039536486b879e6e0d9f","seq":2,"stage":"prepared"}
+{"action":"key","frame":"ffe938db3c66039536486b879e6e0d9f","seq":2,"stage":"dispatching"}
+{"action":"key","frame":"ffe938db3c66039536486b879e6e0d9f","seq":2,"stage":"confirmed"}
+{"action":"key","frame":"ffe938db3c66039536486b879e6e0d9f","seq":2,"stage":"observed"}
+{"action":"wait","frame":"ffe938db3c66039536486b879e6e0d9f","seq":3,"stage":"prepared"}
+{"action":"wait","frame":"ffe938db3c66039536486b879e6e0d9f","seq":3,"stage":"observed"}
+{"action":"done","frame":"ffe938db3c66039536486b879e6e0d9f","seq":4,"stage":"prepared"}
+{"action":"done","frame":"ffe938db3c66039536486b879e6e0d9f","seq":4,"stage":"observed"}

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="674" viewBox="0 0 1100 674" role="img" aria-labelledby="name desc">
+<title id="name">轨迹收集与程序记忆的跨项目组件图</title><desc id="desc">Freefall 项目核实当前会话、目标与授权，经可选适配器调用只读调度器，接收建议。独立的 Windows 采集器提供符号轨迹，经过归并、独立验证和人工发布后，程序目录才可供调度器查询。输入控制和对账留在宿主。</desc>
+<defs><marker id="blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10Z" fill="#2e5b82"/></marker><marker id="green" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10Z" fill="#0a7169"/></marker></defs>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1100" height="674" rx="0" fill="#fff" stroke="none" stroke-width="1.8"/>
+<rect x="4" y="4" width="1092" height="199" rx="20" fill="#eef4fa" stroke="#cbdcea" stroke-width="1.8"/>
+<text x="30" y="46" fill="#17364e" font-size="26" font-weight="700" text-anchor="start">每个 Freefall 项目自行提供</text>
+<text x="1069" y="45" fill="#2e5b82" font-size="20" font-weight="500" text-anchor="end">目标绑定、授权、执行与对账由宿主负责</text>
+<rect x="31" y="72" width="300" height="99" rx="12" fill="#fff" stroke="#aec6d9" stroke-width="1.8"/><text x="181" y="112" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">Freefall 会话</text><text x="181" y="146" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">窗口范围 · 供帧状态</text>
+<rect x="400" y="72" width="300" height="99" rx="12" fill="#fff" stroke="#aec6d9" stroke-width="1.8"/><text x="550" y="112" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">业务目标与现场证据</text><text x="550" y="146" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">效果映射 · 参数 · 回执</text>
+<rect x="769" y="72" width="300" height="99" rx="12" fill="#fff" stroke="#aec6d9" stroke-width="1.8"/><text x="919" y="112" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">宿主界面</text><text x="919" y="146" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">显示理由 · 询问 · 停止</text>
+<rect x="4" y="235" width="1092" height="435" rx="20" fill="#ecf7f5" stroke="#b4d9d2" stroke-width="1.8"/>
+<path stroke="#2e5b82" d="M181 171 V285" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path stroke="#2e5b82" d="M550 171 V285" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#blue)"/>
+<path stroke="#2e5b82" d="M919 287 V174" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#blue)"/>
+<rect x="31" y="288" width="300" height="99" rx="12" fill="#fff" stroke="#69b5a8" stroke-width="1.8"/><text x="181" y="328" fill="#0a7169" font-size="25" font-weight="700" text-anchor="middle">会话适配器</text><text x="181" y="362" fill="#0a7169" font-size="19" font-weight="500" text-anchor="middle">freefall_bridge · 默认关</text>
+<rect x="400" y="288" width="300" height="99" rx="12" fill="#08675f" stroke="#08675f" stroke-width="1.8"/><text x="550" y="328" fill="#ffffff" font-size="25" font-weight="700" text-anchor="middle">只读技能调度</text><text x="550" y="362" fill="#ffffff" font-size="19" font-weight="500" text-anchor="middle">程序与守卫独立查询</text>
+<rect x="769" y="288" width="300" height="99" rx="12" fill="#fff" stroke="#69b5a8" stroke-width="1.8"/><text x="919" y="328" fill="#0a7169" font-size="25" font-weight="700" text-anchor="middle">建议与限制</text><text x="919" y="362" fill="#0a7169" font-size="19" font-weight="500" text-anchor="middle">Advice · 无执行指令</text>
+<path stroke="#0a7169" d="M332 337 H396" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<path stroke="#0a7169" d="M701 337 H765" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="31" y="449" fill="#0a7169" font-size="25" font-weight="700" text-anchor="start">随项目迁移的代码</text>
+<text x="260" y="449" fill="#0a7169" font-size="23" font-weight="600" text-anchor="start">skydive_pm</text>
+<path stroke="#0a7169" d="M946 515 V437 H550 V391" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="760" y="425" fill="#0a7169" font-size="19" font-weight="600" text-anchor="middle">只读查询已发布版本</text>
+<path d="M31 476H1069" stroke="#b0d4cb" stroke-width="1.4" stroke-dasharray="6 6"/>
+<rect x="31" y="517" width="222" height="99" rx="12" fill="#fffbf3" stroke="#dcb88e" stroke-width="1.8"/><text x="142" y="557" fill="#97531e" font-size="25" font-weight="700" text-anchor="middle">Windows 采集</text><text x="142" y="591" fill="#97531e" font-size="19" font-weight="500" text-anchor="middle">可选 · 授权单窗</text>
+<rect x="305" y="517" width="222" height="99" rx="12" fill="#fff" stroke="#9ccbc1" stroke-width="1.8"/><text x="416" y="557" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">符号轨迹</text><text x="416" y="591" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">存储 · 归并 · 草稿</text>
+<rect x="579" y="517" width="222" height="99" rx="12" fill="#fff" stroke="#9ccbc1" stroke-width="1.8"/><text x="690" y="557" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">验证与发布</text><text x="690" y="591" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">独立试验 · 人工审核</text>
+<rect x="853" y="517" width="216" height="99" rx="12" fill="#fff" stroke="#9ccbc1" stroke-width="1.8"/><text x="961" y="557" fill="#17364e" font-size="25" font-weight="700" text-anchor="middle">私有程序目录</text><text x="961" y="591" fill="#455f71" font-size="19" font-weight="500" text-anchor="middle">本地建库 · 可撤回</text>
+<path stroke="#0a7169" d="M254 566 H301" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<path stroke="#0a7169" d="M528 566 H575" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<path stroke="#0a7169" d="M802 566 H849" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#green)"/>
+<text x="550" y="651" fill="#0a7169" font-size="19" font-weight="500" text-anchor="middle">每个项目独立保存轨迹、审核证据和技能版本。迁移包只含代码、说明与自检。</text>
+</g></svg>

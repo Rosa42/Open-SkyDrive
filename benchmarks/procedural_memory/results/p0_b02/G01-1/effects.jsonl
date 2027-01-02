@@ -1,0 +1,7 @@
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","binding":"505c20b307074d51af19847899622bc6","facts":{"bound":true,"clean":true,"ready":true},"ms":136110,"n":1,"seq":1,"stage":"preflight","trial":"2004c843346e42e8ad97eb10aa6e5086"}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","binding":"505c20b307074d51af19847899622bc6","ms":136110,"n":2,"seq":1,"stage":"reserved","trial":"2004c843346e42e8ad97eb10aa6e5086"}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","binding":"505c20b307074d51af19847899622bc6","ms":138110,"n":3,"seq":1,"stage":"confirmed","trial":"2004c843346e42e8ad97eb10aa6e5086"}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","begin":140110,"binding":"505c20b307074d51af19847899622bc6","ms":141469,"n":4,"seq":1,"stage":"sample","trial":"2004c843346e42e8ad97eb10aa6e5086","values":{"bound":true,"color":false,"count":1,"title":true}}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","begin":142110,"binding":"505c20b307074d51af19847899622bc6","ms":143407,"n":5,"seq":1,"stage":"sample","trial":"2004c843346e42e8ad97eb10aa6e5086","values":{"bound":true,"color":false,"count":1,"title":true}}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","begin":146110,"binding":"505c20b307074d51af19847899622bc6","ms":147641,"n":6,"seq":1,"stage":"sample","trial":"2004c843346e42e8ad97eb10aa6e5086","values":{"bound":true,"color":null,"count":1,"title":true}}
+{"action_id":"5467ebc3cfbf4b2896e357ffffcff0b7","binding":"505c20b307074d51af19847899622bc6","ms":147641,"n":7,"result":"unknown","seq":1,"stage":"verdict","trial":"2004c843346e42e8ad97eb10aa6e5086"}

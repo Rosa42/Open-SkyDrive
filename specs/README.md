@@ -20,3 +20,8 @@
 | [15 程序记忆 · 第一期](15-procedural-memory/spec.md) | 复用 02 的调用记录和 04 的草稿，在审核与确认时显示提示。独立程序库另行授权 | [离线验证及未接入范围](15-procedural-memory/acceptance.md) |
 
 阶段间的责任分配、实现与证据见[当前系统详细设计](../docs/system-engineering-design.md)和[需求追溯表](../docs/system-engineering-trace.csv)。设计来源见[系统工程方案](../docs/system-engineering-redesign.md)与[组合任务计划](../docs/composable-task-plan.md)。各阶段的证据仅覆盖已验证应用和路径。
+
+### 程序记忆专题分支
+
+- [V1 受控表单与独立调度实验](15-procedural-memory/topic-spec.md) · [T015 任务与验收](15-procedural-memory/TASKS.md) · [隔离验收与未验边界](15-procedural-memory/topic-acceptance.md) · [使用指南](../docs/procedural-memory-v1.md) · FR-151 至 FR-156。依赖 01、04，与 11、13 兼容。
+  - [四端设计与 Windows 实施范围](15-procedural-memory/platforms.md) · 当前只实现 Windows。Android、iOS 和原生鸿蒙待各端单独验证。

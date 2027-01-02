@@ -1,0 +1,166 @@
+{
+  "source": "HWND_MESSAGE: native edit/status events, application-announced invocation via WM_COMMAND",
+  "limits": "no foreground, human, lock-screen or production desktop validation",
+  "sessions": 30,
+  "events": 180,
+  "button_notifications_matched": 50,
+  "password_rejections": 30,
+  "draft_kinds": [
+    "guard",
+    "program",
+    "recovery",
+    "semantic"
+  ],
+  "observations": [
+    {
+      "case": 0,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 1,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 2,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 3,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 4,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 5,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 6,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 7,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 8,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 9,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 10,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 11,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 12,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 13,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 14,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 15,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 16,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 17,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 18,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 19,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 20,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 21,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 22,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 23,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 24,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 25,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 26,
+      "invokes": 2,
+      "events": 6
+    },
+    {
+      "case": 27,
+      "invokes": 2,
+      "events": 7
+    },
+    {
+      "case": 28,
+      "invokes": 1,
+      "events": 5
+    },
+    {
+      "case": 29,
+      "invokes": 2,
+      "events": 6
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="程序记忆调度流程。后台经授权采集、验证和人工审核后才发布技能。前台按目标选一个技能，用户确认并复核通过后只调用一次。独立核验成功才完成，结果不明只对账，不重发。" viewBox="0 0 704 738" height="738" font-family="Microsoft YaHei, PingFang SC, Noto Sans SC, sans-serif" width="704">
+<title>轨迹收集与程序记忆调度流程 · Windows 单窗方案</title>
+<rect width="704" height="738" fill="#ffffff"/>
+<defs>
+<marker id="pm-head-run" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5">
+<path d="M2 1.7L8 5 2 8.3" fill="none" stroke="#136191" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+</marker>
+<marker id="pm-head-learn" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5">
+<path d="M2 1.7L8 5 2 8.3" fill="none" stroke="#046a5c" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+</marker>
+<marker id="pm-head-wait" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5">
+<path d="M2 1.7L8 5 2 8.3" fill="none" stroke="#8e5e1d" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+</marker>
+<marker id="pm-head-stop" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5">
+<path d="M2 1.7L8 5 2 8.3" fill="none" stroke="#8e3b37" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+</marker>
+<marker id="pm-head-plain" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5">
+<path d="M2 1.7L8 5 2 8.3" fill="none" stroke="#5b7482" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/>
+</marker>
+</defs>
+<rect x="1" y="2" width="702" height="117" rx="13" fill="#f2f8f7" stroke="none" stroke-width="1"/>
+<rect x="14" y="15" width="3.5" height="15" rx="1.7" fill="#046a5c" stroke="none" stroke-width="1"/>
+<text x="25" y="26.76" text-anchor="start" fill="#14374b" font-size="14" font-weight="650">后台 · 轨迹学习</text>
+<g transform="translate(88 62)" fill="#ffffff" stroke="#046a5c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<rect x="-20" y="-14" width="40" height="28" rx="4"/>
+<path d="M-19 -7H19 M-14 -10.5h1 M-9 -10.5h1 M-14 7l9 -8L4 6 14 -2" fill="none" stroke="#046a5c"/>
+<circle cx="-14" cy="7" r="2.2" fill="#ffffff"/>
+<circle cx="-5" cy="-1" r="2.2" fill="#ffffff"/>
+<circle cx="4" cy="6" r="2.2" fill="#ffffff"/>
+<circle cx="14" cy="-2" r="2.2" fill="#046a5c"/>
+</g>
+<text x="88" y="102.76" text-anchor="middle" fill="#14374b" font-size="14" font-weight="550">授权采集轨迹</text>
+<path d="M115 62H237" fill="none" stroke="#046a5c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-learn)"/>
+<g transform="translate(264 62)" fill="#ffffff" stroke="#046a5c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-17 -11H6V16H-17Z" fill="#deedea" stroke="#046a5c"/>
+<path d="M-12 -16H5L11 -10V11H-12Z" fill="#ffffff" stroke="#046a5c"/>
+<path d="M4 -16v7h7 M-7 -5H3 M-7 0H0 M-7 5H-3" fill="none" stroke="#046a5c"/>
+<circle cx="10" cy="7" r="9" fill="#ffffff"/>
+<path d="M6 7l3 3 5 -6" fill="none" stroke="#046a5c"/>
+</g>
+<text x="264" y="102.76" text-anchor="middle" fill="#14374b" font-size="14" font-weight="550">提炼并验证</text>
+<path d="M291 62H413" fill="none" stroke="#046a5c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-learn)"/>
+<g transform="translate(440 62)" fill="#ffffff" stroke="#046a5c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<circle cx="-6" cy="-8" r="7" fill="#ffffff"/>
+<path d="M-20 13v-3a14 10 0 0 1 26 0v3Z" fill="#e0efec" stroke="#046a5c"/>
+<path d="M12 -3L21 1V7Q21 13 12 17Q3 13 3 7V1Z" fill="#ffffff" stroke="#046a5c"/>
+<path d="M8 6l3 3 5 -6" fill="none" stroke="#046a5c"/>
+</g>
+<text x="440" y="102.76" text-anchor="middle" fill="#14374b" font-size="14" font-weight="550">人工审核</text>
+<path d="M467 62H589" fill="none" stroke="#046a5c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-learn)"/>
+<g transform="translate(616 62)" fill="#ffffff" stroke="#046a5c" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-17 -10V10C-17 18 17 18 17 10V-10" fill="#ebf4f2" stroke="#046a5c"/>
+<ellipse cx="0" cy="-10" rx="17" ry="6" fill="#ffffff"/>
+<path d="M-17 -4C-17 4 17 4 17 -4 M-17 3C-17 11 17 11 17 3" fill="none" stroke="#046a5c"/>
+</g>
+<text x="616" y="102.76" text-anchor="middle" fill="#14374b" font-size="14" font-weight="550">发布到技能目录</text>
+<rect x="10" y="139" width="3.5" height="15" rx="1.7" fill="#136191" stroke="none" stroke-width="1"/>
+<text x="21" y="150.76" text-anchor="start" fill="#14374b" font-size="14" font-weight="650">前台 · 技能调度</text>
+<path d="M616 112V139q0 7 -7 7H359q-7 0 -7 7V174" fill="none" stroke="#046a5c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-learn)" stroke-dasharray="4 4"/>
+<text x="484" y="138.08" text-anchor="middle" fill="#0a5756" font-size="12" font-weight="500">读取已审版本</text>
+<rect x="11" y="178" width="166" height="54" rx="27" fill="#f6f8f8" stroke="#bac4ca" stroke-width="1.2"/>
+<text x="94" y="200.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">本次请求</text>
+<text x="94" y="220.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">目标、对象与状态</text>
+<path d="M181 205H244" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<rect x="248" y="178" width="208" height="54" rx="10" fill="#eaf2f7" stroke="#639fc4" stroke-width="1.2"/>
+<text x="352" y="200.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">匹配完整技能</text>
+<text x="352" y="220.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">核对效果与适用条件</text>
+<path d="M459 205H523" fill="none" stroke="#8e5e1d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-wait)"/>
+<text x="491.5" y="197.08" text-anchor="middle" fill="#63502d" font-size="12" font-weight="500">条件不足</text>
+<rect x="527" y="178" width="166" height="54" rx="10" fill="#faf6f1" stroke="#dab78c" stroke-width="1.2"/>
+<text x="610" y="200.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">补查或询问</text>
+<text x="610" y="220.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">仍无匹配则交还</text>
+<path d="M352 235V268" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<text x="364" y="255.58" text-anchor="start" fill="#145278" font-size="12" font-weight="500">命中</text>
+<rect x="248" y="272" width="208" height="54" rx="10" fill="#eaf2f7" stroke="#639fc4" stroke-width="1.2"/>
+<text x="352" y="294.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">预览所选技能</text>
+<text x="352" y="314.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">请用户确认本次操作</text>
+<path d="M459 299H523" fill="none" stroke="#8e3b37" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-stop)"/>
+<text x="491.5" y="291.08" text-anchor="middle" fill="#63393e" font-size="12" font-weight="500">取消</text>
+<rect x="527" y="272" width="166" height="54" rx="10" fill="#faf3f3" stroke="#daa19d" stroke-width="1.2"/>
+<text x="610" y="294.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">停止新动作</text>
+<text x="610" y="314.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">取消、撤权或超时</text>
+<path d="M352 329V363" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<text x="364" y="350.08" text-anchor="start" fill="#145278" font-size="12" font-weight="500">确认</text>
+<path d="M352 367 L463 405 L352 443 L241 405 Z" fill="#f1f6fa" stroke="#5596be" stroke-width="1.45" stroke-linejoin="round"/>
+<text x="352" y="402.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">执行前检查</text>
+<text x="352" y="420.08" text-anchor="middle" fill="#415d6d" font-size="12" font-weight="400">对象、版本、守卫</text>
+<path d="M467 405H601q9 0 9 -9V330" fill="none" stroke="#8e3b37" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-stop)"/>
+<text x="536.5" y="396.08" text-anchor="middle" fill="#63393e" font-size="12" font-weight="500">拒绝或超时</text>
+<rect x="11" y="378" width="166" height="54" rx="10" fill="#faf6f1" stroke="#dab78c" stroke-width="1.2"/>
+<text x="94" y="400.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">限时等待</text>
+<text x="94" y="420.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">校验变化后复查</text>
+<path d="M237 405H181" fill="none" stroke="#8e5e1d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-wait)"/>
+<text x="209" y="396.08" text-anchor="middle" fill="#63502d" font-size="12" font-weight="500">校验中</text>
+<path d="M94 435v15q0 7 7 7H268q8 0 8 -8V423" fill="none" stroke="#8e5e1d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-wait)" stroke-dasharray="4 4"/>
+<path d="M352 446V476" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<text x="364" y="465.08" text-anchor="start" fill="#145278" font-size="12" font-weight="500">通过</text>
+<rect x="248" y="480" width="208" height="54" rx="10" fill="#eaf2f7" stroke="#639fc4" stroke-width="1.2"/>
+<text x="352" y="502.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">原执行器调用一次</text>
+<text x="352" y="522.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">先登记，再派发</text>
+<path d="M352 537V562" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<path d="M352 566 L456 604 L352 642 L248 604 Z" fill="#f1f6fa" stroke="#5596be" stroke-width="1.45" stroke-linejoin="round"/>
+<text x="352" y="601.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">核验结果</text>
+<text x="352" y="619.08" text-anchor="middle" fill="#415d6d" font-size="12" font-weight="400">独立读回与双账本</text>
+<path d="M459 604H523" fill="none" stroke="#8e3b37" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-stop)"/>
+<text x="491.5" y="596.08" text-anchor="middle" fill="#63393e" font-size="12" font-weight="500">不明</text>
+<rect x="527" y="577" width="166" height="54" rx="10" fill="#faf3f3" stroke="#daa19d" stroke-width="1.2"/>
+<text x="610" y="599.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">保留未决</text>
+<text x="610" y="619.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">只对账，不重发</text>
+<path d="M245 604H181" fill="none" stroke="#5b7482" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-plain)"/>
+<text x="212.5" y="596.08" text-anchor="middle" fill="#425e6e" font-size="12" font-weight="500">失败</text>
+<rect x="11" y="577" width="166" height="54" rx="10" fill="#f6f8f8" stroke="#bac4ca" stroke-width="1.2"/>
+<text x="94" y="599.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">停止并记录</text>
+<text x="94" y="619.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">仅限已证实的失败</text>
+<path d="M352 645V675" fill="none" stroke="#136191" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" marker-end="url(#pm-head-run)"/>
+<text x="364" y="664.08" text-anchor="start" fill="#145278" font-size="12" font-weight="500">核验通过</text>
+<rect x="248" y="679" width="208" height="40" rx="20" fill="#eaf2f7" stroke="#639fc4" stroke-width="1.2"/>
+<text x="352" y="704.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">任务完成</text>
+<path d="M459 699H523" fill="none" stroke="#046a5c" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" marker-end="url(#pm-head-learn)"/>
+<text x="491.5" y="691.08" text-anchor="middle" fill="#0a5756" font-size="12" font-weight="500">反馈</text>
+<rect x="527" y="672" width="166" height="54" rx="10" fill="#f0f7f6" stroke="#85beb3" stroke-width="1.2"/>
+<text x="610" y="694.1" text-anchor="middle" fill="#14374b" font-size="15" font-weight="600">更新下次排序</text>
+<text x="610" y="714.25" text-anchor="middle" fill="#415d6d" font-size="12.5" font-weight="400">仅限同效果程序</text>
+</svg>

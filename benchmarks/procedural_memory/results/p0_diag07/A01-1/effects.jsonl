@@ -1,0 +1,6 @@
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","binding":"e9969e788e03458e9b81b7d1b2cf15ba","facts":{"bound":true,"clean":true,"ready":true},"ms":184531,"n":1,"seq":1,"stage":"preflight","trial":"dcc44eb17cfa4f47bcfd133bfe246b86"}
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","binding":"e9969e788e03458e9b81b7d1b2cf15ba","ms":184531,"n":2,"seq":1,"stage":"reserved","trial":"dcc44eb17cfa4f47bcfd133bfe246b86"}
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","binding":"e9969e788e03458e9b81b7d1b2cf15ba","facts":{"bound":true,"clean":true,"ready":true},"ms":185265,"n":3,"seq":1,"stage":"recheck","trial":"dcc44eb17cfa4f47bcfd133bfe246b86"}
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","binding":"e9969e788e03458e9b81b7d1b2cf15ba","ms":187078,"n":4,"seq":1,"stage":"confirmed","trial":"dcc44eb17cfa4f47bcfd133bfe246b86"}
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","begin":189078,"binding":"e9969e788e03458e9b81b7d1b2cf15ba","ms":189422,"n":5,"seq":1,"stage":"sample","trial":"dcc44eb17cfa4f47bcfd133bfe246b86","values":{"control":true,"target":true}}
+{"action_id":"c774cccbdde8433cbe4d6534292fa58b","binding":"e9969e788e03458e9b81b7d1b2cf15ba","ms":189437,"n":6,"result":"ok","seq":1,"stage":"verdict","trial":"dcc44eb17cfa4f47bcfd133bfe246b86"}

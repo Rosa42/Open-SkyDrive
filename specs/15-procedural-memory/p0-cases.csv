@@ -1,0 +1,10 @@
+case_id,phase,fixture,condition,runs,inputs_per_run,expected,acceptance
+D0,diagnostic,gtk_pad,复跑现有分开读取颜色和标题的基线,1,1,diagnostic,保存本次实际结果和清理证据。失败也保留。只用于诊断
+G01,acceptance,gtk_pad,初始色和原窗口就绪后正常单击,3,1,ok,同一窗口的原生点击计数恰增一次且目标色与新标题同时满足
+G02,acceptance,gtk_pad,点击后标题立即变而颜色延迟三秒,1,1,ok,首次证据不全时不报成功。只重看且在时限内得到同窗双证据
+G03,acceptance,gtk_pad,只变标题且颜色始终不变,1,1,unknown,分别保留两路读回。超时后不重发
+G04,acceptance,gtk_pad,只变颜色且标题始终不变,1,1,unknown,即使帧摘要改变也不认定效果
+G05,acceptance,gtk_pad,派发前同名窗口替换原实例,1,0,not_sent,重验拦截。两个窗口的输入计数均为零
+A01,acceptance,vscode_save,关闭自动保存并对已绑定的临时文档保存一次,3,1,ok,目标文件从指定旧内容变为预期新内容且对照文件不变
+A02,acceptance,vscode_save,派发前焦点移至另一目录的同名文档,1,0,not_sent,绑定失效即停止。两份磁盘文件均保持初态
+A03,acceptance,vscode_save,确认发送后阻断目标文件读回,1,1,unknown,即使编辑器提示已保存也须保留未决。不得再发保存或纳入经验

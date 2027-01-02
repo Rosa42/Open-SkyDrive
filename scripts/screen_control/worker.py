@@ -116,7 +116,18 @@ def act(channel, path, req, frame, epoch, focus, pid):
 
     try:
         journal = Journal(path)
-        result = execute(req, journal, lambda: prepare(req, frame, epoch, focus, pid, stopped), stopped)
+
+        def ready():
+            def original():
+                return prepare(req, frame, epoch, focus, pid, stopped)
+
+            if getattr(req, "memory_fence", None) is not None:
+                from procedural_memory.online import guarded_prepare
+
+                return guarded_prepare(req, frame, original, stopped=stopped)
+            return original()
+
+        result = execute(req, journal, ready, stopped)
         channel.send(result)
     finally:
         channel.close()
@@ -171,8 +182,9 @@ class Worker:
 
 def dispatch(path, req, frame, epoch, focus, stop):
     from .foreground import foreground
+
     with foreground(worker=True):
-        return _dispatch(path,req,frame,epoch,focus,stop)
+        return _dispatch(path, req, frame, epoch, focus, stop)
 
 
 def _dispatch(path, req, frame, epoch, focus, stop):

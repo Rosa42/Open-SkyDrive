@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="720" viewBox="0 0 1100 720" role="img" aria-labelledby="title details">
+<title id="title">同题进步与图式迁移分开验收</title><desc id="details">第一轮空库采集可验证的成败片段。左侧全量经验在相同任务上与空库重跑对比。右侧先隔离目标家族，重新提炼图式，再在未见家族和新项目检验。</desc>
+<defs><marker id="current" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 11 11"><path d="M0 0L11 5.5L0 11Z" fill="#28577e"/></marker><marker id="trial" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 11 11"><path d="M0 0L11 5.5L0 11Z" fill="#096d64"/></marker></defs>
+<g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="1100" height="720" rx="0" fill="white" stroke="none" stroke-width="1.6"/>
+<rect x="4" y="5" width="1092" height="151" rx="18" fill="#eff4f8" stroke="#ccdae5" stroke-width="1.6"/>
+<text x="28" y="40" fill="#16344d" font-size="23" font-weight="700" text-anchor="start">第一轮  ·  只收集并核验经验，整轮结束后再学习</text>
+<rect x="28" y="55" width="254" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="155" y="90" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">空库运行  C</text><text x="155" y="123" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">固定 360 题与预算</text>
+<rect x="329" y="55" width="440" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="549" y="90" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">保留局部成功与明确错误</text><text x="549" y="123" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">动作前状态  →  一次操作  →  结果证据</text>
+<rect x="816" y="55" width="256" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="944" y="90" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">按来源隔离</text><text x="944" y="123" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">存疑片段单独保留</text>
+<path d="M284 100 H324" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M770 100 H811" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M944 146 V180 H267" fill="none" stroke="#28577e" stroke-width="3"/>
+<path d="M267 180 V207" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M834 180 V207" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<rect x="4" y="211" width="528" height="422" rx="18" fill="#eef4fb" stroke="#bfcee1" stroke-width="1.6"/>
+<rect x="568" y="211" width="528" height="422" rx="18" fill="#eaf7f3" stroke="#b3d8ce" stroke-width="1.6"/>
+<text x="30" y="258" fill="#28577e" font-size="30" font-weight="700" text-anchor="start">01   同题复跑</text>
+<text x="594" y="258" fill="#096d64" font-size="30" font-weight="700" text-anchor="start">02   图式迁移</text>
+<text x="505" y="256" fill="#28577e" font-size="22" font-weight="600" text-anchor="end">360 题</text>
+<text x="1068" y="256" fill="#096d64" font-size="22" font-weight="600" text-anchor="end">217 题初筛</text>
+<rect x="29" y="282" width="478" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="268" y="317" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">冻结第一轮经验库</text><text x="268" y="350" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">本地方法 + 失败约束 + 经审核的图式</text>
+<rect x="593" y="282" width="478" height="90" rx="12" fill="white" stroke="#95c7c2" stroke-width="1.6"/><text x="832" y="317" fill="#096d64" font-size="24" font-weight="700" text-anchor="middle">先排除目标家族，再从头归纳</text><text x="832" y="350" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">去除应用名、原值、坐标与具体动作序列</text>
+<path d="M268 374 V402" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M832 374 V402" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<rect x="29" y="406" width="478" height="90" rx="12" fill="white" stroke="#b7c9d7" stroke-width="1.6"/><text x="268" y="441" fill="#16344d" font-size="24" font-weight="700" text-anchor="middle">相同任务配对复跑</text><text x="268" y="474" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">全量记忆 F    对比    同期空库 E</text>
+<rect x="593" y="406" width="478" height="90" rx="12" fill="white" stroke="#95c7c2" stroke-width="1.6"/><text x="832" y="441" fill="#096d64" font-size="24" font-weight="700" text-anchor="middle">未参与归纳的应用与新项目</text><text x="832" y="474" fill="#485f73" font-size="18" font-weight="500" text-anchor="middle">仅带图式 T    对比    同期空库 E</text>
+<path d="M268 497 V524" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<path d="M832 497 V524" stroke="#28577e" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#current)" />
+<rect x="29" y="528" width="478" height="84" rx="12" fill="#28577e" stroke="none" stroke-width="1.6"/>
+<rect x="593" y="528" width="478" height="84" rx="12" fill="#096d64" stroke="none" stroke-width="1.6"/>
+<text x="268" y="562" fill="white" font-size="23" font-weight="700" text-anchor="middle">F − C 看进步，F − E 看净贡献</text>
+<text x="268" y="594" fill="#ecf5ff" font-size="19" font-weight="500" text-anchor="middle">同时统计挽回、退步和严重误操作</text>
+<text x="832" y="562" fill="white" font-size="23" font-weight="700" text-anchor="middle">T − E 看各场景能否获益</text>
+<text x="832" y="594" fill="#effffb" font-size="19" font-weight="500" text-anchor="middle">按家族等权汇总，另做跨项目验证</text>
+<rect x="4" y="653" width="1092" height="62" rx="12" fill="#fff7ea" stroke="#ead5b7" stroke-width="1.6"/>
+<text x="550" y="692" fill="#9b4c17" font-size="21" font-weight="600" text-anchor="middle">两条路径均冻结版本、逐题复位。评分只交给评测器，第二轮不再更新记忆。</text>
+</g></svg>

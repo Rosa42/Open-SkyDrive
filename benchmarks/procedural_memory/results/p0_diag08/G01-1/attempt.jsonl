@@ -1,0 +1,4 @@
+{"batch":"6fe5b191df484957995fb4b40f1d449e","boot":"1d16b08b008c4b32b65a5cdd8bee5d64","image":"6bf667a852b3c307f61d9f09c42559351f45e0607e428b4997becf534cf4d313","mode":"diagnostic","ms":0,"slot":"G01-1","source":"dbdf899a62c5a760389868b01b219fc9dcb7d579a5025562569366b6f5b2ec98","stage":"start","trial":"9bcb0ecc0d4a4bd398e5394ec0b7a8e7","upstream":"ecd798ee4e88f66c1ed6e9fe73b885b05aaf3a42","version":2}
+{"ms":67734,"stage":"ready"}
+{"ms":112640,"stage":"prepared"}
+{"cleaned":true,"events":4,"ms":127078,"pending":true,"stage":"closed"}

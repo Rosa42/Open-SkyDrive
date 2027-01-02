@@ -1,0 +1,1728 @@
+{
+  "scope": "Windows HWND_MESSAGE; synthetic app, own thread, native edit/status and app-notified WM_COMMAND. No human data or actual user input.",
+  "limits": [
+    "No interactive foreground, cross-process or lock-screen trial. No model or co-load.",
+    "Observed calls are evidence, not execution receipts. A ready label does not prove a business effect.",
+    "A scripted second session tests the origin-count rule only. No human independence claim."
+  ],
+  "method": {
+    "python": "3.13.13",
+    "pairs": 48,
+    "warmup_pairs": 2,
+    "quantile": "nearest rank, microseconds",
+    "load": "Two field changes in one generation, Checking, Valid, Run, Ready. Identical app-side log in both arms.",
+    "action": "Synchronous edit and invoke calls, before pumping notifications. Excludes independent state changes.",
+    "serial": "One message pump after every change. On includes actual recorder and SQLite; off pumps only. Episode from first edit to final pump, setup/teardown separate. No 25 ms sleep or production foreground checks.",
+    "limits": "No independent host latency estimate. P95 > +5% flags investigation, not a user-facing slowdown estimate.",
+    "resources": "Process CPU and Windows transfer bytes for each open-to-close run. RSS max sampled at boundaries. IO includes journals, not physical device bytes. SQLite footprint sampled at rest.",
+    "match": "Per session and bound object, one-to-one monotone slot, action and before-state. 0..500 ms after oracle. Consecutive changes per edit generation count once. Exclude non-authorized actions.",
+    "quality": "Recall and precision refer to edit generations and invocations. Event metrics additionally include independent status readbacks. Gaps are counted separately. Boundary-only excludes the timed cohort.",
+    "supported": [
+      "normal",
+      "corrected",
+      "double_call",
+      "pause",
+      "other_window",
+      "two_rounds"
+    ],
+    "drafts": "Batch uses fresh scripted demo sessions. Cases use separate stores; no automatic publication."
+  },
+  "timing": {
+    "off": {
+      "us": {
+        "edit": {
+          "n": 96,
+          "p50": 134.2,
+          "p95": 253.9
+        },
+        "action": {
+          "n": 144,
+          "p50": 109.7,
+          "p95": 227.4
+        },
+        "serial_action": {
+          "n": 144,
+          "p50": 110.9,
+          "p95": 229.6
+        },
+        "state": {
+          "n": 144,
+          "p50": 106.2,
+          "p95": 179.0
+        },
+        "invoke": {
+          "n": 48,
+          "p50": 86.6,
+          "p95": 138.5
+        },
+        "serial_episode": {
+          "n": 48,
+          "p50": 673.8,
+          "p95": 1064.4
+        }
+      },
+      "cpu_ms": 15.625,
+      "process_write_bytes": 0,
+      "max_sampled_working_set_bytes": 29425664,
+      "max_drained_batch": 0
+    },
+    "on": {
+      "us": {
+        "open_and_subscribe": {
+          "n": 48,
+          "p50": 11342.2,
+          "p95": 14391.4
+        },
+        "append": {
+          "n": 240,
+          "p50": 10503.8,
+          "p95": 13624.3
+        },
+        "pump": {
+          "n": 288,
+          "p50": 152.3,
+          "p95": 301.7
+        },
+        "layout": {
+          "n": 288,
+          "p50": 109.5,
+          "p95": 274.8
+        },
+        "apply": {
+          "n": 288,
+          "p50": 10354.9,
+          "p95": 13418.7
+        },
+        "drain_layout_apply": {
+          "n": 288,
+          "p50": 10640.3,
+          "p95": 13744.9
+        },
+        "edit": {
+          "n": 96,
+          "p50": 177.9,
+          "p95": 304.1
+        },
+        "action": {
+          "n": 144,
+          "p50": 161.6,
+          "p95": 254.2
+        },
+        "serial_action": {
+          "n": 144,
+          "p50": 10207.6,
+          "p95": 13863.8
+        },
+        "state": {
+          "n": 144,
+          "p50": 121.9,
+          "p95": 157.9
+        },
+        "invoke": {
+          "n": 48,
+          "p50": 117.5,
+          "p95": 144.0
+        },
+        "serial_episode": {
+          "n": 48,
+          "p50": 55284.1,
+          "p95": 70388.6
+        },
+        "unsubscribe_and_close": {
+          "n": 48,
+          "p50": 10099.3,
+          "p95": 12931.2
+        }
+      },
+      "cpu_ms": 2765.625,
+      "process_write_bytes": 10147240,
+      "max_sampled_working_set_bytes": 29425664,
+      "max_drained_batch": 1
+    },
+    "orders": [
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off",
+      "off/on",
+      "on/off"
+    ],
+    "compare": {
+      "action": {
+        "off_p95_us": 227.4,
+        "on_p95_us": 254.2,
+        "delta_us": 26.8,
+        "change_pct": 11.785,
+        "pause_and_investigate": true
+      },
+      "edit": {
+        "off_p95_us": 253.9,
+        "on_p95_us": 304.1,
+        "delta_us": 50.2,
+        "change_pct": 19.772,
+        "pause_and_investigate": true
+      },
+      "invoke": {
+        "off_p95_us": 138.5,
+        "on_p95_us": 144.0,
+        "delta_us": 5.5,
+        "change_pct": 3.971,
+        "pause_and_investigate": false
+      },
+      "serial_action": {
+        "off_p95_us": 229.6,
+        "on_p95_us": 13863.8,
+        "delta_us": 13634.2,
+        "change_pct": 5938.24,
+        "pause_and_investigate": true
+      },
+      "serial_episode": {
+        "off_p95_us": 1064.4,
+        "on_p95_us": 70388.6,
+        "delta_us": 69324.2,
+        "change_pct": 6512.984,
+        "pause_and_investigate": true
+      }
+    }
+  },
+  "batch": {
+    "empty_bytes": 28672,
+    "before_mining_bytes": 53248,
+    "sessions": 48,
+    "rows": 240,
+    "raw_callbacks": 288,
+    "quality": {
+      "expected": 96,
+      "claimed": 96,
+      "matched": 96,
+      "unknown": 96,
+      "missed_without_gap": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "events_expected": 240,
+      "events_claimed": 240,
+      "events_matched": 240,
+      "event_recall": 1.0,
+      "event_precision": 1.0
+    },
+    "mining_ms": 765.1994,
+    "events_per_second": 313.64,
+    "available_after_last_close_ms": 772.4146,
+    "available_after_first_close_ms": 5128.4617,
+    "draft_support": {
+      "program": 48,
+      "semantic": 48
+    },
+    "first_pass_processed": 48,
+    "second_pass_processed": 0,
+    "after_mining_bytes": 69632
+  },
+  "native_cases": {
+    "demo": {
+      "normal": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "program",
+          "semantic"
+        ],
+        "draft_support": {
+          "program": 1,
+          "semantic": 1
+        },
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "corrected": {
+        "quality": {
+          "expected": 3,
+          "claimed": 3,
+          "matched": 3,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 8,
+          "events_claimed": 8,
+          "events_matched": 8,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 2,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "guard",
+          "recovery"
+        ],
+        "draft_support": {
+          "guard": 1,
+          "recovery": 1
+        },
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "invoke",
+            "checking"
+          ],
+          [
+            "state",
+            "invalid"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "checking",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "invalid",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "silent": {
+        "quality": {
+          "expected": 2,
+          "claimed": 1,
+          "matched": 1,
+          "unknown": 1,
+          "missed_without_gap": 1,
+          "recall": 0.5,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 4,
+          "events_matched": 4,
+          "event_recall": 0.8,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "double_notice": {
+        "quality": {
+          "expected": 2,
+          "claimed": 3,
+          "matched": 2,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 0.6666666666666666,
+          "events_expected": 5,
+          "events_claimed": 6,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 0.8333333333333334
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "double_call": {
+        "quality": {
+          "expected": 3,
+          "claimed": 3,
+          "matched": 3,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 6,
+          "events_claimed": 6,
+          "events_matched": 6,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 2,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "pause": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 1,
+        "gaps": 1,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            1
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            1
+          ]
+        ]
+      },
+      "other_window": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 2,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "program",
+          "semantic"
+        ],
+        "draft_support": {
+          "program": 1,
+          "semantic": 1
+        },
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "merged_states": {
+        "quality": {
+          "expected": 1,
+          "claimed": 1,
+          "matched": 1,
+          "unknown": 1,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 3,
+          "events_claimed": 1,
+          "events_matched": 1,
+          "event_recall": 0.3333333333333333,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 0,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 1,
+        "edit_changes": 1,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ]
+        ]
+      },
+      "overflow": {
+        "quality": {
+          "expected": 1,
+          "claimed": 0,
+          "matched": 0,
+          "unknown": 0,
+          "missed_without_gap": 0,
+          "recall": 0.0,
+          "precision": null,
+          "events_expected": 1,
+          "events_claimed": 0,
+          "events_matched": 0,
+          "event_recall": 0.0,
+          "event_precision": null
+        },
+        "actual_invokes": 0,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 1,
+        "edit_changes": 260,
+        "saved_edits": 0,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ]
+        ],
+        "saved": [
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ]
+        ]
+      }
+    },
+    "routine": {
+      "normal": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "program",
+          "semantic"
+        ],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "corrected": {
+        "quality": {
+          "expected": 3,
+          "claimed": 3,
+          "matched": 3,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 8,
+          "events_claimed": 8,
+          "events_matched": 8,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 2,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "guard",
+          "recovery"
+        ],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "invoke",
+            "checking"
+          ],
+          [
+            "state",
+            "invalid"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "checking",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "invalid",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "silent": {
+        "quality": {
+          "expected": 2,
+          "claimed": 1,
+          "matched": 1,
+          "unknown": 1,
+          "missed_without_gap": 1,
+          "recall": 0.5,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 4,
+          "events_matched": 4,
+          "event_recall": 0.8,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "double_notice": {
+        "quality": {
+          "expected": 2,
+          "claimed": 3,
+          "matched": 2,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 0.6666666666666666,
+          "events_expected": 5,
+          "events_claimed": 6,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 0.8333333333333334
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "double_call": {
+        "quality": {
+          "expected": 3,
+          "claimed": 3,
+          "matched": 3,
+          "unknown": 3,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 6,
+          "events_claimed": 6,
+          "events_matched": 6,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 2,
+        "saved_invokes": 2,
+        "excluded_operations": 0,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "pause": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 1,
+        "gaps": 1,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            1
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            1
+          ]
+        ]
+      },
+      "other_window": {
+        "quality": {
+          "expected": 2,
+          "claimed": 2,
+          "matched": 2,
+          "unknown": 2,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 5,
+          "events_claimed": 5,
+          "events_matched": 5,
+          "event_recall": 1.0,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 1,
+        "saved_invokes": 1,
+        "excluded_operations": 2,
+        "gaps": 0,
+        "edit_changes": 2,
+        "saved_edits": 1,
+        "spans": [
+          "program",
+          "semantic"
+        ],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ],
+          [
+            "invoke",
+            "valid"
+          ],
+          [
+            "state",
+            "ready"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "checking",
+            "app",
+            0
+          ],
+          [
+            "state",
+            "valid",
+            "app",
+            0
+          ],
+          [
+            "invoke",
+            "valid",
+            "unknown",
+            0
+          ],
+          [
+            "state",
+            "ready",
+            "app",
+            0
+          ]
+        ]
+      },
+      "merged_states": {
+        "quality": {
+          "expected": 1,
+          "claimed": 1,
+          "matched": 1,
+          "unknown": 1,
+          "missed_without_gap": 0,
+          "recall": 1.0,
+          "precision": 1.0,
+          "events_expected": 3,
+          "events_claimed": 1,
+          "events_matched": 1,
+          "event_recall": 0.3333333333333333,
+          "event_precision": 1.0
+        },
+        "actual_invokes": 0,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 1,
+        "edit_changes": 1,
+        "saved_edits": 1,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ],
+          [
+            "state",
+            "checking"
+          ],
+          [
+            "state",
+            "valid"
+          ]
+        ],
+        "saved": [
+          [
+            "edit",
+            "idle",
+            "unknown",
+            0
+          ],
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ]
+        ]
+      },
+      "overflow": {
+        "quality": {
+          "expected": 1,
+          "claimed": 0,
+          "matched": 0,
+          "unknown": 0,
+          "missed_without_gap": 0,
+          "recall": 0.0,
+          "precision": null,
+          "events_expected": 1,
+          "events_claimed": 0,
+          "events_matched": 0,
+          "event_recall": 0.0,
+          "event_precision": null
+        },
+        "actual_invokes": 0,
+        "saved_invokes": 0,
+        "excluded_operations": 0,
+        "gaps": 1,
+        "edit_changes": 260,
+        "saved_edits": 0,
+        "spans": [],
+        "draft_support": {},
+        "oracle": [
+          [
+            "edit",
+            "idle"
+          ]
+        ],
+        "saved": [
+          [
+            "gap",
+            "unknown",
+            "unknown",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "routine": {
+    "episodes_in_first": 2,
+    "first_drafts": [],
+    "second_support": {
+      "program": 2,
+      "semantic": 2
+    }
+  },
+  "totals": {
+    "all_native": {
+      "expected": 138,
+      "claimed": 136,
+      "matched": 134,
+      "unknown": 136,
+      "missed_without_gap": 2,
+      "recall": 0.9710144927536232,
+      "precision": 0.9852941176470589,
+      "events_expected": 342,
+      "events_claimed": 336,
+      "events_matched": 334,
+      "event_recall": 0.9766081871345029,
+      "event_precision": 0.9940476190476191
+    },
+    "supported": {
+      "expected": 126,
+      "claimed": 126,
+      "matched": 126,
+      "unknown": 126,
+      "missed_without_gap": 0,
+      "recall": 1.0,
+      "precision": 1.0,
+      "events_expected": 314,
+      "events_claimed": 314,
+      "events_matched": 314,
+      "event_recall": 1.0,
+      "event_precision": 1.0
+    },
+    "boundary_only": {
+      "expected": 42,
+      "claimed": 40,
+      "matched": 38,
+      "unknown": 40,
+      "missed_without_gap": 2,
+      "recall": 0.9047619047619048,
+      "precision": 0.95,
+      "events_expected": 102,
+      "events_claimed": 96,
+      "events_matched": 94,
+      "event_recall": 0.9215686274509803,
+      "event_precision": 0.9791666666666666
+    }
+  },
+  "symbolic_only": {
+    "sequence_replay_rows": 1,
+    "reordered_status": "interrupted",
+    "foreign_actor_drafts": [],
+    "unclosed_drafts": []
+  },
+  "privacy": {
+    "password_rejected": true,
+    "withdrawal_rejected": true,
+    "persisted_canary_hits": 0
+  },
+  "isolated_import_check": [
+    "screen_control",
+    "freefall",
+    "local_llama",
+    "procedural_memory.online"
+  ]
+}

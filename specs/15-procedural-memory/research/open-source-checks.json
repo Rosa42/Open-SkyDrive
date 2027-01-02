@@ -1,0 +1,111 @@
+{
+  "scope": "ID intersections and archived Windows fixture outcomes only. No live model or OSWorld scores.",
+  "work2skill_revision": "f2ecdc9992749952864d05fb864d670b782dee0a",
+  "overlap": {
+    "work2skill_ids": 286,
+    "external_only": 1,
+    "schedule": {
+      "total": 360,
+      "same_id": 285,
+      "unmatched": 75
+    },
+    "pilot": {
+      "total": 30,
+      "same_id": 25,
+      "unmatched": 5
+    },
+    "transfer_candidates": {
+      "total": 217,
+      "same_id": 171,
+      "unmatched": 46
+    },
+    "transfer_families": {
+      "browser": {
+        "total": 42,
+        "same_id": 38,
+        "unmatched": 4
+      },
+      "gimp": {
+        "total": 23,
+        "same_id": 13,
+        "unmatched": 10
+      },
+      "libreoffice": {
+        "total": 108,
+        "same_id": 84,
+        "unmatched": 24
+      },
+      "thunderbird": {
+        "total": 12,
+        "same_id": 12,
+        "unmatched": 0
+      },
+      "vlc": {
+        "total": 13,
+        "same_id": 7,
+        "unmatched": 6
+      },
+      "vscode": {
+        "total": 19,
+        "same_id": 17,
+        "unmatched": 2
+      }
+    }
+  },
+  "windows_fixtures": {
+    "三段": {
+      "scenarios": 24,
+      "solved": {
+        "空库": 1,
+        "仅守卫": 17,
+        "仅程序": 11,
+        "程序与守卫": 24
+      },
+      "guard_vs_empty": {
+        "wins": 16,
+        "losses": 0
+      },
+      "joint_vs_guard": {
+        "wins": 7,
+        "losses": 0
+      },
+      "joint_program_adoptions": 44
+    },
+    "两段": {
+      "scenarios": 30,
+      "solved": {
+        "空库": 4,
+        "仅守卫": 20,
+        "仅程序": 20,
+        "程序与守卫": 30
+      },
+      "guard_vs_empty": {
+        "wins": 16,
+        "losses": 0
+      },
+      "joint_vs_guard": {
+        "wins": 10,
+        "losses": 0
+      },
+      "joint_program_adoptions": 40
+    },
+    "单项": {
+      "scenarios": 48,
+      "solved": {
+        "空库": 20,
+        "仅守卫": 36,
+        "仅程序": 48,
+        "程序与守卫": 48
+      },
+      "guard_vs_empty": {
+        "wins": 16,
+        "losses": 0
+      },
+      "joint_vs_guard": {
+        "wins": 12,
+        "losses": 0
+      },
+      "joint_program_adoptions": 48
+    }
+  }
+}

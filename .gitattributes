@@ -1,3 +1,14 @@
 /output/pdf/*.pdf binary
 *.onnx binary
 /packaging/ppocr/ocr.py text eol=lf
+/benchmarks/procedural_memory/results/**/*.json* text eol=lf
+/benchmarks/procedural_memory/results/**/*.csv text eol=lf
+/benchmarks/procedural_memory/**/*.py text eol=lf
+/scripts/procedural_memory/*.py text eol=lf
+/scripts/test_pm_*.py text eol=lf
+/scripts/screen_control/core.py text eol=lf
+/scripts/screen_control/loop.py text eol=lf
+/scripts/screen_control/worker.py text eol=lf
+/packaging/procedural_memory/*.py text eol=lf
+/specs/15-procedural-memory/research/*.py text eol=lf
+/specs/15-procedural-memory/p0-cases.csv text eol=lf

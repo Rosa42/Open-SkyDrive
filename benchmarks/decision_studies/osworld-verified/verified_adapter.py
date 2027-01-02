@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from copy import deepcopy
+from hashlib import sha256
 from io import BytesIO
 from math import isfinite
 from numbers import Real
@@ -17,12 +18,37 @@ MAX_STEPS = 30
 HISTORY = 5
 SPECIAL = {"wait": "WAIT", "done": "DONE", "infeasible": "FAIL"}
 BUTTONS = {"click": "CLICK", "right_click": "RIGHT_CLICK", "double_click": "DOUBLE_CLICK"}
-KEYS = frozenset(tuple(k.split("+")) for k in (
-    "enter", "esc", "tab", "shift+tab", "space", "up", "down", "left", "right",
-    "home", "end", "backspace", "ctrl+a", "ctrl+s", "ctrl+shift+s", "ctrl+f",
-    "ctrl+h", "ctrl+z", "ctrl+y", "ctrl+b", "ctrl+i", "ctrl+u", "alt+e", "alt+f",
-    "alt+v", "f10",
-))
+KEYS = frozenset(
+    tuple(k.split("+"))
+    for k in (
+        "enter",
+        "esc",
+        "tab",
+        "shift+tab",
+        "space",
+        "up",
+        "down",
+        "left",
+        "right",
+        "home",
+        "end",
+        "backspace",
+        "ctrl+a",
+        "ctrl+s",
+        "ctrl+shift+s",
+        "ctrl+f",
+        "ctrl+h",
+        "ctrl+z",
+        "ctrl+y",
+        "ctrl+b",
+        "ctrl+i",
+        "ctrl+u",
+        "alt+e",
+        "alt+f",
+        "alt+v",
+        "f10",
+    )
+)
 
 
 def action_for_guest(action):
@@ -56,9 +82,12 @@ def action_for_guest(action):
 
 def _check_env(env):
     if (
-        env.action_space != "computer_13" or env.os_type != "Ubuntu"
-        or env.require_a11y_tree is not False or env.require_terminal is not False
-        or env.vm_secret_mounts != [] or (env.screen_width, env.screen_height) != SIZE
+        env.action_space != "computer_13"
+        or env.os_type != "Ubuntu"
+        or env.require_a11y_tree is not False
+        or env.require_terminal is not False
+        or env.vm_secret_mounts != []
+        or (env.screen_width, env.screen_height) != SIZE
     ):
         raise ValueError("unexpected environment settings")
 
@@ -77,7 +106,7 @@ def _png(observation):
     return output.getvalue()
 
 
-def _step(env, action):
+def _step(env, action, *, delivery=None):
     """The pinned upstream step drops execute_python_command's response.
 
     The trusted runner must own this instance exclusively. Intercept a single
@@ -95,12 +124,18 @@ def _step(env, action):
         sent += 1
         if sent > expected:
             raise RuntimeError("unexpected second input")
+        if delivery is not None:
+            delivery("dispatching")
         receipt = command(payload)
         if (
-            type(receipt) is not dict or receipt.get("status") != "success"
-            or type(receipt.get("returncode")) is not int or receipt["returncode"] != 0
+            type(receipt) is not dict
+            or receipt.get("status") != "success"
+            or type(receipt.get("returncode")) is not int
+            or receipt["returncode"] != 0
         ):
             raise RuntimeError("unconfirmed delivery")
+        if delivery is not None:
+            delivery("confirmed")
         accepted += 1
         return receipt
 
@@ -113,11 +148,38 @@ def _step(env, action):
         else:
             del controller.execute_python_command
     if (
-        env.controller is not controller or sent != expected or accepted != expected
+        env.controller is not controller
+        or sent != expected
+        or accepted != expected
         or done is not (action in ("DONE", "FAIL"))
     ):
         raise RuntimeError("inconsistent step result")
     return _png(observation), done
+
+
+def _recorded_step(env, action, kind, seq, png, record_step):
+    """Trusted host only. A command receipt never proves the requested effect.
+
+    A recorder failure aborts this episode. An open dispatch must be reconciled
+    even if the sink itself went away before it could record the pending state.
+    """
+    before = sha256(png).hexdigest()[:32]
+    attempted = False
+
+    def emit(stage, frame=before):
+        nonlocal attempted
+        record_step(dict(seq=seq, action=kind, stage=stage, frame=frame))
+        if stage == "dispatching":
+            attempted = True
+
+    emit("prepared")
+    try:
+        after, done = _step(env, action, delivery=emit)
+        emit("observed", sha256(after).hexdigest()[:32])
+        return after, done
+    except Exception:
+        emit("pending" if attempted else "not_sent")
+        raise
 
 
 def _reward(value):
@@ -127,8 +189,12 @@ def _reward(value):
     return float(value)
 
 
-def episode(env, config, decide, *, sleep=time.sleep):
-    """Run one task with a fresh policy. Lifecycle and hard deadlines belong to the caller."""
+def episode(env, config, decide, *, sleep=time.sleep, record_step=None):
+    """Run one task with a fresh policy. Lifecycle and hard deadlines belong to the caller.
+
+    An optional trusted event sink receives only step number, action category,
+    stage and a frame digest. Its return value never enters the policy or scorer.
+    """
     row = dict(id=config["id"], status="environment_error", reward=None, steps=0, truncated=False)
     history = []
     try:
@@ -148,7 +214,10 @@ def episode(env, config, decide, *, sleep=time.sleep):
             record = deepcopy(candidate)
             row["status"] = "unknown"
             row["steps"] += 1
-            png, done = _step(env, action)
+            if record_step is None:
+                png, done = _step(env, action)
+            else:
+                png, done = _recorded_step(env, action, record["action"], row["steps"], png, record_step)
             if done:
                 break
             history.append(record)
@@ -194,8 +263,12 @@ def aggregate(scheduled_ids, rows):
         statuses["not_started"] += len(remaining)
     total = len(planned)
     complete = len(rewards) == total
-    return dict(scheduled=total, scored=len(rewards), status=dict(statuses),
-                missing_ids=[i for i in planned if i in remaining],
-                complete_mean=sum(rewards) / total if complete else None,
-                strict_success_rate=rewards.count(1.0) / total if complete else None,
-                mean_steps=sum(steps) / total if complete else None)
+    return dict(
+        scheduled=total,
+        scored=len(rewards),
+        status=dict(statuses),
+        missing_ids=[i for i in planned if i in remaining],
+        complete_mean=sum(rewards) / total if complete else None,
+        strict_success_rate=rewards.count(1.0) / total if complete else None,
+        mean_steps=sum(steps) / total if complete else None,
+    )
