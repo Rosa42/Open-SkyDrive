@@ -62,10 +62,13 @@ class EditorTests(unittest.TestCase):
     def test_launch_title_and_state_refresh_hooks(self):
         # Materialize only the disposable profile. No editor or extension is started.
         folder = self.root / "profile fixture"
-        with patch("sys.argv", ["-c", str(folder), TOKEN, editor._EXTENSION]), \
-                patch("os.geteuid", return_value=1000, create=True), \
-                patch("shutil.which", side_effect=lambda name: name), \
-                patch("subprocess.Popen") as launch, redirect_stdout(StringIO()):
+        with (
+            patch("sys.argv", ["-c", str(folder), TOKEN, editor._EXTENSION]),
+            patch("os.geteuid", return_value=1000, create=True),
+            patch("shutil.which", side_effect=lambda name: name),
+            patch("subprocess.Popen") as launch,
+            redirect_stdout(StringIO()),
+        ):
             exec(compile(editor._LAUNCH, "<fixture>", "exec"), {})
         launch.assert_called_once()
         settings = json.loads((folder / "profile/User/settings.json").read_text())

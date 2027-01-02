@@ -18,12 +18,37 @@ MAX_STEPS = 30
 HISTORY = 5
 SPECIAL = {"wait": "WAIT", "done": "DONE", "infeasible": "FAIL"}
 BUTTONS = {"click": "CLICK", "right_click": "RIGHT_CLICK", "double_click": "DOUBLE_CLICK"}
-KEYS = frozenset(tuple(k.split("+")) for k in (
-    "enter", "esc", "tab", "shift+tab", "space", "up", "down", "left", "right",
-    "home", "end", "backspace", "ctrl+a", "ctrl+s", "ctrl+shift+s", "ctrl+f",
-    "ctrl+h", "ctrl+z", "ctrl+y", "ctrl+b", "ctrl+i", "ctrl+u", "alt+e", "alt+f",
-    "alt+v", "f10",
-))
+KEYS = frozenset(
+    tuple(k.split("+"))
+    for k in (
+        "enter",
+        "esc",
+        "tab",
+        "shift+tab",
+        "space",
+        "up",
+        "down",
+        "left",
+        "right",
+        "home",
+        "end",
+        "backspace",
+        "ctrl+a",
+        "ctrl+s",
+        "ctrl+shift+s",
+        "ctrl+f",
+        "ctrl+h",
+        "ctrl+z",
+        "ctrl+y",
+        "ctrl+b",
+        "ctrl+i",
+        "ctrl+u",
+        "alt+e",
+        "alt+f",
+        "alt+v",
+        "f10",
+    )
+)
 
 
 def action_for_guest(action):
@@ -57,9 +82,12 @@ def action_for_guest(action):
 
 def _check_env(env):
     if (
-        env.action_space != "computer_13" or env.os_type != "Ubuntu"
-        or env.require_a11y_tree is not False or env.require_terminal is not False
-        or env.vm_secret_mounts != [] or (env.screen_width, env.screen_height) != SIZE
+        env.action_space != "computer_13"
+        or env.os_type != "Ubuntu"
+        or env.require_a11y_tree is not False
+        or env.require_terminal is not False
+        or env.vm_secret_mounts != []
+        or (env.screen_width, env.screen_height) != SIZE
     ):
         raise ValueError("unexpected environment settings")
 
@@ -100,8 +128,10 @@ def _step(env, action, *, delivery=None):
             delivery("dispatching")
         receipt = command(payload)
         if (
-            type(receipt) is not dict or receipt.get("status") != "success"
-            or type(receipt.get("returncode")) is not int or receipt["returncode"] != 0
+            type(receipt) is not dict
+            or receipt.get("status") != "success"
+            or type(receipt.get("returncode")) is not int
+            or receipt["returncode"] != 0
         ):
             raise RuntimeError("unconfirmed delivery")
         if delivery is not None:
@@ -118,7 +148,9 @@ def _step(env, action, *, delivery=None):
         else:
             del controller.execute_python_command
     if (
-        env.controller is not controller or sent != expected or accepted != expected
+        env.controller is not controller
+        or sent != expected
+        or accepted != expected
         or done is not (action in ("DONE", "FAIL"))
     ):
         raise RuntimeError("inconsistent step result")
@@ -231,8 +263,12 @@ def aggregate(scheduled_ids, rows):
         statuses["not_started"] += len(remaining)
     total = len(planned)
     complete = len(rewards) == total
-    return dict(scheduled=total, scored=len(rewards), status=dict(statuses),
-                missing_ids=[i for i in planned if i in remaining],
-                complete_mean=sum(rewards) / total if complete else None,
-                strict_success_rate=rewards.count(1.0) / total if complete else None,
-                mean_steps=sum(steps) / total if complete else None)
+    return dict(
+        scheduled=total,
+        scored=len(rewards),
+        status=dict(statuses),
+        missing_ids=[i for i in planned if i in remaining],
+        complete_mean=sum(rewards) / total if complete else None,
+        strict_success_rate=rewards.count(1.0) / total if complete else None,
+        mean_steps=sum(steps) / total if complete else None,
+    )

@@ -25,8 +25,9 @@ def main():
     inherited = os.environ.get("PYTHONPATH")
     if inherited:
         paths.append(inherited)
-    os.environ.update(PYTHONPATH=os.pathsep.join(paths),
-                      PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONDONTWRITEBYTECODE="1")
+    os.environ.update(
+        PYTHONPATH=os.pathsep.join(paths), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1", PYTHONDONTWRITEBYTECODE="1"
+    )
     try:
         import cv2  # noqa: F401
     except ImportError as exc:
@@ -42,8 +43,13 @@ def main():
     import pytest
 
     files = [str(p) for folder in (PM, STUDY) for p in sorted(folder.glob("test_*.py"))]
-    required = {PM / "test_p0_batch.py", PM / "test_system_host.py", STUDY / "test_verified_adapter.py",
-                STUDY / "test_pm_step_receipts.py", STUDY / "test_checked_vmware.py"}
+    required = {
+        PM / "test_p0_batch.py",
+        PM / "test_system_host.py",
+        STUDY / "test_verified_adapter.py",
+        STUDY / "test_pm_step_receipts.py",
+        STUDY / "test_checked_vmware.py",
+    }
     if not required.issubset(map(Path, files)):
         raise SystemExit("Incomplete system test checkout")
     totals = Summary()

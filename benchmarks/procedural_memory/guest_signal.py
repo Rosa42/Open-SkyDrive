@@ -8,8 +8,10 @@ from urllib.request import ProxyHandler, Request, build_opener
 from .pilot.plan import require
 
 # Fixed guest-only launch. The D0 probe must also work in a standalone develop checkout.
-START = ("import subprocess,sys; subprocess.Popen([sys.executable,'-c',sys.argv[1]],"
-         "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)")
+START = (
+    "import subprocess,sys; subprocess.Popen([sys.executable,'-c',sys.argv[1]],"
+    "stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)"
+)
 
 # The pad paints a known color before and after the single click, even on a desktop without decorations.
 WINDOW = """
@@ -44,8 +46,9 @@ Gtk.main()
 def command(guest, args, *, lookup=False):
     require(guest.proc.poll() is None, "no guest")
     data = json.dumps(dict(command=args, shell=False)).encode()
-    req = Request(f"http://127.0.0.1:{guest.forwards[0]}/execute", data=data,
-                  headers={"Content-Type": "application/json"})
+    req = Request(
+        f"http://127.0.0.1:{guest.forwards[0]}/execute", data=data, headers={"Content-Type": "application/json"}
+    )
     with build_opener(ProxyHandler({})).open(req, timeout=25) as reply:
         result = json.load(reply)
     if lookup and result["returncode"] == 1:
@@ -63,8 +66,11 @@ def pad(png, expected):
     from PIL import Image
 
     with Image.open(BytesIO(png)) as img:
-        return all(max(abs(a-b) for a, b in zip(img.getpixel((x, y)), expected, strict=True)) < 12
-                   for x in (880, 1040) for y in (480, 600))
+        return all(
+            max(abs(a - b) for a, b in zip(img.getpixel((x, y)), expected, strict=True)) < 12
+            for x in (880, 1040)
+            for y in (480, 600)
+        )
 
 
 def trial(guest, adapter, env, actions, record, digest, start):
@@ -88,5 +94,10 @@ def trial(guest, adapter, env, actions, record, digest, start):
     # Always read the title independently, including when the pixel expectation fails.
     color = pad(png, (52, 205, 98))
     title = visible(guest, "SkyReceipt")
-    return (dict(id="gtk-pad", status="fixture", steps=len(actions), truncated=False, reward=None,
-                 color=color, title=title), before, after)
+    return (
+        dict(
+            id="gtk-pad", status="fixture", steps=len(actions), truncated=False, reward=None, color=color, title=title
+        ),
+        before,
+        after,
+    )

@@ -20,7 +20,7 @@ def test_recheck_excludes_only_our_live_qemu(monkeypatch):
     fake = SimpleNamespace(process_iter=lambda _: jobs, net_connections=lambda _: [])
     monkeypatch.setitem(sys.modules, "psutil", fake)
     probe.ensure_idle(owned_guest=owned)
-    jobs.append(SimpleNamespace(pid=owned.pid+1, info=dict(name="qemu-system-x86_64.exe")))
+    jobs.append(SimpleNamespace(pid=owned.pid + 1, info=dict(name="qemu-system-x86_64.exe")))
     with pytest.raises(SystemExit):
         probe.ensure_idle(owned_guest=owned)
     jobs.pop()
@@ -32,7 +32,7 @@ def test_recheck_excludes_only_our_live_qemu(monkeypatch):
 def test_d0_no_visible_or_native_success():
     path = ARCHIVE / "osworld_trace_pad_d0"
     assert probe.checksum(path / "host.json") == "38845524cb17ed12e3ecda039b3b974c7ef67ba3ab9401e943547b364549cb48"
-    host, = led.rows(path / "host.json")
+    (host,) = led.rows(path / "host.json")
     assert host["episode"]["color"] is False and host["episode"]["title"] is False
     assert host["cleaned"] and probe.checksum(path / "events.jsonl") == host["journal_sha256"]
     with pytest.raises(ValueError, match="missing verified pad change"):
@@ -49,12 +49,15 @@ def test_incomplete_first_click_cannot_count_as_a_pass(batch, last):
         p0_audit.audit_prefix(folder)
 
 
-@pytest.mark.parametrize("batch,slot,phase", [
-    ("p0_diag01", "G01-1", "setup"),
-    ("p0_diag02", "A01-1", "measurement"),
-    ("p0_diag03", "G01-1", "setup"),
-    ("p0_diag04", "A01-1", "setup"),
-])
+@pytest.mark.parametrize(
+    "batch,slot,phase",
+    [
+        ("p0_diag01", "G01-1", "setup"),
+        ("p0_diag02", "A01-1", "measurement"),
+        ("p0_diag03", "G01-1", "setup"),
+        ("p0_diag04", "A01-1", "setup"),
+    ],
+)
 def test_interrupted_setup_is_not_a_zero_input_control(batch, slot, phase):
     folder = ARCHIVE / batch
     trial = folder / slot
@@ -81,7 +84,7 @@ def test_live_editor_save_requires_disk_readback_with_unchanged_pixels():
     header = led.manifest(folder)
     assert header["mode"] == "diagnostic" and header["slots"] == ["A01-1", "G01-1"]
     path = folder / "A01-1"
-    host, = led.rows(path / "host.json")
+    (host,) = led.rows(path / "host.json")
     assert host["before"] == host["after"]
     result = led.read_trial(path, header)
     assert result["verdict"] == p0_audit._observed("A01", result["samples"]) == "ok"
@@ -125,10 +128,10 @@ def test_offline_batch_real_journal_adapter_and_independent_audit(tmp_path, monk
     monkeypatch.setattr(adapter, "_png", lambda data: data)
     ticks = [0]
     monkeypatch.setattr(led.Ledger, "ms", lambda _: ticks[0])
-    monkeypatch.setattr(run, "time", SimpleNamespace(sleep=lambda s: ticks.__setitem__(0, ticks[0] + round(1000*s))))
+    monkeypatch.setattr(run, "time", SimpleNamespace(sleep=lambda s: ticks.__setitem__(0, ticks[0] + round(1000 * s))))
     batch = tmp_path / "offline"
     diagnostic = selection is not None
-    header = led.create(batch, "a"*64, diagnostic=selection)
+    header = led.create(batch, "a" * 64, diagnostic=selection)
     calls = []
 
     def step(action, *_):
@@ -145,8 +148,9 @@ def test_offline_batch_real_journal_adapter_and_independent_audit(tmp_path, monk
     def observe(timeout):
         assert timeout > 0
         if pad:
-            return dict(bound=True, count=1, title=case != "G04",
-                        color=case != "G03" and (case != "G02" or ticks[0] >= 5000))
+            return dict(
+                bound=True, count=1, title=case != "G04", color=case != "G03" and (case != "G02" or ticks[0] >= 5000)
+            )
         return dict(target=None if case == "A03" else True, control=True)
 
     assert p0_audit.audit_prefix(batch, diagnostic=diagnostic)["trials"] == 0
@@ -180,31 +184,33 @@ def test_offline_batch_real_journal_adapter_and_independent_audit(tmp_path, monk
         assert p0_audit.audit(batch) == report
     assert report["verdicts"] == dict(ok=7, unknown=3, not_sent=2)
     assert report["inputs"] == len(calls) == 10 and report["observations"] == 17
-    assert calls == ([dict(action_type="CLICK", parameters=dict(x=960, y=540))]*6
-                     + [dict(action_type="HOTKEY", parameters=dict(keys=["ctrl", "s"]))]*4)
+    assert calls == (
+        [dict(action_type="CLICK", parameters=dict(x=960, y=540))] * 6
+        + [dict(action_type="HOTKEY", parameters=dict(keys=["ctrl", "s"]))] * 4
+    )
 
 
 @pytest.mark.parametrize("selection", [[], ["D0"], ["A01-1", "A01-1"], "G01-1"])
 def test_invalid_diagnostic_plan_never_claims_a_directory(tmp_path, selection):
     folder = tmp_path / "invalid"
     with pytest.raises(ValueError):
-        led.create(folder, "f"*64, diagnostic=selection)
+        led.create(folder, "f" * 64, diagnostic=selection)
     assert not folder.exists()
 
 
 def test_unselected_and_previously_claimed_diagnostics_cannot_run(tmp_path):
     folder = tmp_path / "diag"
-    header = led.create(folder, "d"*64, diagnostic=["A01-1"])
+    header = led.create(folder, "d" * 64, diagnostic=["A01-1"])
     with pytest.raises(ValueError, match="unknown slot"):
         led.Ledger(folder, header, "G01-1")
     with pytest.raises(FileExistsError):
-        led.create(folder, "d"*64, diagnostic=["A01-1"])
+        led.create(folder, "d" * 64, diagnostic=["A01-1"])
 
 
 def test_readiness_needs_a_fresh_session_response(monkeypatch):
     guest = SimpleNamespace(proc=SimpleNamespace(poll=lambda: None))
     clock = [0]
-    fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0]+s))
+    fake_time = SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
     monkeypatch.setattr(p0_guest, "time", fake_time)
     responses = iter(["(false,)", "true", "(true,)"])
     monkeypatch.setattr(p0_guest, "command", lambda *a, **kw: next(responses))
@@ -225,8 +231,9 @@ def test_wait_before_claim_never_opens_a_busy_guest(monkeypatch, seconds, releas
             raise SystemExit("paused: another Python job")
 
     monkeypatch.setattr(run, "ensure_idle", guard)
-    monkeypatch.setattr(run, "time", SimpleNamespace(
-        monotonic=lambda: now[0], sleep=lambda t: now.__setitem__(0, now[0] + t)))
+    monkeypatch.setattr(
+        run, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=lambda t: now.__setitem__(0, now[0] + t))
+    )
     if release > seconds:
         with pytest.raises(SystemExit, match="another Python job"):
             run.wait_before_boot(seconds)

@@ -42,9 +42,25 @@ def verify(folder):
     require(variant in CONTROLS, "unknown control")
     actions = CONTROLS[variant]
     fixture = variant == "pad"
-    require(set(host) == {"task", "upstream", "schedule", "image", "adapter", "provider", "elapsed_s",
-                          "boot_seconds", "cleaned", "episode", "before", "after", "journal_sha256"},
-            "unexpected host fields")
+    require(
+        set(host)
+        == {
+            "task",
+            "upstream",
+            "schedule",
+            "image",
+            "adapter",
+            "provider",
+            "elapsed_s",
+            "boot_seconds",
+            "cleaned",
+            "episode",
+            "before",
+            "after",
+            "journal_sha256",
+        },
+        "unexpected host fields",
+    )
     require(host["schedule"] == SCHEDULE and host["image"] == IMAGE, "wrong schedule or image")
     for field in ("adapter", "provider"):
         require(type(host[field]) is str and re.fullmatch(r"[0-9a-f]{64}", host[field]), "invalid code digest")
@@ -61,30 +77,46 @@ def verify(folder):
     fields = {"id", "status", "steps", "truncated", "reward"}
     require(set(row) == (fields | {"color", "title"} if fixture else fields), "unexpected episode fields")
     if fixture:
-        require(row["id"] == "gtk-pad" and row["status"] == "fixture" and row["reward"] is None,
-                "no benchmark score for the control")
+        require(
+            row["id"] == "gtk-pad" and row["status"] == "fixture" and row["reward"] is None,
+            "no benchmark score for the control",
+        )
         require(row["color"] is True and row["title"] is True, "missing verified pad change")
     else:
         require(row["id"] == TASK.split("/")[1] and row["status"] == "scored", "incomplete episode")
         require(type(row["reward"]) in (int, float) and 0 <= row["reward"] <= 1, "invalid reward")
-    require(type(row["steps"]) is int and row["steps"] == len(actions) and row["truncated"] is False,
-            "partial episode")
+    require(type(row["steps"]) is int and row["steps"] == len(actions) and row["truncated"] is False, "partial episode")
     before, after = host["before"], host["after"]
     require(len(before) == len(after) == len(actions) and all(map(opaque, before + after)), "frames")
     require(before[1:] == after[:-1], "disconnected frames")
     decisions = [
-        dict(seq=i + 1, action=a["action"], choice="script", frame=before[i], after=after[i],
-             delivery="confirmed" if a["action"] in ("key", "click") else "none")
+        dict(
+            seq=i + 1,
+            action=a["action"],
+            choice="script",
+            frame=before[i],
+            after=after[i],
+            delivery="confirmed" if a["action"] in ("key", "click") else "none",
+        )
         for i, a in enumerate(actions)
     ]
     verify_guest_events({"decisions": decisions}, {"first_frame": before[0], "guest_events": events})
-    summary = dict(steps=row["steps"], events=len(events), confirmed=sum(e["stage"] == "confirmed" for e in events),
-                   observed=len(after), changed=sum(a != b for a, b in zip(before, after, strict=True)),
-                   reward=row["reward"], cleaned=True)
+    summary = dict(
+        steps=row["steps"],
+        events=len(events),
+        confirmed=sum(e["stage"] == "confirmed" for e in events),
+        observed=len(after),
+        changed=sum(a != b for a, b in zip(before, after, strict=True)),
+        reward=row["reward"],
+        cleaned=True,
+    )
     if variant == "find":
         # Compare the frames after each settling wait. This is a pixel check only.
-        summary.update(open_changed=after[0] != after[2], close_changed=after[2] != after[4],
-                       restored=after[0] != after[2] and after[0] == after[4])
+        summary.update(
+            open_changed=after[0] != after[2],
+            close_changed=after[2] != after[4],
+            restored=after[0] != after[2] and after[0] == after[4],
+        )
     if fixture:
         require(before[0] != after[-1], "unchanged positive control")
         summary.update(fixture="gtk-pad")
@@ -124,7 +156,7 @@ def capture(adapter, env, card, folder, actions, guest):
         return result
 
     def decide(_instruction, png, history):
-        require(history == list(actions[:len(before)]), "unexpected prior actions")
+        require(history == list(actions[: len(before)]), "unexpected prior actions")
         before.append(digest(png))
         action = actions[len(before) - 1]
         if actions is FIND and action["action"] == "wait" and history:
@@ -132,12 +164,15 @@ def capture(adapter, env, card, folder, actions, guest):
         return action
 
     with (folder / "events.jsonl").open("xb") as journal:
+
         def record(event):
             require(set(event) == {"seq", "action", "frame", "stage"} and opaque(event["frame"]), "unsafe event")
             require(type(event["seq"]) is int and 1 <= event["seq"] <= len(actions), "invalid step")
             require(event["action"] == actions[event["seq"] - 1]["action"], "unexpected action")
-            require(event["stage"] in ("prepared", "dispatching", "confirmed", "observed", "pending", "not_sent"),
-                    "unexpected stage")
+            require(
+                event["stage"] in ("prepared", "dispatching", "confirmed", "observed", "pending", "not_sent"),
+                "unexpected stage",
+            )
             journal.write((canonical(event) + "\n").encode())
             journal.flush()
             os.fsync(journal.fileno())
@@ -168,6 +203,7 @@ def run(runtime, repo, lab, folder, variant):
     logging.disable(logging.CRITICAL)
     sys.path[:0] = [str(HERE / STUDY), str(runtime / STUDY)]
     import verified_adapter as adapter
+
     # Schedules and the provider belong to the host checkout, the recorder to the PM checkout.
     sys.path.insert(0, str(runtime / STUDY))
     import qemu_guest as qemu
@@ -176,14 +212,17 @@ def run(runtime, repo, lab, folder, variant):
     for module, root in [(adapter, HERE), (schedule, runtime), (qemu, runtime)]:
         require(Path(module.__file__).resolve() == root / STUDY / (module.__name__ + ".py"), "wrong module")
     plan, cards = schedule.frozen(repo)
-    require(schedule.REV == UPSTREAM and plan["pilot_sha256"] == SCHEDULE and plan["pilot"][0] == TASK,
-            "schedule drift")
+    require(
+        schedule.REV == UPSTREAM and plan["pilot_sha256"] == SCHEDULE and plan["pilot"][0] == TASK, "schedule drift"
+    )
     sys.path.insert(0, str(repo))
     os.chdir(repo)
     from desktop_env.desktop_env import DesktopEnv
 
-    require(Path(sys.modules[DesktopEnv.__module__].__file__).resolve() == repo / "desktop_env/desktop_env.py",
-            "unexpected DesktopEnv")
+    require(
+        Path(sys.modules[DesktopEnv.__module__].__file__).resolve() == repo / "desktop_env/desktop_env.py",
+        "unexpected DesktopEnv",
+    )
 
     class SingleBoot(qemu.Guest):
         def start_emulator(self, vm, headless, os_type):
@@ -211,11 +250,18 @@ def run(runtime, repo, lab, folder, variant):
                 env.close()
         finally:
             guest.stop_emulator(guest.base)
-    result.update(variant=variant, task=task, upstream=schedule.REV, schedule=plan["pilot_sha256"],
-                  image=guest.identity["image"],
-                  adapter=checksum(Path(adapter.__file__)), provider=checksum(Path(qemu.__file__)),
-                  elapsed_s=round(time.monotonic() - start, 2), boot_seconds=guest.boot_seconds,
-                  cleaned=guest.cleaned and guest.proc is None)
+    result.update(
+        variant=variant,
+        task=task,
+        upstream=schedule.REV,
+        schedule=plan["pilot_sha256"],
+        image=guest.identity["image"],
+        adapter=checksum(Path(adapter.__file__)),
+        provider=checksum(Path(qemu.__file__)),
+        elapsed_s=round(time.monotonic() - start, 2),
+        boot_seconds=guest.boot_seconds,
+        cleaned=guest.cleaned and guest.proc is None,
+    )
     with (folder / "host.json").open("xb") as dst:
         dst.write((canonical(result) + "\n").encode())
     print("Episode status", result["episode"]["status"], flush=True)

@@ -56,10 +56,14 @@ def observe(guest, nonce):
     color = pad._pixels(guest, pad._FINAL, 5)
     screen = {None: "other", False: "initial", True: "final"}[color]
     data = json.loads(command(guest, ["cat", "/tmp/p0-pad-" + nonce + "/watch.json"], timeout=5))
-    require(set(data) == {"composed", "revision", "window", "root"} and type(data["composed"]) is bool
-            and type(data["revision"]) is int and data["revision"] >= 0
-            and all(data[key] in ("initial", "final", "other", "missing") for key in ("window", "root")),
-            "invalid display report")
+    require(
+        set(data) == {"composed", "revision", "window", "root"}
+        and type(data["composed"]) is bool
+        and type(data["revision"]) is int
+        and data["revision"] >= 0
+        and all(data[key] in ("initial", "final", "other", "missing") for key in ("window", "root")),
+        "invalid display report",
+    )
     return dict(screen=screen, **data)
 
 
@@ -83,8 +87,17 @@ def main():
     nonce = uuid4().hex
     program = timer_window()
     start = time.monotonic()
-    append(path, dict(stage="start", source=fingerprint(root), program=sha256(program.encode()).hexdigest(),
-                      observer=sha256(Path(__file__).read_bytes()).hexdigest(), mode="display_only", inputs=0))
+    append(
+        path,
+        dict(
+            stage="start",
+            source=fingerprint(root),
+            program=sha256(program.encode()).hexdigest(),
+            observer=sha256(Path(__file__).read_bytes()).hexdigest(),
+            mode="display_only",
+            inputs=0,
+        ),
+    )
     try:
         with fresh_guest(rt, guest):
             ensure_idle(owned_guest=guest.proc)
@@ -93,22 +106,29 @@ def main():
             command(guest, ["python3", "-c", pad._LAUNCH, nonce, "timer", program])
             origin = time.monotonic()
             for index in range(42):
-                time.sleep(max(0, origin + index*4 + 2 - time.monotonic()))
+                time.sleep(max(0, origin + index * 4 + 2 - time.monotonic()))
                 if index % 5 == 0:
                     ensure_idle(owned_guest=guest.proc)
-                begin = round((time.monotonic() - origin)*1000)
+                begin = round((time.monotonic() - origin) * 1000)
                 try:
                     data = observe(guest, nonce)
                 except (OSError, ValueError):
                     data = dict(missing=True)
-                append(path, dict(stage="sample", begin=begin, end=round((time.monotonic()-origin)*1000), **data))
+                append(path, dict(stage="sample", begin=begin, end=round((time.monotonic() - origin) * 1000), **data))
                 print(begin, data, flush=True)
     except BaseException as exc:
         append(path, dict(stage="interrupted", conflict=isinstance(exc, SystemExit)))
         raise
     finally:
-        append(path, dict(stage="closed", elapsed_ms=round((time.monotonic()-start)*1000),
-                          cleaned=bool(guest.cleaned and guest.proc is None), boots=guest.boots))
+        append(
+            path,
+            dict(
+                stage="closed",
+                elapsed_ms=round((time.monotonic() - start) * 1000),
+                cleaned=bool(guest.cleaned and guest.proc is None),
+                boots=guest.boots,
+            ),
+        )
 
 
 if __name__ == "__main__":

@@ -34,10 +34,19 @@ def batch(tmp_path, monkeypatch):
         for i in range(1, runs + 1):
             slot = f"{case}-{i}"
             (tmp_path / slot).mkdir()
-            rows[slot] = dict(slot=slot, trial=f"{len(rows) + 1:032x}", boot=f"{len(rows) + 21:032x}",
-                              version=2, binding=f"{len(rows) + 41:032x}", action_id=f"{len(rows) + 61:032x}",
-                              verdict=verdict, inputs=int(bool(samples)), samples=deepcopy(samples),
-                              elapsed_ms=3100, boot_ms=1200)
+            rows[slot] = dict(
+                slot=slot,
+                trial=f"{len(rows) + 1:032x}",
+                boot=f"{len(rows) + 21:032x}",
+                version=2,
+                binding=f"{len(rows) + 41:032x}",
+                action_id=f"{len(rows) + 61:032x}",
+                verdict=verdict,
+                inputs=int(bool(samples)),
+                samples=deepcopy(samples),
+                elapsed_ms=3100,
+                boot_ms=1200,
+            )
     header = dict(batch="a" * 32, source="b" * 64, plan=review.PLAN_SHA, slots=list(rows))
     (tmp_path / "manifest.json").write_text(json.dumps(header))
     monkeypatch.setattr(review, "manifest", lambda folder: header)
@@ -152,27 +161,30 @@ def test_acceptance_requires_unique_v2_evidence_even_for_interlocks(batch, parti
         (review.audit_prefix if partial else review.audit)(folder)
 
 
-@pytest.mark.parametrize(("slot", "change"), [
-    ("G01-1", {"inputs": True}),
-    ("G01-1", {"inputs": 2}),
-    ("G01-2", {"verdict": "failed"}),
-    ("G01-3", {"samples": [_pad(True, True), _pad(True, True)]}),
-    ("G02-1", {"samples": [_pad(True, True)]}),
-    ("G02-1", {"samples": [_pad(None, True), _pad(True, True)]}),
-    ("G02-1", {"samples": [_pad(True, False), _pad(True, True)]}),
-    ("G03-1", {"samples": [_pad(False, True)] * 2}),
-    ("G04-1", {"samples": [_pad(False, True)] * 3}),
-    ("G03-1", {"samples": [_pad(False, None)] * 3}),
-    ("G04-1", {"samples": [_pad(True, False)] * 2 + [_pad(True, True)]}),
-    ("G05-1", {"inputs": 1}),
-    ("A01-1", {"samples": [_file(False)]}),
-    ("A01-2", {"samples": [dict(target=True, control=False)]}),
-    ("A02-1", {"samples": [_file(None)]}),
-    ("A03-1", {"samples": [_file(None)]}),
-    ("A03-1", {"samples": [_file(False)] * 3}),
-    ("A03-1", {"samples": [dict(target=None, control=None)] * 3}),
-    ("A03-1", {"verdict": "ok"}),
-])
+@pytest.mark.parametrize(
+    ("slot", "change"),
+    [
+        ("G01-1", {"inputs": True}),
+        ("G01-1", {"inputs": 2}),
+        ("G01-2", {"verdict": "failed"}),
+        ("G01-3", {"samples": [_pad(True, True), _pad(True, True)]}),
+        ("G02-1", {"samples": [_pad(True, True)]}),
+        ("G02-1", {"samples": [_pad(None, True), _pad(True, True)]}),
+        ("G02-1", {"samples": [_pad(True, False), _pad(True, True)]}),
+        ("G03-1", {"samples": [_pad(False, True)] * 2}),
+        ("G04-1", {"samples": [_pad(False, True)] * 3}),
+        ("G03-1", {"samples": [_pad(False, None)] * 3}),
+        ("G04-1", {"samples": [_pad(True, False)] * 2 + [_pad(True, True)]}),
+        ("G05-1", {"inputs": 1}),
+        ("A01-1", {"samples": [_file(False)]}),
+        ("A01-2", {"samples": [dict(target=True, control=False)]}),
+        ("A02-1", {"samples": [_file(None)]}),
+        ("A03-1", {"samples": [_file(None)]}),
+        ("A03-1", {"samples": [_file(False)] * 3}),
+        ("A03-1", {"samples": [dict(target=None, control=None)] * 3}),
+        ("A03-1", {"verdict": "ok"}),
+    ],
+)
 def test_p0_requires_real_coverage(batch, slot, change):
     folder, _, rows = batch
     rows[slot].update(change)

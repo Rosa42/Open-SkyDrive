@@ -214,8 +214,11 @@ def execute(req, journal, prepare, stopped):
         elif verify():
             # Grounded actions and memory plans require a separate reader. Keep
             # the window reserved until Journal.confirm succeeds in that reader.
-            result = (Result("sent", route, "等候独立读回") if req.grounding or getattr(req, 'memory_fence', None) is not None
-                      else Result("verified", route, "目标状态已读回"))
+            result = (
+                Result("sent", route, "等候独立读回")
+                if req.grounding or getattr(req, "memory_fence", None) is not None
+                else Result("verified", route, "目标状态已读回")
+            )
         else:
             result = Result("unknown", route, "读回不一致，请核对，未重试")
     except Exception as e:

@@ -182,8 +182,9 @@ class Worker:
 
 def dispatch(path, req, frame, epoch, focus, stop):
     from .foreground import foreground
+
     with foreground(worker=True):
-        return _dispatch(path,req,frame,epoch,focus,stop)
+        return _dispatch(path, req, frame, epoch, focus, stop)
 
 
 def _dispatch(path, req, frame, epoch, focus, stop):

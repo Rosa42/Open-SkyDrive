@@ -36,8 +36,12 @@ def test_develop_host_binds_the_pinned_inputs(monkeypatch):
 @pytest.mark.parametrize("relative", ["verified-schedule.json", "../osworld-perception/check_cards.py"])
 def test_host_fingerprint_covers_schedule_and_card_reader(tmp_path, relative):
     study = probe.STUDY
-    for name in ("verified-schedule.json", "verified_schedule.py", "qemu_guest.py",
-                 "../osworld-perception/check_cards.py"):
+    for name in (
+        "verified-schedule.json",
+        "verified_schedule.py",
+        "qemu_guest.py",
+        "../osworld-perception/check_cards.py",
+    ):
         dest = (tmp_path / study / name).resolve()
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(probe.HERE / study / name, dest)

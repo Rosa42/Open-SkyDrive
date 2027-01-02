@@ -107,8 +107,9 @@ def test_frozen_replay_detects_changed_prediction_or_score():
 
 def test_1214_repeat_is_paired_and_has_a_model_receipt():
     folder = Path(probe.__file__).with_name("results")
-    prior, repeat = [json.loads((folder / name).read_bytes()) for name in
-                     ("semantic.json", "semantic_1214_repeat.json")]
+    prior, repeat = [
+        json.loads((folder / name).read_bytes()) for name in ("semantic.json", "semantic_1214_repeat.json")
+    ]
     probe.replay(prior)
     scores = probe.replay(repeat)
     assert repeat["request"]["response_model"] == probe.MODEL

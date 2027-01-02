@@ -43,8 +43,16 @@ class PadTests(unittest.TestCase):
         self.assertFalse(probe.preflight()["bound"])
 
     def test_g05_old_and_new_windows_have_different_bindings(self):
-        self.command.side_effect = ["", state(), state(), "", state(False), state(False),
-                                    state(False), state(False, count=1)]
+        self.command.side_effect = [
+            "",
+            state(),
+            state(),
+            "",
+            state(False),
+            state(False),
+            state(False),
+            state(False, count=1),
+        ]
         probe = pad.Pad(self.guest, "G05", NONCE)
         probe.prepare()
         self.assertIn("/tmp/p0-pad-" + NONCE + "/replace", self.command.call_args_list[3].args[1])
@@ -52,8 +60,12 @@ class PadTests(unittest.TestCase):
         self.assertFalse(probe.preflight()["clean"])
 
     def test_observation_channels_and_late_or_missing_feedback(self):
-        for case, color, title in (("G01", True, True), ("G02", False, True),
-                                   ("G03", False, True), ("G04", True, False)):
+        for case, color, title in (
+            ("G01", True, True),
+            ("G02", False, True),
+            ("G03", False, True),
+            ("G04", True, False),
+        ):
             with self.subTest(case=case):
                 probe = pad.Pad(self.guest, case, NONCE)
                 self.command.side_effect = ["", state(), state(), state(count=1, title=title)]
@@ -125,6 +137,7 @@ class PadTests(unittest.TestCase):
                         ready.wait()
                         stamp.now = 2.1 if key == delayed else 1.9
                         return value
+
                     return fetch
 
                 self.pixels.side_effect = reply("color", True)

@@ -31,7 +31,7 @@ def test_private_two_streams_same_policy_and_score():
 
     def decide(instruction, png, history):
         assert instruction == CARD["instruction"]
-        assert history == actions[:len(seen)]
+        assert history == actions[: len(seen)]
         assert b"hidden-data" not in png
         seen.append(sha256(png).hexdigest()[:32])
         return actions[len(seen) - 1]
@@ -53,7 +53,7 @@ def test_private_two_streams_same_policy_and_score():
         for e in actual:
             assert e["action"] == action["action"]
             assert re.fullmatch(r"[0-9a-f]{32}", e["frame"])
-            assert e["frame"] == seen[seq-1]
+            assert e["frame"] == seen[seq - 1]
 
 
 def test_post_observation_matches_new_frame():
@@ -96,15 +96,18 @@ def test_final_step_observed_before_scoring(last):
     assert env.controller.calls == int(last == CLICK)
 
 
-@pytest.mark.parametrize("behavior,prefix,status", [
-    ("skip", [], "not_sent"),
-    ("timeout", [], "not_sent"),
-    ("unexpected", [], "not_sent"),
-    ("missing", ["dispatching"], "pending"),
-    ("duplicate", ["dispatching", "confirmed"], "pending"),
-    ("bad_frame", ["dispatching", "confirmed"], "pending"),
-    ("lost", ["dispatching", "confirmed"], "pending"),
-])
+@pytest.mark.parametrize(
+    "behavior,prefix,status",
+    [
+        ("skip", [], "not_sent"),
+        ("timeout", [], "not_sent"),
+        ("unexpected", [], "not_sent"),
+        ("missing", ["dispatching"], "pending"),
+        ("duplicate", ["dispatching", "confirmed"], "pending"),
+        ("bad_frame", ["dispatching", "confirmed"], "pending"),
+        ("lost", ["dispatching", "confirmed"], "pending"),
+    ],
+)
 def test_unknown_or_no_input_never_retries(behavior, prefix, status):
     env = Fake()
     env.behavior = behavior
@@ -176,8 +179,15 @@ def test_wrapper_preserves_cleanup_gate(monkeypatch, cleanup):
             if cleanup:
                 super().close()
 
-    row = checked_episode(Guest, inventory.bind(), CARD, lambda *_: DONE,
-                          cache_dir="private", sleep=lambda _: None, record_step=events.append)
+    row = checked_episode(
+        Guest,
+        inventory.bind(),
+        CARD,
+        lambda *_: DONE,
+        cache_dir="private",
+        sleep=lambda _: None,
+        record_step=events.append,
+    )
     assert [e["stage"] for e in events] == ["prepared", "observed"]
     assert row["status"] == ("scored" if cleanup else "cleanup_unknown")
     assert (row["reward"] is not None) == cleanup

@@ -24,11 +24,19 @@ class CheckedVMware:
     def __init__(self, vmx, snapshot, runner, *, timeout, clock=monotonic):
         path = Path(vmx)
         if (
-            not path.is_absolute() or path.suffix.lower() != ".vmx" or ".." in path.parts
-            or not str(path).isprintable() or os.path.expandvars(str(path)) != str(path)
-            or not isinstance(snapshot, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}", snapshot)
-            or snapshot.endswith(" ") or not callable(runner) or not callable(clock)
-            or type(timeout) not in (int, float) or not isfinite(timeout) or timeout <= 0
+            not path.is_absolute()
+            or path.suffix.lower() != ".vmx"
+            or ".." in path.parts
+            or not str(path).isprintable()
+            or os.path.expandvars(str(path)) != str(path)
+            or not isinstance(snapshot, str)
+            or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}", snapshot)
+            or snapshot.endswith(" ")
+            or not callable(runner)
+            or not callable(clock)
+            or type(timeout) not in (int, float)
+            or not isfinite(timeout)
+            or timeout <= 0
         ):
             raise ValueError("explicit guest, snapshot, runner and timeout required")
         self.vmx, self.snapshot = str(path), snapshot
@@ -63,7 +71,7 @@ class CheckedVMware:
 
     def _inventory(self, title, *args):
         lines = self._command(*args).splitlines()
-        require(lines and lines[0] == f"Total {title}: {len(lines)-1}" and all(lines))
+        require(lines and lines[0] == f"Total {title}: {len(lines) - 1}" and all(lines))
         return lines[1:]
 
     def _verify(self, running):
@@ -129,17 +137,27 @@ def make_environment(env_type, provider, *, cache_dir):
     init = env_type.__init__
     name = "create_vm_manager_and_provider"
     require(name in init.__code__.co_names and name in init.__globals__)
-    isolated = FunctionType(init.__code__, {**init.__globals__, name: factory},
-                            init.__name__, init.__defaults__, init.__closure__)
+    isolated = FunctionType(
+        init.__code__, {**init.__globals__, name: factory}, init.__name__, init.__defaults__, init.__closure__
+    )
     isolated.__kwdefaults__ = init.__kwdefaults__
 
     class BoundEnvironment(env_type):
         __init__ = isolated
 
     env = BoundEnvironment(
-        provider_name="vmware", path_to_vm=provider.vmx, snapshot_name=provider.snapshot, cache_dir=cache_dir,
-        headless=True, os_type="Ubuntu", action_space="computer_13", screen_size=(1920, 1080),
-        require_a11y_tree=False, require_terminal=False, vm_secret_mounts=[], enable_proxy=False,
+        provider_name="vmware",
+        path_to_vm=provider.vmx,
+        snapshot_name=provider.snapshot,
+        cache_dir=cache_dir,
+        headless=True,
+        os_type="Ubuntu",
+        action_space="computer_13",
+        screen_size=(1920, 1080),
+        require_a11y_tree=False,
+        require_terminal=False,
+        vm_secret_mounts=[],
+        enable_proxy=False,
     )
     require(env.provider is provider and provider._phase == "ready")
     return env

@@ -18,8 +18,9 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "_png", lambda data: data)
     clock = [0]
     monkeypatch.setattr(led.Ledger, "ms", lambda _: clock[0])
-    monkeypatch.setattr(run, "time", SimpleNamespace(sleep=lambda seconds: clock.__setitem__(
-        0, clock[0] + round(1000 * seconds))))
+    monkeypatch.setattr(
+        run, "time", SimpleNamespace(sleep=lambda seconds: clock.__setitem__(0, clock[0] + round(1000 * seconds)))
+    )
     root = tmp_path / "batch"
     header = led.create(root, "f" * 64)
     book = led.Ledger(root, header, "G01-1")
@@ -41,8 +42,10 @@ def setup(tmp_path, monkeypatch):
         return b"after", 0, False, {}
 
     env = SimpleNamespace(controller=ctrl, step=step, _get_obs=lambda: b"before")
-    fixture = SimpleNamespace(preflight=lambda: dict(clean=True, bound=True, ready=True),
-                              observe=lambda timeout: dict(bound=True, count=1, color=True, title=True))
+    fixture = SimpleNamespace(
+        preflight=lambda: dict(clean=True, bound=True, ready=True),
+        observe=lambda timeout: dict(bound=True, count=1, color=True, title=True),
+    )
 
     def measure():
         frames = run.collect(module, env, fixture, book, True)
@@ -82,7 +85,7 @@ def test_reject_resealed_counterexamples(setup, failure):
     else:
         effects[-2]["values"]["title"] = False
     host = book.path / "host.json"
-    result, = led.rows(host)
+    (result,) = led.rows(host)
     for name, records in files.items():
         data = b"".join(map(led.line, records))
         (book.path / name).write_bytes(data)

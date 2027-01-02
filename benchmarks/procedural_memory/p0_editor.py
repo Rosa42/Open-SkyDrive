@@ -188,8 +188,9 @@ class Editor:
     def _call(self, script, *args, timeout=20):
         from .p0_guest import command
 
-        return command(self.guest, ["python3", "-c", script, "/tmp/pm-" + self._nonce, self._nonce, *args],
-                       timeout=timeout).strip()
+        return command(
+            self.guest, ["python3", "-c", script, "/tmp/pm-" + self._nonce, self._nonce, *args], timeout=timeout
+        ).strip()
 
     def prepare(self):
         require(not self._started, "editor already started")
@@ -214,8 +215,13 @@ class Editor:
             facts = json.loads(self._call(_CHECK, "check"))
         except (TypeError, ValueError):
             raise ValueError("invalid preflight evidence") from None
-        require(type(facts) is list and len(facts) == 3 and type(facts[0]) is str
-                and all(type(flag) is bool for flag in facts[1:]), "invalid preflight evidence")
+        require(
+            type(facts) is list
+            and len(facts) == 3
+            and type(facts[0]) is str
+            and all(type(flag) is bool for flag in facts[1:]),
+            "invalid preflight evidence",
+        )
         state, original, clean = facts
         # Only an independently observed switch can satisfy the A02 negative control.
         if self.case == "A02":
@@ -223,13 +229,17 @@ class Editor:
         return dict(bound=state == "target", ready=original and state in ("target", "control"), clean=clean)
 
     def observe(self, timeout):
-        require(self._ready and type(timeout) in (float, int) and math.isfinite(timeout) and timeout > 0,
-                "invalid editor observation")
+        require(
+            self._ready and type(timeout) in (float, int) and math.isfinite(timeout) and timeout > 0,
+            "invalid editor observation",
+        )
         sides = ("control",) if self.case == "A03" else ("target", "control")
         try:
             data = json.loads(self._call(_READ, *sides, timeout=timeout))
         except (TypeError, ValueError):
             raise ValueError("invalid file evidence") from None
-        require(type(data) is dict and set(data) == set(sides)
-                and all(v is None or type(v) is bool for v in data.values()), "invalid file evidence")
+        require(
+            type(data) is dict and set(data) == set(sides) and all(v is None or type(v) is bool for v in data.values()),
+            "invalid file evidence",
+        )
         return dict(target=data.get("target"), control=data["control"])

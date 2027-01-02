@@ -32,19 +32,19 @@ def test_screen_never_derived_from_the_inner_views(monkeypatch, screen):
     read = Mock(return_value=json.dumps(report))
     monkeypatch.setattr(refresh, "command", read)
     monkeypatch.setattr(refresh.pad, "_pixels", lambda *args: screen)
-    result = refresh.observe(None, "a"*32)
+    result = refresh.observe(None, "a" * 32)
     assert result == dict(screen={True: "final", False: "initial", None: "other"}[screen], **report)
-    assert read.call_args.args[1] == ["cat", "/tmp/p0-pad-" + "a"*32 + "/watch.json"]
+    assert read.call_args.args[1] == ["cat", "/tmp/p0-pad-" + "a" * 32 + "/watch.json"]
     read.return_value = json.dumps(dict(report, extra="untrusted"))
     with pytest.raises(ValueError):
-        refresh.observe(None, "a"*32)
+        refresh.observe(None, "a" * 32)
 
 
 def test_real_click_has_three_visible_initial_readings_and_no_confirmation_of_effect():
     folder = Path(__file__).parent / "results/p0_diag08"
     result = p0_ledger.read_trial(folder / "G01-1", p0_ledger.manifest(folder))
     assert result["inputs"] == 1 and result["verdict"] == "unknown"
-    assert result["samples"] == [dict(bound=True, color=False, count=1, title=True)]*3
+    assert result["samples"] == [dict(bound=True, color=False, count=1, title=True)] * 3
     assert p0_ledger.rows(folder / "G01-1/attempt.jsonl")[-1]["pending"]
     with pytest.raises(ValueError, match="missing or late"):
         p0_audit.audit_prefix(folder, diagnostic=True)

@@ -23,6 +23,8 @@ python -B -X utf8 -m benchmarks.procedural_memory.system_tests
 
 [统一入口](../../benchmarks/procedural_memory/system_tests.py)分两组执行。第一组复用带审计钩子的 [Windows 离线回归](../../benchmarks/procedural_memory/offline_tests.py)，涵盖看屏、Adaptive、内容组合和程序记忆。第二组显式收集 `benchmarks/procedural_memory` 和 `benchmarks/decision_studies/osworld-verified` 的测试，包含临时打包子进程、模拟派发、真实回执复核及受限网络配置检查。测试失败、跳过或预定文件未收集都会返回非零状态。常规 `pytest` 的默认目录仍是 `tests/`。
 
+**2027-01-02 隔离合并验证。** 以 `develop@04d1baa` 为基线，第一组通过 766 项和 73 个子测试，第二组通过 514 项和 63 个子测试，均无跳过。另用本机固定版本的上游目录复核任务清单，确认 360 道任务和 4 道试点的绑定。这里统计的是离线测试与清单核对，没有运行这 360 道任务。
+
 **应用范围。** 现有药丸的查重和历史提示维持原开关。主干可对独立调度、选择性沉淀、调用统计及未决动作进行系统测试。独立执行试验仍需明确授权，录制另行选择。记忆适配器只能为原动作附加核验条件，丢失条件或更改动作即拒绝派发。
 
 **现场边界。** [P0 实施记录](p0-results.md)中的保存效果只在一次诊断中核验，GTK 仍未取得目标色。P1 关闭。真实测试可把 `--runtime` 指向当前工作树根目录，另备固定上游、独占实验环境、QEMU 和镜像。系统回归不会启动上述环境，也不产生模型同题复跑或迁移分数。

@@ -81,7 +81,7 @@ def audit_prefix(folder: Path, *, diagnostic=False) -> dict:
         require(header["slots"] == list(slots), "wrong acceptance slots")
     entries = {p.name: p for p in folder.iterdir()}
     present = entries.keys() - {"manifest.json", "summary.json"}
-    prefix = list(slots)[:len(present)]
+    prefix = list(slots)[: len(present)]
     require("manifest.json" in entries and set(prefix) == present, "unplanned or noncontiguous trial")
     for name, path in entries.items():
         require(not path.is_symlink() and path.resolve().parent == folder.resolve(), "redirected batch entry")
@@ -104,18 +104,31 @@ def audit_prefix(folder: Path, *, diagnostic=False) -> dict:
         verdict = _observed(case["case_id"], result["samples"])
         require(verdict == result["verdict"] == case["expected"], f"{slot} unexpected verdict")
         rows.append(
-            dict(slot=slot, trial=result["trial"], fixture=case["fixture"], inputs=inputs, verdict=verdict,
-                 observations=len(result["samples"]), elapsed_ms=result["elapsed_ms"], boot_ms=result["boot_ms"])
+            dict(
+                slot=slot,
+                trial=result["trial"],
+                fixture=case["fixture"],
+                inputs=inputs,
+                verdict=verdict,
+                observations=len(result["samples"]),
+                elapsed_ms=result["elapsed_ms"],
+                boot_ms=result["boot_ms"],
+            )
         )
 
     by_fixture = {
-        key: _totals([row for row in rows if row["fixture"] == key])
-        for key in sorted({row["fixture"] for row in rows})
+        key: _totals([row for row in rows if row["fixture"] == key]) for key in sorted({row["fixture"] for row in rows})
     }
-    return dict(batch=header["batch"], source=header["source"], plan=header["plan"],
-                passed=not diagnostic and len(rows) == len(slots),
-                **({"mode": "diagnostic", "complete": len(rows) == len(slots)} if diagnostic else {}),
-                **_totals(rows), by_fixture=by_fixture, rows=rows)
+    return dict(
+        batch=header["batch"],
+        source=header["source"],
+        plan=header["plan"],
+        passed=not diagnostic and len(rows) == len(slots),
+        **({"mode": "diagnostic", "complete": len(rows) == len(slots)} if diagnostic else {}),
+        **_totals(rows),
+        by_fixture=by_fixture,
+        rows=rows,
+    )
 
 
 def audit(folder: Path) -> dict:

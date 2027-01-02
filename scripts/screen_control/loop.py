@@ -71,8 +71,15 @@ def outcome_items(scene, label):
 def fresh_outcome(before, snap, label, after):
     """A new frame cannot lend its timestamp to an old OCR or UIA result."""
     old, frame = before.frame, snap.frame
-    if (frame.target != old.target or frame.epoch != old.epoch or frame.rect != old.rect
-            or frame.desktop or old.desktop or frame.seq <= old.seq or not old.taken <= after < frame.taken):
+    if (
+        frame.target != old.target
+        or frame.epoch != old.epoch
+        or frame.rect != old.rect
+        or frame.desktop
+        or old.desktop
+        or frame.seq <= old.seq
+        or not old.taken <= after < frame.taken
+    ):
         return False
     hits = outcome_items(snap, label)
     if len(hits) != 1 or not hits[0].allowed or hits[0].role == "edit":
@@ -87,9 +94,13 @@ def fresh_outcome(before, snap, label, after):
     if not isinstance(stamp, tuple) or len(stamp) != 2:
         return False
     seq, taken = stamp
-    return (type(seq) is int and type(taken) in (float, int)
-            and old.seq < seq <= frame.seq and after < taken <= frame.taken
-            and (seq == frame.seq) == (taken == frame.taken))
+    return (
+        type(seq) is int
+        and type(taken) in (float, int)
+        and old.seq < seq <= frame.seq
+        and after < taken <= frame.taken
+        and (seq == frame.seq) == (taken == frame.taken)
+    )
 
 
 def matches(step, item):
@@ -185,8 +196,12 @@ class Controller:
             return
         try:
             frame = snap.frame
-            continuous = (previous is not None and frame.seq == previous.seq + 1 and previous.taken < frame.taken
-                          and previous.image.crop(item.box).tobytes() == frame.image.crop(item.box).tobytes())
+            continuous = (
+                previous is not None
+                and frame.seq == previous.seq + 1
+                and previous.taken < frame.taken
+                and previous.image.crop(item.box).tobytes() == frame.image.crop(item.box).tobytes()
+            )
             return record_control(self._facts, self._step, snap, item, continuous=continuous)
         except Exception:
             self._discard_control(reason="error")
@@ -293,8 +308,11 @@ class Controller:
         if self.memory is not None:
             # A memory adapter may attach a fence, never replace the approved action.
             reserved = self.memory.reserve(req, now)
-            if (not isinstance(reserved, Request) or getattr(reserved, "memory_fence", None) is None
-                    or any(getattr(reserved, key) != value for key, value in vars(req).items())):
+            if (
+                not isinstance(reserved, Request)
+                or getattr(reserved, "memory_fence", None) is None
+                or any(getattr(reserved, key) != value for key, value in vars(req).items())
+            ):
                 raise Refused("程序记忆未保留原授权动作或核验条件，请接管")
             req = reserved
         self.report("执行并核验")

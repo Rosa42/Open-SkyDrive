@@ -10,7 +10,19 @@ import time
 from .osworld_trace_probe import HERE, checksum, ensure_idle
 from .p0_guest import fresh_guest, runtime, wait_for_session
 from .p0_ledger import (
-    LIMIT_MS, PLAN, SAMPLE_MS, SLOTS, Ledger, append, checked, create, evaluate, fingerprint, flags, manifest, read_trial,
+    LIMIT_MS,
+    PLAN,
+    SAMPLE_MS,
+    SLOTS,
+    Ledger,
+    append,
+    checked,
+    create,
+    evaluate,
+    fingerprint,
+    flags,
+    manifest,
+    read_trial,
 )
 from .pilot.plan import opaque, require
 
@@ -49,8 +61,13 @@ def collect(adapter, env, fixture, ledger, pad):
 
     def record(event):
         nonlocal acknowledged
-        require(set(event) == {"seq", "action", "frame", "stage"} and event["seq"] == 1 and opaque(event["frame"])
-                and event["action"] == action["action"], "unsafe record")
+        require(
+            set(event) == {"seq", "action", "frame", "stage"}
+            and event["seq"] == 1
+            and opaque(event["frame"])
+            and event["action"] == action["action"],
+            "unsafe record",
+        )
         stage = event["stage"]
         if stage not in ("pending", "not_sent"):
             require(stage == ("prepared", "dispatching", "confirmed", "observed")[len(phases)], "invalid sequence")
@@ -81,8 +98,10 @@ def collect(adapter, env, fixture, ledger, pad):
         image, done = adapter._recorded_step(env, adapter.action_for_guest(action), action["action"], 1, png, record)
     finally:
         env.step = step
-    require(not done and acknowledged is not None and observed == [sha256(image).hexdigest()[:32]],
-            "no matching command or observation")
+    require(
+        not done and acknowledged is not None and observed == [sha256(image).hexdigest()[:32]],
+        "no matching command or observation",
+    )
 
     verdict = "unknown"
     for offset in SAMPLE_MS:
@@ -137,15 +156,28 @@ def attempt(rt, folder, cohort, slot):
         require(guest.cleaned and guest.proc is None and guest.boots == 1, "cleanup unconfirmed")
     except BaseException as exc:
         reason = interruption(exc)
-        log.attempt("interrupted", phase=stage, reason=reason, pending=log.pending, cleaned=bool(guest and guest.cleaned),
-                    events=len(log.events.read_bytes().splitlines()))
+        log.attempt(
+            "interrupted",
+            phase=stage,
+            reason=reason,
+            pending=log.pending,
+            cleaned=bool(guest and guest.cleaned),
+            events=len(log.events.read_bytes().splitlines()),
+        )
         # Do not print arbitrary upstream diagnostic text or fixture contents.
         print(slot, stage, type(exc).__name__, flush=True)
         if reason == "resource_busy":
             print("Resource conflict, paused without starting the next slot", flush=True)
-        if stage == "setup" and str(exc) in ("editor launch unavailable", "editor setup failed",
-                "editor setup timeout: starting", "editor setup timeout: unready", "editor setup timeout: focus",
-                "editor setup timeout: unavailable", "editor setup timeout: target", "GTK pad not ready, no input sent"):
+        if stage == "setup" and str(exc) in (
+            "editor launch unavailable",
+            "editor setup failed",
+            "editor setup timeout: starting",
+            "editor setup timeout: unready",
+            "editor setup timeout: focus",
+            "editor setup timeout: unavailable",
+            "editor setup timeout: target",
+            "GTK pad not ready, no input sent",
+        ):
             print(str(exc), flush=True)
         raise SystemExit("interrupted; reconcile before another batch") from None
     log.attempt("closed", pending=log.pending, cleaned=True, events=len(log.events.read_bytes().splitlines()))
@@ -157,13 +189,18 @@ def attempt(rt, folder, cohort, slot):
 
 def gate(folder, count, *, diagnostic=False):
     """A separate reader knows the expected outcomes. Only its exit code controls continuation."""
-    check = ("from benchmarks.procedural_memory.p0_audit import audit_prefix; "
-             "from pathlib import Path; import sys; "
-             "report = audit_prefix(Path(sys.argv[1]), diagnostic=sys.argv[3] == '1'); "
-             "sys.exit(int(report['trials'] != int(sys.argv[2])))")
-    proc = subprocess.run([sys.executable, "-B", "-c", check, str(folder), str(count), str(int(diagnostic))],
-                          cwd=HERE, timeout=30,
-                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    check = (
+        "from benchmarks.procedural_memory.p0_audit import audit_prefix; "
+        "from pathlib import Path; import sys; "
+        "report = audit_prefix(Path(sys.argv[1]), diagnostic=sys.argv[3] == '1'); "
+        "sys.exit(int(report['trials'] != int(sys.argv[2])))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-B", "-c", check, str(folder), str(count), str(int(diagnostic))],
+        cwd=HERE,
+        timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     require(proc.returncode == 0, "prefix failed independent review; no further guests")
 
 
@@ -179,7 +216,9 @@ def wait_before_boot(seconds):
         except SystemExit as exc:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or str(exc) not in {
-                "paused: guest or download active", "paused: another Python job", "paused: local model busy",
+                "paused: guest or download active",
+                "paused: another Python job",
+                "paused: local model busy",
             }:
                 raise
             if not waiting:
@@ -196,8 +235,13 @@ def main():
     modes = cli.add_mutually_exclusive_group()
     modes.add_argument("--through", choices=SLOTS, default=SLOTS[-1])
     modes.add_argument("--diagnostic", nargs="+", choices=SLOTS, help="Selected controls only, never an acceptance run")
-    cli.add_argument("--wait-before-boot", type=int, default=0, metavar="SECONDS",
-                     help="Wait for shared resources before each unclaimed slot after image verification")
+    cli.add_argument(
+        "--wait-before-boot",
+        type=int,
+        default=0,
+        metavar="SECONDS",
+        help="Wait for shared resources before each unclaimed slot after image verification",
+    )
     args = cli.parse_args()
     if args.wait_before_boot < 0:
         cli.error("negative pre-boot wait")
@@ -214,17 +258,19 @@ def main():
     require(cohort["source"] == source and cohort["plan"] == checksum(PLAN), "frozen batch drift")
     slots = cohort["slots"]
     claimed = [slot for slot in slots if (folder / slot).exists()]
-    require(claimed == slots[:len(claimed)], "noncontiguous attempts")
+    require(claimed == slots[: len(claimed)], "noncontiguous attempts")
     gate(folder, len(claimed), diagnostic=diagnostic)
-    remaining = slots[len(claimed):] if diagnostic else slots[len(claimed):slots.index(args.through) + 1]
+    remaining = slots[len(claimed) :] if diagnostic else slots[len(claimed) : slots.index(args.through) + 1]
     if not remaining:
         print("No unclaimed slots in this range")
         return
     rt = runtime(root, repo, lab)
     for slot in remaining:
         wait_before_boot(args.wait_before_boot)
-        require(source == fingerprint(root) and manifest(folder) == cohort and checksum(PLAN) == cohort["plan"],
-                "batch changed during execution")
+        require(
+            source == fingerprint(root) and manifest(folder) == cohort and checksum(PLAN) == cohort["plan"],
+            "batch changed during execution",
+        )
         attempt(rt, folder, cohort, slot)
         gate(folder, slots.index(slot) + 1, diagnostic=diagnostic)
 

@@ -154,8 +154,12 @@ def _matches(frame, expected):
     with Image.open(BytesIO(frame), formats=("PNG", "JPEG")) as source:
         require(source.size == (1920, 1080) and getattr(source, "n_frames", 1) == 1, "invalid frame")
         image = source.convert("RGB")
-        distance = max(abs(a - b) for x in (880, 1040) for y in (480, 600)
-                       for a, b in zip(image.getpixel((x, y)), expected, strict=True))
+        distance = max(
+            abs(a - b)
+            for x in (880, 1040)
+            for y in (480, 600)
+            for a, b in zip(image.getpixel((x, y)), expected, strict=True)
+        )
         if expected == _FINAL and distance >= 12:
             print("Pad maximum channel deviation", distance, flush=True)
         return distance < 12
@@ -274,5 +278,9 @@ class Pad:
         title = state.get("changed")
         if title is False and state.get("initial") is not True:
             title = None
-        return dict(color=color, title=title, count=state.get("count"),
-                    bound=None if focus is None else focus and state["original"])
+        return dict(
+            color=color,
+            title=title,
+            count=state.get("count"),
+            bound=None if focus is None else focus and state["original"],
+        )

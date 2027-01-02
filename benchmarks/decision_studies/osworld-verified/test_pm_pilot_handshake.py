@@ -201,10 +201,10 @@ def test_refuse_mismatched_streams(example, fault):
     elif fault == "unacknowledged":
         events.pop(2)
     elif fault == "contradictory_delivery":
-        trace["decisions"][0].update(delivery="sent",effect="unknown")
-        host["readbacks"][0][-2:]=["sent","unknown"]
-        with pytest.raises(ValueError,match="delivery mismatch"):
-            receipts.verify_guest_events(trace,host)
+        trace["decisions"][0].update(delivery="sent", effect="unknown")
+        host["readbacks"][0][-2:] = ["sent", "unknown"]
+        with pytest.raises(ValueError, match="delivery mismatch"):
+            receipts.verify_guest_events(trace, host)
     elif fault == "extra_event_payload":
         events[-1]["text"] = "forbidden"
     host["trace"] = digest(trace)

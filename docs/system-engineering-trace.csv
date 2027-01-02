@@ -36,3 +36,5 @@ R34,单项诊断不得放行正式采集,离线复核端,清单与试次均登�
 R35,缺测不能冒充初态证据,GTK 窗口观察器,屏幕和原生信息并发读取,共享绝对截止且按通道隔离迟到回复,任一路不可信都不确认成功,模拟并发屏障和单侧超时,旧回复落入下一观察轮,fixture,pass,benchmarks/procedural_memory/p0_pad.py,benchmarks/procedural_memory/test_p0_pad.py
 R36,在临时文档单次保存后独立确认目标和对照内容,隔离来宾,完整路径和脏缓冲初态核对,一次 Ctrl+S 后独立进程重新打开两份文件,任一证据缺失不得确认,诊断 07 一次独立快照,截图摘要不变而目标文件已更新,live,pass,benchmarks/procedural_memory/p0_editor.py,benchmarks/procedural_memory/results/p0_diag07/A01-1/effects.jsonl
 R37,无输入时区分窗口绘制与桌面读回,显示诊断端,定时变色且不注册点击处理器,窗口及根窗口和截图分别记录颜色类别,保留缺测并阻断准入,两个来宾在采样前因资源冲突中断,窗口内部改变而桌面像素仍旧,live,open,benchmarks/procedural_memory/p0_refresh.py,specs/15-procedural-memory/p0-results.md
+R38,主干可独立回归程序记忆与评测适配器,Windows 离线测试入口,分组运行产品与适配器测试,显式收集并核对测试文件,缺项或跳过即失败,独立合并工作树运行两组回归,只运行默认 tests 目录遗漏专题测试,fixture,pass,benchmarks/procedural_memory/system_tests.py,specs/15-procedural-memory/acceptance.md
+R39,记忆适配器不能改变授权动作,单窗控制器,派发前核对原请求及附加核验条件,原请求字段与非空 memory_fence,拒绝派发,五种异常返回值均未调用派发,换窗或替换请求编号,fixture,pass,scripts/screen_control/loop.py,scripts/test_pm_online.py

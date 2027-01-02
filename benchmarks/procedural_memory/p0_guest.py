@@ -34,8 +34,17 @@ def command(guest, args, timeout=20):
 
 def wait_for_session(guest):
     """A correctly sized boot frame can still be a black pre-login desktop."""
-    args = ["gdbus", "call", "--session", "--dest", "org.gnome.SessionManager",
-            "--object-path", "/org/gnome/SessionManager", "--method", "org.gnome.SessionManager.IsSessionRunning"]
+    args = [
+        "gdbus",
+        "call",
+        "--session",
+        "--dest",
+        "org.gnome.SessionManager",
+        "--object-path",
+        "/org/gnome/SessionManager",
+        "--method",
+        "org.gnome.SessionManager.IsSessionRunning",
+    ]
     deadline = time.monotonic() + 140
     while (remaining := deadline - time.monotonic()) > 0:
         require(guest.proc.poll() is None, "guest stopped")
@@ -70,11 +79,14 @@ def runtime(root, repo, lab):
     os.chdir(repo)
     from desktop_env.desktop_env import DesktopEnv
 
-    require(Path(sys.modules[DesktopEnv.__module__].__file__).resolve() == repo / "desktop_env/desktop_env.py",
-            "unexpected DesktopEnv")
+    require(
+        Path(sys.modules[DesktopEnv.__module__].__file__).resolve() == repo / "desktop_env/desktop_env.py",
+        "unexpected DesktopEnv",
+    )
     base = qemu.Guest(lab)
     print("Checking pinned base image", flush=True)
     require(base.identity["image"] == IMAGE == checksum(base.base), "base image drift")
+
     # The runner rechecks availability after hashing, before claiming each slot.
     class SingleBoot(qemu.Guest):
         """Use the existing restricted command and health check; scope disposable files to this attempt."""
@@ -88,9 +100,15 @@ def runtime(root, repo, lab):
             env = {k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH"}}
             env.update(TMP=self.scratch, TEMP=self.scratch, TMPDIR=self.scratch)
             ensure_idle()
-            self.proc = subprocess.Popen(qemu.command(self.folder, self.forwards), cwd=self.folder,
-                                         env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                         stderr=subprocess.DEVNULL, creationflags=qemu.NO_WINDOW)
+            self.proc = subprocess.Popen(
+                qemu.command(self.folder, self.forwards),
+                cwd=self.folder,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=qemu.NO_WINDOW,
+            )
             self.boots += 1
             self._ready()
 

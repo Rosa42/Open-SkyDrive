@@ -42,14 +42,19 @@ def prepare(folder):
             while chunk := source.read(4 * 1024**2):
                 digest.update(chunk)
                 out.write(chunk)
-    info = json.loads(subprocess.check_output(
-        [str(folder / "qemu/qemu-img.exe"), "info", "-f", "qcow2", "--output=json", str(partial)],
-        timeout=60, creationflags=NO_WINDOW))
+    info = json.loads(
+        subprocess.check_output(
+            [str(folder / "qemu/qemu-img.exe"), "info", "-f", "qcow2", "--output=json", str(partial)],
+            timeout=60,
+            creationflags=NO_WINDOW,
+        )
+    )
     if "backing-filename" in info or info["virtual-size"] != 50 * 1024**3:
         raise ValueError("unexpected backing or geometry")
     partial.rename(target)
-    identity = dict(archive=ARCHIVE_SHA256, image=digest.hexdigest(), size=target.stat().st_size,
-                    modified=target.stat().st_mtime_ns)
+    identity = dict(
+        archive=ARCHIVE_SHA256, image=digest.hexdigest(), size=target.stat().st_size, modified=target.stat().st_mtime_ns
+    )
     with stamp.open("x", encoding="ascii") as out:
         json.dump(identity, out)
     return identity
@@ -66,8 +71,7 @@ def ports():
 
 
 def command(folder, forwards):
-    if len(forwards) != 3 or len(set(forwards)) != 3 or not all(
-            type(p) is int and 1024 <= p < 65536 for p in forwards):
+    if len(forwards) != 3 or len(set(forwards)) != 3 or not all(type(p) is int and 1024 <= p < 65536 for p in forwards):
         raise ValueError("invalid forwarded ports")
     # Only the three APIs used by the pinned harness. No bridge, default
     # outbound route, shared directory, USB passthrough, VNC or clipboard.
@@ -75,12 +79,41 @@ def command(folder, forwards):
     for local, guest in zip(forwards, (5000, 9222, 8080), strict=True):
         net += f",hostfwd=tcp:127.0.0.1:{local}-:{guest}"
     return [
-        str(folder / "qemu/qemu-system-x86_64.exe"), "-L", str(folder / "qemu/share"),
-        "-machine", "pc", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "4", "-m", "4096",
-        "-drive", f"file={VM_NAME},format=qcow2,if=virtio,snapshot=on", "-boot", "c",
-        "-nic", net, "-usb", "-device", "usb-tablet", "-vga", "std",
-        "-global", "VGA.xres=1920", "-global", "VGA.yres=1080",
-        "-display", "none", "-serial", "none", "-monitor", "none", "-no-reboot",
+        str(folder / "qemu/qemu-system-x86_64.exe"),
+        "-L",
+        str(folder / "qemu/share"),
+        "-machine",
+        "pc",
+        "-accel",
+        "tcg,thread=multi",
+        "-cpu",
+        "max",
+        "-smp",
+        "4",
+        "-m",
+        "4096",
+        "-drive",
+        f"file={VM_NAME},format=qcow2,if=virtio,snapshot=on",
+        "-boot",
+        "c",
+        "-nic",
+        net,
+        "-usb",
+        "-device",
+        "usb-tablet",
+        "-vga",
+        "std",
+        "-global",
+        "VGA.xres=1920",
+        "-global",
+        "VGA.yres=1080",
+        "-display",
+        "none",
+        "-serial",
+        "none",
+        "-monitor",
+        "none",
+        "-no-reboot",
     ]
 
 
@@ -100,8 +133,11 @@ class Guest:
 
     def _check_base(self):
         stat = self.base.stat()
-        if (self.base.is_symlink() or self.identity["archive"] != ARCHIVE_SHA256
-                or (stat.st_size, stat.st_mtime_ns) != (self.identity["size"], self.identity["modified"])):
+        if (
+            self.base.is_symlink()
+            or self.identity["archive"] != ARCHIVE_SHA256
+            or (stat.st_size, stat.st_mtime_ns) != (self.identity["size"], self.identity["modified"])
+        ):
             raise ValueError("unexpected base disk")
 
     def _path(self, vm):
@@ -139,11 +175,15 @@ class Guest:
                 if not configured:
                     # Fixed display setup only, before any task, inside this new guest.
                     from urllib.request import Request
+
                     configured = True
                     print("Initial guest geometry", size, flush=True)
                     payload = json.dumps(dict(command=["xrandr", "-s", "1920x1080"], shell=False)).encode()
-                    req = Request(url.removesuffix("screenshot") + "execute", data=payload,
-                                  headers={"Content-Type": "application/json"})
+                    req = Request(
+                        url.removesuffix("screenshot") + "execute",
+                        data=payload,
+                        headers={"Content-Type": "application/json"},
+                    )
                     with opener.open(req, timeout=30) as response:
                         if json.load(response).get("returncode") != 0:
                             raise RuntimeError("guest could not set required display mode")
@@ -163,9 +203,14 @@ class Guest:
         self.forwards = ports()
         env = {k: v for k, v in os.environ.items() if k.upper() in {"SYSTEMROOT", "WINDIR", "PATH"}}
         env.update(TMP=str(self.folder), TEMP=str(self.folder), TMPDIR=str(self.folder))
-        self.proc = subprocess.Popen(command(self.folder, self.forwards), cwd=self.folder, env=env,
-                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     creationflags=NO_WINDOW)
+        self.proc = subprocess.Popen(
+            command(self.folder, self.forwards),
+            cwd=self.folder,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            creationflags=NO_WINDOW,
+        )
         self.boots += 1
         try:
             self._ready()
@@ -215,17 +260,28 @@ def make_env(desktop_env, guest, cache):
     key = "create_vm_manager_and_provider"
     if key not in init.__code__.co_names:
         raise ValueError("incompatible upstream provider factory")
-    local = FunctionType(init.__code__, {**init.__globals__, key: factory},
-                         init.__name__, init.__defaults__, init.__closure__)
+    local = FunctionType(
+        init.__code__, {**init.__globals__, key: factory}, init.__name__, init.__defaults__, init.__closure__
+    )
     local.__kwdefaults__ = init.__kwdefaults__
 
     class Bound(desktop_env):
         __init__ = local
 
-    env = Bound(provider_name="docker", path_to_vm=str(guest.base), cache_dir=str(cache),
-                action_space="computer_13", screen_size=(1920, 1080), headless=True, os_type="Ubuntu",
-                require_a11y_tree=False, require_terminal=False, enable_proxy=False,
-                vm_secret_mounts=[], recording_update="off")
+    env = Bound(
+        provider_name="docker",
+        path_to_vm=str(guest.base),
+        cache_dir=str(cache),
+        action_space="computer_13",
+        screen_size=(1920, 1080),
+        headless=True,
+        os_type="Ubuntu",
+        require_a11y_tree=False,
+        require_terminal=False,
+        enable_proxy=False,
+        vm_secret_mounts=[],
+        recording_update="off",
+    )
     if env.provider is not guest or not guest.boot_seconds:
         raise RuntimeError("wrong guest")
     return env
