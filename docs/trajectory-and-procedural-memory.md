@@ -2,6 +2,8 @@
 
 **V2 评审稿 · 主工作区 `feat/13-real-adapter@f60200a` · 设计与验证计划**
 
+> 这是早期设计记录。主干可运行的入口、离线回归和真实来宾的验收条件见[当前验收说明](../specs/15-procedural-memory/acceptance.md)。下文标注为历史转述的数字缺少随库原始材料，不用于合入验收。
+
 **目标是让用户在 SkyDive 没有运行时照常做事，之后 SkyDive 能用新参数复现有证据支持的正确操作，并在错误发生之前识别相同条件。** 记录器独立运行，后台把一次次经历整理成可验证的程序和避错规则，SkyDive 只读取已发布的结果。用户开始新任务时无需找回哪天的录像，也无需记住技能名。
 
 文中“已有”指可核对的代码或历史记录。独立采集器、后台归并服务、程序检索与避错查询和新增执行检查均为提案。首版选 Windows 已授权的前台窗口。没有启动采集、模型、训练或桌面实验。V1 引用的历史成绩保留原条件。
@@ -30,6 +32,7 @@ flowchart TB
     S --> M[对齐成功、失败与修正]
     M --> C[规则提取与可选语义比较]
     C --> V[证据复核、隔离对照、批准]
+    V -->|证据不足| H[保留未决，不发布]
   end
   V --> P[已发布的程序与恢复分支]
   V --> N[已发布的条件化避错规则]
@@ -82,10 +85,10 @@ flowchart TB
 | [应用知识实测](../specs/08a-app-knowledge/acceptance.md)中，“核对文件”经模糊扩展召回了“核对文档”，4B 多选一步 | 将语义相似、目标相同、程序可互换分开判断。先约束候选，再让模型解释和比较 |
 | [Arena full-05 复查](../benchmarks/semantic_perception/RESULTS.md#L140)发现 E2 把刚写入的值再次当成原值，D1 有 4 次具名点击使用了先前学习阶段的决策。后续版本已有针对性修正 | 保留事实来源、写入者、对象代次和指令修订。允许复核旧动作，撤销旧批准。这是历史反例，不能据此判断当前版本仍有同一缺陷 |
 | [Arena 在线观察](../benchmarks/semantic_perception/PREDICTION.md#L48)中，接近预测 265 次，186 次可核对，168 次误差不超过 3 px。仅保留状态转换时只剩 51 次合格，实际接触确认 0 次 | 关键动作前后要保留连续观察、静止和无变化。接近、送达、接触、业务成功各自计量 |
-| [B 路合成实验](../specs/13-adaptive/research/b-lane/README.md#L15)有两个世界的 19,200 条可见事件完全相同，一个能控制，另一个由外因产生变化 | 观测相关性只产生效果假设。改变操作、等待或换目标的复位试验才能帮助判别因果 |
+| B 路合成实验的历史转述称，两个世界的 19,200 条可见事件完全相同，一个能控制，另一个由外因产生变化 | 观测相关性只产生效果假设。改变操作、等待或换目标的复位试验才能帮助判别因果 |
 | [真实 Pro 加合成观测](../benchmarks/decision_studies/07-working-memory/README.md#L16)中，提前准备使稳定输入的 150 ms 内决定从 9/27 升至 21/27，改值组 P95 从 225.05 升至 253.44 ms | 复用已验证事实和计算结果时检查版本。后台有成本，应单测与前台共载，不能只报整理吞吐 |
 | [full-15 已结算的 E2](../benchmarks/semantic_perception/RESULTS.md#L405)有 37 次输入，其中 35 次在下一帧换代。整轮只有 11 项独立结算，两项未启动，存在并发负载 | 保留[派发、送达和下一次观察的时间差](../benchmarks/decision_studies/08-visible-copy/PLAN.md)。换代后撤销旧批准，保留同一任务的待核对写入，单独衡量能否重新绑定。不能将换代一律学成操作失败 |
-| [桌面评测](../specs/14-desktop-bench/acceptance.md)里 510 个有目标题只有 185 个目标被阈值内 OCR 候选覆盖。VLC、VS Code 两题策略均为 0，现有报告只保留动作类型 | 在重排或归因前先记候选覆盖、选择和读回。缺目标由感知处理，不能据两道失败题推导缺少某个技能 |
+| OCR 覆盖 185/510 来自历史转述。另有[桌面任务对照](../specs/13-adaptive/research/desktop-candidate-evidence.md#项目三层对照)记录 VLC、VS Code 两题的模型得分均为 0 | 在重排或归因前先记候选覆盖、选择和读回。缺目标由感知处理，不能据两道失败题推导缺少某个技能 |
 
 此前提供的 M1 表单案例提供了另一条独立线索。最终一次提交正确，期间却发生两次提交。当前检出未定位到同版任务、检查器和原始日志，因此将其保留为外部案例和隔离复现目标。不能把它与仓内 Arena 的任务编号、成绩或模型环境合算。
 
@@ -148,7 +151,7 @@ flowchart TB
 | [组合配方](../scripts/composition/recipes.py#L115) | 已编译的来源、处理、交付、依赖、版本和完整节点核验 | 直接读取结构。保留同一来源或同一成品的引用关系，不能从两个相同文本猜出依赖 |
 | [Freefall 会话](../src/freefall/telemetry.py#L28) 和 [例程协议](../protocol/README.md#L64) | turn、timing、run_done 等诊断信息，另有受限例程候选、实时角色与标签重绑 | 经授权仅提取白名单事件。命令、说明和模型判断单独标记来源。[例程末步](../src/freefall/server/routines.py#L162)可能在 ACK 后结束，仍需业务读回 |
 | [Adaptive](../scripts/adaptive/runtime.py#L398) 与 [RealAdapter](../scripts/adaptive/real_adapter.py) | 计划修订、检查点、子动作、回执与终态复读 | 记录核验前缀和被撤销的后缀。进程内历史不承担崩溃恢复责任。[既有真机边界](../specs/13-adaptive/acceptance.md#L27)须保留 |
-| [Arena](../benchmarks/semantic_perception/run_local.py#L189)、[动作审计](../benchmarks/semantic_perception/action_trace.py)与 [Lite.OSWorld](../benchmarks/desktop/lite_worker.py#L38) | 前者有时序、提议、拒绝、发送和安全释放，后者能获得环境终态 | 复用原时间轴，严格按来源区分可见观测与评测私有信息。训练、开发与盲测分库，已知解、评分器和任务编号不进入模型或检索 |
+| [Arena](../benchmarks/semantic_perception/run_local.py#L189)、[动作审计](../benchmarks/semantic_perception/action_trace.py)与 [Lite.OSWorld 历史对照](../specs/13-adaptive/research/desktop-candidate-evidence.md#项目三层对照) | 前者有时序、提议、拒绝、发送和安全释放，后者记录环境终态 | 复用原时间轴，严格按来源区分可见观测与评测私有信息。训练、开发与盲测分库，已知解、评分器和任务编号不进入模型或检索 |
 
 各来源按共同事件格式对接。运行中的任务继续使用原有账本。学习器没有权限据自己的日志发出补偿动作，也不能把缺失的历史字段按当前推测补齐。
 
@@ -587,7 +590,7 @@ on_conflict: stop_for_review
 | L1 时序感知，脚本 L2 | 同源重复、瞬态恢复、断流、反转和迟到证据的漏报、误报、延迟及身份连续性 | 不能仅凭回放证明动作能改变环境 |
 | L2 桌面任务，脚本 L3 | 先补 VLC、VS Code 每步选项、拒绝、回执和可见结果。实际接入相同能力的隔离执行器后，再同题比较冻结环境奖励和过程合规 | Windows 测试窗、旧录像、已知解和策略成绩不能混算 |
 
-复用[本地桌面评测](../benchmarks/desktop/README.md)的相同条件对比。若某层尚未消费改动路径，标“未覆盖”，先补接线证据。Arena 使用已有开发记录复查，遵守[当前待办](TODO.md)中整轮冲分暂停的安排。在线策略不读取任务编号、固定答案、DOM、评测私有状态或未来帧。
+参照[本地桌面评测记录](../specs/13-adaptive/research/desktop-candidate-evidence.md#项目三层对照)做相同条件对比。若某层尚未消费改动路径，标“未覆盖”，先补接线证据。原计划只使用已有 Arena 开发记录复查。在线策略不读取任务编号、固定答案、DOM、评测私有状态或未来帧。
 
 ### 7.5 实施顺序与退出条件
 
